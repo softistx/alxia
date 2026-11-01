@@ -207,6 +207,28 @@ describe('boot errors share one shape: a namespaced code and a message', () => {
 		expect(error.message).toBe('module "x" lists permission "k:read" twice');
 	});
 
+	test('a job name two modules qualify the same way is refused', () => {
+		const job: ModuleJob = {
+			schedule: { cron: '* * * * *', timezone: 'UTC' },
+			attempts: 1,
+			backoff: { base: '1s' },
+			run: async () => {},
+		};
+		const twice = [
+			defineModule({ name: 'a.b', jobs: { c: job } }),
+			defineModule({ name: 'a', jobs: { 'b.c': job } }),
+		];
+		const error = refusal(() => jobsOf(twice));
+		expect(error).toBeInstanceOf(ModuleGraphError);
+		expect(error.code).toBe('modules.duplicate-declaration');
+		expect(error.message).toBe(
+			'job "a.b.c" is declared by two modules ("a.b" and "a")',
+		);
+		expect(refusal(() => resolveModules(twice)).code).toBe(
+			'modules.duplicate-declaration',
+		);
+	});
+
 	test('an event type two modules emit is refused', () => {
 		const twice = [
 			defineModule({ name: 'x', emits: ['x.a.b'] }),

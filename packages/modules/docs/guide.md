@@ -56,8 +56,8 @@ export const modules = resolveModules(registered);
 
 `resolveModules` checks the list and returns it in dependency order (ties keep
 the list order). It throws a `ModuleGraphError` for a module named twice, a
-`dependsOn` name that is not in the list, a cycle, and a collection name two
-modules declare. Collection names prefixed by their module are a convention
+`dependsOn` name that is not in the list, a cycle, a job name
+(`<module>.<job>`) or a collection name two modules produce. Collection names prefixed by their module are a convention
 for the host; nothing here enforces it.
 
 Register the list once so the types know it:
@@ -115,7 +115,7 @@ existing code compiles unchanged. A registered slot is checked in
 | `defaultGrantsOf` | permissions by role, merged across modules |
 | `collectionsOf`, `coreCollectionsOf` | collections by name |
 | `migrationsOf`, `coreMigrationsOf` | migrations in order, a module after its `dependsOn` |
-| `jobsOf` | `{ name: '<module>.<job>', module, job }` for each job |
+| `jobsOf` | `{ name: '<module>.<job>', module, job }` for each job; two modules giving the same name is a `ModuleGraphError`, which `resolveModules` also throws |
 | `textsOf` | `{ [locale]: { [key]: text } }`, a key repeated in one locale is refused |
 
 Pass them the resolved list so the order is the dependency order.
