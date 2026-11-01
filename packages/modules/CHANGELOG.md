@@ -1,5 +1,11 @@
 # @alxia/modules
 
+## 0.3.0
+
+### Minor Changes
+
+- [#491](https://github.com/softistx/alxia/pull/491) [`fd54a4b`](https://github.com/softistx/alxia/commit/fd54a4b24d9955d802dda9a2b48c9cf3bf4f55e8) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `assertBoundaries` takes a config object as its second argument: `roots` (each folder with its own `surface`), `layers` (an ordered list in which a lower layer may not import a higher one) and `aliases` (`{ '@/': 'src/' }`, followed like relative imports). Each violation names the rule it breaks, `layer "src/kernel" may not import layer "src/modules"` for a layer. The glob form is unchanged. `boundaryViolations` accepts the same options with absolute paths; `BoundaryConfig`, `BoundaryRoot` and `BoundaryCheck` are exported.
+
 ## 0.2.0
 
 ### Minor Changes
