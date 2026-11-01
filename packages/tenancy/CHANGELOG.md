@@ -1,5 +1,11 @@
 # @alxia/tenancy
 
+## 0.5.0
+
+### Minor Changes
+
+- [#503](https://github.com/softistx/alxia/pull/503) [`be04003`](https://github.com/softistx/alxia/commit/be04003a59bcbe7b905ab9679680470202aaee92) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `membershipOf(source)` builds a `Membership` for a spec from a plain function (sync or async) or a map from tenant id to answer, and reads `undefined` as "not a member". The `Membership` type is unchanged.
+
 ## 0.4.0
 
 ### Minor Changes
