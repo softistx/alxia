@@ -96,6 +96,11 @@ collectionsOf(modules); // Record<string, CollectionConfig>
 jobsOf(modules)[0].job.run; // (scope: Scope, now: Date) => Promise<unknown>
 ```
 
+`Migration`, `CollectionConfig`, `Scope` and `Duration` above are the host's
+own types; the package defines none. A registered `collection` type must accept
+the collections of the kernel modules the host registers too (for example
+`eventsModule`'s `_outbox` and `_inbox`), or their manifests stop compiling.
+
 Each key is optional and independent. A slot you do not register keeps its
 open type (`unknown`, `never` for `scope`, `string` for `duration`), so
 existing code compiles unchanged. A registered slot is checked in

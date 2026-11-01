@@ -9,6 +9,8 @@
 - [`Property 'x' does not exist on type ModuleMongo`](#property-x-does-not-exist-on-type-modulemongo)
 - [`Type '"x"' does not satisfy the constraint` on `ModuleMongo<'x'>`](#type-x-does-not-satisfy-the-constraint-on-modulemongox)
 - [`ModuleHandle` rejects my handle](#modulehandle-rejects-my-handle)
+- [A migration or `backoff.base` is not assignable](#a-migration-or-backoffbase-is-not-assignable)
+- [A job's `scope` is `never`](#a-jobs-scope-is-never)
 
 ## `module "x" is registered twice`
 
@@ -68,3 +70,25 @@ a `transaction` method. Add the missing member to the handle type; see the
 they are the host's way to reach other modules' collections. A module works
 through `db` and `transaction` only. If the host needs them, use its own
 unnarrowed handle outside the module.
+
+## A migration or `backoff.base` is not assignable
+
+`Type '{ id: number }' is not assignable to type 'Migration'` (or to
+`Duration`) in `defineModule`. The host registered a `migration` or `duration`
+slot on `Register`, and the manifest value does not have that shape. Fix the
+value, or the registered type if it is too narrow. Removing the key from
+`Register` restores the open type.
+
+## A job's `scope` is `never`
+
+`Argument of type 'X' is not assignable to parameter of type 'never'` when
+calling `job.run(scope, now)`. No `scope` slot is registered, so `run` takes
+`never`. Register it once:
+
+```ts
+declare module '@alxia/modules' {
+	interface Register {
+		scope: Scope;
+	}
+}
+```

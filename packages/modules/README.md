@@ -36,6 +36,7 @@ export const modules = resolveModules(registered); // dependency order, checked
 declare module '@alxia/modules' {
 	interface Register {
 		modules: typeof registered;
+		// also: migration, collection, scope, duration (typed slots, see docs/guide.md)
 	}
 }
 ```

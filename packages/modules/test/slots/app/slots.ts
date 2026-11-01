@@ -83,4 +83,23 @@ defineModule({
 	},
 });
 
+defineModule({
+	name: 'bad-collection',
+	// @ts-expect-error not a CollectionConfig
+	collections: { x: { kind: 1 } },
+});
+
+defineModule({
+	name: 'bad-scope',
+	jobs: {
+		x: {
+			schedule: { cron: '* * * * *', timezone: 'UTC' },
+			attempts: 1,
+			backoff: { base: '1m' },
+			// @ts-expect-error run takes a Scope, not a number
+			run: async (scope: number) => scope,
+		},
+	},
+});
+
 export { items };
