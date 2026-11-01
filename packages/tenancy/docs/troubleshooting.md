@@ -12,6 +12,8 @@
 - [`collection "y" of module "x" is not wired in the tenant database`](#collection-y-of-module-x-is-not-wired-in-the-tenant-database)
 - [`core collection "y" of module "x" is not wired in the core database`](#core-collection-y-of-module-x-is-not-wired-in-the-core-database)
 - [`collection "y" is a tenant collection of "x" and a core collection of "z"`](#collection-y-is-a-tenant-collection-of-x-and-a-core-collection-of-z)
+- [`` perOrganization needs either `databases`, or `database` and `configure` ``](#perorganization-needs-either-databases-or-database-and-configure)
+- [`` perOrganization: `databases` carries its own naming and wiring, drop `database`, `size` and `configure` ``](#perorganization-databases-carries-its-own-naming-and-wiring-drop-database-size-and-configure)
 - [An organisation stays `provisioning`](#an-organisation-stays-provisioning)
 - [A request with a valid header is a 404](#a-request-with-a-valid-header-is-a-404)
 
@@ -42,14 +44,24 @@ A `TypeError` from `databaseOf`, `databases.open` or `nameOf`: the value is
 not 24 lowercase hex digits. Only an id from the registry reaches a database
 name; resolve a slug or a header value with `resolve(ref)` first.
 
-## `perOrganization needs either databases, or database and configure`
+## `` perOrganization needs either `databases`, or `database` and `configure` ``
 
 A `TypeError` from `perOrganization`: it got neither a `databases` cache nor
-`database` with `configure`, or got `databases` together with `database`,
-`size` or `configure` (the message says which). A handed-in cache already
-has its naming, size and wiring; pass only `databases`, or let the store make
-its own with `database` and `configure`. The store never closes a cache handed
-in as `databases`: call `databases.close()` yourself.
+both `database` and `configure`. Pass one of the two:
+
+```ts
+perOrganization({ core, registry, membership, databases });
+perOrganization({ core, registry, membership, database: 'app_org_', configure });
+```
+
+## `` perOrganization: `databases` carries its own naming and wiring, drop `database`, `size` and `configure` ``
+
+A `TypeError` from `perOrganization`: `databases` was given together with
+`database`, `size` or `configure` (even an empty `database`, or a `size` of
+`0`). A cache handed in already has its naming, size and wiring, so pass only
+`databases`, or let the store make its own with `database` and `configure`.
+The store never closes a cache handed in as `databases`: call
+`databases.close()` yourself.
 
 ## `all N database slots are taken`
 

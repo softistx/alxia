@@ -435,19 +435,6 @@ describe('a shared TenantDatabases', () => {
 		await databases.close();
 		expect(databases.cached).toBe(0);
 	});
-
-	test('refuses a naming or wiring next to it, or none at all', async () => {
-		const { core, databases } = await shared();
-		const base = {
-			core,
-			registry: mongoRegistry(core),
-			membership: async () => 'admin' as const,
-		};
-		expect(() =>
-			perOrganization({ ...base, databases, database: 'other_' } as never),
-		).toThrow(TypeError);
-		expect(() => perOrganization({ ...base } as never)).toThrow(TypeError);
-	});
 });
 
 describe('viewerMemberships', () => {

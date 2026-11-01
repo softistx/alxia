@@ -42,6 +42,10 @@ tests)? Pass `databases` instead of `database` and `configure`: the store
 reuses it and never closes it, the host does.
 
 ```ts
+import { createTenantDatabases, perOrganization } from '@alxia/tenancy';
+
+const databases = createTenantDatabases({ database: 'app_org_', configure });
+
 perOrganization({ core, registry, databases, membership });
 ```
 

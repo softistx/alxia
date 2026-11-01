@@ -140,7 +140,12 @@ export function perOrganization<C, K, T extends Tenant, M>(
 		options.modules ?? [],
 		options,
 	);
-	if (options.databases && (options.database || options.configure)) {
+	if (
+		options.databases !== undefined &&
+		(options.database !== undefined ||
+			options.size !== undefined ||
+			options.configure !== undefined)
+	) {
 		throw new TypeError(
 			'perOrganization: `databases` carries its own naming and wiring, drop `database`, `size` and `configure`',
 		);
