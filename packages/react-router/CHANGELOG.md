@@ -1,5 +1,11 @@
 # @alxia/react-router
 
+## 0.36.0
+
+### Minor Changes
+
+- [#512](https://github.com/softistx/alxia/pull/512) [`a8eafa2`](https://github.com/softistx/alxia/commit/a8eafa246e3d6d0838d078b93ddb5d76d75561e5) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `apiErrors.formRefusal(error, language, fieldOf)` answers a fetcher form's refusal as `{ error, fieldErrors, status }`, each field issue under the form field `fieldOf` names, `error` empty when every issue found its field. `useFormRefusal(result)`, from `@alxia/react-router/fetcher`, returns the `FormErrors` of a fetcher result that carries field errors.
+
 ## 0.35.0
 
 ### Minor Changes
