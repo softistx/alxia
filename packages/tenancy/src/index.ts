@@ -12,6 +12,7 @@ export {
 	UnknownMigrationError,
 	unknownOrganization,
 } from './errors';
+export { membershipOf } from './membership-of';
 export { dbOf } from './migrate';
 export type { ModuleScope, ModuleSource } from './modules';
 export {

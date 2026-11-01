@@ -16,6 +16,7 @@
 - [`` perOrganization: `databases` carries its own naming and wiring, drop `database`, `size` and `configure` ``](#perorganization-databases-carries-its-own-naming-and-wiring-drop-database-size-and-configure)
 - [An organisation stays `provisioning`](#an-organisation-stays-provisioning)
 - [A request with a valid header is a 404](#a-request-with-a-valid-header-is-a-404)
+- [A mock is not assignable to `Membership`](#a-mock-is-not-assignable-to-membership)
 
 ## `tenancy.errors.organization-required`
 
@@ -157,3 +158,18 @@ defineMongo({ client, database: 'app_core', collections: coreCollectionsOf(modul
 A `ModuleWiringError` (`tenancy.module-wiring`) when the store is built. A name is in one module's
 `collections` and another's `coreCollections`; on a `single` store both would
 be one collection. Rename one, or declare it on one side only.
+
+## A mock is not assignable to `Membership`
+
+`Type '…' is not assignable to type 'Membership<…>'` on a spec's mock.
+
+A `Membership` returns a `Promise` of `M | null | false`. A synchronous mock
+returns no `Promise`, and a lookup that gives `undefined` (a missing map key, an
+optional chain) is not `null` or `false`. Build it with `membershipOf`, which
+awaits the answer and reads `undefined` as "not a member":
+
+```ts
+import { membershipOf } from '@alxia/tenancy';
+
+const membership = membershipOf((tenantId) => roles[tenantId]); // or { org1: 'admin' }
+```
