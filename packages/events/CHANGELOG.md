@@ -1,5 +1,12 @@
 # @alxia/events
 
+## 0.1.7
+
+### Patch Changes
+
+- Updated dependencies [[`c70dbb7`](https://github.com/softistx/alxia/commit/c70dbb7707f0e719508fb6b91c564ea092a05b92)]:
+  - @alxia/tenancy@0.4.0
+
 ## 0.1.6
 
 ### Patch Changes
