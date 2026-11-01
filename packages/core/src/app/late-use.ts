@@ -1,8 +1,9 @@
 /**
  * The one warning, in dev, of a middleware given after routes: `use(mw)`
- * does not run on the routes declared before it. Only when the app's dev
+ * does not run on the routes declared before it, `health()`'s probes apart. Only when the app's dev
  * switch is on (`dev/mode.ts`): `alxia({ dev })`, else `NODE_ENV=development`.
  */
+import { isHealthRoute } from '../health/health';
 import type { AppState } from './app-state';
 import { reach, type ScopePath } from './scope-path';
 
@@ -22,6 +23,7 @@ export function warnLate(
 	)
 		return;
 	const before = state.routes
+		.filter((route) => !isHealthRoute(route))
 		.filter(
 			(route) => path === undefined || reach(path, route.path) !== 'never',
 		)

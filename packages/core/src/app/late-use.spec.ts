@@ -4,6 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { alxia } from './alxia';
+import { health } from '../health/health';
 import { defineMiddleware } from './define-middleware';
 
 const pass = defineMiddleware((_ctx, next) => next());
@@ -32,6 +33,18 @@ describe('use(middleware) after routes', () => {
 			.use(pass);
 		expect(warned()).toEqual([
 			'use(): the middleware runs on the routes declared after it and on requests no route matches, not on the 2 routes (GET /a, POST /b) declared before it. Give it to use() before them if they need it.',
+		]);
+	});
+
+	test('does not name the routes health() declares', () => {
+		alxia().plugin(health()).use(pass);
+		expect(warned()).toEqual([]);
+		alxia()
+			.plugin(health())
+			.get('/a', ({ reply }) => reply(200, 'a'))
+			.use(pass);
+		expect(warned()).toEqual([
+			'use(): the middleware runs on the routes declared after it and on requests no route matches, not on the route (GET /a) declared before it. Give it to use() before them if they need it.',
 		]);
 	});
 
