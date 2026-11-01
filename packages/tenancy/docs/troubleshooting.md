@@ -31,6 +31,8 @@ under that id or slug, an organisation that is `provisioning`, `archived` or
 soft-deleted, a viewer who is not a member, and an anonymous request. To tell
 them apart while debugging, call `tenancy.resolve(ref)` (the organisation, or
 `undefined`) and your `membership` function directly.
+`store.activate(id, actor)` throws it too, for an id the registry does not know
+or an `archived` tenant.
 
 ## `tenancy.errors.slug-taken`
 
@@ -101,8 +103,16 @@ const failures = results.filter((r) => !r.ok);
 `provision` registers the organisation first, so a failing database step (no
 `dbAdmin` role, a migration that throws) leaves it `provisioning` and throws.
 It resolves from no request until it is `active`. Fix the cause, then call
-`tenancy.prepare(id)` and activate it through your registry; `sync()` and
+`tenancy.prepare(id)`, then `tenancy.activate(id, actor)`; `sync()` and
 `migrate()` also visit it.
+
+```ts
+await tenancy.prepare(id);
+await tenancy.activate(id, actorId);
+```
+
+`activate` refuses an id the registry does not know, or an `archived` tenant,
+with `tenancy.errors.unknown-organization`; an `active` tenant is returned as is.
 
 ## A request with a valid header is a 404
 

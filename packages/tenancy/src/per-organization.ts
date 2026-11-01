@@ -6,6 +6,7 @@ import {
 	type MongoConfig,
 } from '@nxgt/mongo';
 import { migrate } from '@nxgt/mongo/migrations';
+import { activateTenant } from './activate';
 import { createTenantDatabases, type TenantDatabases } from './databases';
 import { visitTenants } from './each-tenant';
 import { organizationRequired, slugTaken, unknownOrganization } from './errors';
@@ -77,6 +78,13 @@ export interface PerOrganizationStore<C, K, T extends Tenant, M>
 	readonly kind: 'perOrganization';
 	readonly header: string;
 	readonly databases: TenantDatabases<C>;
+	/**
+	 * Completes a tenant that `prepare` left in `provisioning`: marks it
+	 * `active` through the registry. An `active` tenant is returned as it is;
+	 * an unknown or `archived` one is a `TenancyError`
+	 * `tenancy.errors.unknown-organization`.
+	 */
+	activate(tenantId: string, actor: string): Promise<T>;
 }
 
 // The store's own cache.
@@ -233,6 +241,7 @@ export function perOrganization<C, K, T extends Tenant, M>(
 			return registry.activate(created, actor);
 		},
 		prepare,
+		activate: (tenantId, actor) => activateTenant(registry, tenantId, actor),
 		sync: () => syncAll(options, databases),
 		migrate: (mode) =>
 			migrateTargets(
