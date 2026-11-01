@@ -175,4 +175,55 @@ describe('the types', () => {
 		};
 		expect(typed).toBeFunction();
 	});
+
+	describe('health', () => {
+		const probe = (health: Parameters<typeof createServer>[0] = {}) =>
+			createServer(health).create({ build, client: CLIENT });
+
+		test('a path answers 200 ok, uncached, with no cookie, before every middleware', async () => {
+			const app = probe({
+				health: '/healthz',
+				beforeAll: (a) => a.derive(refused),
+				configure: (a) => a.derive(refused),
+			});
+			const response = await app.request('/healthz');
+			expect(response.status).toBe(200);
+			expect(await response.text()).toBe('ok');
+			expect(response.headers.get('content-type')).toContain('text/plain');
+			expect(response.headers.get('cache-control')).toBe('no-store');
+			expect(response.headers.get('set-cookie')).toBeNull();
+			// The guards still refuse the pages.
+			expect((await app.request('/', { headers: browser })).status).toBe(401);
+		});
+
+		test('{ path } defaults to /health', async () => {
+			const app = probe({ health: {} });
+			expect((await app.request('/health')).status).toBe(200);
+		});
+
+		test('check: 503 when it returns false, throws or rejects, 200 otherwise', async () => {
+			for (const [check, status] of [
+				[() => false, 503],
+				[
+					() => {
+						throw new Error('down');
+					},
+					503,
+				],
+				[async () => Promise.reject(new Error('down')), 503],
+				[async () => true, 200],
+				[() => undefined, 200],
+			] as const) {
+				const app = probe({ health: { path: '/health', check } });
+				const response = await app.request('/health');
+				expect(response.status).toBe(status);
+				expect(response.headers.get('cache-control')).toBe('no-store');
+				expect(response.headers.get('set-cookie')).toBeNull();
+			}
+		});
+
+		test('without the option there is no probe', async () => {
+			expect((await probe().request('/health')).status).not.toBe(200);
+		});
+	});
 });

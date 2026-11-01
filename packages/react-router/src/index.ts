@@ -19,6 +19,7 @@ export {
 	createServer,
 	type FreshApp,
 	type ReactRouterServer,
+	type ServerHealth,
 	type ServerOptions,
 	type ServerWiring,
 } from './server';

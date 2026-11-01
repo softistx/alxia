@@ -152,6 +152,19 @@ A request runs through `beforeAll`, then the client's files, then
 `configure`, then the pages. So a guard in `configure` does not block the
 login page's JavaScript.
 
+### A health probe
+
+`health` declares a probe ahead of everything: before `beforeAll`, the
+client's files and every middleware, so it needs no session and sets no
+cookie. It answers `200` `ok` as `text/plain`, with `cache-control: no-store`.
+
+```ts
+createServer({ health: '/health' });
+
+// With a check: 503 `unavailable` when it returns false, throws or rejects.
+createServer({ health: { path: '/health', check: () => db.ping() } });
+```
+
 ## Reading the context in a loader
 
 What alxia's middlewares built for a request reaches a loader, an action or

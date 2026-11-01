@@ -8,6 +8,7 @@ import {
 	type Alxia,
 	type AnyAlxia,
 	alxia,
+	type BaseContext,
 	type ContextOf,
 	type Empty,
 	type ListenInfo,
@@ -37,7 +38,29 @@ export interface ServerWiring {
 	readonly client?: string | URL | undefined;
 }
 
+/** `createServer({ health })` in its long form. */
+export interface ServerHealth {
+	/** Where the probe answers, `GET`: `/health` by default. */
+	readonly path?: `/${string}`;
+	/**
+	 * Called on each probe: the probe answers 503 when it throws, rejects or
+	 * returns `false`, 200 otherwise. Without it the probe is liveness alone.
+	 */
+	readonly check?: () => MaybePromise<boolean | undefined | void>;
+}
+
+/** Marks the probe, as core's `health()` marks its own: `isHealthRoute` reads it. */
+const HEALTH: unique symbol = Symbol.for('alxia.health') as never;
+
 export interface ServerOptions<Before extends AnyAlxia, App extends AnyAlxia> {
+	/**
+	 * A health probe, declared before everything else: before `beforeAll`,
+	 * the client's files and every middleware, so it needs no session, sets
+	 * no cookie and renders nothing. `GET` answers `200` `ok` as `text/plain`,
+	 * or `503` `unavailable` when `check` fails, always with
+	 * `cache-control: no-store`. A path, or `{ path, check }`.
+	 */
+	readonly health?: `/${string}` | ServerHealth;
 	/**
 	 * Runs first, on a new app: what is declared here runs before the
 	 * client's files too — a guard, a rate limit, a logger that should see
@@ -149,6 +172,7 @@ export function createServer<
 				dev: mode === 'development',
 				...(options.proxy === undefined ? {} : { proxy: options.proxy }),
 			});
+			if (options.health !== undefined) declareHealth(fresh, options.health);
 			// Without beforeAll or configure, Before and App are their defaults,
 			// the app passed through: a type argument given by hand is believed.
 			const before = (options.beforeAll?.(fresh) ?? fresh) as Before;
@@ -193,4 +217,33 @@ export function createServer<
 /** In dev, the route table `listen` prints; else one line. */
 function announce({ dev, table, url }: ListenInfo): void {
 	console.log(dev ? table : `alxia listening on ${url}`);
+}
+
+const NO_STORE = { headers: { 'cache-control': 'no-store' } };
+
+/** Declares the probe first on `app`: nothing runs before it. */
+function declareHealth(
+	app: AnyAlxia,
+	health: NonNullable<ServerOptions<AnyAlxia, AnyAlxia>['health']>,
+): void {
+	const { path = '/health', check } =
+		typeof health === 'string' ? { path: health } : health;
+	const handler = async ({ reply }: BaseContext) => {
+		let ok = true;
+		if (check !== undefined) {
+			try {
+				ok = (await check()) !== false;
+			} catch {
+				ok = false;
+			}
+		}
+		return ok
+			? reply(200, 'ok', NO_STORE)
+			: reply(503, 'unavailable', NO_STORE);
+	};
+	(handler as { [HEALTH]?: true })[HEALTH] = true;
+	(app as unknown as { get(path: string, handler: unknown): unknown }).get(
+		path,
+		handler,
+	);
 }
