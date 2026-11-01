@@ -7,7 +7,9 @@ number on it. Every release, with each change it made, is in
 
 ## Now
 
-Nothing in progress.
+- **`health()` in text, and liveness alone.** `format: 'text'` answers `ok` /
+  `unavailable`, `ready: false` mounts `GET /health` alone, and `live` checks
+  it. `@alxia/react-router`'s `createServer({ health })` is built on it.
 
 ## Next
 

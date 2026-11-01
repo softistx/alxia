@@ -146,4 +146,50 @@ describe('health(): the cache and the shutdown', () => {
 			'health(): cache must be a number of milliseconds, 0 or more; got NaN',
 		);
 	});
+
+	test("format: 'text' answers ok or unavailable as text/plain, never cached", async () => {
+		const app = alxia().plugin(
+			health({ format: 'text', checks: { db: () => false } }),
+		);
+		const live = await app.request('/health');
+		expect(live.status).toBe(200);
+		expect(await live.text()).toBe('ok');
+		expect(live.headers.get('content-type')).toContain('text/plain');
+		expect(live.headers.get('cache-control')).toBe('no-store');
+		const ready = await app.request('/ready');
+		expect(ready.status).toBe(503);
+		expect(await ready.text()).toBe('unavailable');
+	});
+
+	test('ready: false mounts liveness alone', async () => {
+		const app = alxia().plugin(health({ ready: false }));
+		expect((await app.request('/health')).status).toBe(200);
+		expect((await app.request('/ready')).status).toBe(404);
+	});
+
+	test('live: a check that returns false, throws, rejects or is late makes liveness a 503; undefined is healthy', async () => {
+		const answer = async (
+			live: () => unknown,
+			format?: 'text',
+		): Promise<[number, string]> => {
+			const app = alxia().plugin(
+				health({ ready: false, live, timeout: 20, ...(format && { format }) }),
+			);
+			const response = await app.request('/health');
+			return [response.status, await response.text()];
+		};
+		expect(await answer(() => false)).toEqual([503, '{"status":"down"}']);
+		expect(
+			(
+				await answer(() => {
+					throw new Error('x');
+				})
+			)[0],
+		).toBe(503);
+		expect((await answer(() => Promise.reject(new Error('x'))))[0]).toBe(503);
+		expect((await answer(() => new Promise(() => {})))[0]).toBe(503);
+		expect(await answer(() => false, 'text')).toEqual([503, 'unavailable']);
+		expect((await answer(() => undefined))[0]).toBe(200);
+		expect((await answer(async () => true))[0]).toBe(200);
+	});
 });

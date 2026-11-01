@@ -142,6 +142,25 @@ a loader, a message React Router or the browser prints, or an error from
 
 ## Thrown or printed
 
+### `503 unavailable` from the `health` probe
+
+`createServer({ health: { check } })` answers `503` `unavailable` when
+`check` returned `false`, threw, rejected, or did not settle within
+`timeout` (1 000 ms by default). The error is not logged: call the check
+yourself to see it. A `check` that returns nothing counts as healthy.
+
+Two traps:
+
+- A `/health` declared in `configure` (or `beforeAll`) is shadowed by the
+  probe, which is declared first at the same path: remove it, or give the
+  option another `path`.
+- A check that never settles holds the probe until `timeout`, then answers
+  503. Lower `timeout` if the platform's probe gives up sooner.
+
+```ts
+createServer({ health: { check: () => db.ping(), timeout: 500 } });
+```
+
 ### `Not a step-up intent` (a 400 from `stepUp.route`)
 
 **When:** a page posts to the route that serves `stepUpSteps().route` with an

@@ -110,6 +110,7 @@ Every option is optional:
 | option | what it does |
 | --- | --- |
 | `configure(app)` | the app the pages run behind: its middlewares and `/api`. It returns the app, and what it builds is what the loaders read |
+| `health` | `'/health'` or `{ path?, check?, timeout? }`: a liveness probe declared before everything else; see [A health probe](#a-health-probe) |
 | `beforeAll(app)` | runs first, on a new app. What it declares applies to the client's files too: a rate limit, a guard on everything, a logger that should see every asset. It returns the app, which `configure` then receives |
 | `getLoadContext(ctx, context)` | sets the app's own keys on React Router's provider, `ctx` typed by `configure`'s app |
 | `build`, `mode`, `client` | override what the plugin wires; see [Escape hatches](#escape-hatches) |
@@ -152,6 +153,22 @@ export default createServer({
 `configure` and `beforeAll` must return the app; one that returns nothing
 is a compile error. A middleware that needs something an earlier one
 derived is typed by the app it is given, as anywhere in alxia.
+
+## A health probe
+
+```ts
+createServer({ health: { path: '/health', check: () => db.ping() } });
+```
+
+`GET /health` answers `200` `ok` as `text/plain` with `cache-control:
+no-store`, or `503` `unavailable` when `check` returns `false`, throws,
+rejects or outlasts `timeout` (1 000 ms by default); `undefined` or no
+return value counts as healthy, and the error is not logged. It is declared
+before `beforeAll`, the client's files and every middleware, so it renders
+nothing, reads no session and sets no cookie. It is liveness only: it is
+`@alxia/core`'s `health()` with `format: 'text'` and `ready: false`, and, as
+that one, left out by `matchesSpec`. For `/ready` and its checks mount
+`health()` yourself in `beforeAll`.
 
 ## Behind a proxy
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import type { BaseContext } from '@alxia/core';
+import { type BaseContext, isHealthRoute } from '@alxia/core';
 // By its published name, as the fixture's build imports it: see
 // test/react-router-helpers.ts.
 import {
@@ -194,6 +194,22 @@ describe('the types', () => {
 			expect(response.headers.get('set-cookie')).toBeNull();
 			// The guards still refuse the pages.
 			expect((await app.request('/', { headers: browser })).status).toBe(401);
+		});
+
+		test("the probe is core's health() route, which matchesSpec leaves out", async () => {
+			const app = probe({ health: '/health' });
+			const route = app.routes.find((r) => r.path === '/health');
+			expect(route).toBeDefined();
+			expect(isHealthRoute(route as never)).toBe(true);
+			// Liveness alone: no /ready.
+			expect((await app.request('/ready')).status).not.toBe(200);
+		});
+
+		test('a check that never settles answers 503 after the timeout', async () => {
+			const app = probe({
+				health: { check: () => new Promise(() => {}), timeout: 20 },
+			});
+			expect((await app.request('/health')).status).toBe(503);
 		});
 
 		test('{ path } defaults to /health', async () => {

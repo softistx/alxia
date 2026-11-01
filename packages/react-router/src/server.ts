@@ -8,7 +8,6 @@ import {
 	type Alxia,
 	type AnyAlxia,
 	alxia,
-	type BaseContext,
 	type ContextOf,
 	type Empty,
 	type ListenInfo,
@@ -17,6 +16,7 @@ import {
 	type ProxyTrust,
 } from '@alxia/core';
 import type { RouterContextProvider, ServerBuild } from 'react-router';
+import { declareHealth, type ServerHealth } from './health';
 import { declareClient, reactRouter } from './react-router';
 
 /** An app as `alxia()` makes it: what `beforeAll`, or `configure`, receives. */
@@ -38,25 +38,12 @@ export interface ServerWiring {
 	readonly client?: string | URL | undefined;
 }
 
-/** `createServer({ health })` in its long form. */
-export interface ServerHealth {
-	/** Where the probe answers, `GET`: `/health` by default. */
-	readonly path?: `/${string}`;
-	/**
-	 * Called on each probe: the probe answers 503 when it throws, rejects or
-	 * returns `false`, 200 otherwise. Without it the probe is liveness alone.
-	 */
-	readonly check?: () => MaybePromise<boolean | undefined | void>;
-}
-
-/** Marks the probe, as core's `health()` marks its own: `isHealthRoute` reads it. */
-const HEALTH: unique symbol = Symbol.for('alxia.health') as never;
-
 export interface ServerOptions<Before extends AnyAlxia, App extends AnyAlxia> {
 	/**
 	 * A health probe, declared before everything else: before `beforeAll`,
 	 * the client's files and every middleware, so it needs no session, sets
-	 * no cookie and renders nothing. `GET` answers `200` `ok` as `text/plain`,
+	 * no cookie and renders nothing: `@alxia/core`'s `health()` in text,
+	 * liveness alone (no `/ready`). `GET` answers `200` `ok` as `text/plain`,
 	 * or `503` `unavailable` when `check` fails, always with
 	 * `cache-control: no-store`. A path, or `{ path, check }`.
 	 */
@@ -217,33 +204,4 @@ export function createServer<
 /** In dev, the route table `listen` prints; else one line. */
 function announce({ dev, table, url }: ListenInfo): void {
 	console.log(dev ? table : `alxia listening on ${url}`);
-}
-
-const NO_STORE = { headers: { 'cache-control': 'no-store' } };
-
-/** Declares the probe first on `app`: nothing runs before it. */
-function declareHealth(
-	app: AnyAlxia,
-	health: NonNullable<ServerOptions<AnyAlxia, AnyAlxia>['health']>,
-): void {
-	const { path = '/health', check } =
-		typeof health === 'string' ? { path: health } : health;
-	const handler = async ({ reply }: BaseContext) => {
-		let ok = true;
-		if (check !== undefined) {
-			try {
-				ok = (await check()) !== false;
-			} catch {
-				ok = false;
-			}
-		}
-		return ok
-			? reply(200, 'ok', NO_STORE)
-			: reply(503, 'unavailable', NO_STORE);
-	};
-	(handler as { [HEALTH]?: true })[HEALTH] = true;
-	(app as unknown as { get(path: string, handler: unknown): unknown }).get(
-		path,
-		handler,
-	);
 }

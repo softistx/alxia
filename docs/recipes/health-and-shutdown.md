@@ -197,3 +197,11 @@ terminationGracePeriodSeconds: 30 # more than shutdownTimeout (25 s above)
 - [GraphQL](graphql-api.md): subscriptions end on shutdown
 - [`@alxia/core` troubleshooting](../../packages/core/docs/troubleshooting.md):
   a 503 from `/ready`, a shutdown that takes 10 seconds
+
+## Text answers and liveness alone
+
+`health({ format: 'text' })` answers `ok` (or `unavailable` for a 503) as
+`text/plain`, for a probe a load balancer reads. `health({ ready: false })`
+mounts `GET /health` alone, and `live: () => db.ping()` makes that probe
+answer 503 when the check returns `false`, throws, rejects or outlasts
+`timeout`; an `undefined` result counts as healthy.
