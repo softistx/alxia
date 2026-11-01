@@ -74,6 +74,33 @@ declare module '@alxia/modules' {
 `resolveModules` returns, whose type is the plain `readonly Module[]`. Without
 it, `ModuleMongo<Name>` accepts any name and any collection.
 
+## Typing the opaque slots
+
+`collections`, `migrations` and a job's `scope` and `backoff.base` are opaque
+(`unknown`, `never`, `string`) because the host's layers define them. Type them
+once, in the same `Register` merge, and the manifests and the readers follow:
+
+```ts
+declare module '@alxia/modules' {
+	interface Register {
+		modules: typeof registered;
+		migration: Migration; // migrations, coreMigrations
+		collection: CollectionConfig; // collections, coreCollections
+		scope: Scope; // what a job's run receives
+		duration: Duration; // a job's backoff.base
+	}
+}
+
+migrationsOf(modules); // Migration[], no cast
+collectionsOf(modules); // Record<string, CollectionConfig>
+jobsOf(modules)[0].job.run; // (scope: Scope, now: Date) => Promise<unknown>
+```
+
+Each key is optional and independent. A slot you do not register keeps its
+open type (`unknown`, `never` for `scope`, `string` for `duration`), so
+existing code compiles unchanged. A registered slot is checked in
+`defineModule`: a migration or a duration of the wrong shape is a compile error.
+
 ## Readers
 
 | Reader | Returns |
@@ -199,6 +226,7 @@ imports, re-exports and dynamic imports included.
 `ModuleJob` and `NamedJob` (a job, and a job with its `<module>.<job>` name),
 `ModuleName` (the registered names), `Registered` (the registered list),
 `CollectionsOf` and `CoreCollectionsOf` (every collection, by name),
+`SlotOf` and `JobScope` (the registered slot types),
 `ViewOf` (the manifest of a module and of its direct dependencies),
 `ModuleMongo` and `ModuleHandle` (above), `BoundaryOptions` and
 `BoundaryViolation` (the boundary test).

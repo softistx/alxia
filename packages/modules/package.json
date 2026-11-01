@@ -33,7 +33,7 @@
 	"scripts": {
 		"build": "bun run ../../build.ts",
 		"test": "bun test src",
-		"typecheck": "tsc --noEmit && tsc --noEmit -p test/register"
+		"typecheck": "tsc --noEmit && tsc --noEmit -p test/register && tsc --noEmit -p test/slots"
 	},
 	"alxia": {
 		"entrypoints": [
