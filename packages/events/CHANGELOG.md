@@ -1,5 +1,13 @@
 # @alxia/events
 
+## 0.1.3
+
+### Patch Changes
+
+- Updated dependencies [[`fd54a4b`](https://github.com/softistx/alxia/commit/fd54a4b24d9955d802dda9a2b48c9cf3bf4f55e8)]:
+  - @alxia/modules@0.3.0
+  - @alxia/tenancy@0.1.3
+
 ## 0.1.2
 
 ### Patch Changes
