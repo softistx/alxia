@@ -115,7 +115,7 @@ existing code compiles unchanged. A registered slot is checked in
 | `defaultGrantsOf` | permissions by role, merged across modules |
 | `collectionsOf`, `coreCollectionsOf` | collections by name |
 | `migrationsOf`, `coreMigrationsOf` | migrations in order, a module after its `dependsOn` |
-| `jobsOf` | `{ name: '<module>.<job>', module, job }` for each job |
+| `jobsOf` | `{ name: '<module>.<job>', module, job }` for each job; two modules giving the same name is a `ModuleGraphError` |
 | `textsOf` | `{ [locale]: { [key]: text } }`, a key repeated in one locale is refused |
 
 Pass them the resolved list so the order is the dependency order.

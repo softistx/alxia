@@ -34,6 +34,10 @@ into infrastructure outside the modules, and have both depend on it.
 The message ends with the two modules, `("a" and "b")`. (Also `core collection "x"`.) Two modules declare the same collection name.
 Rename one; prefixing names with their module (`notes_items`) avoids it.
 
+## `job "a.b.c" is declared by two modules`
+
+`jobsOf` names each job `<module>.<job>`, and two modules can produce the same name: module `a.b` with job `c`, and module `a` with job `b.c`. The message ends with the two modules, `("a.b" and "a")`. Rename the job or the module; the name is the host's queue key, so it must be unique.
+
 ## `text (en) "k" is declared by two modules`
 
 Two modules give the same key for a locale; the message ends with them, `("x" and "y")`. Prefix keys with the module name.

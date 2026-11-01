@@ -183,14 +183,23 @@ export interface NamedJob {
 	job: ModuleJob;
 }
 
-export const jobsOf = (modules: readonly Module[]): NamedJob[] =>
-	modules.flatMap((module) =>
+// A qualified name two modules produce (`a.b` + `c`, `a` + `b.c`) is a
+// `ModuleGraphError`: a host keys its queue on it.
+export const jobsOf = (modules: readonly Module[]): NamedJob[] => {
+	uniqueNames(
+		modules,
+		(module) =>
+			Object.keys(module.jobs ?? {}).map((key) => `${module.name}.${key}`),
+		'job',
+	);
+	return modules.flatMap((module) =>
 		Object.entries(module.jobs ?? {}).map(([key, job]) => ({
 			name: `${module.name}.${key}`,
 			module: module.name,
 			job,
 		})),
 	);
+};
 
 // Texts merged by locale. A key two modules give for one locale is refused.
 export function textsOf(
