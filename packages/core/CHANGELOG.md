@@ -1,5 +1,11 @@
 # @alxia/core
 
+## 0.18.1
+
+### Patch Changes
+
+- [#509](https://github.com/softistx/alxia/pull/509) [`0529d46`](https://github.com/softistx/alxia/commit/0529d466895b2570aa5ef0725c7699c290bf217f) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `use()` after `health()` no longer warns, in dev, that the middleware does not run on the probes: they are declared before it on purpose.
+
 ## 0.18.0
 
 ### Minor Changes
