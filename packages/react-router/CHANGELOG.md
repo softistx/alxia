@@ -1,5 +1,16 @@
 # @alxia/react-router
 
+## 0.35.0
+
+### Minor Changes
+
+- [#506](https://github.com/softistx/alxia/pull/506) [`abb6526`](https://github.com/softistx/alxia/commit/abb6526bdbcefa0af34b57e53b15eb22f7d87cfd) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `createServer({ health })` declares a liveness probe ahead of every middleware, the client's files and the pages: `health: '/health'` or `health: { path?, check?, timeout? }`. It is `@alxia/core`'s `health({ format: 'text', ready: false })`: `GET` answers `200` `ok` (`text/plain`), or `503` `unavailable` when the optional async `check` returns `false`, throws or outlasts `timeout` (1 000 ms); `undefined` counts as healthy. Always `cache-control: no-store`, no session, no cookie, no render. Requires `@alxia/core` with the new `format`, `ready` and `live` options.
+
+### Patch Changes
+
+- Updated dependencies [[`abb6526`](https://github.com/softistx/alxia/commit/abb6526bdbcefa0af34b57e53b15eb22f7d87cfd)]:
+  - @alxia/core@0.18.0
+
 ## 0.34.0
 
 ### Minor Changes
