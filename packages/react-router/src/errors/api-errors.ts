@@ -3,6 +3,7 @@ import type { ApiErrorLike } from './api-error';
 import { describeApiErrors } from './describe';
 import type { FetcherResultOptions } from './fetcher-result';
 import type { FormErrors } from './form-errors';
+import type { FormRefusal } from './form-refusal';
 import type { ApiMessages } from './messages';
 import type { RouteErrorOptions } from './route-error';
 
@@ -98,6 +99,17 @@ export interface ApiErrors<L extends string> {
 		language: L,
 		route?: RouteErrorOptions,
 	): ApiRefusal;
+	/**
+	 * A fetcher form's refusal (`fetcherRefusal`) with its field issues under
+	 * the form field `fieldOf` names for each input path: `{ error,
+	 * fieldErrors, status }`, `error` empty when every issue found its field.
+	 */
+	formRefusal(
+		error: unknown,
+		language: L,
+		fieldOf: (path: string) => string | undefined,
+		route?: RouteErrorOptions,
+	): FormRefusal;
 	/**
 	 * Runs the mutation of an action a fetcher posted to: `{ ok: true }` with
 	 * `about` and the mutation's value, or `{ ok: false, error }` with `about`

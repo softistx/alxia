@@ -2647,14 +2647,15 @@ export async function loader() {
 
 ### An action shows the error page
 
-An action that calls `fetcherResult`, `fetcherRefusal` or `submitForm` ends on
+An action that calls `fetcherResult`, `fetcherRefusal`, `formRefusal` or `submitForm` ends on
 the route's error page instead of answering `{ ok: false }` or the form's
 errors.
 
 **Why:** by design, these helpers answer only what the page can word. They
 throw `routeError(error)` for a 401 (the session code redirects to the sign-in
 first), for a failure that is not an API refusal (a network error, a bug of the
-app's own code), and, for `submitForm`, for a 404 that names none of the
+app's own code), and, for `submitForm` only (not `formRefusal`, which answers a 404 as the
+form's message), for a 404 that names none of the
 form's fields: the record itself is gone, and no field message could say so.
 
 **Fix:** none is needed for a 401 or a real failure: the error page is the

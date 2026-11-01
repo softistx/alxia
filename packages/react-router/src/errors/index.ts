@@ -35,6 +35,7 @@ export {
 } from './code-resolver';
 export type { FetcherResultOptions } from './fetcher-result';
 export type { FormErrors } from './form-errors';
+export type { FormRefusal } from './form-refusal';
 export {
 	type JsonActions,
 	type JsonActionsOptions,

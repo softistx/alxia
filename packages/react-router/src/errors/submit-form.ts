@@ -1,6 +1,7 @@
 import { data } from 'react-router';
 import { isApiErrorLike } from './api-error';
 import type { ApiErrors } from './api-errors';
+import { placeFieldErrors } from './field-placement';
 import type { FormErrors } from './form-errors';
 import { type RouteErrorOptions, routeError } from './route-error';
 
@@ -28,15 +29,12 @@ export async function submitForm<L extends string, T>(
 		if (error.status === 404 && !(field && fieldOf(field))) {
 			throw routeError(error, route);
 		}
-		const byField: Record<string, string> = {};
-		const unplaced: string[] = [];
-		for (const [path, message] of Object.entries(
-			errors.fieldErrors(error, language),
-		)) {
-			const field = fieldOf(path);
-			if (field) byField[field] = message;
-			else unplaced.push(message);
-		}
+		const { byField, unplaced } = placeFieldErrors(
+			errors,
+			error,
+			language,
+			fieldOf,
+		);
 		const formError =
 			Object.keys(byField).length && !unplaced.length
 				? undefined

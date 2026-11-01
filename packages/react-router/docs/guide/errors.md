@@ -392,7 +392,7 @@ export const apiErrors = createApiErrors<'en' | 'fr'>({
 
 `reword` sees the text `apiErrorMessage` returns for an error with a code,
 whichever produced it: the catalogue, the API's own message, or `byCode`; so
-`apiRefusal`, `fetcherResult`, `fetcherRefusal`, `submitForm` and a single
+`apiRefusal`, `fetcherResult`, `fetcherRefusal`, `formRefusal`, `submitForm` and a single
 `extensions.field` are reworded too. It does not see `refused`'s text (an
 error with no API code), `unavailable`'s (a network failure, which is no API
 code), `translateCode`'s, nor the entries of `extensions.fields`, which go
@@ -586,6 +586,52 @@ export async function action({ request }: Route.ActionArgs) {
 		const { message, status } = apiErrors.fetcherRefusal(error, 'en');
 		return Response.json({ ok: false, error: message }, { status });
 	}
+}
+```
+
+`apiErrors.formRefusal(error, language, fieldOf)` is `fetcherRefusal` for a dialog that
+posts through a fetcher and shows field errors: it answers `{ error,
+fieldErrors, status }`, each refused field under the form field `fieldOf`
+names for its input path. `error` is empty when every field message found its
+field; otherwise it is the refusal's message followed by the messages of the
+issues that map to no field (the `formError` of `submitForm`), and it is the
+refusal's message alone for a refusal that names no field or an API it cannot
+reach.
+On the page, `useFormRefusal(fetcher.data)` (from `@alxia/react-router/fetcher`) returns the `FormErrors` of the
+last answer, or `undefined` for no answer, a done step or a refusal without
+`fieldErrors`.
+
+```tsx
+import { useFetcher } from 'react-router';
+import { useFormRefusal } from '@alxia/react-router/fetcher';
+import { apiErrors } from './api-errors';
+import type { Route } from './+types/items';
+
+// Your own call to the API, declared here as a stub.
+declare function saveItem(input: unknown): Promise<void>;
+
+export async function action({ request }: Route.ActionArgs) {
+	try {
+		await saveItem(Object.fromEntries(await request.formData()));
+		return { ok: true as const };
+	} catch (error) {
+		// 'input.name' is the form's 'name' field; other paths stay in `error`.
+		return apiErrors.formRefusal(error, 'en', (path) =>
+			path.startsWith('input.') ? path.slice('input.'.length) : undefined,
+		);
+	}
+}
+
+export function ItemDialog() {
+	const fetcher = useFetcher<typeof action>();
+	const errors = useFormRefusal(fetcher.data);
+	return (
+		<fetcher.Form method="post">
+			<input name="name" aria-invalid={Boolean(errors?.fieldErrors?.['name'])} />
+			{errors?.fieldErrors?.['name']}
+			{errors?.formError}
+		</fetcher.Form>
+	);
 }
 ```
 
