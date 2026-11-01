@@ -6,6 +6,8 @@
 - [`collection "x" is declared by two modules`](#collection-x-is-declared-by-two-modules)
 - [`text (en) "k" is declared by two modules`](#text-en-k-is-declared-by-two-modules)
 - [`module boundaries broken`](#module-boundaries-broken)
+- [`assertBoundaries: options (…) belong to the glob form`](#assertboundaries-options--belong-to-the-glob-form)
+- [`assertBoundaries: roots must name at least one folder`](#assertboundaries-roots-must-name-at-least-one-folder)
 - [`Property 'x' does not exist on type ModuleMongo`](#property-x-does-not-exist-on-type-modulemongo)
 - [`Type '"x"' does not satisfy the constraint` on `ModuleMongo<'x'>`](#type-x-does-not-satisfy-the-constraint-on-modulemongox)
 - [`ModuleHandle` rejects my handle](#modulehandle-rejects-my-handle)
@@ -38,13 +40,32 @@ Two modules give the same key for a locale; the message ends with them, `("x" an
 
 ## `module boundaries broken`
 
-`assertBoundaries` lists each file and import with its rule:
+`assertBoundaries` throws `module boundaries broken:` and one line per
+violation, `<file> imports "<specifier>": <rule>`, the file relative to `root`
+and the specifier as written in the source. The rule is one of:
 
 - `only via public.ts`: the import reaches a file inside another module.
   Import its `public.ts` instead, or move the shared code out of both modules.
 - `not in dependsOn`: the import reaches another module's surface but the
   importing module does not list it. Add it to `dependsOn` if the dependency
   is real.
+- `layer "src/kernel" may not import layer "src/modules"`: a file of a lower
+  layer (earlier in `layers`) imports a higher one, by a relative path or an
+  alias. Invert the dependency (the module calls the kernel, or the kernel
+  takes the module's part as a parameter), or move the shared code down.
+- An alias import is not reported: its prefix is missing from `aliases`, or
+  its folder is not under a root or a layer. Prefixes are matched at a `/`
+  boundary, longest first (`@` never takes `@nxgt/x`), and the folder is
+  relative to `root`.
+
+## `assertBoundaries: options (…) belong to the glob form`
+
+A config object was passed with a third argument. Drop it: put `root` in the
+config and the `surface` on each entry of `roots`.
+
+## `assertBoundaries: roots must name at least one folder`
+
+The config's `roots` is empty. List each folder holding one folder per module.
 
 ## `Property 'x' does not exist on type ModuleMongo`
 

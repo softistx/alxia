@@ -204,8 +204,46 @@ await assertBoundaries(modules, 'src/modules/**/*.ts', {
 
 It throws one error listing every violation: a module importing a file of
 another module other than its surface, or importing its surface without
-naming it in `dependsOn`. Only relative imports are followed; spec files and
-folders that are not a registered module are skipped.
+naming it in `dependsOn`. Relative imports are followed (and `aliases` ones,
+in the config form below); other bare imports are ignored. Spec files and
+folders that are not a registered module are skipped. A specifier may carry
+`.js` or `.ts`: `../pricing/public.js` is the surface `public`.
+
+### Several roots, layers and aliases
+
+A host with a kernel and a business layer passes a config object in place of
+the glob (the glob form stays as it is):
+
+```ts
+await assertBoundaries(modules, {
+	root: process.cwd(), // the folder the paths below are relative to (default)
+	roots: [
+		{ dir: 'src/kernel', surface: 'index' },
+		{ dir: 'src/modules', surface: 'public' },
+	],
+	layers: ['src/kernel', 'src/modules'],
+	aliases: { '@/': 'src/' },
+});
+```
+
+- `roots`: each folder holds one folder per module, and is held to its own
+  `surface` (default `public`). The `.ts` and `.tsx` files under it are read.
+- `layers`: folders, lowest first. A file of a layer may not import a file
+  of a later one, so the kernel above may not import a module. Pass a list of
+  lists for several independent orders. Layer folders are read too, and the
+  rule covers every file in them, registered module or not.
+- `aliases`: an import prefix and the folder it stands for, relative to
+  `root`. An alias import is followed like a relative one; other bare imports
+  (packages) are ignored. A prefix matches at a `/` boundary, so `@/` or `@`
+  stand for `@/x` and never for `@nxgt/x`; the longest prefix wins.
+- The roots and layers are read as `.ts`, `.tsx`, `.mts`, `.cts`, `.js`,
+  `.jsx`, `.mjs` and `.cjs`.
+- The config form takes no third argument: `modulesDir`, `surface` and `root`
+  of `BoundaryOptions` belong to the glob form, and passing them throws. Put
+  `root` in the config and the surface on each root.
+
+Each violation names its rule: `only via public.ts`, `not in dependsOn`, or
+`layer "src/kernel" may not import layer "src/modules"`.
 
 ### Without the filesystem
 
@@ -222,6 +260,24 @@ const found = boundaryViolations(
 // [{ file: '/app/src/modules/notes/a.ts', imported: '../billing/prices', rule: 'only via public.ts' }]
 ```
 
+It also takes `BoundaryCheck`, `{ roots, layers, aliases, root }` with
+absolute paths, in place of `{ modulesRoot, surface }`; `root` only shortens
+the layer names in the messages (they are absolute without it):
+
+```ts
+const found = boundaryViolations(
+	{ '/app/src/kernel/users/a.ts': 'import "@/modules/notes/public";' },
+	modules,
+	{
+		roots: [{ dir: '/app/src/modules', surface: 'public' }],
+		layers: ['/app/src/kernel', '/app/src/modules'],
+		aliases: { '@/': '/app/src/' },
+		root: '/app',
+	},
+);
+// [{ file: '/app/src/kernel/users/a.ts', imported: '@/modules/notes/public', rule: 'layer "src/kernel" may not import layer "src/modules"' }]
+```
+
 `importsOf(text)` returns the import specifiers of a source text, type-only
 imports, re-exports and dynamic imports included.
 
@@ -233,5 +289,6 @@ imports, re-exports and dynamic imports included.
 `CollectionsOf` and `CoreCollectionsOf` (every collection, by name),
 `SlotOf` and `JobScope` (the registered slot types),
 `ViewOf` (the manifest of a module and of its direct dependencies),
-`ModuleMongo` and `ModuleHandle` (above), `BoundaryOptions` and
-`BoundaryViolation` (the boundary test).
+`ModuleMongo` and `ModuleHandle` (above), `BoundaryOptions`,
+`BoundaryConfig`, `BoundaryRoot`, `BoundaryCheck` and `BoundaryViolation` (the
+boundary test).

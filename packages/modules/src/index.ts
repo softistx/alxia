@@ -1,6 +1,9 @@
 export {
 	assertBoundaries,
+	type BoundaryCheck,
+	type BoundaryConfig,
 	type BoundaryOptions,
+	type BoundaryRoot,
 	type BoundaryViolation,
 	boundaryViolations,
 	importsOf,
