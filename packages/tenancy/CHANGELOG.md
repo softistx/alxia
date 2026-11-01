@@ -1,5 +1,12 @@
 # @alxia/tenancy
 
+## 0.1.2
+
+### Patch Changes
+
+- Updated dependencies [[`d646184`](https://github.com/softistx/alxia/commit/d646184f3f8276d34febba9427dc97973c5da1ad)]:
+  - @alxia/modules@0.2.0
+
 ## 0.1.1
 
 ### Patch Changes
