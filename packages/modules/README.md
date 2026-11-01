@@ -70,6 +70,19 @@ test('modules only meet through public.ts', async () => {
 });
 ```
 
+Several roots, a layer rule and path aliases take a config object instead of the glob:
+
+```ts
+await assertBoundaries(modules, {
+	roots: [
+		{ dir: 'src/kernel', surface: 'index' },
+		{ dir: 'src/modules', surface: 'public' },
+	],
+	layers: ['src/kernel', 'src/modules'], // lowest first: the kernel may not import a module
+	aliases: { '@/': 'src/' },
+});
+```
+
 `assertBoundaries` needs Bun (it reads files with `Bun.Glob` and `Bun.file`); the
 rest of the package is plain TypeScript.
 
@@ -80,12 +93,12 @@ rest of the package is plain TypeScript.
 | `defineModule(definition)` | the manifest, frozen, with its literal type kept |
 | `resolveModules(list)` | checks the list and returns it in dependency order; throws `ModuleGraphError` |
 | `typeDefsOf`, `codesOf`, `permissionsOf`, `emitsOf`, `defaultGrantsOf`, `collectionsOf`, `coreCollectionsOf`, `migrationsOf`, `coreMigrationsOf`, `jobsOf`, `textsOf` | what the host reads from a resolved list |
-| `assertBoundaries(registry, glob, options)` | a test helper: throws listing every import that breaks the boundaries (Bun only) |
+| `assertBoundaries(registry, glob \| config, options)` | a test helper: throws listing every import that breaks the boundaries, with its rule (Bun only); `config` is `{ roots, layers, aliases }` |
 | `boundaryViolations(files, registry, options)`, `importsOf(text)` | the pure checker, and the import scanner it uses |
 | `ModuleGraphError`, `ModuleGraphErrorCode` | the error `resolveModules` and the readers throw: a `code` (`modules.duplicate-module`, `modules.unknown-dependency`, `modules.dependency-cycle`, `modules.duplicate-declaration`) and a message. `permissionsOf` and `emitsOf` throw it for a permission or an event type two modules declare, never merging silently |
 | `Register` | merged by the app to name its registry and to type the slots `migration`, `collection`, `scope` and `duration` once |
 | `ModuleMongo`, `ModuleHandle`, `ModuleCoreMongo`, `ModuleCoreHandle`, `ModuleName`, `CollectionsOf`, `CoreCollectionsOf`, `ViewOf`, `Registered`, `SlotOf`, `JobScope` | the types derived from the registry |
-| `Module`, `ModuleDefinition`, `ModuleJob`, `NamedJob`, `BoundaryOptions`, `BoundaryViolation` | the other types |
+| `Module`, `ModuleDefinition`, `ModuleJob`, `NamedJob`, `BoundaryOptions`, `BoundaryConfig`, `BoundaryRoot`, `BoundaryCheck`, `BoundaryViolation` | the other types |
 
 `typescript` is the only peer, for the declarations.
 

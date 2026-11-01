@@ -45,6 +45,13 @@ Two modules give the same key for a locale; the message ends with them, `("x" an
 - `not in dependsOn`: the import reaches another module's surface but the
   importing module does not list it. Add it to `dependsOn` if the dependency
   is real.
+- `layer "src/kernel" may not import layer "src/modules"`: a file of a lower
+  layer (earlier in `layers`) imports a higher one, by a relative path or an
+  alias. Invert the dependency (the module calls the kernel, or the kernel
+  takes the module's part as a parameter), or move the shared code down.
+- An alias import is not reported: its prefix is missing from `aliases`, or
+  its folder is not under a root or a layer. Prefixes are matched at the
+  start, longest first, and the folder is relative to `root`.
 
 ## `Property 'x' does not exist on type ModuleMongo`
 

@@ -207,6 +207,36 @@ another module other than its surface, or importing its surface without
 naming it in `dependsOn`. Only relative imports are followed; spec files and
 folders that are not a registered module are skipped.
 
+### Several roots, layers and aliases
+
+A host with a kernel and a business layer passes a config object in place of
+the glob (the glob form stays as it is):
+
+```ts
+await assertBoundaries(modules, {
+	root: process.cwd(), // the folder the paths below are relative to (default)
+	roots: [
+		{ dir: 'src/kernel', surface: 'index' },
+		{ dir: 'src/modules', surface: 'public' },
+	],
+	layers: ['src/kernel', 'src/modules'],
+	aliases: { '@/': 'src/' },
+});
+```
+
+- `roots`: each folder holds one folder per module, and is held to its own
+  `surface` (default `public`). The `.ts` and `.tsx` files under it are read.
+- `layers`: folders, lowest first. A file of a layer may not import a file
+  of a later one, so the kernel above may not import a module. Pass a list of
+  lists for several independent orders. Layer folders are read too, and the
+  rule covers every file in them, registered module or not.
+- `aliases`: an import prefix and the folder it stands for, relative to
+  `root`. An alias import is followed like a relative one; other bare imports
+  (packages) are ignored.
+
+Each violation names its rule: `only via public.ts`, `not in dependsOn`, or
+`layer "src/kernel" may not import layer "src/modules"`.
+
 ### Without the filesystem
 
 `boundaryViolations(files, registry, { surface, modulesRoot })` is the pure
@@ -222,6 +252,9 @@ const found = boundaryViolations(
 // [{ file: '/app/src/modules/notes/a.ts', imported: '../billing/prices', rule: 'only via public.ts' }]
 ```
 
+It also takes `{ roots, layers, aliases, root }` with absolute paths
+(`BoundaryCheck`) in place of `{ modulesRoot, surface }`.
+
 `importsOf(text)` returns the import specifiers of a source text, type-only
 imports, re-exports and dynamic imports included.
 
@@ -233,5 +266,6 @@ imports, re-exports and dynamic imports included.
 `CollectionsOf` and `CoreCollectionsOf` (every collection, by name),
 `SlotOf` and `JobScope` (the registered slot types),
 `ViewOf` (the manifest of a module and of its direct dependencies),
-`ModuleMongo` and `ModuleHandle` (above), `BoundaryOptions` and
-`BoundaryViolation` (the boundary test).
+`ModuleMongo` and `ModuleHandle` (above), `BoundaryOptions`,
+`BoundaryConfig`, `BoundaryRoot`, `BoundaryCheck` and `BoundaryViolation` (the
+boundary test).
