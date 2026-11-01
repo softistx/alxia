@@ -69,6 +69,7 @@ export function resolveModules(list: readonly Module[]): readonly Module[] {
 	coreCollectionsOf(ordered);
 	permissionsOf(ordered);
 	emitsOf(ordered);
+	jobsOf(ordered);
 	return ordered;
 }
 

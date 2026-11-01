@@ -4,6 +4,7 @@
 - [`module "x" depends on "y", which is not registered`](#module-x-depends-on-y-which-is-not-registered)
 - [`dependency cycle: a -> b -> a`](#dependency-cycle-a---b---a)
 - [`collection "x" is declared by two modules`](#collection-x-is-declared-by-two-modules)
+- [`job "a.b.c" is declared by two modules`](#job-abc-is-declared-by-two-modules)
 - [`text (en) "k" is declared by two modules`](#text-en-k-is-declared-by-two-modules)
 - [`module boundaries broken`](#module-boundaries-broken)
 - [`assertBoundaries: options (…) belong to the glob form`](#assertboundaries-options--belong-to-the-glob-form)

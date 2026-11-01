@@ -224,6 +224,9 @@ describe('boot errors share one shape: a namespaced code and a message', () => {
 		expect(error.message).toBe(
 			'job "a.b.c" is declared by two modules ("a.b" and "a")',
 		);
+		expect(refusal(() => resolveModules(twice)).code).toBe(
+			'modules.duplicate-declaration',
+		);
 	});
 
 	test('an event type two modules emit is refused', () => {
