@@ -6,6 +6,8 @@
 - [`collection "x" is declared by two modules`](#collection-x-is-declared-by-two-modules)
 - [`text (en) "k" is declared by two modules`](#text-en-k-is-declared-by-two-modules)
 - [`module boundaries broken`](#module-boundaries-broken)
+- [`assertBoundaries: options (…) belong to the glob form`](#assertboundaries-options--belong-to-the-glob-form)
+- [`assertBoundaries: roots must name at least one folder`](#assertboundaries-roots-must-name-at-least-one-folder)
 - [`Property 'x' does not exist on type ModuleMongo`](#property-x-does-not-exist-on-type-modulemongo)
 - [`Type '"x"' does not satisfy the constraint` on `ModuleMongo<'x'>`](#type-x-does-not-satisfy-the-constraint-on-modulemongox)
 - [`ModuleHandle` rejects my handle](#modulehandle-rejects-my-handle)
