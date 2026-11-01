@@ -19,6 +19,7 @@ import {
 	UnknownMigrationError,
 	viewerMemberships,
 } from '.';
+import { createTenantDatabases } from './databases';
 import { dbOf } from './migrate';
 
 async function setup(
@@ -397,6 +398,42 @@ describe('slot naming for tests', () => {
 		await expect(
 			store.provision({ slug: 'slot-c', name: 'C' }, ACCOUNT_A),
 		).rejects.toThrow(RangeError);
+	});
+});
+
+describe('a shared TenantDatabases', () => {
+	async function shared() {
+		const core = await openCore();
+		const databases = createTenantDatabases({
+			database: unique('org_'),
+			configure: await tenantWiring(),
+		});
+		const store = perOrganization({
+			core,
+			registry: mongoRegistry(core),
+			databases,
+			membership: async () => 'admin',
+		});
+		return { core, databases, store };
+	}
+
+	test('is the store cache: same instance, shared handles', async () => {
+		const { core, databases, store } = await shared();
+		const org = await register(core, { slug: 'shared-a' });
+		expect(store.databases).toBe(databases);
+		expect(await store.databaseOf(org)).toBe(await databases.open(org.id));
+		expect(databases.cached).toBe(1);
+	});
+
+	test('is not closed by the store: the host owns it', async () => {
+		const { core, databases, store } = await shared();
+		const org = await register(core, { slug: 'shared-b' });
+		const mongo = await databases.open(org.id);
+		await store.close();
+		expect(databases.cached).toBe(1);
+		expect(await databases.open(org.id)).toBe(mongo);
+		await databases.close();
+		expect(databases.cached).toBe(0);
 	});
 });
 

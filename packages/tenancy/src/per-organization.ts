@@ -24,17 +24,10 @@ import type {
 
 export const DEFAULT_HEADER = 'x-organization-id';
 
-export interface PerOrganizationOptions<C, K, T extends Tenant, M>
-	extends MigrationLists {
+interface OrganizationBase<K, T extends Tenant, M> extends MigrationLists {
 	/** The host's core database: the tenant registry, accounts, cross-tenant data. */
 	core: Mongo<K>;
 	registry: TenantRegistry<T>;
-	/** The prefix of a tenant database (`<prefix><id>`), or a function from the tenant id. */
-	database: DatabaseNaming;
-	/** Open tenant databases kept in the cache. Default 10. */
-	size?: number;
-	/** The wiring of one tenant database, on the shared client. */
-	configure: (database: string) => MongoConfig<C>;
 	/** The request header naming the tenant, by id or slug. Default `x-organization-id`. */
 	header?: string;
 	/** Whether the viewer belongs to the tenant, and as what. */
@@ -43,12 +36,59 @@ export interface PerOrganizationOptions<C, K, T extends Tenant, M>
 	syncCore?: (core: Mongo<K>) => Promise<void>;
 }
 
+/** The store makes its own cache of tenant databases, and closes it. */
+export interface OwnedDatabases<C> {
+	/** The prefix of a tenant database (`<prefix><id>`), or a function from the tenant id. */
+	database: DatabaseNaming;
+	/** Open tenant databases kept in the cache. Default 10. */
+	size?: number;
+	/** The wiring of one tenant database, on the shared client. */
+	configure: (database: string) => MongoConfig<C>;
+	databases?: undefined;
+}
+
+/**
+ * The store reuses a cache the host made with `createTenantDatabases`, so its
+ * HTTP app, workers and tests share one set of connections. The naming, size
+ * and wiring are the cache's own: `database`, `size` and `configure` are not
+ * accepted next to it. The cache belongs to the host: `store.close()` leaves
+ * it open, and the host closes it.
+ */
+export interface SharedDatabases<C> {
+	databases: TenantDatabases<C>;
+	database?: undefined;
+	size?: undefined;
+	configure?: undefined;
+}
+
+export type PerOrganizationOptions<
+	C,
+	K,
+	T extends Tenant,
+	M,
+> = OrganizationBase<K, T, M> & (OwnedDatabases<C> | SharedDatabases<C>);
+
 /** A `perOrganization` store, and the pieces it is made of. */
 export interface PerOrganizationStore<C, K, T extends Tenant, M>
 	extends TenantStore<C, K, T, M> {
 	readonly kind: 'perOrganization';
 	readonly header: string;
 	readonly databases: TenantDatabases<C>;
+}
+
+// The store's own cache.
+function ownDatabases<C>(options: OwnedDatabases<C>): TenantDatabases<C> {
+	const { database, configure, size } = options;
+	if (database === undefined || configure === undefined) {
+		throw new TypeError(
+			'perOrganization needs either `databases`, or `database` and `configure`',
+		);
+	}
+	return createTenantDatabases<C>({
+		database,
+		configure,
+		...(size === undefined ? {} : { size }),
+	});
 }
 
 // `fn` for every active tenant, or every one with `withDeleted`.
@@ -100,11 +140,18 @@ export function perOrganization<C, K, T extends Tenant, M>(
 		options.modules ?? [],
 		options,
 	);
-	const databases = createTenantDatabases<C>({
-		database: options.database,
-		configure: options.configure,
-		...(options.size === undefined ? {} : { size: options.size }),
-	});
+	if (
+		options.databases !== undefined &&
+		(options.database !== undefined ||
+			options.size !== undefined ||
+			options.configure !== undefined)
+	) {
+		throw new TypeError(
+			'perOrganization: `databases` carries its own naming and wiring, drop `database`, `size` and `configure`',
+		);
+	}
+	const shared = options.databases !== undefined;
+	const databases = options.databases ?? ownDatabases(options);
 
 	async function resolve(ref: string): Promise<T | undefined> {
 		const text = ref.trim();
@@ -193,6 +240,7 @@ export function perOrganization<C, K, T extends Tenant, M>(
 				everyTarget,
 				mode,
 			),
-		close: () => databases.close(),
+		// A cache handed in belongs to the host, which closes it.
+		close: () => (shared ? Promise.resolve() : databases.close()),
 	};
 }

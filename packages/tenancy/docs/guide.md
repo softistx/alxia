@@ -21,7 +21,37 @@ plugin, runs on either store and never names a database.
 | `prepare(id)` | sync, then migrations, on one tenant's database |
 | `sync()` | sync the core, then every tenant; the database names |
 | `migrate(mode)` | apply, status or rollback on the core, then every tenant |
-| `close()` | forgets what the store cached |
+| `close()` | forgets what the store cached; a no-op when the cache was handed in as `databases` |
+
+### Sharing one cache of tenant databases
+
+A host that already has a cache (an HTTP app, job workers and tests on the
+same connections) hands it in with `databases`, made by `createTenantDatabases`.
+The store reuses that very instance: `store.databases === databases`, and a
+tenant's `Mongo` is the same handle everywhere.
+
+```ts
+import { createTenantDatabases, perOrganization } from '@alxia/tenancy';
+
+export const databases = createTenantDatabases({
+	database: 'app_org_',
+	size: 20,
+	configure: (database) =>
+		defineMongo({ client, database, collections: tenantCollections }),
+});
+
+export const tenancy = perOrganization({
+	core,
+	registry,
+	databases, // instead of `database`, `size` and `configure`
+	membership,
+});
+```
+
+The cache owns the naming, the size and the wiring, so `database`, `size` and
+`configure` are not accepted next to `databases` (a `TypeError`, and a type
+error). The cache belongs to the host: `tenancy.close()` leaves it open, and
+the host calls `databases.close()` when it is done.
 
 ## Module handles
 
