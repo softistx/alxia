@@ -1,5 +1,12 @@
 # @alxia/events
 
+## 0.1.6
+
+### Patch Changes
+
+- Updated dependencies [[`cadf265`](https://github.com/softistx/alxia/commit/cadf265eeadae9e082e87d39b3194aa4dc3d3d6d)]:
+  - @alxia/tenancy@0.3.0
+
 ## 0.1.5
 
 ### Patch Changes

@@ -1,5 +1,13 @@
 # @alxia/tenancy
 
+## 0.3.0
+
+### Minor Changes
+
+- [#499](https://github.com/softistx/alxia/pull/499) [`cadf265`](https://github.com/softistx/alxia/commit/cadf265eeadae9e082e87d39b3194aa4dc3d3d6d) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `eachTenant(fn, { onError: 'collect' })` visits every tenant and resolves with one `{ tenant, ok: true, value } | { tenant, ok: false, error }` each, so a job sweep goes on when one tenant's database cannot be opened or `fn` throws. The default still rejects on the first failure and returns `R[]`. New types `TenantResult` and `EachTenant`.
+  
+  A custom `TenantStore` implementation must now provide the `EachTenant` overloads, including `'collect'`.
+
 ## 0.2.1
 
 ### Patch Changes
