@@ -3,8 +3,8 @@
  * would have run on: once per app, naming them.
  */
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
-import { alxia } from './alxia';
 import { health } from '../health/health';
+import { alxia } from './alxia';
 import { defineMiddleware } from './define-middleware';
 
 const pass = defineMiddleware((_ctx, next) => next());
