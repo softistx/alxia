@@ -1,5 +1,11 @@
 # @alxia/modules
 
+## 0.3.1
+
+### Patch Changes
+
+- [#495](https://github.com/softistx/alxia/pull/495) [`dad70c7`](https://github.com/softistx/alxia/commit/dad70c70da362ca8cdbd5ba06eeefa370182d1d1) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `jobsOf` throws a `ModuleGraphError` (`modules.duplicate-declaration`) when two modules produce the same qualified job name, such as `a.b` with job `c` and `a` with job `b.c`, instead of returning both under one name. `resolveModules` runs the check too, so the list fails at boot.
+
 ## 0.3.0
 
 ### Minor Changes
