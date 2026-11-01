@@ -1,10 +1,12 @@
 import type { Mongo, MongoActor } from '@nxgt/mongo';
 import type { Migration } from '@nxgt/mongo/migrations';
 import { migrate } from '@nxgt/mongo/migrations';
+import { visitTenants } from './each-tenant';
 import { unknownOrganization } from './errors';
 import { dbOf, migrateTargets } from './migrate';
 import { bindModules } from './modules';
 import type {
+	EachTenant,
 	MigrateMode,
 	MigrationLists,
 	Resolution,
@@ -133,9 +135,11 @@ export function single<C, K = C, T extends Tenant = Tenant>(
 				member: undefined,
 			};
 		},
-		async eachTenant(fn) {
-			return [await fn(tenant, mongo)];
-		},
+		eachTenant: ((fn, options) =>
+			visitTenants([tenant], async () => mongo, fn, options)) as EachTenant<
+			C,
+			T
+		>,
 		async provision(_input, _actor) {
 			await prepare(tenant.id);
 			return tenant;

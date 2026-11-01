@@ -7,17 +7,20 @@ import {
 } from '@nxgt/mongo';
 import { migrate } from '@nxgt/mongo/migrations';
 import { createTenantDatabases, type TenantDatabases } from './databases';
+import { visitTenants } from './each-tenant';
 import { organizationRequired, slugTaken, unknownOrganization } from './errors';
 import { dbOf, migrateTargets } from './migrate';
 import { bindModules } from './modules';
 import type { DatabaseNaming } from './names';
 import type {
+	EachTenant,
 	EachTenantOptions,
 	Membership,
 	MigrationLists,
 	Resolution,
 	Tenant,
 	TenantRegistry,
+	TenantResult,
 	TenantStore,
 	Viewer,
 } from './types';
@@ -96,17 +99,14 @@ async function eachOf<C, T extends Tenant, R>(
 	registry: TenantRegistry<T>,
 	databases: TenantDatabases<C>,
 	fn: (tenant: T, mongo: Mongo<C>) => Promise<R>,
-	{ withDeleted = false }: EachTenantOptions = {},
-): Promise<R[]> {
+	options: EachTenantOptions = {},
+): Promise<R[] | TenantResult<T, R>[]> {
+	const withDeleted = options.withDeleted ?? false;
 	const all = await registry.list({ withDeleted });
 	const visited = withDeleted
 		? all
 		: all.filter((tenant) => tenant.status === 'active');
-	const results: R[] = [];
-	for (const tenant of visited) {
-		results.push(await fn(tenant, await databases.open(tenant.id)));
-	}
-	return results;
+	return visitTenants(visited, (t) => databases.open(t.id), fn, options);
 }
 
 // `db:sync`: the core, then every organisation's database; their names.
@@ -217,7 +217,8 @@ export function perOrganization<C, K, T extends Tenant, M>(
 				member,
 			};
 		},
-		eachTenant: (fn, scope) => eachOf(registry, databases, fn, scope),
+		eachTenant: ((fn, options) =>
+			eachOf(registry, databases, fn, options)) as EachTenant<C, T>,
 		async provision(input, actor) {
 			let created: T;
 			try {

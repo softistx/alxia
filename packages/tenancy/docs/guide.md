@@ -16,7 +16,7 @@ plugin, runs on either store and never names a database.
 | `scope(request, viewer)` | `{ tenant, mongo, core, member }`, or a `TenancyError` |
 | `forModule(source, name)` | a module's `{ mongo, core }` handles, typed to its collections and its `dependsOn` ones; `source` is a scope, or `{ mongo, core: store.core }` for a tenant `eachTenant` visits |
 | `modules` | the registry the store was given |
-| `eachTenant(fn, { withDeleted })` | `fn(tenant, mongo)` on each tenant in turn |
+| `eachTenant(fn, { withDeleted, onError })` | `fn(tenant, mongo)` on each tenant in turn; `onError: 'collect'` keeps going and returns a `{ tenant, ok, value \| error }` per tenant |
 | `provision(input, actor)` | registers, prepares the database, activates |
 | `prepare(id)` | sync, then migrations, on one tenant's database |
 | `sync()` | sync the core, then every tenant; the database names |
@@ -246,7 +246,28 @@ const counts = await tenancy.eachTenant(async (tenant, mongo) => ({
 By default only `active` tenants are visited. `{ withDeleted: true }` visits
 every registered one, whatever its status, soft-deleted ones included: use it
 for maintenance that must not skip a tenant, and keep the default for jobs.
-Tenants are visited one after the other; an error stops the loop.
+Tenants are visited one after the other; by default the first error (a tenant
+database that cannot be opened, or `fn` throwing) rejects the call and the later
+tenants are not visited.
+
+### A job sweep that keeps going
+
+`{ onError: 'collect' }` visits every tenant and resolves with one result per
+tenant, `{ tenant, ok: true, value }` or `{ tenant, ok: false, error }`. A
+tenant whose database cannot be opened and a tenant whose `fn` throws are both
+failures; the others are still visited. Combine it with `withDeleted` as you
+like.
+
+```ts
+const results = await tenancy.eachTenant(
+	async (tenant, mongo) => mongo.db.outbox.deleteMany({ sentAt: { $lt: cutoff } }),
+	{ onError: 'collect' },
+);
+for (const r of results) {
+	if (!r.ok) logger.error({ tenant: r.tenant.slug, error: r.error }, 'sweep failed');
+}
+if (results.some((r) => !r.ok)) process.exitCode = 1; // report, after every tenant ran
+```
 
 ## Provisioning
 

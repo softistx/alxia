@@ -123,7 +123,14 @@ await tenancy.eachTenant(async (tenant, mongo) => {
 }); // the active organisations, one after the other
 
 await tenancy.eachTenant(visit, { withDeleted: true }); // every registered one
+
+// keep going when a tenant fails (database unreachable, `fn` throws)
+const results = await tenancy.eachTenant(visit, { onError: 'collect' });
+const failed = results.filter((r) => !r.ok); // { tenant, ok: false, error }
+// the others are { tenant, ok: true, value }
 ```
+
+By default the first failure rejects and the later tenants are not visited.
 
 ## Provision, sync, migrate
 
@@ -184,7 +191,7 @@ database.reset(); // between tests
 | `organizationRequired(header)`, `unknownOrganization()`, `slugTaken(slug)` | the `TenancyError`s the stores throw, for a host's own store or spec to throw the same ones |
 | `DEFAULT_HEADER` | `'x-organization-id'`, the header when `header` is not given |
 | `noMembers` | a `Membership` that admits nobody, for a spec or a locked-down host |
-| `Tenant`, `TenantStatus`, `TenantRegistry`, `Membership`, `TenantScope`, `Viewer`, `Resolution`, `EachTenantOptions`, `MigrationLists`, `MigrateMode`, `MigrationOutcome` | the types (`Viewer` is `{ id }`; `@alxia/access` has its own of the same shape) |
+| `Tenant`, `TenantStatus`, `TenantRegistry`, `TenantResult`, `EachTenant`, `Membership`, `TenantScope`, `Viewer`, `Resolution`, `EachTenantOptions`, `MigrationLists`, `MigrateMode`, `MigrationOutcome` | the types (`Viewer` is `{ id }`; `@alxia/access` has its own of the same shape) |
 
 ### Refusal codes
 

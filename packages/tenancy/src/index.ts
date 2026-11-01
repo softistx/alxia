@@ -29,6 +29,7 @@ export {
 export { lazyScope, type ViewerMemberships, viewerMemberships } from './scope';
 export { type SingleOptions, type SingleStore, single } from './single';
 export {
+	type EachTenant,
 	type EachTenantOptions,
 	type Membership,
 	type MigrateMode,
@@ -38,6 +39,7 @@ export {
 	type Resolution,
 	type Tenant,
 	type TenantRegistry,
+	type TenantResult,
 	type TenantScope,
 	type TenantStatus,
 	type TenantStore,

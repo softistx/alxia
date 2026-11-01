@@ -84,6 +84,30 @@ export interface EachTenantOptions {
 	 * Default: the `active` ones.
 	 */
 	withDeleted?: boolean;
+	/**
+	 * `'throw'` (default): the first failure rejects and later tenants are not
+	 * visited. `'collect'`: every tenant is visited and the call resolves with
+	 * one `TenantResult` per tenant; a database that cannot be opened and an
+	 * `fn` that throws are both a failure.
+	 */
+	onError?: 'throw' | 'collect';
+}
+
+/** One tenant's outcome under `onError: 'collect'`. */
+export type TenantResult<T, R> =
+	| { tenant: T; ok: true; value: R }
+	| { tenant: T; ok: false; error: unknown };
+
+/** `eachTenant`: the results by default, a `TenantResult` per tenant when collecting. */
+export interface EachTenant<C, T> {
+	<R>(
+		fn: (tenant: T, mongo: Mongo<C>) => Promise<R>,
+		options?: EachTenantOptions & { onError?: 'throw' },
+	): Promise<R[]>;
+	<R>(
+		fn: (tenant: T, mongo: Mongo<C>) => Promise<R>,
+		options: EachTenantOptions & { onError: 'collect' },
+	): Promise<TenantResult<T, R>[]>;
 }
 
 export type MigrateMode =
@@ -125,11 +149,12 @@ export interface TenantStore<C, K, T extends Tenant, M> {
 		source: ModuleSource<C, K>,
 		name: Name,
 	): ModuleScope<Name, C, K>;
-	/** Runs `fn` on each tenant in turn and returns the results. */
-	eachTenant<R>(
-		fn: (tenant: T, mongo: Mongo<C>) => Promise<R>,
-		options?: EachTenantOptions,
-	): Promise<R[]>;
+	/**
+	 * Runs `fn` on each tenant in turn and returns the results; the first
+	 * failure rejects. With `{ onError: 'collect' }` every tenant is visited
+	 * and the result is one `{ tenant, ok, value | error }` per tenant.
+	 */
+	eachTenant: EachTenant<C, T>;
 	/** Registers a tenant, prepares its database, activates it. */
 	provision(input: { slug: string; name: string }, actor: string): Promise<T>;
 	/** Brings one tenant's database to what the code says: sync, then migrations. Idempotent. */

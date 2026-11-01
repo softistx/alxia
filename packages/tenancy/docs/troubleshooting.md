@@ -85,6 +85,17 @@ The `cause` is the migration's error. The loop stopped at that database, so the
 ones after it were not touched. Fix the migration, then run it again; the
 databases already done skip it.
 
+## `eachTenant` stops at one tenant and the rest are never visited
+
+The default mode rejects with the first error: a tenant database that cannot be
+opened, or your `fn` throwing. For a job sweep, pass `{ onError: 'collect' }`:
+every tenant is visited and you get one `{ tenant, ok, value | error }` each.
+
+```ts
+const results = await tenancy.eachTenant(sweep, { onError: 'collect' });
+const failures = results.filter((r) => !r.ok);
+```
+
 ## An organisation stays `provisioning`
 
 `provision` registers the organisation first, so a failing database step (no
