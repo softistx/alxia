@@ -19,6 +19,7 @@ plugin, runs on either store and never names a database.
 | `eachTenant(fn, { withDeleted, onError })` | `fn(tenant, mongo)` on each tenant in turn; `onError: 'collect'` keeps going and returns a `{ tenant, ok, value \| error }` per tenant |
 | `provision(input, actor)` | registers, prepares the database, activates |
 | `prepare(id)` | sync, then migrations, on one tenant's database |
+| `activate(id, actor)` | `perOrganization` only: marks a `provisioning` tenant `active` through the registry; an active one is returned as is, an unknown or archived one is `unknown-organization` |
 | `sync()` | sync the core, then every tenant; the database names |
 | `migrate(mode)` | apply, status or rollback on the core, then every tenant |
 | `close()` | forgets what the store cached; a no-op when the cache was handed in as `databases` |
@@ -284,7 +285,16 @@ namespace: existing hosts translate them already, and they match `perOrganizatio
 and the `x-organization-id` header. The boot errors, `tenancy.module-wiring` and
 `tenancy.unknown-migration`, are the kernel's own shape: a `code` and a message.)
 If the database step fails the tenant stays
-`provisioning`. The retry is the host's: fix the cause, call `tenancy.prepare(id)`, then `registry.activate(tenant, actor)`.
+`provisioning`. The retry is the host's: fix the cause, call `tenancy.prepare(id)`, then `tenancy.activate(id, actor)` (a
+`perOrganization` store; it goes through the registry the store holds).
+`activate` on an `active` tenant returns it unchanged, so the retry can run twice, and it is safe to call concurrently (a lost
+version race that left the tenant `active` returns it);
+an unknown or `archived` id is a `TenancyError` `tenancy.errors.unknown-organization`.
+
+```ts
+await tenancy.prepare(id); // after fixing the cause
+const tenant = await tenancy.activate(id, actorId); // now `active`, resolves from requests
+```
 
 ## Sync and migrations
 

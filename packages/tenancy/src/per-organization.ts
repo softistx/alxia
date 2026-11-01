@@ -6,6 +6,7 @@ import {
 	type MongoConfig,
 } from '@nxgt/mongo';
 import { migrate } from '@nxgt/mongo/migrations';
+import { activateTenant } from './activate';
 import { createTenantDatabases, type TenantDatabases } from './databases';
 import { visitTenants } from './each-tenant';
 import { organizationRequired, slugTaken, unknownOrganization } from './errors';
@@ -77,6 +78,8 @@ export interface PerOrganizationStore<C, K, T extends Tenant, M>
 	readonly kind: 'perOrganization';
 	readonly header: string;
 	readonly databases: TenantDatabases<C>;
+	/** Marks a `provisioning` tenant `active`; see `activateTenant`. */
+	activate(tenantId: string, actor: string): Promise<T>;
 }
 
 // The store's own cache.
@@ -227,12 +230,12 @@ export function perOrganization<C, K, T extends Tenant, M>(
 				if (error instanceof ConflictError) throw slugTaken(input.slug);
 				throw error;
 			}
-			// If the database step fails the tenant stays `provisioning` and the
-			// error is thrown; `prepare` again, then `activate`, is the retry.
+			// A failed database step leaves it `provisioning`: `prepare`, `activate`.
 			await prepare(created.id);
 			return registry.activate(created, actor);
 		},
 		prepare,
+		activate: (tenantId, actor) => activateTenant(registry, tenantId, actor),
 		sync: () => syncAll(options, databases),
 		migrate: (mode) =>
 			migrateTargets(

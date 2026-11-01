@@ -140,6 +140,10 @@ const tenant = await tenancy.provision({ slug: 'north', name: 'North' }, actorId
 
 // throws a TenancyError `tenancy.errors.slug-taken` (409) when the slug is taken
 
+// a failed `provision` leaves the tenant `provisioning`: fix the cause, then
+await tenancy.prepare(tenant.id);
+await tenancy.activate(tenant.id, actorId); // `perOrganization`; active tenants are returned as is
+
 await tenancy.sync(); // `db:sync`: the core, then every organisation
 await tenancy.migrate({ kind: 'apply', dryRun: false }); // `db:migrate`
 await tenancy.migrate({ kind: 'rollback', to: '2026-10-27-marker', dryRun: true });
