@@ -171,7 +171,7 @@
     },
     "packages/events": {
       "name": "@alxia/events",
-      "version": "0.1.5",
+      "version": "0.1.6",
       "devDependencies": {
         "@alxia/modules": "workspace:^",
         "@alxia/tenancy": "workspace:^",
@@ -468,7 +468,7 @@
     },
     "packages/tenancy": {
       "name": "@alxia/tenancy",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "devDependencies": {
         "@alxia/modules": "workspace:^",
         "@nxgt/mongo": "^0.25.1",
