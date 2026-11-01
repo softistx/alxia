@@ -204,8 +204,10 @@ await assertBoundaries(modules, 'src/modules/**/*.ts', {
 
 It throws one error listing every violation: a module importing a file of
 another module other than its surface, or importing its surface without
-naming it in `dependsOn`. Only relative imports are followed; spec files and
-folders that are not a registered module are skipped.
+naming it in `dependsOn`. Relative imports are followed (and `aliases` ones,
+in the config form below); other bare imports are ignored. Spec files and
+folders that are not a registered module are skipped. A specifier may carry
+`.js` or `.ts`: `../pricing/public.js` is the surface `public`.
 
 ### Several roots, layers and aliases
 
@@ -232,7 +234,13 @@ await assertBoundaries(modules, {
   rule covers every file in them, registered module or not.
 - `aliases`: an import prefix and the folder it stands for, relative to
   `root`. An alias import is followed like a relative one; other bare imports
-  (packages) are ignored.
+  (packages) are ignored. A prefix matches at a `/` boundary, so `@/` or `@`
+  stand for `@/x` and never for `@nxgt/x`; the longest prefix wins.
+- The roots and layers are read as `.ts`, `.tsx`, `.mts`, `.cts`, `.js`,
+  `.jsx`, `.mjs` and `.cjs`.
+- The config form takes no third argument: `modulesDir`, `surface` and `root`
+  of `BoundaryOptions` belong to the glob form, and passing them throws. Put
+  `root` in the config and the surface on each root.
 
 Each violation names its rule: `only via public.ts`, `not in dependsOn`, or
 `layer "src/kernel" may not import layer "src/modules"`.
@@ -252,8 +260,23 @@ const found = boundaryViolations(
 // [{ file: '/app/src/modules/notes/a.ts', imported: '../billing/prices', rule: 'only via public.ts' }]
 ```
 
-It also takes `{ roots, layers, aliases, root }` with absolute paths
-(`BoundaryCheck`) in place of `{ modulesRoot, surface }`.
+It also takes `BoundaryCheck`, `{ roots, layers, aliases, root }` with
+absolute paths, in place of `{ modulesRoot, surface }`; `root` only shortens
+the layer names in the messages (they are absolute without it):
+
+```ts
+const found = boundaryViolations(
+	{ '/app/src/kernel/users/a.ts': 'import "@/modules/notes/public";' },
+	modules,
+	{
+		roots: [{ dir: '/app/src/modules', surface: 'public' }],
+		layers: ['/app/src/kernel', '/app/src/modules'],
+		aliases: { '@/': '/app/src/' },
+		root: '/app',
+	},
+);
+// [{ file: '/app/src/kernel/users/a.ts', imported: '@/modules/notes/public', rule: 'layer "src/kernel" may not import layer "src/modules"' }]
+```
 
 `importsOf(text)` returns the import specifiers of a source text, type-only
 imports, re-exports and dynamic imports included.
