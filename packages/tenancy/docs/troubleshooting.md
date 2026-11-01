@@ -42,6 +42,15 @@ A `TypeError` from `databaseOf`, `databases.open` or `nameOf`: the value is
 not 24 lowercase hex digits. Only an id from the registry reaches a database
 name; resolve a slug or a header value with `resolve(ref)` first.
 
+## `perOrganization needs either databases, or database and configure`
+
+A `TypeError` from `perOrganization`: it got neither a `databases` cache nor
+`database` with `configure`, or got `databases` together with `database`,
+`size` or `configure` (the message says which). A handed-in cache already
+has its naming, size and wiring; pass only `databases`, or let the store make
+its own with `database` and `configure`. The store never closes a cache handed
+in as `databases`: call `databases.close()` yourself.
+
 ## `all N database slots are taken`
 
 A `RangeError` from `slotNaming`: the suite touched more organisations than
