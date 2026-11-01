@@ -194,12 +194,13 @@ alone; `live` makes that probe answer 503 when the check returns `false`,
 throws, rejects or outlasts `timeout`. An `undefined` result counts as
 healthy, and the check runs on each probe, a run still pending being joined.
 
-```ts no-check
+```ts
+// file: src/live.ts
 import { alxia, health } from '@alxia/core';
 
 const database = { ping: async () => true }; // your dependency
 
-const app = alxia().plugin(
+export const app = alxia().plugin(
 	health({
 		format: 'text',
 		ready: false,
