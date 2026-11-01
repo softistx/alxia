@@ -2647,7 +2647,7 @@ export async function loader() {
 
 ### An action shows the error page
 
-An action that calls `fetcherResult`, `fetcherRefusal` or `submitForm` ends on
+An action that calls `fetcherResult`, `fetcherRefusal`, `formRefusal` or `submitForm` ends on
 the route's error page instead of answering `{ ok: false }` or the form's
 errors.
 

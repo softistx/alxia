@@ -589,6 +589,51 @@ export async function action({ request }: Route.ActionArgs) {
 }
 ```
 
+`formRefusal(error, language, fieldOf)` is `fetcherRefusal` for a dialog that
+posts through a fetcher and shows field errors: it answers `{ error,
+fieldErrors, status }`, each refused field under the form field `fieldOf`
+names for its input path. `error` is empty when every field message found its
+field, and keeps the refusal's message for an issue that maps to no field, for
+a refusal that names none, and for an API it cannot reach. It is also a
+function of its own, `formRefusal(apiErrors, error, language, fieldOf)`.
+On the page, `useFormRefusal(fetcher.data)` returns the `FormErrors` of the
+last answer, or `undefined` for no answer, a done step or a refusal without
+`fieldErrors`.
+
+```tsx
+import { useFetcher } from 'react-router';
+import { useFormRefusal } from '@alxia/react-router/errors';
+import { apiErrors } from './api-errors';
+import type { Route } from './+types/items';
+
+// Your own call to the API, declared here as a stub.
+declare function saveItem(input: unknown): Promise<void>;
+
+export async function action({ request }: Route.ActionArgs) {
+	try {
+		await saveItem(await request.json());
+		return { ok: true as const };
+	} catch (error) {
+		// 'input.name' is the form's 'name' field; other paths stay in `error`.
+		return apiErrors.formRefusal(error, 'en', (path) =>
+			path.startsWith('input.') ? path.slice('input.'.length) : undefined,
+		);
+	}
+}
+
+export function ItemDialog() {
+	const fetcher = useFetcher<typeof action>();
+	const errors = useFormRefusal(fetcher.data);
+	return (
+		<fetcher.Form method="post">
+			<input name="name" aria-invalid={Boolean(errors?.fieldErrors?.['name'])} />
+			{errors?.fieldErrors?.['name']}
+			{errors?.formError}
+		</fetcher.Form>
+	);
+}
+```
+
 The helpers route with `routeError`'s defaults (401, 403, 404 and 503). Each
 takes an optional last argument, `route?: RouteErrorOptions`, passed to
 `routeError` for what it throws: `apiErrors.fetcherRefusal(error, 'en', {
