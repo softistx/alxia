@@ -115,6 +115,7 @@ existing code compiles unchanged. A registered slot is checked in
 | `defaultGrantsOf` | permissions by role, merged across modules |
 | `collectionsOf`, `coreCollectionsOf` | collections by name |
 | `migrationsOf`, `coreMigrationsOf` | migrations in order, a module after its `dependsOn` |
+| `assertJobQueues` | `(jobs, hasQueue)`: throws `ModuleGraphError` `modules.job-without-queue` naming each module and its jobs when `hasQueue(module)` is false |
 | `jobsOf` | `{ name: '<module>.<job>', module, job }` for each job; two modules giving the same name is a `ModuleGraphError`, which `resolveModules` also throws |
 | `textsOf` | `{ [locale]: { [key]: text } }`, a key repeated in one locale is refused |
 
@@ -133,6 +134,17 @@ const purgeOld: ModuleJob = {
 
 The host decides what a scope is and runs `jobsOf(modules)` on its queue under
 each `name`. The package schedules nothing.
+
+A module whose jobs have no queue on the host is a boot error. `assertJobQueues`
+throws it as a `ModuleGraphError` with the code `modules.job-without-queue`, so
+the host matches on `code` like every other module-graph failure:
+
+```ts
+import { assertJobQueues, jobsOf } from '@alxia/modules';
+
+const queues = new Map<string, unknown>(); // module name -> the host's queue
+assertJobQueues(jobsOf(modules), (module) => queues.has(module));
+```
 
 ## Typing collection access
 
