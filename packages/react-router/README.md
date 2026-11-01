@@ -152,6 +152,47 @@ A request runs through `beforeAll`, then the client's files, then
 `configure`, then the pages. So a guard in `configure` does not block the
 login page's JavaScript.
 
+### A health probe
+
+`health` declares a probe ahead of everything: before `beforeAll`, the
+client's files and every middleware, so it needs no session and sets no
+cookie. It answers `200` `ok` as `text/plain`, with `cache-control: no-store`.
+
+```ts
+// app/server.ts
+import { createServer } from '@alxia/react-router';
+
+// Stand-in for your dependency's ping.
+const db = { ping: async () => true };
+
+export default createServer({
+	// 503 `unavailable` when the check returns false, throws, rejects or
+	// outlasts `timeout` (1 000 ms by default). `undefined` counts as healthy.
+	health: { path: '/health', check: () => db.ping(), timeout: 500 },
+});
+```
+
+`health: '/health'` alone is the same without a check. The probe is
+liveness only, not a `/ready`: it is `@alxia/core`'s `health()` mounted with
+`format: 'text'` and `ready: false`, so for readiness checks and the JSON
+report mount `health()` itself on another `path`, as below. Being core's
+probe, it is left out by `@alxia/openapi`'s `matchesSpec`
+(`isHealthRoute`).
+
+To add `/ready` beside the probe, mount core's `health()` in `beforeAll` on
+another path, since `health()` also declares `/health` by default:
+
+```ts
+import { health } from '@alxia/core';
+import { createServer } from '@alxia/react-router';
+
+export default createServer({
+	health: '/health', // text liveness, first of all
+	beforeAll: (app) =>
+		app.plugin(health({ path: '/live', checks: { database: () => true } })),
+});
+```
+
 ## Reading the context in a loader
 
 What alxia's middlewares built for a request reaches a loader, an action or
@@ -1172,7 +1213,7 @@ export function loader({ request }: Route.LoaderArgs) {
 
 | export | |
 | --- | --- |
-| `createServer(options?)` | the server of `app/server.ts`. `beforeAll`, `configure`, `getLoadContext`, `proxy` (`alxia({ proxy })`'s, `trustProxy(…)` from `@alxia/core`), `build`, `mode`, `client`, `precompressed`, `listen`, `onListen` |
+| `createServer(options?)`, `ServerHealth` | the server of `app/server.ts`. `health` (a path or `{ path, check, timeout }`: a liveness probe declared first, in text), `beforeAll`, `configure`, `getLoadContext`, `proxy` (`alxia({ proxy })`'s, `trustProxy(…)` from `@alxia/core`), `build`, `mode`, `client`, `precompressed`, `listen`, `onListen` |
 | `ServerOptions<Before, App>` | its options |
 | `ReactRouterServer<App>` | what it returns: `create(wiring)` makes the app, `start(app)` listens |
 | `ServerWiring` | what `create` takes: `build`, `mode`, `client` |

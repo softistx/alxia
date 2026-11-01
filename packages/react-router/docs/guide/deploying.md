@@ -95,5 +95,8 @@ startup, where Bun would otherwise fetch it from npm.
 
 `PORT` and `HOST` set where the server listens. The platform's `SIGTERM`
 stops it once the requests in flight are answered, within
-`shutdownTimeout`, and runs the app's `onStop` hooks. Give the platform a
-readiness probe with `@alxia/core`'s `health()`, mounted in `beforeAll`.
+`shutdownTimeout`, and runs the app's `onStop` hooks. The short route to a liveness probe is
+`createServer({ health: '/health' })`, declared before every middleware;
+give the platform a readiness probe with `@alxia/core`'s `health()`, mounted
+in `beforeAll` on another `path` (`health({ path: '/live' })`: it declares
+`/health` too, which the option already took).

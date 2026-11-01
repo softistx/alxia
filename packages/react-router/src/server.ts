@@ -16,6 +16,7 @@ import {
 	type ProxyTrust,
 } from '@alxia/core';
 import type { RouterContextProvider, ServerBuild } from 'react-router';
+import { declareHealth, type ServerHealth } from './health';
 import { declareClient, reactRouter } from './react-router';
 
 /** An app as `alxia()` makes it: what `beforeAll`, or `configure`, receives. */
@@ -38,6 +39,15 @@ export interface ServerWiring {
 }
 
 export interface ServerOptions<Before extends AnyAlxia, App extends AnyAlxia> {
+	/**
+	 * A health probe, declared before everything else: before `beforeAll`,
+	 * the client's files and every middleware, so it needs no session, sets
+	 * no cookie and renders nothing: `@alxia/core`'s `health()` in text,
+	 * liveness alone (no `/ready`). `GET` answers `200` `ok` as `text/plain`,
+	 * or `503` `unavailable` when `check` fails, always with
+	 * `cache-control: no-store`. A path, or `{ path, check }`.
+	 */
+	readonly health?: `/${string}` | ServerHealth;
 	/**
 	 * Runs first, on a new app: what is declared here runs before the
 	 * client's files too — a guard, a rate limit, a logger that should see
@@ -149,6 +159,7 @@ export function createServer<
 				dev: mode === 'development',
 				...(options.proxy === undefined ? {} : { proxy: options.proxy }),
 			});
+			if (options.health !== undefined) declareHealth(fresh, options.health);
 			// Without beforeAll or configure, Before and App are their defaults,
 			// the app passed through: a type argument given by hand is believed.
 			const before = (options.beforeAll?.(fresh) ?? fresh) as Before;

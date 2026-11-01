@@ -86,6 +86,13 @@ Nothing planned.
 
 ## Shipped
 
+### Unreleased
+
+- **A health probe in `createServer`.** `health: '/health'` or `{ path,
+  check, timeout }` declares `@alxia/core`'s liveness probe, in text, before
+  every middleware. See [A health
+  probe](guide/customising-the-server.md#a-health-probe).
+
 ### 0.14.0
 
 - **`@alxia/react-router/session` and `/session/model`: a BFF session for a

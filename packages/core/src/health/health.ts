@@ -11,7 +11,12 @@ import { markFactory } from '../app/factory';
 import { isDev, shutdownSignal } from '../app/served';
 import type { BaseContext, Empty } from '../app/types';
 import type { RoutePath } from '../types/path';
-import { type HealthCheck, type ReadinessReport, readiness } from './checks';
+import {
+	type HealthCheck,
+	type ReadinessReport,
+	readiness,
+	runOne,
+} from './checks';
 
 export interface HealthOptions {
 	/**
@@ -25,6 +30,24 @@ export interface HealthOptions {
 	readonly path?: RoutePath;
 	/** Where readiness answers: `/ready` by default. */
 	readonly readyPath?: RoutePath;
+	/**
+	 * How the probes answer: `json` by default (`{ status }`), or `text`, the
+	 * word `ok` (or `unavailable` for a 503) as `text/plain`, for a probe a
+	 * load balancer or a human reads.
+	 */
+	readonly format?: 'json' | 'text';
+	/**
+	 * Whether `/ready` is mounted: `true` by default. `false` mounts the
+	 * liveness probe alone, which `live` may check.
+	 */
+	readonly ready?: boolean;
+	/**
+	 * A check the liveness probe runs, within `timeout`: it answers 503
+	 * when it throws, rejects, returns `false` or outlasts `timeout`;
+	 * `undefined` or no return value counts as healthy. Run on each probe;
+	 * a run still pending is joined, not started again.
+	 */
+	readonly live?: HealthCheck;
 	/** How long each check may take, in milliseconds: 1 000 by default. */
 	readonly timeout?: number;
 	/**
@@ -45,6 +68,11 @@ export interface HealthOptions {
 /** What `GET /health` answers while the process is up. */
 export interface LivenessReport {
 	readonly status: 'ok';
+}
+
+/** What `GET /health` answers when `live` fails: a 503. */
+export interface LivenessFailure {
+	readonly status: 'down';
 }
 
 /** Marks the handlers `health()` declares, for `isHealthRoute`: shared by every copy of core. */
@@ -73,6 +101,9 @@ export function health(options: HealthOptions = {}): Alxia<Empty, ''> {
 		timeout = 1_000,
 		cache = 1_000,
 		details,
+		format = 'json',
+		ready: mountReady = true,
+		live: liveCheck,
 	} = options;
 	for (const [name, value] of [
 		['timeout', timeout],
@@ -85,26 +116,42 @@ export function health(options: HealthOptions = {}): Alxia<Empty, ''> {
 		}
 	}
 	const report = readiness(checks, timeout, cache);
-	const live = marked(({ reply }: BaseContext) =>
-		reply(200, { status: 'ok' } satisfies LivenessReport, NO_STORE),
-	);
+	const text = format === 'text';
+	const live = marked(async ({ reply }: BaseContext) => {
+		if (liveCheck !== undefined) {
+			const result = await runOne(liveCheck, timeout);
+			if (result.status === 'down') {
+				return text
+					? reply(503, 'unavailable', NO_STORE)
+					: reply(503, { status: 'down' } satisfies LivenessFailure, NO_STORE);
+			}
+		}
+		return text
+			? reply(200, 'ok', NO_STORE)
+			: reply(200, { status: 'ok' } satisfies LivenessReport, NO_STORE);
+	});
 	const ready = marked(async (ctx: BaseContext) => {
 		if (shutdownSignal(ctx).aborted) {
 			const closing: ReadinessReport = { status: 'shutting_down', checks: {} };
-			return ctx.reply(503, closing, NO_STORE);
+			return text
+				? ctx.reply(503, 'unavailable', NO_STORE)
+				: ctx.reply(503, closing, NO_STORE);
 		}
 		const result = await report();
 		const shown = details ?? isDev(ctx);
 		const body: ReadinessReport = shown
 			? result
 			: { status: result.status, checks: {} };
-		return ctx.reply(result.status === 'ok' ? 200 : 503, body, NO_STORE);
+		const status = result.status === 'ok' ? 200 : 503;
+		return text
+			? ctx.reply(status, status === 200 ? 'ok' : 'unavailable', NO_STORE)
+			: ctx.reply(status, body, NO_STORE);
 	});
 	const app = new Alxia() as unknown as {
 		get(path: string, handler: unknown): unknown;
 	};
 	app.get(path, live);
-	app.get(readyPath, ready);
+	if (mountReady) app.get(readyPath, ready);
 	return app as unknown as Alxia<Empty, ''>;
 }
 

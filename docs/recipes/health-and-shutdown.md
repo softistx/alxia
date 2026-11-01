@@ -185,6 +185,33 @@ containers:
 terminationGracePeriodSeconds: 30 # more than shutdownTimeout (25 s above)
 ```
 
+## Text answers and liveness alone
+
+A load balancer that reads a body wants a word, and a platform that only
+needs "alive" wants no `/ready`. `format: 'text'` answers `ok` (or
+`unavailable` for a 503) as `text/plain`; `ready: false` mounts `GET /health`
+alone; `live` makes that probe answer 503 when the check returns `false`,
+throws, rejects or outlasts `timeout`. An `undefined` result counts as
+healthy, and the check runs on each probe, a run still pending being joined.
+
+```ts
+// file: src/live.ts
+import { alxia, health } from '@alxia/core';
+
+const database = { ping: async () => true }; // your dependency
+
+export const app = alxia().plugin(
+	health({
+		format: 'text',
+		ready: false,
+		live: () => database.ping(),
+		timeout: 500,
+	}),
+);
+
+// GET /health → 200 ok, or 503 unavailable
+```
+
 ## Reference
 
 - [Health and shutdown](../../packages/core/docs/guide/health-and-shutdown.md):

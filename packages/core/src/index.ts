@@ -63,6 +63,7 @@ export {
 	type HealthOptions,
 	health,
 	isHealthRoute,
+	type LivenessFailure,
 	type LivenessReport,
 } from './health/health';
 export { vary, withHeaders } from './reply/headers';

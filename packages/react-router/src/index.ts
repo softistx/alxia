@@ -9,6 +9,7 @@ export {
 	type RegisteredApp,
 	type RegisteredOf,
 } from './context';
+export type { ServerHealth } from './health';
 export { nonceOf } from './nonce';
 export {
 	isReactRouterRoute,

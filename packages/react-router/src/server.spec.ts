@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import type { BaseContext } from '@alxia/core';
+import { type BaseContext, health, isHealthRoute } from '@alxia/core';
 // By its published name, as the fixture's build imports it: see
 // test/react-router-helpers.ts.
 import {
@@ -174,5 +174,91 @@ describe('the types', () => {
 			createServer({ client: true });
 		};
 		expect(typed).toBeFunction();
+	});
+
+	describe('health', () => {
+		const probe = (health: Parameters<typeof createServer>[0] = {}) =>
+			createServer(health).create({ build, client: CLIENT });
+
+		test('a path answers 200 ok, uncached, with no cookie, before every middleware', async () => {
+			const app = probe({
+				health: '/healthz',
+				beforeAll: (a) => a.derive(refused),
+				configure: (a) => a.derive(refused),
+			});
+			const response = await app.request('/healthz');
+			expect(response.status).toBe(200);
+			expect(await response.text()).toBe('ok');
+			expect(response.headers.get('content-type')).toContain('text/plain');
+			expect(response.headers.get('cache-control')).toBe('no-store');
+			expect(response.headers.get('set-cookie')).toBeNull();
+			// The guards still refuse the pages.
+			expect((await app.request('/', { headers: browser })).status).toBe(401);
+		});
+
+		test("the probe is core's health() route, which matchesSpec leaves out", async () => {
+			const app = probe({ health: '/health' });
+			const route = app.routes.find((r) => r.path === '/health');
+			expect(route).toBeDefined();
+			expect(isHealthRoute(route as never)).toBe(true);
+			// Liveness alone: no /ready.
+			expect((await app.request('/ready')).status).not.toBe(200);
+		});
+
+		test('a check that never settles answers 503 after the timeout', async () => {
+			const app = probe({
+				health: { check: () => new Promise(() => {}), timeout: 20 },
+			});
+			expect((await app.request('/health')).status).toBe(503);
+		});
+
+		test("core's health() on another path adds /ready beside the probe; its default path is refused", async () => {
+			const app = probe({
+				health: '/health',
+				beforeAll: (a) => a.plugin(health({ path: '/live' })),
+			});
+			expect(await (await app.request('/health')).text()).toBe('ok');
+			expect((await app.request('/live')).status).toBe(200);
+			expect((await app.request('/ready')).status).toBe(200);
+			expect(() =>
+				probe({ health: '/health', beforeAll: (a) => a.plugin(health()) }),
+			).toThrow('GET /health is declared twice');
+			expect(() =>
+				probe({
+					health: '/health',
+					configure: (a) => a.plugin(health()),
+				}),
+			).toThrow('GET /health is declared twice');
+		});
+
+		test('{ path } defaults to /health', async () => {
+			const app = probe({ health: {} });
+			expect((await app.request('/health')).status).toBe(200);
+		});
+
+		test('check: 503 when it returns false, throws or rejects, 200 otherwise', async () => {
+			for (const [check, status] of [
+				[() => false, 503],
+				[
+					() => {
+						throw new Error('down');
+					},
+					503,
+				],
+				[async () => Promise.reject(new Error('down')), 503],
+				[async () => true, 200],
+				[() => undefined, 200],
+			] as const) {
+				const app = probe({ health: { path: '/health', check } });
+				const response = await app.request('/health');
+				expect(response.status).toBe(status);
+				expect(response.headers.get('cache-control')).toBe('no-store');
+				expect(response.headers.get('set-cookie')).toBeNull();
+			}
+		});
+
+		test('without the option there is no probe', async () => {
+			expect((await probe().request('/health')).status).not.toBe(200);
+		});
 	});
 });

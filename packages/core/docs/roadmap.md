@@ -42,6 +42,12 @@ Nothing scheduled yet.
 
 ## Shipped
 
+### Unreleased
+
+- **`health()` in text, and liveness alone.** `format: 'text'` answers `ok` /
+  `unavailable`, `ready: false` mounts `GET /health` alone, and `live` checks
+  it. `@alxia/react-router`'s `createServer({ health })` is built on it.
+
 ### 0.16.0
 
 - **A declared oversize body refused where `bodyLimit()` stands.** A

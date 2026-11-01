@@ -95,7 +95,7 @@ async function runAll(
 	return { status: ok ? 'ok' : 'down', checks: report };
 }
 
-async function runOne(
+export async function runOne(
 	check: HealthCheck,
 	timeout: number,
 ): Promise<CheckResult> {
