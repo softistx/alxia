@@ -1,5 +1,12 @@
 # @alxia/secure-headers
 
+## 0.5.3
+
+### Patch Changes
+
+- Updated dependencies [[`abb6526`](https://github.com/softistx/alxia/commit/abb6526bdbcefa0af34b57e53b15eb22f7d87cfd)]:
+  - @alxia/core@0.18.0
+
 ## 0.5.2
 
 ### Patch Changes

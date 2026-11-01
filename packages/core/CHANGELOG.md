@@ -1,5 +1,11 @@
 # @alxia/core
 
+## 0.18.0
+
+### Minor Changes
+
+- [#506](https://github.com/softistx/alxia/pull/506) [`abb6526`](https://github.com/softistx/alxia/commit/abb6526bdbcefa0af34b57e53b15eb22f7d87cfd) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `health()` takes `format: 'text'` (answers `ok` / `unavailable` as `text/plain`), `ready: false` (mounts liveness alone, without `/ready`) and `live` (a check the liveness probe runs within `timeout`: 503 `{ status: 'down' }` when it fails). `LivenessFailure` is exported.
+
 ## 0.17.1
 
 ### Patch Changes
