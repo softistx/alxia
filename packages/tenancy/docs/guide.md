@@ -287,7 +287,8 @@ and the `x-organization-id` header. The boot errors, `tenancy.module-wiring` and
 If the database step fails the tenant stays
 `provisioning`. The retry is the host's: fix the cause, call `tenancy.prepare(id)`, then `tenancy.activate(id, actor)` (a
 `perOrganization` store; it goes through the registry the store holds).
-`activate` on an `active` tenant returns it unchanged, so the retry can run twice;
+`activate` on an `active` tenant returns it unchanged, so the retry can run twice, and it is safe to call concurrently (a lost
+version race that left the tenant `active` returns it);
 an unknown or `archived` id is a `TenancyError` `tenancy.errors.unknown-organization`.
 
 ```ts

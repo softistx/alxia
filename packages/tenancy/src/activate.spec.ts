@@ -72,4 +72,52 @@ describe('activate', () => {
 			'archived',
 		);
 	});
+
+	test('a concurrent activation that wins the race is not an error', async () => {
+		const { core, store } = await setup();
+		const org = await register(core, { status: 'provisioning' });
+		const registry = mongoRegistry(core);
+		const inner = registry.activate.bind(registry);
+		const racing = perOrganization({
+			core,
+			registry: {
+				...registry,
+				findById: registry.findById,
+				findBySlug: registry.findBySlug,
+				list: registry.list,
+				create: registry.create,
+				async activate(tenant, actor) {
+					await inner(tenant, actor);
+					throw new Error('version conflict');
+				},
+			},
+			database: unique('org_'),
+			configure: await tenantWiring(),
+			membership: async () => 'admin',
+		});
+		const result = await racing.activate(org.id, ACCOUNT_A);
+		expect(result.status).toBe('active');
+		await store.close();
+		await racing.close();
+	});
+
+	test('a registry failure that leaves the tenant provisioning is rethrown', async () => {
+		const { core } = await setup();
+		const org = await register(core, { status: 'provisioning' });
+		const registry = mongoRegistry(core);
+		const failing = perOrganization({
+			core,
+			registry: {
+				...registry,
+				activate: async () => {
+					throw new Error('boom');
+				},
+			},
+			database: unique('org_'),
+			configure: await tenantWiring(),
+			membership: async () => 'admin',
+		});
+		await expect(failing.activate(org.id, ACCOUNT_A)).rejects.toThrow('boom');
+		await failing.close();
+	});
 });
