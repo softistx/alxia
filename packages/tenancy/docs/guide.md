@@ -361,7 +361,7 @@ as "not a member":
 ```ts
 import { membershipOf } from '@alxia/tenancy';
 
-const membership = membershipOf({ org1: 'admin' }); // a map by tenant id
+const membership = membershipOf({ org1: 'admin' }); // a map by tenant id: every account is a member of a listed tenant; use a function to tell accounts apart
 const byAccount = membershipOf((tenantId, accountId) => roles.get(`${tenantId}:${accountId}`));
 const store = perOrganization({ /* … */ membership });
 ```

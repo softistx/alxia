@@ -173,3 +173,5 @@ import { membershipOf } from '@alxia/tenancy';
 
 const membership = membershipOf((tenantId) => roles[tenantId]); // or { org1: 'admin' }
 ```
+
+With a map, every account is a member of a listed tenant; use a function to tell accounts apart.

@@ -194,7 +194,7 @@ database.reset(); // between tests
 | `TenancyError`, `TenancyErrorCode`, `UnknownMigrationError`, `ModuleWiringError` | the refusals (`tenancy.errors.*`, see below) and the two boot errors, with the codes `tenancy.unknown-migration` and `tenancy.module-wiring` |
 | `organizationRequired(header)`, `unknownOrganization()`, `slugTaken(slug)` | the `TenancyError`s the stores throw, for a host's own store or spec to throw the same ones |
 | `DEFAULT_HEADER` | `'x-organization-id'`, the header when `header` is not given |
-| `membershipOf(source)` | a `Membership` for a spec, from a plain function (sync or async) or a `{ [tenantId]: answer }` map; `undefined` reads as not a member |
+| `membershipOf(source)` | a `Membership` for a spec, from a plain function (sync or async) or a `{ [tenantId]: answer }` map; `undefined` reads as not a member; with a map, every account is a member of a listed tenant; use a function to tell accounts apart |
 | `noMembers` | a `Membership` that admits nobody, for a spec or a locked-down host |
 | `Tenant`, `TenantStatus`, `TenantRegistry`, `TenantResult`, `EachTenant`, `Membership`, `TenantScope`, `Viewer`, `Resolution`, `EachTenantOptions`, `MigrationLists`, `MigrateMode`, `MigrationOutcome` | the types (`Viewer` is `{ id }`; `@alxia/access` has its own of the same shape) |
 
