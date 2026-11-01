@@ -108,6 +108,11 @@ export interface EachTenant<C, T> {
 		fn: (tenant: T, mongo: Mongo<C>) => Promise<R>,
 		options: EachTenantOptions & { onError: 'collect' },
 	): Promise<TenantResult<T, R>[]>;
+	/** `onError` known only as the union: either shape. */
+	<R>(
+		fn: (tenant: T, mongo: Mongo<C>) => Promise<R>,
+		options?: EachTenantOptions,
+	): Promise<R[] | TenantResult<T, R>[]>;
 }
 
 export type MigrateMode =

@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, expectTypeOf, test } from 'bun:test';
 import {
 	mongoRegistry,
 	openCore,
@@ -7,7 +7,12 @@ import {
 	tenantWiring,
 	unique,
 } from '../test/harness';
-import { createTenantDatabases, perOrganization, single } from '.';
+import {
+	createTenantDatabases,
+	perOrganization,
+	single,
+	type TenantResult,
+} from '.';
 
 // A cache whose `open` fails for the tenants named in `broken`.
 async function setup(broken: Set<string> = new Set()) {
@@ -31,6 +36,27 @@ async function setup(broken: Set<string> = new Set()) {
 	});
 	return { core, store };
 }
+
+describe('eachTenant types', () => {
+	test('the overloads infer the default, collected and union shapes', async () => {
+		const { store } = await setup();
+		const fn = async () => 1;
+		const plain: number[] = await store.eachTenant(fn);
+		const collected = await store.eachTenant(fn, { onError: 'collect' });
+		const first = collected[0];
+		if (first?.ok) expectTypeOf(first.value).toEqualTypeOf<number>();
+		type Visited = (typeof collected)[number]['tenant'];
+		expectTypeOf(collected).toEqualTypeOf<TenantResult<Visited, number>[]>();
+		const mode = 'collect' as 'throw' | 'collect';
+		const either = await store.eachTenant(fn, { onError: mode });
+		expectTypeOf(either).toEqualTypeOf<
+			number[] | TenantResult<Visited, number>[]
+		>();
+		// @ts-expect-error not an `onError` mode
+		store.eachTenant(fn, { onError: 'ignore' }).catch(() => {});
+		expect(plain).toBeArray();
+	});
+});
 
 describe("eachTenant({ onError: 'collect' })", () => {
 	test('a tenant whose database cannot be opened is a failure, the later ones are still visited', async () => {
@@ -98,6 +124,26 @@ describe("eachTenant({ onError: 'collect' })", () => {
 			}),
 		).rejects.toThrow('first');
 		expect(visited).toHaveLength(1);
+	});
+
+	test('the default mode stops at a tenant whose database cannot be opened', async () => {
+		const broken = new Set<string>();
+		const { core, store } = await setup(broken);
+		const ids = [
+			await register(core),
+			await register(core),
+			await register(core),
+		]
+			.map((t) => t.id)
+			.sort();
+		broken.add(ids[0] as string);
+		const visited: string[] = [];
+		await expect(
+			store.eachTenant(async (t) => {
+				visited.push(t.id);
+			}),
+		).rejects.toThrow('unreachable');
+		expect(visited).toEqual([]);
 	});
 
 	test('the single store collects too', async () => {
