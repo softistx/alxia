@@ -5,11 +5,13 @@ export type ModuleGraphErrorCode =
 	| 'modules.duplicate-module'
 	| 'modules.unknown-dependency'
 	| 'modules.dependency-cycle'
-	| 'modules.duplicate-declaration';
+	| 'modules.duplicate-declaration'
+	| 'modules.job-without-queue';
 
 // A registry that cannot be loaded or read: a module named twice, a
 // dependency that is not registered, a cycle, a name two modules declare
-// (a collection, a text, a permission, an emitted event type). `code` is
+// (a collection, a text, a permission, an emitted event type), a job whose
+// module has no queue. `code` is
 // stable and namespaced `modules.`, like every boot error of the kernel.
 export class ModuleGraphError extends Error {
 	constructor(
@@ -199,6 +201,31 @@ export const jobsOf = (modules: readonly Module[]): NamedJob[] => {
 			module: module.name,
 			job,
 		})),
+	);
+};
+
+// Fails early when a module declares jobs the host has no queue for: throws
+// a `ModuleGraphError` `modules.job-without-queue` naming each such module
+// and its jobs, so the host matches on `code` instead of throwing a plain
+// `Error`. `hasQueue` is the host's own lookup, by module name.
+export const assertJobQueues = (
+	jobs: readonly NamedJob[],
+	hasQueue: (module: string) => boolean,
+): void => {
+	const missing = new Map<string, string[]>();
+	for (const { module, name } of jobs) {
+		if (hasQueue(module)) continue;
+		missing.set(module, [...(missing.get(module) ?? []), name]);
+	}
+	if (missing.size === 0) return;
+	throw new ModuleGraphError(
+		'modules.job-without-queue',
+		[...missing]
+			.map(
+				([module, names]) =>
+					`module "${module}" has no queue for its jobs ${names.map((name) => `"${name}"`).join(', ')}`,
+			)
+			.join('; '),
 	);
 };
 

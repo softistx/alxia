@@ -16,6 +16,7 @@ export {
 	type ModuleJob,
 } from './module';
 export {
+	assertJobQueues,
 	codesOf,
 	collectionsOf,
 	coreCollectionsOf,

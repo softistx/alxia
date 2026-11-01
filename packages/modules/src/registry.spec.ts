@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { defineModule, type ModuleJob } from './module';
 import {
+	assertJobQueues,
 	codesOf,
 	collectionsOf,
 	coreCollectionsOf,
@@ -227,6 +228,31 @@ describe('boot errors share one shape: a namespaced code and a message', () => {
 		expect(refusal(() => resolveModules(twice)).code).toBe(
 			'modules.duplicate-declaration',
 		);
+	});
+
+	test('a job whose module has no queue is refused', () => {
+		const job: ModuleJob = {
+			schedule: { cron: '* * * * *', timezone: 'UTC' },
+			attempts: 1,
+			backoff: { base: '1s' },
+			run: async () => {},
+		};
+		const modules = [
+			defineModule({ name: 'reports', jobs: { nightly: job, weekly: job } }),
+			defineModule({ name: 'mail', jobs: { send: job } }),
+			defineModule({ name: 'audit', jobs: { purge: job } }),
+		];
+		const queues = new Set(['mail']);
+		const error = refusal(() =>
+			assertJobQueues(jobsOf(modules), (module) => queues.has(module)),
+		);
+		expect(error).toBeInstanceOf(ModuleGraphError);
+		expect(error.code).toBe('modules.job-without-queue');
+		expect(error.message).toBe(
+			'module "reports" has no queue for its jobs "reports.nightly", "reports.weekly"; module "audit" has no queue for its jobs "audit.purge"',
+		);
+		expect(() => assertJobQueues(jobsOf(modules), () => true)).not.toThrow();
+		expect(() => assertJobQueues([], () => false)).not.toThrow();
 	});
 
 	test('an event type two modules emit is refused', () => {

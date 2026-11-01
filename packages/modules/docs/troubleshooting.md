@@ -5,6 +5,7 @@
 - [`dependency cycle: a -> b -> a`](#dependency-cycle-a---b---a)
 - [`collection "x" is declared by two modules`](#collection-x-is-declared-by-two-modules)
 - [`job "a.b.c" is declared by two modules`](#job-abc-is-declared-by-two-modules)
+- [`module "x" has no queue for its jobs "x.y"`](#module-x-has-no-queue-for-its-jobs-xy)
 - [`text (en) "k" is declared by two modules`](#text-en-k-is-declared-by-two-modules)
 - [`module boundaries broken`](#module-boundaries-broken)
 - [`assertBoundaries: options (…) belong to the glob form`](#assertboundaries-options--belong-to-the-glob-form)
@@ -38,6 +39,14 @@ Rename one; prefixing names with their module (`notes_items`) avoids it.
 ## `job "a.b.c" is declared by two modules`
 
 `jobsOf` names each job `<module>.<job>`, and two modules can produce the same name: module `a.b` with job `c`, and module `a` with job `b.c`. The message ends with the two modules, `("a.b" and "a")`. Rename the job or the module; the name is the host's queue key, so it must be unique.
+
+## `module "x" has no queue for its jobs "x.y"`
+
+`assertJobQueues` throws it (`ModuleGraphError`, code `modules.job-without-queue`) when `hasQueue(module)` is false for a module that declares jobs. The message names each such module and its qualified jobs, and several modules are separated by `;`. Create a queue for the module in the host, or take its jobs out of the list passed in.
+
+```ts
+assertJobQueues(jobsOf(modules), (module) => queues.has(module));
+```
 
 ## `text (en) "k" is declared by two modules`
 
