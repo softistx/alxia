@@ -1,13 +1,15 @@
 import { isApiErrorLike } from './api-error';
 import type { ApiErrors } from './api-errors';
 import { fetcherRefusal } from './fetcher-result';
+import { placeFieldErrors } from './field-placement';
 import type { RouteErrorOptions } from './route-error';
 
-/** What `formRefusal` answers: a form's refusal, for a fetcher's action. */
+/** What `apiErrors.formRefusal` answers: a form's refusal, for a fetcher's action. */
 export interface FormRefusal {
 	/**
-	 * The message for the form as a whole: the refusal's, or empty when every
-	 * field issue found its form field.
+	 * The message for the form as a whole: empty when every field issue found
+	 * its form field, else the refusal's message followed by the messages of
+	 * the issues that found none (as `submitForm`'s `formError`).
 	 */
 	error: string;
 	/** Messages by form field, already translated. */
@@ -18,12 +20,11 @@ export interface FormRefusal {
 
 /**
  * A fetcher form's refusal (`fetcherRefusal`) with each field issue placed
- * under the form field `fieldOf` names for its input path (`undefined`: no
- * field). `error` is empty when every issue found its field, and keeps the
- * refusal's message for an issue with none, or when the API named no field.
- * An unreachable API or a non-API failure gives the refusal's message with
- * no field errors, as `fetcherRefusal` does; a 401 or any other failure is
- * thrown for the error page.
+ * under the form field `fieldOf` names for its input path. `error` is empty
+ * when every issue found its field, else the refusal's message with the
+ * messages of the unplaced issues. An unreachable API gives the unavailable
+ * message with no field errors, as `fetcherRefusal` does; a 401 or any other
+ * failure is thrown for the error page.
  */
 export function formRefusal<L extends string>(
 	errors: Pick<ApiErrors<L>, 'apiRefusal' | 'fieldErrors'>,
@@ -33,16 +34,20 @@ export function formRefusal<L extends string>(
 	route?: RouteErrorOptions,
 ): FormRefusal {
 	const { message, status } = fetcherRefusal(errors, error, language, route);
-	const fieldErrors: Record<string, string> = {};
-	if (!isApiErrorLike(error)) return { error: message, fieldErrors, status };
-	let unplaced = false;
-	for (const [path, text] of Object.entries(
-		errors.fieldErrors(error, language),
-	)) {
-		const field = fieldOf(path);
-		if (field) fieldErrors[field] = text;
-		else unplaced = true;
-	}
-	const placed = Object.keys(fieldErrors).length > 0;
-	return { error: placed && !unplaced ? '' : message, fieldErrors, status };
+	if (!isApiErrorLike(error))
+		return { error: message, fieldErrors: {}, status };
+	const { byField, unplaced } = placeFieldErrors(
+		errors,
+		error,
+		language,
+		fieldOf,
+	);
+	return {
+		error:
+			Object.keys(byField).length && !unplaced.length
+				? ''
+				: [message, ...unplaced].join(' '),
+		fieldErrors: byField,
+		status,
+	};
 }

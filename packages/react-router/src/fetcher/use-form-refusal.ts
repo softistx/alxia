@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { FormErrors } from './form-errors';
+import type { FormErrors } from '../errors/form-errors';
 
 /**
  * What a form's fetcher answers: a done step (`ok: true`), or a refusal

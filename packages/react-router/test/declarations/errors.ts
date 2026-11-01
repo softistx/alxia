@@ -31,6 +31,7 @@ import {
 	useJsonFetcher,
 	waitMinutes,
 } from '@alxia/react-router/errors';
+import { useFormRefusal } from '@alxia/react-router/fetcher';
 
 export const minutes = waitMinutes({ retryAfter: 90 });
 
@@ -147,6 +148,17 @@ export async function fetched(todo: string) {
 		{ statuses: new Set([404]) },
 	);
 	return 'ok' in result ? result : result.data;
+}
+
+export async function formAction(error: unknown) {
+	const refused = errors.formRefusal(error, 'en', (path) =>
+		path === 'title' ? 'title' : undefined,
+	);
+	return Math.random() > 0.5 ? { ok: true as const } : refused;
+}
+
+export function formAnswer(data: Awaited<ReturnType<typeof formAction>>) {
+	return useFormRefusal(data);
 }
 
 export function fetchedRefusal(error: unknown): ApiRefusal {

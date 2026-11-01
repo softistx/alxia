@@ -140,7 +140,7 @@ Nothing planned.
   provider (`ApiMessagesProvider`) and the wording of a refusal
   (`createApiErrors`: message, fields and status), the route helpers
   (`routeError`, `errorRequestId`) and the actions' helpers (`fetcherResult`,
-  `fetcherRefusal`, `submitForm`), the JSON actions (`jsonActions`:
+  `fetcherRefusal`, `formRefusal`, `submitForm`; `useFormRefusal` on `/fetcher`), the JSON actions (`jsonActions`:
   `readJson` with its same-origin CSRF check, `requireJsonPost`, and
   `readInput` over a Standard Schema) with their fetcher hook
   (`useJsonFetcher`), the catalogue's refresh (`createErrorCatalogue`: read

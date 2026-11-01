@@ -392,7 +392,7 @@ export const apiErrors = createApiErrors<'en' | 'fr'>({
 
 `reword` sees the text `apiErrorMessage` returns for an error with a code,
 whichever produced it: the catalogue, the API's own message, or `byCode`; so
-`apiRefusal`, `fetcherResult`, `fetcherRefusal`, `submitForm` and a single
+`apiRefusal`, `fetcherResult`, `fetcherRefusal`, `formRefusal`, `submitForm` and a single
 `extensions.field` are reworded too. It does not see `refused`'s text (an
 error with no API code), `unavailable`'s (a network failure, which is no API
 code), `translateCode`'s, nor the entries of `extensions.fields`, which go
@@ -589,20 +589,21 @@ export async function action({ request }: Route.ActionArgs) {
 }
 ```
 
-`formRefusal(error, language, fieldOf)` is `fetcherRefusal` for a dialog that
+`apiErrors.formRefusal(error, language, fieldOf)` is `fetcherRefusal` for a dialog that
 posts through a fetcher and shows field errors: it answers `{ error,
 fieldErrors, status }`, each refused field under the form field `fieldOf`
 names for its input path. `error` is empty when every field message found its
-field, and keeps the refusal's message for an issue that maps to no field, for
-a refusal that names none, and for an API it cannot reach. It is also a
-function of its own, `formRefusal(apiErrors, error, language, fieldOf)`.
-On the page, `useFormRefusal(fetcher.data)` returns the `FormErrors` of the
+field; otherwise it is the refusal's message followed by the messages of the
+issues that map to no field (the `formError` of `submitForm`), and it is the
+refusal's message alone for a refusal that names no field or an API it cannot
+reach.
+On the page, `useFormRefusal(fetcher.data)` (from `@alxia/react-router/fetcher`) returns the `FormErrors` of the
 last answer, or `undefined` for no answer, a done step or a refusal without
 `fieldErrors`.
 
 ```tsx
 import { useFetcher } from 'react-router';
-import { useFormRefusal } from '@alxia/react-router/errors';
+import { useFormRefusal } from '@alxia/react-router/fetcher';
 import { apiErrors } from './api-errors';
 import type { Route } from './+types/items';
 
@@ -611,7 +612,7 @@ declare function saveItem(input: unknown): Promise<void>;
 
 export async function action({ request }: Route.ActionArgs) {
 	try {
-		await saveItem(await request.json());
+		await saveItem(Object.fromEntries(await request.formData()));
 		return { ok: true as const };
 	} catch (error) {
 		// 'input.name' is the form's 'name' field; other paths stay in `error`.
