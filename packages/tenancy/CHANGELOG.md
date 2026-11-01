@@ -1,5 +1,11 @@
 # @alxia/tenancy
 
+## 0.2.0
+
+### Minor Changes
+
+- [#493](https://github.com/softistx/alxia/pull/493) [`56cf046`](https://github.com/softistx/alxia/commit/56cf04645663634e0f4cf389ffd5e3dea157b9aa) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `perOrganization` accepts `databases`, a cache made with `createTenantDatabases`: the store reuses it instead of creating its own, so an app, its workers and its tests share one set of connections. The cache belongs to the host, `store.close()` does not close it. `database`, `size` and `configure` are refused next to it (a `TypeError`).
+
 ## 0.1.3
 
 ### Patch Changes
