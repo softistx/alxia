@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@alxia/compress": "^0.3.13",
-    "@alxia/core": "^0.18.0",
+    "@alxia/core": "^0.18.1",
     "@alxia/logger": "^0.6.10",
     "@alxia/react-router": "^0.35.0",
     "@alxia/secure-headers": "^0.5.3",
