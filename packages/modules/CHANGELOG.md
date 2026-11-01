@@ -1,5 +1,11 @@
 # @alxia/modules
 
+## 0.4.0
+
+### Minor Changes
+
+- [#497](https://github.com/softistx/alxia/pull/497) [`4f0a013`](https://github.com/softistx/alxia/commit/4f0a0133b72cd178430ec565afbb19f5a358ffdc) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add the `modules.job-without-queue` code to `ModuleGraphErrorCode` and `assertJobQueues(jobs, hasQueue)`, which throws it, naming each module and its jobs, when the host has no queue for a module that declares jobs.
+
 ## 0.3.1
 
 ### Patch Changes
