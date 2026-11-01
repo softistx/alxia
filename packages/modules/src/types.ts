@@ -8,8 +8,27 @@ import type { Module } from './module';
 //
 // where `registered` is your own list, declared `as const`: not the value
 // `resolveModules` returns, whose type is the plain `readonly Module[]`.
+//
+// The same merge types the manifest slots the package leaves opaque, once,
+// for the whole application (each is optional; an absent one stays open):
+//
+//   declare module '@alxia/modules' {
+//     interface Register {
+//       migration: Migration;        // migrations, coreMigrations
+//       collection: CollectionConfig; // collections, coreCollections
+//       scope: Scope;                // what a job's `run` receives
+//       duration: Duration;          // a job's `backoff.base`
+//     }
+//   }
 // biome-ignore lint/suspicious/noEmptyInterface: an interface, to be merged
 export interface Register {}
+
+// What a slot is: the type the host registered, or `Fallback` (`unknown`, a
+// `string` for `duration`, `never` for `scope`) when it registered none.
+export type SlotOf<
+	Key extends 'migration' | 'collection' | 'scope' | 'duration',
+	Fallback,
+> = Key extends keyof Register ? Register[Key] : Fallback;
 
 // The registered list, or any list of modules when nothing is registered.
 export type Registered = Register extends {

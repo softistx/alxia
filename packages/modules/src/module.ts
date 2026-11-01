@@ -1,3 +1,5 @@
+import type { SlotOf } from './types';
+
 // A job a module declares: it runs for each scope the host iterates (an
 // organization, a tenant, a site: the host decides) on a schedule through a
 // queue named `<module>.<job>`, and on demand by that name.
@@ -7,11 +9,16 @@ export interface ModuleJob {
 	// Tries before the queue gives up, and the wait before the first retry
 	// (`"1m"`). An idempotent job retries safely.
 	attempts: number;
-	backoff: { base: string };
+	// A `string` (`"1m"`), or the host's registered `duration` type.
+	backoff: { base: SlotOf<'duration', string> };
 	// The work for one scope. `scope` is whatever the host passes (a typed
 	// database handle, for instance); what it returns is reported by the host.
-	run: (scope: never, now: Date) => Promise<unknown>;
+	run: (scope: JobScope, now: Date) => Promise<unknown>;
 }
+
+// What a job's `run` receives: the host's registered `scope`, else `never`
+// (any handler type is accepted, none can be passed).
+export type JobScope = SlotOf<'scope', never>;
 
 // A module's manifest: everything the application learns about a module is
 // read from here, so adding a module touches only the registry list.
@@ -23,8 +30,8 @@ export interface ModuleDefinition<Name extends string = string> {
 	dependsOn?: readonly string[];
 	// The collections of the main database, and of a core one. Values are
 	// whatever the host's database layer defines a collection with.
-	collections?: Readonly<Record<string, unknown>>;
-	coreCollections?: Readonly<Record<string, unknown>>;
+	collections?: Readonly<Record<string, SlotOf<'collection', unknown>>>;
+	coreCollections?: Readonly<Record<string, SlotOf<'collection', unknown>>>;
 	// The module's GraphQL SDL, one string per file.
 	typeDefs?: readonly string[];
 	// The module's resolvers, as the host's GraphQL layer types them.
@@ -42,8 +49,8 @@ export interface ModuleDefinition<Name extends string = string> {
 	texts?: Readonly<Record<string, Readonly<Record<string, string>>>>;
 	// Migrations of the core database and of each scope's, in the order they
 	// must run. Opaque here: the host's migration runner types them.
-	coreMigrations?: readonly unknown[];
-	migrations?: readonly unknown[];
+	coreMigrations?: readonly SlotOf<'migration', unknown>[];
+	migrations?: readonly SlotOf<'migration', unknown>[];
 	// Scheduled jobs by name.
 	jobs?: Readonly<Record<string, ModuleJob>>;
 	// The names of the events the module emits, and its handlers by event name.

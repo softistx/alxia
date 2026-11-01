@@ -7,6 +7,7 @@ export {
 } from './boundaries';
 export {
 	defineModule,
+	type JobScope,
 	type Module,
 	type ModuleDefinition,
 	type ModuleJob,
@@ -38,5 +39,6 @@ export type {
 	ModuleName,
 	Register,
 	Registered,
+	SlotOf,
 	ViewOf,
 } from './types';

@@ -36,6 +36,7 @@ export const modules = resolveModules(registered); // dependency order, checked
 declare module '@alxia/modules' {
 	interface Register {
 		modules: typeof registered;
+		// also: migration, collection, scope, duration (typed slots, see docs/guide.md)
 	}
 }
 ```
@@ -82,8 +83,8 @@ rest of the package is plain TypeScript.
 | `assertBoundaries(registry, glob, options)` | a test helper: throws listing every import that breaks the boundaries (Bun only) |
 | `boundaryViolations(files, registry, options)`, `importsOf(text)` | the pure checker, and the import scanner it uses |
 | `ModuleGraphError`, `ModuleGraphErrorCode` | the error `resolveModules` and the readers throw: a `code` (`modules.duplicate-module`, `modules.unknown-dependency`, `modules.dependency-cycle`, `modules.duplicate-declaration`) and a message. `permissionsOf` and `emitsOf` throw it for a permission or an event type two modules declare, never merging silently |
-| `Register` | merged by the app to name its registry |
-| `ModuleMongo`, `ModuleHandle`, `ModuleCoreMongo`, `ModuleCoreHandle`, `ModuleName`, `CollectionsOf`, `CoreCollectionsOf`, `ViewOf`, `Registered` | the types derived from the registry |
+| `Register` | merged by the app to name its registry and to type the slots `migration`, `collection`, `scope` and `duration` once |
+| `ModuleMongo`, `ModuleHandle`, `ModuleCoreMongo`, `ModuleCoreHandle`, `ModuleName`, `CollectionsOf`, `CoreCollectionsOf`, `ViewOf`, `Registered`, `SlotOf`, `JobScope` | the types derived from the registry |
 | `Module`, `ModuleDefinition`, `ModuleJob`, `NamedJob`, `BoundaryOptions`, `BoundaryViolation` | the other types |
 
 `typescript` is the only peer, for the declarations.

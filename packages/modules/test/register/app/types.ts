@@ -1,11 +1,14 @@
 import { expectTypeOf } from 'bun:test';
 import type {
 	CollectionsOf,
+	JobScope,
 	ModuleCoreHandle,
 	ModuleCoreMongo,
 	ModuleHandle,
 	ModuleMongo,
 	ModuleName,
+	migrationsOf,
+	SlotOf,
 	ViewOf,
 } from '@alxia/modules';
 import type { registered } from './registry';
@@ -90,3 +93,9 @@ wide.withSession(undefined).db.notes;
 wide.databases;
 // @ts-expect-error clients is not handed to a module
 wide.clients;
+
+// No slot is registered here: the readers and slots keep their open types.
+expectTypeOf<ReturnType<typeof migrationsOf>>().toEqualTypeOf<unknown[]>();
+expectTypeOf<JobScope>().toEqualTypeOf<never>();
+expectTypeOf<SlotOf<'scope', never>>().toEqualTypeOf<never>();
+expectTypeOf<SlotOf<'duration', string>>().toEqualTypeOf<string>();

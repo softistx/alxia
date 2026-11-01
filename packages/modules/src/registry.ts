@@ -1,4 +1,5 @@
 import type { Module, ModuleJob } from './module';
+import type { SlotOf } from './types';
 
 export type ModuleGraphErrorCode =
 	| 'modules.duplicate-module'
@@ -153,18 +154,26 @@ export function defaultGrantsOf(
 	);
 }
 
-export const collectionsOf = (modules: readonly Module[]) =>
+export const collectionsOf = (
+	modules: readonly Module[],
+): Record<string, SlotOf<'collection', unknown>> =>
 	mergeRecords(modules, (module) => module.collections, 'collection');
 
-export const coreCollectionsOf = (modules: readonly Module[]) =>
+export const coreCollectionsOf = (
+	modules: readonly Module[],
+): Record<string, SlotOf<'collection', unknown>> =>
 	mergeRecords(modules, (module) => module.coreCollections, 'core collection');
 
 // Migrations in the list's order: given a resolved list, a module's come after
 // those of everything it depends on.
-export const coreMigrationsOf = (modules: readonly Module[]): unknown[] =>
+export const coreMigrationsOf = (
+	modules: readonly Module[],
+): SlotOf<'migration', unknown>[] =>
 	modules.flatMap((module) => module.coreMigrations ?? []);
 
-export const migrationsOf = (modules: readonly Module[]): unknown[] =>
+export const migrationsOf = (
+	modules: readonly Module[],
+): SlotOf<'migration', unknown>[] =>
 	modules.flatMap((module) => module.migrations ?? []);
 
 export interface NamedJob {
