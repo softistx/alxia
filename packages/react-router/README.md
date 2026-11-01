@@ -175,8 +175,22 @@ export default createServer({
 `health: '/health'` alone is the same without a check. The probe is
 liveness only, not a `/ready`: it is `@alxia/core`'s `health()` mounted with
 `format: 'text'` and `ready: false`, so for readiness checks and the JSON
-report use `health()` itself. Being core's probe, it is left out by
+report mount `health()` itself on another `path`, as below. Being core's probe, it is left out by
 `@alxia/openapi`'s `matchesSpec` (`isHealthRoute`).
+
+To add `/ready` beside the probe, mount core's `health()` in `beforeAll` on
+another path, since `health()` also declares `/health` by default:
+
+```ts
+import { health } from '@alxia/core';
+import { createServer } from '@alxia/react-router';
+
+export default createServer({
+	health: '/health', // text liveness, first of all
+	beforeAll: (app) =>
+		app.plugin(health({ path: '/live', checks: { database: () => true } })),
+});
+```
 
 ## Reading the context in a loader
 

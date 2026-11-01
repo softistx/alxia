@@ -44,8 +44,8 @@ export interface HealthOptions {
 	/**
 	 * A check the liveness probe runs, within `timeout`: it answers 503
 	 * when it throws, rejects, returns `false` or outlasts `timeout`;
-	 * `undefined` or no return value counts as healthy. Run on each probe,
-	 * never cached.
+	 * `undefined` or no return value counts as healthy. Run on each probe;
+	 * a run still pending is joined, not started again.
 	 */
 	readonly live?: HealthCheck;
 	/** How long each check may take, in milliseconds: 1 000 by default. */

@@ -98,4 +98,5 @@ stops it once the requests in flight are answered, within
 `shutdownTimeout`, and runs the app's `onStop` hooks. The short route to a liveness probe is
 `createServer({ health: '/health' })`, declared before every middleware;
 give the platform a readiness probe with `@alxia/core`'s `health()`, mounted
-in `beforeAll`.
+in `beforeAll` on another `path` (`health({ path: '/live' })`: it declares
+`/health` too, which the option already took).

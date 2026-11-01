@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { type BaseContext, isHealthRoute } from '@alxia/core';
+import { type BaseContext, health, isHealthRoute } from '@alxia/core';
 // By its published name, as the fixture's build imports it: see
 // test/react-router-helpers.ts.
 import {
@@ -210,6 +210,25 @@ describe('the types', () => {
 				health: { check: () => new Promise(() => {}), timeout: 20 },
 			});
 			expect((await app.request('/health')).status).toBe(503);
+		});
+
+		test("core's health() on another path adds /ready beside the probe; its default path is refused", async () => {
+			const app = probe({
+				health: '/health',
+				beforeAll: (a) => a.plugin(health({ path: '/live' })),
+			});
+			expect(await (await app.request('/health')).text()).toBe('ok');
+			expect((await app.request('/live')).status).toBe(200);
+			expect((await app.request('/ready')).status).toBe(200);
+			expect(() =>
+				probe({ health: '/health', beforeAll: (a) => a.plugin(health()) }),
+			).toThrow('GET /health is declared twice');
+			expect(() =>
+				probe({
+					health: '/health',
+					configure: (a) => a.plugin(health()),
+				}),
+			).toThrow('GET /health is declared twice');
 		});
 
 		test('{ path } defaults to /health', async () => {

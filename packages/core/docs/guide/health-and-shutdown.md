@@ -32,7 +32,7 @@ function health(options?: HealthOptions): Alxia<Empty, ''>;
 ```
 
 A plugin app, given to `app.plugin`, with two `GET` routes (and their
-`HEAD`):
+`HEAD`), or the first alone under `ready: false`:
 
 | Route | Answers |
 | --- | --- |
@@ -48,7 +48,7 @@ A plugin app, given to `app.plugin`, with two `GET` routes (and their
 | `cache` | `number` | `1000` | how long a readiness report is kept, in milliseconds; `0` runs the checks on every probe |
 | `format` | `'json' \| 'text'` | `'json'` | how the probes answer: `{ status }` as JSON, or the word `ok` (`unavailable` for a 503) as `text/plain`, always `no-store` |
 | `ready` | `boolean` | `true` | `false` mounts liveness alone, without `/ready` |
-| `live` | `() => unknown` | none | a check the liveness probe runs on each request, within `timeout`: 503 `{ status: 'down' }` when it returns `false`, throws, rejects or is late; `undefined` counts as healthy. Never cached, its error not logged |
+| `live` | `() => unknown` | none | a check the liveness probe runs on each request, within `timeout`: 503 `{ status: 'down' }` when it returns `false`, throws, rejects or is late; `undefined` counts as healthy. Run on each probe, a run still pending being joined; its error is not logged |
 | `details` | `boolean` | the serving app's `dev` | whether `/ready` names each check, with its status, duration and reason; hidden, `checks` is `{}` |
 
 A check **passes** when it returns or resolves, and **fails** when it
@@ -81,6 +81,23 @@ load balancer would otherwise run every check three times a second; the
 report is kept for `cache` milliseconds once made, and the probes that
 ask while it is being made share it. Keep `timeout` below the probe's
 own timeout (Kubernetes' default is 1 second).
+
+### Text, and liveness alone
+
+```ts
+import { alxia, health } from '@alxia/core';
+
+const database = { ping: async () => true }; // your dependency
+
+const app = alxia().plugin(
+	health({
+		format: 'text', // `ok` / `unavailable` as text/plain
+		ready: false, // GET /health alone, no /ready
+		live: () => database.ping(), // 503 when it fails
+	}),
+);
+// GET /health → 200 ok, or 503 unavailable
+```
 
 ### Where to mount it
 

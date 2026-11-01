@@ -932,6 +932,17 @@ app.listen({ port: 3000, shutdownTimeout: 15_000, stopTimeout: 5_000 });
 //   in dev, or with details: true → checks: { db: { status: 'down', duration: 1000, reason: 'timeout' } }
 ```
 
+For a text answer and liveness alone, `format`, `ready` and `live`:
+
+```ts
+const database = { ping: async () => true }; // your dependency
+
+alxia().plugin(
+	health({ format: 'text', ready: false, live: () => database.ping() }),
+);
+// GET /health → 200 ok, or 503 unavailable (no /ready)
+```
+
 Each check has a `timeout`, and the report is cached for `cache` ms so
 probes do not hammer the dependencies; a check still running from an
 earlier probe is not started again. `details`, whether `/ready` names each

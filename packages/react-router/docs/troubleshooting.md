@@ -151,15 +151,34 @@ yourself to see it. A `check` that returns nothing counts as healthy.
 
 Two traps:
 
-- A `/health` declared in `configure` (or `beforeAll`) is shadowed by the
-  probe, which is declared first at the same path: remove it, or give the
-  option another `path`.
+- A `/health` declared in `configure` or `beforeAll`, or `core`'s `health()` mounted there with its default path, is not shadowed: the app throws at startup, see the next entry.
 - A check that never settles holds the probe until `timeout`, then answers
   503. Lower `timeout` if the platform's probe gives up sooner.
 
 ```ts
 createServer({ health: { check: () => db.ping(), timeout: 500 } });
 ```
+
+### `GET /health is declared twice: keep one; …`
+
+**When:** `createServer({ health })` and another route or plugin declare the
+same path: a `/health` route in `configure` or `beforeAll`, or `health()`
+mounted with its default `path`. The server throws when it is created.
+
+**Why:** the probe is declared first, and a method and path may be declared
+once.
+
+**Fix:** keep one. Drop the hand-written route, or give the other one
+another path:
+
+```ts
+createServer({
+  health: '/health',
+  beforeAll: (app) => app.plugin(health({ path: '/live' })),
+});
+```
+
+See also core's [declared twice](https://github.com/softistx/alxia/blob/develop/packages/core/docs/troubleshooting.md).
 
 ### `Not a step-up intent` (a 400 from `stepUp.route`)
 

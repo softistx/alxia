@@ -168,7 +168,15 @@ before `beforeAll`, the client's files and every middleware, so it renders
 nothing, reads no session and sets no cookie. It is liveness only: it is
 `@alxia/core`'s `health()` with `format: 'text'` and `ready: false`, and, as
 that one, left out by `matchesSpec`. For `/ready` and its checks mount
-`health()` yourself in `beforeAll`.
+`health()` yourself in `beforeAll`, on another `path`: it declares `/health`
+too, and the app refuses a route declared twice.
+
+```ts
+createServer({
+	health: '/health',
+	beforeAll: (app) => app.plugin(health({ path: '/live' })), // `health` from @alxia/core
+});
+```
 
 ## Behind a proxy
 

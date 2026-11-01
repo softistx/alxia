@@ -7,9 +7,7 @@ number on it. Every release, with each change it made, is in
 
 ## Now
 
-- **`health()` in text, and liveness alone.** `format: 'text'` answers `ok` /
-  `unavailable`, `ready: false` mounts `GET /health` alone, and `live` checks
-  it. `@alxia/react-router`'s `createServer({ health })` is built on it.
+Nothing in progress.
 
 ## Next
 
@@ -43,6 +41,12 @@ Nothing scheduled yet.
   what a client generated from the OpenAPI document never asks.
 
 ## Shipped
+
+### Unreleased
+
+- **`health()` in text, and liveness alone.** `format: 'text'` answers `ok` /
+  `unavailable`, `ready: false` mounts `GET /health` alone, and `live` checks
+  it. `@alxia/react-router`'s `createServer({ health })` is built on it.
 
 ### 0.16.0
 

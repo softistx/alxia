@@ -121,6 +121,7 @@ a trap that prints nothing is headed by its symptom.
 - [No route table, no 404 hint, no error page while developing](#no-route-table-no-404-hint-no-error-page-while-developing)
 - [`503 {"status":"shutting_down","checks":{}}`](#503-statusshutting_downchecks) on `/ready`
 - [`503 {"status":"down",…}`](#503-statusdown) on `/ready`
+- [`503 {"status":"down"}`](#503-statusdown-on-health) on `/health`, from `live`
 - [A client generated with `@nxgt/openapi-codegen` refuses the 400 after `errors: 'problem'`](#a-client-generated-with-nxgtopenapi-codegen-refuses-the-400-after-errors-problem)
 - [A plugin's route reads a body past the app's `bodyLimit()`](#a-plugins-route-reads-a-body-past-the-apps-bodylimit)
 - [A middleware after `bodyLimit()` never runs, or my 413 format is ignored](#a-middleware-after-bodylimit-never-runs-or-my-413-format-is-ignored)
@@ -2713,6 +2714,23 @@ timeout, or the probe gives up first:
 
 ```ts
 app.plugin(health({ checks: { redis: () => redis.ping() }, timeout: 2_000 }));
+```
+
+### `503 {"status":"down"}` on `/health`
+
+**When:** `GET /health` answers `503 {"status":"down"}` (`unavailable` under
+`format: 'text'`) on an app mounting `health({ live })`.
+
+**Why:** the `live` check returned `false`, threw, rejected or outlasted
+`timeout`. The error is neither in the response nor printed. A liveness
+probe that fails makes a supervisor restart the process: keep `live` to what
+a restart can fix.
+
+**Fix:** call the check yourself to see its error, and raise `timeout` if it
+is only slow:
+
+```ts
+app.plugin(health({ ready: false, live: () => database.ping(), timeout: 2_000 }));
 ```
 
 ### A client generated with `@nxgt/openapi-codegen` refuses the 400 after `errors: 'problem'`
