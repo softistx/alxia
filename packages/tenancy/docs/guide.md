@@ -353,6 +353,19 @@ afterEach(() => database.reset());
 A tenant takes the lowest free slot; `release(id)` frees one. The ids that
 reach a name are still checked.
 
+A `Membership` returns a `Promise` of `M | null | false`, so a plain mock
+(`() => role`, or a lookup that may give `undefined`) does not type-check as
+one. `membershipOf` builds it from a function or a map and reads `undefined`
+as "not a member":
+
+```ts
+import { membershipOf } from '@alxia/tenancy';
+
+const membership = membershipOf({ org1: 'admin' }); // a map by tenant id: every account is a member of a listed tenant; use a function to tell accounts apart
+const byAccount = membershipOf((tenantId, accountId) => roles.get(`${tenantId}:${accountId}`));
+const store = perOrganization({ /* … */ membership });
+```
+
 An in-memory replica set (`mongodb-memory-server`) is enough to run a suite:
 `@nxgt/mongo` transactions need one. To check isolation, create two tenants and
 assert that what one writes through its `scope.mongo` is invisible from the
