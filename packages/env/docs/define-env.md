@@ -30,6 +30,7 @@ function defineEnv<Shape extends Record<string, StandardSchema<unknown>>>(
 		secret?: (keyof Shape & string)[]; // printed as '***', kept out of errors
 		source?: Record<string, string | undefined>; // Bun.env by default
 		fromFile?: (keyof Shape & string)[]; // read from <NAME>_FILE when it is set
+		fileOnly?: (keyof Shape & string)[]; // read from <NAME>_FILE only
 	},
 ): Env<Shape>;
 ```
@@ -191,9 +192,29 @@ The read refuses, naming the variable and never the value or the path:
 
 A multi-line secret (a PEM key, say) is refused, since the value may hold no
 whitespace inside; pass it through the variable itself. The generated
-`.env.example` lists `API_KEY` only, never its `_FILE` twin.
+`.env.example` lists `API_KEY` only, never its `_FILE` twin, a `fileOnly`
+variable included: set its `_FILE` twin in the deployment.
 
-A variable not listed in `fromFile` ignores its `_FILE` twin. `fromFile` does
+### Only from the file: `fileOnly`
+
+A plain variable shows in `docker inspect` and in process listings. To take a
+credential from its file and nowhere else, list it in `fileOnly` (it needs no
+`fromFile` entry):
+
+```ts
+export const env = defineEnv(
+	{ API_KEY: z.string().min(1) },
+	{ secret: ['API_KEY'], fileOnly: ['API_KEY'] },
+);
+```
+
+`API_KEY` set at all is then an error naming it (`API_KEY must come from
+API_KEY_FILE`), whether or not `API_KEY_FILE` is set, and a required variable
+whose `API_KEY_FILE` is unset is reported under the `API_KEY_FILE` name. A
+variable whose schema lets `undefined` through (`.optional()`) may have no file.
+Every other check of `fromFile` (mode, content) still applies.
+
+A variable not listed in `fromFile` or `fileOnly` ignores its `_FILE` twin. `fromFile` does
 not make a variable a `secret`: list it there too to keep it out of logs.
 
 ## `.env.example`

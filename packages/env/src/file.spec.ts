@@ -170,4 +170,70 @@ describe('defineEnv fromFile', () => {
 		// @ts-expect-error NOPE is not in the shape
 		defineEnv(shape, { source: { API_KEY: 'a' }, fromFile: ['NOPE'] });
 	});
+
+	describe('fileOnly', () => {
+		test('reads the value from its file, with no fromFile needed', () => {
+			const path = secretFile('only-ok', 'sk-1');
+			const env = defineEnv(shape, {
+				source: { API_KEY_FILE: path },
+				fileOnly: ['API_KEY'],
+				secret: ['API_KEY'],
+			});
+			expect(env.API_KEY).toBe('sk-1');
+		});
+
+		test('refuses the plain variable, naming it and never its value', () => {
+			const error = failure(() =>
+				defineEnv(shape, {
+					source: { API_KEY: 'plain-secret-value' },
+					fileOnly: ['API_KEY'],
+					secret: ['API_KEY'],
+				}),
+			);
+			expect(error.issues).toHaveLength(1);
+			expect(error.issues[0]?.path).toBe('API_KEY');
+			expect(error.issues[0]?.message).toContain('API_KEY_FILE');
+			expect(error.message).not.toContain('plain-secret-value');
+		});
+
+		test('refuses the plain variable even when the file is set too', () => {
+			const path = secretFile('only-both', 'sk-1');
+			const error = failure(() =>
+				defineEnv(shape, {
+					source: { API_KEY: 'x', API_KEY_FILE: path },
+					fileOnly: ['API_KEY'],
+				}),
+			);
+			expect(error.issues[0]?.path).toBe('API_KEY');
+		});
+
+		test('reports the _FILE name when it is missing', () => {
+			const error = failure(() =>
+				defineEnv(shape, { source: {}, fileOnly: ['API_KEY'] }),
+			);
+			expect(error.issues.map((issue) => issue.path)).toEqual(['API_KEY_FILE']);
+		});
+
+		test('an optional variable may have no file', () => {
+			const env = defineEnv(
+				{ TOKEN: z.string().optional() },
+				{ source: {}, fileOnly: ['TOKEN'] },
+			);
+			expect(env.TOKEN).toBeUndefined();
+		});
+
+		test('other variables are unaffected', () => {
+			const path = secretFile('only-other', 'sk-1');
+			const env = defineEnv(shape, {
+				source: { API_KEY_FILE: path, PORT: '8080' },
+				fileOnly: ['API_KEY'],
+			});
+			expect(env.PORT).toBe(8080);
+		});
+
+		test('names only variables of the shape', () => {
+			// @ts-expect-error NOPE is not in the shape
+			defineEnv(shape, { source: { API_KEY: 'a' }, fileOnly: ['NOPE'] });
+		});
+	});
 });
