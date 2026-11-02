@@ -26,6 +26,14 @@ Nothing scheduled yet.
 
 ## Shipped
 
+### 0.4.0
+
+- **A value from a file.** `defineEnv(shape, { fromFile: ['API_KEY'] })` reads
+  `API_KEY_FILE` (Docker and Compose secrets) in place of `API_KEY`: the file
+  must not be readable by group or others, its content is trimmed and must be
+  one value, an error names the variable and never the value, and setting both
+  is an error.
+
 ### 0.3.0
 
 - **A type and a description from every validator.** `envExample` reads a

@@ -12,6 +12,10 @@ wording; Valibot and ArkType say the same thing in other words.
 - [`PORT: Invalid input: expected number, received NaN`](#port-invalid-input-expected-number-received-nan)
 - [`DATABASE_URL: Invalid input: expected string, received undefined`](#database_url-invalid-input-expected-string-received-undefined)
 - [`DEBUG: Invalid option: expected one of "true"|"1"|"yes"|"on"|"y"|"enabled"|"false"|"0"|"no"|"off"|"n"|"disabled"`](#debug-invalid-option-expected-one-of-true1yesonyenabledfalse0nooffndisabled)
+- [`API_KEY: API_KEY_FILE is readable by group or others`](#api_key-api_key_file-is-readable-by-group-or-others)
+- [`API_KEY: API_KEY_FILE cannot be read`](#api_key-api_key_file-cannot-be-read)
+- [`API_KEY: API_KEY_FILE holds no single value`](#api_key-api_key_file-holds-no-single-value)
+- [`API_KEY: API_KEY and API_KEY_FILE are both set`](#api_key-api_key-and-api_key_file-are-both-set)
 - [`(root): Unrecognized keys: "…", "HOME", "PATH", …`](#root-unrecognized-keys--home-path-)
 - [`TypeError: parseEnv(): the schema must validate synchronously`](#typeerror-parseenv-the-schema-must-validate-synchronously)
 - [`TypeError: defineEnv(): the schema of A must validate synchronously`](#typeerror-defineenv-the-schema-of-a-must-validate-synchronously)
@@ -119,6 +123,41 @@ directory does not see them.
 DATABASE_URL: z.url().default('postgres://localhost/app'),
 SENTRY_DSN: z.url().optional(),
 ```
+
+### `API_KEY: API_KEY_FILE is readable by group or others`
+
+**When:** `fromFile` lists `API_KEY` and the file `API_KEY_FILE` points to has
+group or other permission bits (`mode & 0o077`).
+
+**Why:** a secret other users can read is not private. Compose mounts a secret
+with mode `0444` by default.
+
+**Fix:** `chmod 600` the file, or in Compose give the secret `mode: 0400`
+(see [Secrets from files](define-env.md#secrets-from-files-fromfile)).
+
+### `API_KEY: API_KEY_FILE cannot be read`
+
+**When:** the path in `API_KEY_FILE` does not exist or the process may not read it.
+
+**Fix:** check the path (a Compose secret is under `/run/secrets/`), that the
+service lists the secret, and that the process user owns or may read it.
+
+### `API_KEY: API_KEY_FILE holds no single value`
+
+**When:** the file is empty, or its content has whitespace inside it.
+
+**Why:** the value is the file's content with the whitespace around it
+trimmed, and a secret is one token.
+
+**Fix:** write the value alone in the file. Its final newline is fine.
+
+### `API_KEY: API_KEY and API_KEY_FILE are both set`
+
+**When:** the environment holds the variable and its `_FILE` twin.
+
+**Why:** two sources for one value is ambiguous, so neither wins.
+
+**Fix:** unset one, often a leftover `API_KEY=` in an `env_file`.
 
 ### `(root): Unrecognized keys: "…", "HOME", "PATH", …`
 

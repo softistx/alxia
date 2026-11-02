@@ -59,6 +59,15 @@ const env = defineEnv({ PORT: z.coerce.number().default(3000) }, { source: {} })
 env.PORT; // 3000
 ```
 
+- **A secret from a file** (`<NAME>_FILE`, Docker and Compose secrets): list
+  the variable in `fromFile`, and `API_KEY_FILE=/run/secrets/api_key` is read
+  in its place. The file must not be readable by group or others, and holds one
+  value; setting both `API_KEY` and `API_KEY_FILE` is an error.
+
+```ts
+const env = defineEnv({ API_KEY: z.string().min(1) }, { secret: ['API_KEY'], fromFile: ['API_KEY'] });
+```
+
 - **A `.env.example`** from the same schema:
   A validator none of the readers fits is described from its Standard JSON Schema form
   (`~standard.jsonSchema.input`), type and description, when it has one.
@@ -91,7 +100,7 @@ issue in one `EnvError`, and no redaction nor example.
 
 | export | |
 | --- | --- |
-| `defineEnv(shape, { secret?, source? })` | each variable checked by its own schema, once; typed, frozen, secrets redacted |
+| `defineEnv(shape, { secret?, source?, fromFile? })` | each variable checked by its own schema, once; typed, frozen, secrets redacted |
 | `envExample(env)` | the `.env.example` of an `env`: names, expected types, defaults, descriptions |
 | `parseEnv(schema, source?)` | one object schema over the whole environment: typed and frozen |
 | `EnvError` | thrown with every `issues` entry: `path`, `message`, `expected?` |

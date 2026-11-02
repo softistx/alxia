@@ -154,6 +154,43 @@ docker run -e DATABASE_URL -e API_KEY my-api   # forwards the shell's values
 A container that exits at once with an `EnvError` is that list in
 `docker logs`. In Compose, `env_file:` and `environment:` do the same.
 
+## Secrets from files: `fromFile`
+
+Docker and Compose hand a secret to a container as a file, under
+`/run/secrets/`, and point to it with `<NAME>_FILE`. List the variables that
+may arrive that way in `fromFile`:
+
+```ts
+export const env = defineEnv(
+	{ DATABASE_URL: z.url(), API_KEY: z.string().min(1) },
+	{ secret: ['API_KEY'], fromFile: ['API_KEY'] },
+);
+```
+
+```yaml
+services:
+  api:
+    environment:
+      API_KEY_FILE: /run/secrets/api_key
+    secrets:
+      - source: api_key
+        mode: 0400
+```
+
+When `API_KEY_FILE` is set (and not empty), `defineEnv` reads that file
+instead of `API_KEY`, then checks the value with the variable's own schema.
+The read refuses, naming the variable and never the value or the path:
+
+- a file readable by group or others (`mode & 0o077`): Compose gives a secret
+  mode `0444` unless you set `mode:` as above;
+- a missing or unreadable file;
+- an empty file, or a value with whitespace inside; whitespace around it
+  (the final newline) is trimmed;
+- `API_KEY` and `API_KEY_FILE` both set.
+
+A variable not listed in `fromFile` ignores its `_FILE` twin. `fromFile` does
+not make a variable a `secret`: list it there too to keep it out of logs.
+
 ## `.env.example`
 
 `envExample(env)` writes the file from the schema: each name, the
