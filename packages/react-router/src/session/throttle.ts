@@ -76,8 +76,8 @@ function positive(name: string, value: number, allowZero = false): number {
  * `max` failures per key within `windowMs`, a bounded number of keys, a global
  * bucket that delays every sign-in for a few seconds rather than locking an
  * account (or, with `globalMode: 'delay'`, leaves `wait` per key and gives
- * `globalDelay`, a bounded delay that grows with the excess), and `verify`, which holds password hashing (argon2 at 64 MiB each)
- * to a small concurrency. Each process counts alone: behind several instances
+ * `globalDelay`, a bounded delay that grows with the excess), and `verify`,
+ * which holds password hashing (argon2 at 64 MiB each) to a small concurrency. Each process counts alone: behind several instances
  * the limits multiply. Pass the lower-cased address as the key.
  *
  * @example

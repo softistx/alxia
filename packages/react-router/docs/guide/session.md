@@ -501,8 +501,8 @@ if (delay > 0) await Bun.sleep(delay);
 
 - `globalDelay()` is `0` below `globalMax` failures in the window. From the
   `globalMax`th it is `maxDelayMs / globalMax` for the first, and grows by
-  that much with each failure after, until it reaches `maxDelayMs` at twice
-  `globalMax` (for `globalMax: 20` and `maxDelayMs: 3000`: 150 ms, 300 ms,
+  that much with each failure after, until it reaches `maxDelayMs` just
+  before twice `globalMax` failures (for `globalMax: 20` and `maxDelayMs: 3000`: 150 ms, 300 ms,
   and so on up to 3 000 ms). It falls back as failures leave the window.
   It records nothing, and `clear` leaves it alone.
 - It is always `0` in the default `'refuse'` mode.
