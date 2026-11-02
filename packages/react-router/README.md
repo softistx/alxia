@@ -838,7 +838,7 @@ banner and the rest.
 
 `@alxia/react-router/errors` has no UI; its one runtime import is `react-router`, never `@alxia/core`. It
 holds the shape of a GraphQL API's refusal, declared structurally (no `@nxgt/graphql-client` at
-runtime), the request id an API echoes, the page a request is for, the
+runtime), a REST API's RFC 9457 problem reply (`problemError`), the request id an API echoes, the page a request is for, the
 catalogue of the API's messages an app keeps, the words of a form's checks,
 the provider that fills the catalogue in the browser, the wording of a refusal, the loaders and actions that answer with it, the JSON actions (CSRF check) with their fetcher hook, and what a failed call to the API becomes (`apiCallFailure`):
 

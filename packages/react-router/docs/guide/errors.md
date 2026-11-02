@@ -1,7 +1,7 @@
 # An API's refusals, worded for the page
 
 This page covers how an app that calls a GraphQL API words that API's refusals
-for its pages: the error's shape, the request id it carries, the page a
+for its pages: the error's shape (and a REST API's RFC 9457 problem replies), the request id it carries, the page a
 request is for, the catalogue store of the API's messages, the form checks in
 the API's words, the provider that fills the catalogue, the wording of a
 refusal, the loaders, the error page and the actions that answer with it, the JSON those actions read and the fetcher hook that posts it, calling the API from a loader, and keeping the API's catalogue fresh.
@@ -11,6 +11,7 @@ import is `react-router`, never `@alxia/core`, so a page can import it
 
 - [What the subpath holds](#what-the-subpath-holds)
 - [Recognising an API error](#recognising-an-api-error)
+- [A REST API's problem replies](#a-rest-apis-problem-replies)
 - [The request id](#the-request-id)
 - [The page a request is for](#the-page-a-request-is-for)
 - [The catalogue store](#the-catalogue-store)
