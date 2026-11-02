@@ -1,5 +1,11 @@
 # @alxia/core
 
+## 0.19.0
+
+### Minor Changes
+
+- [#515](https://github.com/softistx/alxia/pull/515) [`8c40006`](https://github.com/softistx/alxia/commit/8c400066bd0a604c210e13f1a441e3e4ecc44950) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `unchecked`, a schema that accepts any value, to declare a status in `responds()` without checking its body: `responds({ 200: Item, 400: unchecked })` ([#514](https://github.com/softistx/alxia/issues/514)).
+
 ## 0.18.1
 
 ### Patch Changes
