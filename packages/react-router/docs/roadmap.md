@@ -88,6 +88,13 @@ Nothing planned.
 
 ### Unreleased
 
+- **A delay-only global bucket for `createSignInThrottle`.** With
+  `globalMode: 'delay'`, `wait` answers per key only and `globalDelay()` gives
+  a bounded delay (capped at `maxDelayMs`) that grows with the failures past
+  `globalMax`, so a flood from many addresses is slowed without turning the
+  real user away. Refusing stays the default. See [A delay-only global
+  bucket](guide/session.md#a-delay-only-global-bucket).
+
 - **`createSignInThrottle` on `/session`.** A failed-attempt throttle for a
   password sign-in: `wait`, `fail` and `clear` per key within a window, a
   bounded number of keys, a global bucket that delays rather than locks, and

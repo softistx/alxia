@@ -121,6 +121,71 @@ describe('global bucket', () => {
 	});
 });
 
+describe('global bucket in delay mode', () => {
+	const delayed = (extra: Record<string, unknown> = {}) =>
+		make({
+			globalMode: 'delay',
+			globalMax: 4,
+			globalWindowMs: 10_000,
+			maxDelayMs: 4_000,
+			...extra,
+		});
+
+	test('wait answers per key only, however many failures landed', () => {
+		const { throttle } = delayed();
+		for (let i = 0; i < 12; i++) throttle.fail(`k${i}`);
+		expect(throttle.wait('never-seen')).toBe(0);
+		for (let i = 0; i < 3; i++) throttle.fail('a');
+		expect(throttle.wait('a')).toBe(60);
+	});
+
+	test('globalDelay is 0 until globalMax failures landed', () => {
+		const { throttle } = delayed();
+		expect(throttle.globalDelay()).toBe(0);
+		for (const key of ['a', 'b', 'c']) throttle.fail(key);
+		expect(throttle.globalDelay()).toBe(0);
+	});
+
+	test('the delay grows with the excess and stops at maxDelayMs', () => {
+		const { throttle } = delayed();
+		const seen: number[] = [];
+		for (let i = 0; i < 10; i++) {
+			throttle.fail(`k${i}`);
+			seen.push(throttle.globalDelay());
+		}
+		expect(seen).toEqual([0, 0, 0, 1000, 2000, 3000, 4000, 4000, 4000, 4000]);
+	});
+
+	test('the delay shrinks as failures leave the window', () => {
+		const { throttle, time } = delayed();
+		for (let i = 0; i < 6; i++) throttle.fail(`k${i}`);
+		expect(throttle.globalDelay()).toBe(3000);
+		time.tick(10_000);
+		expect(throttle.globalDelay()).toBe(0);
+	});
+
+	test('clear does not lift the delay', () => {
+		const { throttle } = delayed();
+		for (let i = 0; i < 4; i++) throttle.fail('a');
+		throttle.clear('a');
+		expect(throttle.globalDelay()).toBe(1000);
+	});
+
+	test('maxDelayMs defaults to 3 seconds', () => {
+		const { throttle } = delayed({ maxDelayMs: undefined, globalMax: 1 });
+		for (let i = 0; i < 5; i++) throttle.fail(`k${i}`);
+		expect(throttle.globalDelay()).toBe(3000);
+	});
+
+	test('the default mode refuses and has no delay', () => {
+		const { throttle } = make({ globalMax: 2, globalWindowMs: 10_000 });
+		throttle.fail('a');
+		throttle.fail('b');
+		expect(throttle.wait('c')).toBe(10);
+		expect(throttle.globalDelay()).toBe(0);
+	});
+});
+
 describe('verify', () => {
 	const deferred = () => {
 		let release!: (value: string) => void;
@@ -211,9 +276,18 @@ describe('options', () => {
 		{ globalWindowMs: 0 },
 		{ maxConcurrentVerifies: 0 },
 		{ maxQueuedVerifies: -1 },
+		{ maxDelayMs: 0 },
 	])('refuses %o', (bad) => {
 		expect(() => createSignInThrottle(bad)).toThrow(
 			/createSignInThrottle\(\): \w+ must be a positive integer/,
+		);
+	});
+
+	test('refuses an unknown globalMode', () => {
+		expect(() =>
+			createSignInThrottle({ globalMode: 'slow' as 'delay' }),
+		).toThrow(
+			/createSignInThrottle\(\): globalMode must be 'refuse' or 'delay'/,
 		);
 	});
 

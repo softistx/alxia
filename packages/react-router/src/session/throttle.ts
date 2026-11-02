@@ -10,6 +10,13 @@ export interface SignInThrottleOptions {
 	readonly globalMax?: number | undefined;
 	/** The global window, in milliseconds: also the longest the global delay lasts. 1 minute by default. */
 	readonly globalWindowMs?: number | undefined;
+	/**
+	 * What the global bucket does past `globalMax`: `'refuse'` (the default) makes `wait` answer
+	 * the seconds left for every key; `'delay'` leaves `wait` per key and gives `globalDelay` a bounded delay instead.
+	 */
+	readonly globalMode?: 'refuse' | 'delay' | undefined;
+	/** In `'delay'` mode, the longest `globalDelay` answers, in milliseconds. 3 000 by default. */
+	readonly maxDelayMs?: number | undefined;
 	/** Password verifications that run at once. 2 by default. */
 	readonly maxConcurrentVerifies?: number | undefined;
 	/** Verifications that wait for a slot; past it `verify` answers `{ busy: true }`. 4 by default; 0 for none. */
@@ -27,6 +34,12 @@ export type VerifyResult<T> =
 export interface SignInThrottle {
 	/** Seconds to wait before this key may try again, 0 when it may. Records nothing. */
 	wait(key: string): number;
+	/**
+	 * Milliseconds to slow this attempt down because of the global bucket, 0 when it needs none.
+	 * Always 0 in the default `'refuse'` mode. In `'delay'` mode it is 0 below `globalMax` failures in the window,
+	 * then grows by `maxDelayMs / globalMax` with each failure past it, up to `maxDelayMs`. Records nothing.
+	 */
+	globalDelay(): number;
 	/** Record a failed attempt for the key (and in the global bucket). */
 	fail(key: string): void;
 	/** Forget the key's failures after a successful sign-in. The global bucket is left alone. */
@@ -43,6 +56,7 @@ const DEFAULTS = {
 	maxKeys: 10_000,
 	globalMax: 100,
 	globalWindowMs: 60_000,
+	maxDelayMs: 3_000,
 	maxConcurrentVerifies: 2,
 	maxQueuedVerifies: 4,
 } as const;
@@ -61,7 +75,8 @@ function positive(name: string, value: number, allowZero = false): number {
  * A failed-attempt throttle for a password sign-in, in this process's memory:
  * `max` failures per key within `windowMs`, a bounded number of keys, a global
  * bucket that delays every sign-in for a few seconds rather than locking an
- * account, and `verify`, which holds password hashing (argon2 at 64 MiB each)
+ * account (or, with `globalMode: 'delay'`, leaves `wait` per key and gives
+ * `globalDelay`, a bounded delay that grows with the excess), and `verify`, which holds password hashing (argon2 at 64 MiB each)
  * to a small concurrency. Each process counts alone: behind several instances
  * the limits multiply. Pass the lower-cased address as the key.
  *
@@ -89,6 +104,18 @@ export function createSignInThrottle(
 		'globalWindowMs',
 		options.globalWindowMs ?? DEFAULTS.globalWindowMs,
 	);
+	const mode = options.globalMode ?? 'refuse';
+	if (mode !== 'refuse' && mode !== 'delay') {
+		throw new TypeError(
+			`createSignInThrottle(): globalMode must be 'refuse' or 'delay'; got ${String(mode)}.`,
+		);
+	}
+	const maxDelayMs = positive(
+		'maxDelayMs',
+		options.maxDelayMs ?? DEFAULTS.maxDelayMs,
+	);
+	// The refusing bucket needs globalMax failures; the delaying one counts the excess too.
+	const globalKept = mode === 'delay' ? globalMax * 2 : globalMax;
 	const slots = positive(
 		'maxConcurrentVerifies',
 		options.maxConcurrentVerifies ?? DEFAULTS.maxConcurrentVerifies,
@@ -130,13 +157,21 @@ export function createSignInThrottle(
 				wait = seconds(windowMs - (at - (kept[0] as number)));
 			}
 			global = global.filter((time) => at - time < globalWindowMs);
-			if (global.length >= globalMax) {
+			if (mode === 'refuse' && global.length >= globalMax) {
 				wait = Math.max(
 					wait,
 					seconds(globalWindowMs - (at - (global[0] as number))),
 				);
 			}
 			return wait;
+		},
+		globalDelay() {
+			if (mode !== 'delay') return 0;
+			const at = now();
+			global = global.filter((time) => at - time < globalWindowMs);
+			if (global.length < globalMax) return 0;
+			const excess = global.length - globalMax + 1;
+			return Math.min(maxDelayMs, Math.ceil((maxDelayMs * excess) / globalMax));
 		},
 		fail(key) {
 			const at = now();
@@ -150,7 +185,7 @@ export function createSignInThrottle(
 			global = [
 				...global.filter((time) => at - time < globalWindowMs),
 				at,
-			].slice(-globalMax);
+			].slice(-globalKept);
 		},
 		clear(key) {
 			failures.delete(key);

@@ -1055,6 +1055,23 @@ if (!checked.value) {
 throttle.clear(email);
 ```
 
+Past the global limit the default is a refusal for every key. To only slow
+attempts down, use `globalMode: 'delay'`: `wait(key)` then answers per key
+alone, and `globalDelay()` gives a delay in milliseconds that grows with the
+failures past `globalMax` and stops at `maxDelayMs` (3 000 by default).
+
+```ts
+const throttle = createSignInThrottle({
+	globalMax: 20,
+	globalWindowMs: 15 * 60_000,
+	globalMode: 'delay',
+	maxDelayMs: 3_000,
+});
+
+const delay = throttle.globalDelay(); // 0 below globalMax
+if (delay > 0) await Bun.sleep(delay);
+```
+
 ## A GraphQL subscription for the browser
 
 `@alxia/react-router/subscription` exposes subscriptions of your API to the
