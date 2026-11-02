@@ -26,6 +26,12 @@ Nothing scheduled yet.
 
 ## Shipped
 
+### Next release
+
+- **A value only from its file.** `defineEnv(shape, { fileOnly: ['API_KEY'] })`
+  refuses `API_KEY` set directly (an error naming it) and reports a required
+  variable with no `API_KEY_FILE` under the `_FILE` name.
+
 ### 0.4.0
 
 - **A value from a file.** `defineEnv(shape, { fromFile: ['API_KEY'] })` reads

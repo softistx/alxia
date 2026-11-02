@@ -16,6 +16,8 @@ wording; Valibot and ArkType say the same thing in other words.
 - [`API_KEY: API_KEY_FILE cannot be read`](#api_key-api_key_file-cannot-be-read)
 - [`API_KEY: API_KEY_FILE holds no single value`](#api_key-api_key_file-holds-no-single-value)
 - [`API_KEY: API_KEY and API_KEY_FILE are both set`](#api_key-api_key-and-api_key_file-are-both-set)
+- [`API_KEY: API_KEY must come from API_KEY_FILE`](#api_key-api_key-must-come-from-api_key_file)
+- [`API_KEY_FILE: Invalid input: expected string, received undefined`](#api_key_file-invalid-input-expected-string-received-undefined)
 - [`(root): Unrecognized keys: "…", "HOME", "PATH", …`](#root-unrecognized-keys--home-path-)
 - [`TypeError: parseEnv(): the schema must validate synchronously`](#typeerror-parseenv-the-schema-must-validate-synchronously)
 - [`TypeError: defineEnv(): the schema of A must validate synchronously`](#typeerror-defineenv-the-schema-of-a-must-validate-synchronously)
@@ -158,6 +160,27 @@ trimmed, and a secret is one token.
 **Why:** two sources for one value is ambiguous, so neither wins.
 
 **Fix:** unset one, often a leftover `API_KEY=` in an `env_file`.
+
+### `API_KEY: API_KEY must come from API_KEY_FILE`
+
+**When:** `fileOnly` lists `API_KEY` and the environment sets `API_KEY` itself.
+
+**Why:** a plain variable shows in `docker inspect` and process listings, so
+`fileOnly` accepts the value from `API_KEY_FILE` only. The check holds even when
+`API_KEY_FILE` is set too.
+
+**Fix:** unset `API_KEY` (often an `environment:` or `env_file` entry) and give
+`API_KEY_FILE=/run/secrets/api_key`.
+
+### `API_KEY_FILE: Invalid input: expected string, received undefined`
+
+**When:** `fileOnly` lists a required `API_KEY` and `API_KEY_FILE` is unset or empty.
+
+**Why:** the value can come from the file only, and no file was named. The issue
+carries the `_FILE` name, and the message is the schema's own.
+
+**Fix:** set `API_KEY_FILE` to the secret's path, or make the schema optional if
+the variable may be absent.
 
 ### `(root): Unrecognized keys: "…", "HOME", "PATH", …`
 

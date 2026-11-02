@@ -40,6 +40,14 @@ export interface DefineEnvOptions<Shape extends EnvShape> {
 	 * whitespace inside. Setting both `<NAME>` and `<NAME>_FILE` is an error.
 	 */
 	readonly fromFile?: readonly (keyof Shape & string)[];
+	/**
+	 * Variables accepted only from `<NAME>_FILE`, as with `fromFile`, and never
+	 * from `<NAME>` itself (a plain variable shows in `docker inspect` and in
+	 * process listings): `<NAME>` set at all is an error naming it, and an unset
+	 * `<NAME>_FILE` is reported under the `_FILE` name when the variable is
+	 * required. Listing a variable here makes listing it in `fromFile` needless.
+	 */
+	readonly fileOnly?: readonly (keyof Shape & string)[];
 }
 
 function check(
@@ -89,11 +97,12 @@ export function defineEnv<const Shape extends EnvShape>(
 	const secret = new Set<string>(options.secret);
 	const values: Record<string, unknown> = {};
 	const issues: EnvIssue[] = [];
-	const files = new Set<string>(options.fromFile);
+	const only = new Set<string>(options.fileOnly);
+	const files = new Set<string>([...(options.fromFile ?? []), ...only]);
 	for (const [name, schema] of Object.entries(shape)) {
 		let raw = source[name];
 		if (files.has(name)) {
-			const read = readFromFile(name, source);
+			const read = readFromFile(name, source, only.has(name));
 			if ('refusal' in read) {
 				issues.push({
 					path: name,
@@ -103,6 +112,13 @@ export function defineEnv<const Shape extends EnvShape>(
 				continue;
 			}
 			raw = read.value;
+			if (read.missing !== undefined) {
+				// Report the `_FILE` name a required variable lacks, not the plain one.
+				const gaps: EnvIssue[] = [];
+				check(name, schema, raw, secret.has(name), gaps);
+				for (const gap of gaps) issues.push({ ...gap, path: read.missing });
+				continue;
+			}
 		}
 		const value = check(name, schema, raw, secret.has(name), issues);
 		if (value !== undefined) values[name] = value;

@@ -62,7 +62,8 @@ env.PORT; // 3000
 - **A secret from a file** (`<NAME>_FILE`, Docker and Compose secrets): list
   the variable in `fromFile`, and `API_KEY_FILE=/run/secrets/api_key` is read
   in its place. The file must not be readable by group or others, and holds one
-  value; setting both `API_KEY` and `API_KEY_FILE` is an error.
+  value; setting both `API_KEY` and `API_KEY_FILE` is an error. List it in
+  `fileOnly` instead to refuse the plain `API_KEY` altogether.
 
 ```ts
 import { defineEnv } from '@alxia/env';
@@ -103,7 +104,7 @@ issue in one `EnvError`, and no redaction nor example.
 
 | export | |
 | --- | --- |
-| `defineEnv(shape, { secret?, source?, fromFile? })` | each variable checked by its own schema, once; typed, frozen, secrets redacted |
+| `defineEnv(shape, { secret?, source?, fromFile?, fileOnly? })` | each variable checked by its own schema, once; typed, frozen, secrets redacted |
 | `envExample(env)` | the `.env.example` of an `env`: names, expected types, defaults, descriptions |
 | `parseEnv(schema, source?)` | one object schema over the whole environment: typed and frozen |
 | `EnvError` | thrown with every `issues` entry: `path`, `message`, `expected?` |
