@@ -255,6 +255,7 @@ describe('useFetcherPromise', () => {
 		await h.render({ state: 'idle', data: undefined });
 		await h.render({ state: 'submitting', data: undefined });
 		expect(h.runs.length).toBeGreaterThan(2);
-		for (const r of h.runs) expect(r).toBe(h.runs[0]);
+		const first = h.runs.at(0);
+		for (const r of h.runs) expect(r).toBe(first as unknown);
 	});
 });
