@@ -1,5 +1,13 @@
 # @alxia/react-router
 
+## 0.37.0
+
+### Minor Changes
+
+- [#519](https://github.com/softistx/alxia/pull/519) [`44e9bfb`](https://github.com/softistx/alxia/commit/44e9bfb05d002a6f81fcef2d2b75c968a69c6226) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `problemError`, `ProblemError` and `isProblemErrorLike` to `@alxia/react-router/errors`: the typed error of a REST API's RFC 9457 problem reply (`status`, `title`, `detail`, built from `{ status, data }`, `Error <status>` on a non-problem body), recognised by `routeError` and `apiCallFailure` like a GraphQL refusal.
+
+- [#520](https://github.com/softistx/alxia/pull/520) [`68d229a`](https://github.com/softistx/alxia/commit/68d229a73599fedae51901d58425e9efb8991866) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add a `sameSite` option (`'lax'` by default, `'strict'`, `'none'`) to `sessionCookies` and `serializeCookie`, and `signedSession` to `@alxia/react-router/session`: a signed, stateless session cookie (HMAC-SHA256 over the expiry and a nonce) for one local operator with no Janus ([#518](https://github.com/softistx/alxia/issues/518)).
+
 ## 0.36.1
 
 ### Patch Changes
