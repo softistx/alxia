@@ -1,5 +1,11 @@
 # @alxia/react-router
 
+## 0.39.0
+
+### Minor Changes
+
+- [#528](https://github.com/softistx/alxia/pull/528) [`7976524`](https://github.com/softistx/alxia/commit/797652488bc434e4a3165e0e9eafc390adb680d3) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `createSignInThrottle` to `@alxia/react-router/session`: a per-process failed-attempt throttle for a password sign-in (`wait`, `fail`, `clear` per key within a window, a bounded number of keys, a global bucket that delays rather than locks, and `verify`, which holds password hashing to a small concurrency and refuses past a short queue) ([#526](https://github.com/softistx/alxia/issues/526)).
+
 ## 0.38.0
 
 ### Minor Changes
