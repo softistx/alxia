@@ -41,6 +41,45 @@ export function SaveForm() {
   hands a new object each time. An answer that comes back as the object seen
   before (A, B, then A again) is a new answer once B was seen.
 
+## One submission's answer as a Promise: `useFetcherPromise(fetcher, options?)`
+
+A confirm dialog whose `onConfirm` returns a Promise stays open, and shows the
+error, while the Promise rejects. `useFetcherPromise` ties a submission to the
+fetcher's next new answer, on top of `useFetcherAnswer`, so the app keeps no
+ref of resolve and reject.
+
+```tsx
+import { useJsonFetcher } from '@alxia/react-router/errors';
+import { useFetcherPromise } from '@alxia/react-router/fetcher';
+
+const { fetcher, post } = useJsonFetcher<typeof action>('delete');
+const run = useFetcherPromise(fetcher, {
+	refusal: (result) => (result.ok ? undefined : result.error.message),
+});
+// a confirm dialog that stays open, and shows the error, while this rejects
+const onConfirm = () => run(() => post({ intent: 'delete', id }));
+```
+
+- `run(submit)` calls `submit` and returns a Promise. It resolves with the
+  next new answer, or rejects when `options.refusal(answer)` returns a
+  message (an `Error` with that message) or an `Error` (thrown as it is).
+  Without `refusal` every answer resolves. `run` is the same function on every
+  render.
+- An answer the fetcher already held when `run` was called never settles the
+  Promise, nor does the data present at mount; only an answer that arrives
+  after the call, once the fetcher is idle, does.
+- **A second `run` while one is pending replaces it**: the older Promise
+  rejects with a `FetcherPromiseAborted` (`reason: 'superseded'`) and the newer
+  one gets the answer. The fetcher itself still sends both submissions (React
+  Router answers the last), so disable the button while the dialog works if
+  the first must not be sent.
+- **An unmount rejects the pending Promise** with a `FetcherPromiseAborted`
+  (`reason: 'unmounted'`), so nothing waits forever; the caller (the dialog)
+  is usually gone and ignores it. Check `error instanceof FetcherPromiseAborted`
+  to tell it from a refusal.
+- A `submit` that throws, or returns a Promise that rejects, rejects the
+  Promise with that error.
+
 ## Typeahead: `useDebouncedFetcher(value, to, options?)`
 
 A search box, a suggestion list or a preview loads a resource route for what

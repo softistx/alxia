@@ -631,6 +631,23 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 The rows stay, `error` is `true`, and `loadMore` retries.
 
+### `useFetcherPromise: a newer call replaced this one before the fetcher answered` (or `… the component unmounted …`)
+
+**When:** the Promise `run(submit)` returned rejects with a `FetcherPromiseAborted` instead of the action's answer.
+
+**Why:** `'superseded'`: `run` was called again while the first call was still waiting (a double click), so only the newer call gets the answer. `'unmounted'`: the component left before the fetcher answered.
+
+**Fix:** disable the control while the Promise is pending, and tell the two cases from a refusal by the class:
+
+```ts
+try {
+	await run(() => post({ intent: 'delete', id }));
+} catch (error) {
+	if (error instanceof FetcherPromiseAborted) return;
+	setError((error as Error).message); // the refusal's message
+}
+```
+
 ### A debounced load lands on the route's `ErrorBoundary`
 
 **When:** the resource route behind `useDebouncedFetcher` throws (or throws a `Response`) and the whole page is replaced by its `ErrorBoundary` instead of showing the previous suggestions with a retry.
