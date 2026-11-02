@@ -54,7 +54,7 @@ import { useFetcherPromise } from '@alxia/react-router/fetcher';
 
 const { fetcher, post } = useJsonFetcher<typeof action>('delete');
 const run = useFetcherPromise(fetcher, {
-	refusal: (result) => (result.ok ? undefined : result.error.message),
+	refusal: (result) => (result.ok ? undefined : result.error),
 });
 // a confirm dialog that stays open, and shows the error, while this rejects
 const onConfirm = () => run(() => post({ intent: 'delete', id }));
@@ -77,6 +77,11 @@ const onConfirm = () => run(() => post({ intent: 'delete', id }));
   (`reason: 'unmounted'`), so nothing waits forever; the caller (the dialog)
   is usually gone and ignores it. Check `error instanceof FetcherPromiseAborted`
   to tell it from a refusal.
+- Catch every Promise `run` returns: an abort rejects it, and one nobody
+  handles is an unhandled rejection. Where the caller does not await it:
+  `run(...).catch((e) => { if (!(e instanceof FetcherPromiseAborted)) throw e; })`.
+  The example assumes `fetcherResult`'s shape, `{ ok: false, error: string }`.
+- A `refusal` that throws rejects the Promise with what it threw.
 - A `submit` that throws, or returns a Promise that rejects, rejects the
   Promise with that error.
 

@@ -631,7 +631,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 The rows stay, `error` is `true`, and `loadMore` retries.
 
-### `useFetcherPromise: a newer call replaced this one before the fetcher answered` (or `… the component unmounted …`)
+### `useFetcherPromise: a newer call replaced this one before the fetcher answered` (or `… the component unmounted before the fetcher answered`)
 
 **When:** the Promise `run(submit)` returned rejects with a `FetcherPromiseAborted` instead of the action's answer.
 
@@ -640,6 +640,8 @@ The rows stay, `error` is `true`, and `loadMore` retries.
 **Fix:** disable the control while the Promise is pending, and tell the two cases from a refusal by the class:
 
 ```ts
+import { FetcherPromiseAborted } from '@alxia/react-router/fetcher';
+
 try {
 	await run(() => post({ intent: 'delete', id }));
 } catch (error) {

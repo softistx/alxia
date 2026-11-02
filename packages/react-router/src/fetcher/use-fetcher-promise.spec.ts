@@ -53,8 +53,10 @@ function harness(
 ) {
 	let source = initial;
 	let run!: ReturnType<typeof useFetcherPromise<Answer>>;
+	const runs: Array<typeof run> = [];
 	const Probe = () => {
 		run = useFetcherPromise(source, options);
+		runs.push(run);
 		return null;
 	};
 	const root = createRoot(
@@ -66,7 +68,7 @@ function harness(
 			root.render(createElement(StrictMode, null, createElement(Probe)));
 		});
 	};
-	return { render, root, run: (s: () => void) => run(s) };
+	return { render, root, runs, run: (s: () => void) => run(s) };
 }
 
 /** A promise's outcome, read without awaiting it forever. */
@@ -167,6 +169,7 @@ describe('useFetcherPromise', () => {
 		});
 		await act(async () => {});
 		expect(first.error).toBeInstanceOf(FetcherPromiseAborted);
+		expect((first.error as FetcherPromiseAborted).reason).toBe('superseded');
 		expect(second.done).toBe(false);
 		await h.render({ state: 'idle', data: { ok: true } });
 		expect(second.value).toEqual({ ok: true });
@@ -188,33 +191,70 @@ describe('useFetcherPromise', () => {
 				h.root.unmount();
 			});
 			expect(out.error).toBeInstanceOf(FetcherPromiseAborted);
+			expect((out.error as FetcherPromiseAborted).reason).toBe('unmounted');
 			expect(warned).toEqual([]);
 		} finally {
 			console.error = spy;
 		}
 	});
 
-	test('a submit that throws rejects the promise and leaves nothing pending', async () => {
+	test('a submit that throws or rejects rejects the promise and the next call still works', async () => {
 		const h = harness({ state: 'idle', data: undefined });
 		await h.render();
-		let out!: ReturnType<typeof track<Answer>>;
+		let bad!: ReturnType<typeof track<Answer>>;
 		await act(async () => {
-			out = track(
+			bad = track(
 				h.run(() => {
 					throw new Error('offline');
 				}),
 			);
 		});
-		expect((out.error as Error).message).toBe('offline');
-		// an answer now has nobody to settle
+		expect((bad.error as Error).message).toBe('offline');
+		let b!: ReturnType<typeof track<Answer>>;
+		await act(async () => {
+			b = track(h.run(() => {}));
+		});
 		await h.render({ state: 'idle', data: { ok: true } });
+		expect(b.value).toEqual({ ok: true });
+
+		let rej!: ReturnType<typeof track<Answer>>;
+		await act(async () => {
+			rej = track(h.run(() => Promise.reject(new Error('boom'))));
+		});
+		expect((rej.error as Error).message).toBe('boom');
+		let c!: ReturnType<typeof track<Answer>>;
+		await act(async () => {
+			c = track(h.run(() => {}));
+		});
+		await h.render({ state: 'idle', data: { ok: true, reason: 'again' } });
+		expect(c.value).toEqual({ ok: true, reason: 'again' });
 	});
 
-	test('run is stable across renders', async () => {
+	test('a refusal that throws rejects with what it threw', async () => {
+		const boom = new Error('bad refusal');
+		const h = harness(
+			{ state: 'idle', data: undefined },
+			{
+				refusal: () => {
+					throw boom;
+				},
+			},
+		);
+		await h.render();
+		let out!: ReturnType<typeof track<Answer>>;
+		await act(async () => {
+			out = track(h.run(() => {}));
+		});
+		await h.render({ state: 'idle', data: { ok: true } });
+		expect(out.error).toBe(boom);
+	});
+
+	test('run is the same function across renders and options', async () => {
 		const h = harness({ state: 'idle', data: undefined });
 		await h.render();
-		const first = h.run;
 		await h.render({ state: 'idle', data: undefined });
-		expect(typeof first).toBe('function');
+		await h.render({ state: 'submitting', data: undefined });
+		expect(h.runs.length).toBeGreaterThan(2);
+		for (const r of h.runs) expect(r).toBe(h.runs[0]);
 	});
 });

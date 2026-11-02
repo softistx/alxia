@@ -1117,7 +1117,7 @@ import { useFetcherPromise } from '@alxia/react-router/fetcher';
 
 const { fetcher, post } = useJsonFetcher<typeof action>('delete');
 const run = useFetcherPromise(fetcher, {
-	refusal: (result) => (result.ok ? undefined : result.error.message),
+	refusal: (result) => (result.ok ? undefined : result.error),
 });
 // a confirm dialog that stays open, and shows the error, while this rejects
 const onConfirm = () => run(() => post({ intent: 'delete', id }));

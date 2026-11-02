@@ -42,7 +42,12 @@ interface Waiting<Data> {
  * `FetcherPromiseAborted` (`'superseded'`) and waits for the answer to the
  * newer one. An unmount rejects the pending promise with a
  * `FetcherPromiseAborted` (`'unmounted'`). A `submit` that throws (or whose
- * promise rejects) rejects the promise with that error. `run` is stable.
+ * promise rejects) rejects the promise with that error, and so does a
+ * `refusal` that throws. `run` is stable.
+ *
+ * Catch every promise `run` returns: an abort rejects it, and one nobody
+ * handles is an unhandled rejection. Ignore the aborts with
+ * `.catch((e) => { if (!(e instanceof FetcherPromiseAborted)) throw e; })`.
  */
 export function useFetcherPromise<Data>(
 	fetcher: AnswerSource<Data>,
@@ -56,7 +61,13 @@ export function useFetcherPromise<Data>(
 		const pending = waiting.current;
 		if (!pending) return;
 		waiting.current = null;
-		const refused = refusal.current?.(answer);
+		let refused: string | Error | undefined;
+		try {
+			refused = refusal.current?.(answer);
+		} catch (error) {
+			pending.reject(error);
+			return;
+		}
 		if (refused === undefined) pending.resolve(answer);
 		else
 			pending.reject(
