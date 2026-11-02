@@ -70,6 +70,7 @@ export function serializeCookie(
 			`serializeCookie(): the path ${JSON.stringify(path)} is not a cookie path: it must start with "/" and hold no ";" or control character.`,
 		);
 	}
+	checkSameSite('serializeCookie():', sameSite, secure);
 	return [
 		`${name}=${encodeURIComponent(value)}`,
 		`Max-Age=${Number.isFinite(maxAge) ? Math.max(0, Math.floor(maxAge)) : 0}`,

@@ -306,6 +306,8 @@ The bytes are, in this order:
 Name=value; Max-Age=n; Path=/; HttpOnly[; Secure]; SameSite=Lax
 ```
 
+(`SameSite=Strict` or `None` with the `sameSite` option.)
+
 The session cookie's value is `<expiry in ms>.<token>`, percent-encoded. A
 session set by an app that wrote its own cookies in this format is read as it
 is, so adopting the package does not sign anyone out.
@@ -393,17 +395,18 @@ export const operator = signedSession({
 ```ts
 // in the sign-in action, once the password was checked
 const headers = new Headers();
-headers.append('Set-Cookie', operator.commit());
+headers.append('Set-Cookie', await operator.commit());
 
 // in a loader
-if (!operator.valid(request)) throw redirect('/sign-in');
+if (!(await operator.valid(request))) throw redirect('/sign-in');
 
 // sign-out
 headers.append('Set-Cookie', operator.destroy());
 ```
 
 The cookie is `HttpOnly`, `Path=/`, has no `Domain`, is named `__Host-…` when
-`secure`, and its `Max-Age` is `maxAge`. `valid` returns `false`, and never
+`secure`, and its `Max-Age` is `maxAge`. `commit` and `valid` are async (Web Crypto, so the subpath keeps
+importing `react-router` alone). `valid` resolves to `false`, and never
 throws, for a missing cookie, a malformed value, an expiry that is not digits,
 a MAC of the wrong length or that does not match (compared in constant time)
 and an expiry in the past. `secret` is at least 32 characters, from the

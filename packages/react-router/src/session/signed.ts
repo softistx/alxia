@@ -1,4 +1,3 @@
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import {
 	checkSameSite,
 	isCookieName,
@@ -26,25 +25,55 @@ export interface SignedSession {
 	/** The cookie name as sent, prefix included. */
 	readonly name: string;
 	/** A `Set-Cookie` value starting a session of `maxAge` seconds from `now`. */
-	commit(now?: number): string;
+	commit(now?: number): Promise<string>;
 	/** A `Set-Cookie` value removing the cookie. */
 	destroy(): string;
 	/** Whether the request carries an unexpired cookie this secret signed. */
-	valid(request: Request, now?: number): boolean;
+	valid(request: Request, now?: number): Promise<boolean>;
 }
 
 const MIN_SECRET = 32;
 const MAC_LENGTH = 43; // 32 bytes, base64url, unpadded
 const DIGITS = /^\d{1,16}$/;
 
-const sign = (secret: string, payload: string): string =>
-	createHmac('sha256', secret).update(payload).digest('base64url');
+const encoder = new TextEncoder();
+
+const base64url = (bytes: Uint8Array): string =>
+	btoa(String.fromCharCode(...bytes))
+		.replaceAll('+', '-')
+		.replaceAll('/', '_')
+		.replaceAll('=', '');
+
+// Web Crypto, not `node:crypto`: the subpath imports `react-router` alone.
+const keyOf = (secret: string): Promise<CryptoKey> =>
+	crypto.subtle.importKey(
+		'raw',
+		encoder.encode(secret),
+		{ name: 'HMAC', hash: 'SHA-256' },
+		false,
+		['sign'],
+	);
+
+async function sign(key: CryptoKey, payload: string): Promise<string> {
+	const mac = await crypto.subtle.sign('HMAC', key, encoder.encode(payload));
+	return base64url(new Uint8Array(mac));
+}
+
+// Every byte is compared, whatever the first difference: the lengths are equal.
+function sameBytes(a: string, b: string): boolean {
+	if (a.length !== b.length) return false;
+	let difference = 0;
+	for (let index = 0; index < a.length; index++) {
+		difference |= a.charCodeAt(index) ^ b.charCodeAt(index);
+	}
+	return difference === 0;
+}
 
 /**
  * The session of a single local operator with no identity provider: the
  * cookie holds `<expiresAt ms>.<nonce>.<mac>`, the MAC an HMAC-SHA256 of
  * `<expiresAt>.<nonce>`, so the expiry cannot be moved without the secret.
- * `valid` checks it in constant time and never throws.
+ * `valid` checks it in constant time and never throws. Both are async (Web Crypto).
  *
  * @example
  * const operator = signedSession({
@@ -54,8 +83,8 @@ const sign = (secret: string, payload: string): string =>
  *   secure: !import.meta.env.DEV,
  *   sameSite: 'strict',
  * });
- * // after the password was checked: headers.append('Set-Cookie', operator.commit())
- * // in a loader: if (!operator.valid(request)) throw redirect('/sign-in')
+ * // after the password was checked: headers.append('Set-Cookie', await operator.commit())
+ * // in a loader: if (!(await operator.valid(request))) throw redirect('/sign-in')
  */
 export function signedSession(options: SignedSessionOptions): SignedSession {
 	const { secret, name: base, maxAge, secure, sameSite = 'lax' } = options;
@@ -77,19 +106,25 @@ export function signedSession(options: SignedSessionOptions): SignedSession {
 	checkSameSite('signedSession():', sameSite, secure);
 	// `__Host-` holds with `Path=/` and no `Domain`, which the cookie sets.
 	const name = secure ? `__Host-${base}` : base;
+	const key = keyOf(secret);
 
 	return {
 		name,
-		commit(now = Date.now()) {
-			const payload = `${now + maxAge * 1000}.${randomBytes(16).toString('base64url')}`;
-			return serializeCookie(name, `${payload}.${sign(secret, payload)}`, {
-				maxAge,
-				secure,
-				sameSite,
-			});
+		async commit(now = Date.now()) {
+			const nonce = base64url(crypto.getRandomValues(new Uint8Array(16)));
+			const payload = `${now + maxAge * 1000}.${nonce}`;
+			return serializeCookie(
+				name,
+				`${payload}.${await sign(await key, payload)}`,
+				{
+					maxAge,
+					secure,
+					sameSite,
+				},
+			);
 		},
 		destroy: () => serializeCookie(name, '', { maxAge: 0, secure, sameSite }),
-		valid(request, now = Date.now()) {
+		async valid(request, now = Date.now()) {
 			const value = readCookie(request, name);
 			const parts = value?.split('.') ?? [];
 			if (parts.length !== 3) return false;
@@ -97,15 +132,8 @@ export function signedSession(options: SignedSessionOptions): SignedSession {
 			if (mac.length !== MAC_LENGTH || !nonce || !DIGITS.test(digits)) {
 				return false;
 			}
-			const expected = Buffer.from(sign(secret, `${digits}.${nonce}`));
-			const given = Buffer.from(mac);
-			// Same length by the check above: `timingSafeEqual` would throw otherwise.
-			if (
-				given.length !== expected.length ||
-				!timingSafeEqual(given, expected)
-			) {
-				return false;
-			}
+			const expected = await sign(await key, `${digits}.${nonce}`);
+			if (!sameBytes(mac, expected)) return false;
 			return Number(digits) > now;
 		},
 	};
