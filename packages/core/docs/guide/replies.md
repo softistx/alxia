@@ -78,6 +78,19 @@ status, with the issue code `undeclared_status` in `issues`:
 ResponseValidationError: GET /users/:id declares no 201 reply
 ```
 
+A status whose body you check yourself (a problem document, say) is
+declared with `unchecked`, a schema that accepts any value:
+
+```ts
+import { responds, unchecked } from '@alxia/core';
+
+app.get(
+	'/items',
+	responds({ 200: Item, 400: unchecked, 429: unchecked }),
+	({ reply }) => reply(400, { type: 'about:blank', status: 400 }),
+);
+```
+
 When the body may be `undefined` — `z.undefined()`, `.optional()` — it may
 be left out: `reply(204)`.
 

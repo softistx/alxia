@@ -3205,6 +3205,9 @@ import { responds } from '@alxia/core';
 app.post('/users', responds({ 201: User, 409: Conflict }), handler);
 ```
 
+A status whose body you check yourself is declared with `unchecked`, a schema
+that accepts any value: `responds({ 201: User, 409: unchecked })`.
+
 ### `TypeError: … a middleware (…) returned nothing: return next(), a reply or a Response`
 
 ```text
