@@ -1,5 +1,6 @@
 import { isApiErrorLike, isStatusError, isUnavailableError } from './api-error';
 import { quietLog } from './log';
+import { isProblemErrorLike } from './problem-error';
 import { REQUEST_ID_HEADER } from './request-id';
 
 /** The statuses an API's gateway or auth layer may answer without a GraphQL body. */
@@ -25,7 +26,7 @@ export interface CallFailureOptions {
 
 /**
  * What a call became once it failed, for a loader or an action to throw: the
- * `ApiError` as it is (carrying `requestId`), a `Response` of the API's own
+ * `ApiError` or `ProblemError` as it is (carrying `requestId`), a `Response` of the API's own
  * status for a 401, 403 or 404 without a GraphQL body, a 503 `Response` (with no body; the reason is in the log) for an
  * unreachable, slow, garbled or aborted API, and any other error as it is.
  * Every case it recognises is logged with the request id, when the API gave one, and never
@@ -61,6 +62,13 @@ export function apiCallFailure(
 		// The client's `ApiError.requestId` is writable, though the structural type marks it readonly.
 		if (requestId) (error as { requestId?: string }).requestId = requestId;
 		const line = `${call} answered ${error.status}${error.code ? ` ${error.code}` : ''}`;
+		if (error.status >= 500) log.error(line);
+		else log.warn(line);
+		return error;
+	}
+	if (isProblemErrorLike(error)) {
+		if (requestId) error.requestId = requestId;
+		const line = `${call} answered ${error.status}`;
 		if (error.status >= 500) log.error(line);
 		else log.warn(line);
 		return error;
