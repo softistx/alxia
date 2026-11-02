@@ -289,3 +289,18 @@ describe('what it refuses', () => {
 		);
 	});
 });
+
+describe('sameSite on the challenge cookie', () => {
+	test('commitChallenge and destroyChallenge carry it', () => {
+		const strict = sessionCookies({
+			session: 'my-app_session',
+			challenge: 'my-app_challenge',
+			secure: true,
+			sameSite: 'strict',
+		});
+		expect(strict.commitChallenge('c', END, NOW)).toEndWith(
+			'; SameSite=Strict',
+		);
+		expect(strict.destroyChallenge()).toEndWith('; SameSite=Strict');
+	});
+});

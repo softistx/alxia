@@ -1,8 +1,10 @@
 import {
+	checkSameSite,
 	isCookieName,
 	isCookiePath,
 	millisOf,
 	readCookie,
+	type SameSite,
 	secondsUntil,
 	serializeCookie,
 } from './serialize';
@@ -20,6 +22,12 @@ export interface SessionCookiesBaseOptions {
 	 * prefixes (Safari drops a `Secure` cookie over `http://localhost`).
 	 */
 	readonly secure: boolean;
+	/**
+	 * The `SameSite` attribute of every cookie written. `'lax'` by default;
+	 * `'strict'` for an app no other site links into signed in; `'none'`
+	 * needs `secure`.
+	 */
+	readonly sameSite?: SameSite | undefined;
 }
 
 /** The options of an app with no second factor: no challenge cookie. */
@@ -155,9 +163,11 @@ export function sessionCookies(
 ): SessionCookies<boolean> {
 	const {
 		secure,
+		sameSite = 'lax',
 		challengePath = '/sign-in',
 		challengeSeconds = 5 * 60,
 	} = options;
+	checkSameSite('sessionCookies():', sameSite, secure);
 	checkName('session', options.session);
 	if (options.challenge !== undefined)
 		checkName('challenge', options.challenge);
@@ -181,7 +191,12 @@ export function sessionCookies(
 				? `__Secure-${options.challenge}`
 				: options.challenge;
 	const clear = (name: string, path?: string) =>
-		serializeCookie(name, '', { maxAge: 0, secure, ...(path && { path }) });
+		serializeCookie(name, '', {
+			maxAge: 0,
+			secure,
+			sameSite,
+			...(path && { path }),
+		});
 
 	const read = (request: Request): CookieSession | null => {
 		const value = readCookie(request, session);
@@ -201,6 +216,7 @@ export function sessionCookies(
 		serializeCookie(session, `${millisOf(expiresAt)}.${token}`, {
 			maxAge: secondsUntil(expiresAt, now),
 			secure,
+			sameSite,
 		});
 
 	const base: SessionCookiesBase = {
@@ -236,6 +252,7 @@ export function sessionCookies(
 				),
 				path: challengePath,
 				secure,
+				sameSite,
 			}),
 		destroyChallenge: () => clear(challengeName, challengePath),
 	};

@@ -285,6 +285,11 @@ when the app is served over HTTPS, and `false` for plain HTTP in development.
 A wrong value in production would send the token over HTTP, so the package
 leaves that choice to you in plain sight.
 
+`sameSite` (`'lax'` by default, `'strict'` or `'none'`) sets the `SameSite`
+attribute of every cookie written, `destroy` and the challenge included. Use
+`'strict'` for an app that nobody reaches from a link on another site while
+signed in; `'none'` needs `secure: true` and throws a `TypeError` without it.
+
 | `secure` | session cookie | challenge cookie |
 | --- | --- | --- |
 | `true` | `__Host-my-app_session`, `Secure` | `__Secure-my-app_challenge`, `Secure` |
@@ -300,6 +305,8 @@ The bytes are, in this order:
 ```
 Name=value; Max-Age=n; Path=/; HttpOnly[; Secure]; SameSite=Lax
 ```
+
+(`SameSite=Strict` or `None` with the `sameSite` option.)
 
 The session cookie's value is `<expiry in ms>.<token>`, percent-encoded. A
 session set by an app that wrote its own cookies in this format is read as it
@@ -357,13 +364,55 @@ sets. It clears the challenge blind: a client navigation fetches
 request never shows the challenge, yet a `Set-Cookie` with that path removes
 it. With `deadSession`, it also removes a session cookie the API refused.
 
-`serializeCookie(name, value, { maxAge, path?, secure })`,
+`serializeCookie(name, value, { maxAge, path?, secure, sameSite? })`,
 `readCookie(request, name)` and `secondsUntil(expiresAt, now?)` are exported
 for the cookies of your own (a language, a preference) that must be written in
 the same bytes. A name that is not an RFC 6265 token, or a path with a `;` or a
 control character, throws a `TypeError`; a `maxAge` that is not finite is 0.
 `readCookie` returns the first non-empty cookie of that name, and `null` when
 its value is not valid percent-encoding.
+
+### A signed session without Janus
+
+An app with one local operator, whose password the server checks itself, has
+no API token to keep. `signedSession` writes a stateless cookie instead: the
+value is `<expiresAt ms>.<nonce>.<mac>`, the MAC an HMAC-SHA256 of
+`<expiresAt>.<nonce>`, so the expiry cannot be moved without the secret.
+
+```ts
+// app/operator.server.ts
+import { signedSession } from '@alxia/react-router/session';
+
+export const operator = signedSession({
+	secret: process.env.SESSION_SECRET ?? '',
+	name: 'my-app_operator',
+	maxAge: 8 * 60 * 60,
+	secure: !import.meta.env.DEV,
+	sameSite: 'strict',
+});
+```
+
+```ts
+// in the sign-in action, once the password was checked
+const headers = new Headers();
+headers.append('Set-Cookie', await operator.commit());
+
+// in a loader
+if (!(await operator.valid(request))) throw redirect('/sign-in');
+
+// sign-out
+headers.append('Set-Cookie', operator.destroy());
+```
+
+The cookie is `HttpOnly`, `Path=/`, has no `Domain`, is named `__Host-…` when
+`secure`, and its `Max-Age` is `maxAge`. `commit` and `valid` are async (Web Crypto, so the subpath keeps
+importing `react-router` alone). `valid` resolves to `false`, and never
+throws, for a missing cookie, a malformed value, an expiry that is not digits,
+a MAC of the wrong length or that does not match (compared in constant time)
+and an expiry in the past. `secret` is at least 32 characters, from the
+environment; changing it signs everyone out. The session is not revocable
+before its expiry: keep `maxAge` short, and check the password again for
+anything sensitive.
 
 ### Safari and `http://localhost`
 

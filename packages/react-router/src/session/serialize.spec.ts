@@ -134,3 +134,25 @@ describe('secondsUntil and millisOf', () => {
 		expect(millisOf(new Date(5))).toBe(5);
 	});
 });
+
+describe('sameSite', () => {
+	test('writes the attribute, Lax by default', () => {
+		const base = { maxAge: 10, secure: true };
+		expect(serializeCookie('a', 'b', base)).toEndWith('SameSite=Lax');
+		expect(
+			serializeCookie('a', 'b', { ...base, sameSite: 'strict' }),
+		).toEndWith('SameSite=Strict');
+	});
+	test('refuses an unknown value, and none without secure', () => {
+		expect(() =>
+			serializeCookie('a', 'b', {
+				maxAge: 1,
+				secure: true,
+				sameSite: 'x' as never,
+			}),
+		).toThrow(TypeError);
+		expect(() =>
+			serializeCookie('a', 'b', { maxAge: 1, secure: false, sameSite: 'none' }),
+		).toThrow(TypeError);
+	});
+});

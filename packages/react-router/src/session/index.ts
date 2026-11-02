@@ -44,11 +44,17 @@ export type {
 export { authLinks } from './links';
 export {
 	readCookie,
+	type SameSite,
 	type SerializeOptions,
 	secondsUntil,
 	serializeCookie,
 } from './serialize';
 export { signInFlow } from './sign-in';
+export {
+	type SignedSession,
+	type SignedSessionOptions,
+	signedSession,
+} from './signed';
 export { stepUpSteps } from './step-up';
 export { STEP_UP_OVER, STEP_UP_REQUIRED } from './step-up-codes';
 export type {

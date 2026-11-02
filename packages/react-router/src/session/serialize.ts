@@ -12,6 +12,31 @@ export interface SerializeOptions {
 	readonly path?: string | undefined;
 	/** Adds `Secure`. Required: it is never read from the environment. */
 	readonly secure: boolean;
+	/** `'lax'` by default. `'none'` needs `secure`. */
+	readonly sameSite?: SameSite | undefined;
+}
+
+/** The `SameSite` attribute of a cookie. */
+export type SameSite = 'lax' | 'strict' | 'none';
+
+const SAME_SITE = { lax: 'Lax', strict: 'Strict', none: 'None' } as const;
+
+/** Throws a `TypeError` for a `SameSite` the package does not write, or `none` without `Secure`. */
+export function checkSameSite(
+	caller: string,
+	sameSite: string,
+	secure: boolean,
+): asserts sameSite is SameSite {
+	if (!Object.hasOwn(SAME_SITE, sameSite)) {
+		throw new TypeError(
+			`${caller}: sameSite must be "lax", "strict" or "none"; got ${JSON.stringify(sameSite)}.`,
+		);
+	}
+	if (sameSite === 'none' && !secure) {
+		throw new TypeError(
+			`${caller}: sameSite "none" needs secure: true, since a browser drops a SameSite=None cookie without Secure.`,
+		);
+	}
 }
 
 // RFC 6265 `token`: what a cookie name may be made of.
@@ -26,14 +51,14 @@ export const isCookieName = (name: string): boolean => TOKEN.test(name);
 export const isCookiePath = (path: string): boolean => PATH.test(path);
 
 /**
- * A `Set-Cookie` value: always `HttpOnly` and `SameSite=Lax`, `Secure` when
- * asked. A name or a path that could open another attribute throws a
+ * A `Set-Cookie` value: always `HttpOnly`, `SameSite=Lax` unless `sameSite`
+ * says otherwise, `Secure` when asked. A name or a path that could open another attribute throws a
  * `TypeError`; a `maxAge` that is not finite is 0.
  */
 export function serializeCookie(
 	name: string,
 	value: string,
-	{ maxAge, path = '/', secure }: SerializeOptions,
+	{ maxAge, path = '/', secure, sameSite = 'lax' }: SerializeOptions,
 ): string {
 	if (!isCookieName(name)) {
 		throw new TypeError(
@@ -45,13 +70,14 @@ export function serializeCookie(
 			`serializeCookie(): the path ${JSON.stringify(path)} is not a cookie path: it must start with "/" and hold no ";" or control character.`,
 		);
 	}
+	checkSameSite('serializeCookie():', sameSite, secure);
 	return [
 		`${name}=${encodeURIComponent(value)}`,
 		`Max-Age=${Number.isFinite(maxAge) ? Math.max(0, Math.floor(maxAge)) : 0}`,
 		`Path=${path}`,
 		'HttpOnly',
 		...(secure ? ['Secure'] : []),
-		'SameSite=Lax',
+		`SameSite=${SAME_SITE[sameSite]}`,
 	].join('; ');
 }
 
