@@ -54,8 +54,20 @@ function harness(
 	let source = initial;
 	let run!: ReturnType<typeof useFetcherPromise<Answer>>;
 	const runs: Array<typeof run> = [];
+	const refused: Answer[] = [];
 	const Probe = () => {
-		run = useFetcherPromise(source, options);
+		// a fresh options object and refusal closure on every render
+		run = useFetcherPromise(
+			source,
+			options === REFUSAL
+				? {
+						refusal: (a) => {
+							refused.push(a);
+							return REFUSAL.refusal?.(a);
+						},
+					}
+				: { ...options },
+		);
 		runs.push(run);
 		return null;
 	};
@@ -68,7 +80,7 @@ function harness(
 			root.render(createElement(StrictMode, null, createElement(Probe)));
 		});
 	};
-	return { render, root, runs, run: (s: () => void) => run(s) };
+	return { render, root, runs, refused, run: (s: () => void) => run(s) };
 }
 
 /** A promise's outcome, read without awaiting it forever. */
@@ -210,6 +222,9 @@ describe('useFetcherPromise', () => {
 			);
 		});
 		expect((bad.error as Error).message).toBe('offline');
+		// an answer with nothing pending reaches nobody
+		await h.render({ state: 'idle', data: { ok: false, reason: 'stray' } });
+		expect(h.refused).toEqual([]);
 		let b!: ReturnType<typeof track<Answer>>;
 		await act(async () => {
 			b = track(h.run(() => {}));
@@ -222,6 +237,8 @@ describe('useFetcherPromise', () => {
 			rej = track(h.run(() => Promise.reject(new Error('boom'))));
 		});
 		expect((rej.error as Error).message).toBe('boom');
+		await h.render({ state: 'idle', data: { ok: false, reason: 'stray 2' } });
+		expect(h.refused).toEqual([{ ok: true }]);
 		let c!: ReturnType<typeof track<Answer>>;
 		await act(async () => {
 			c = track(h.run(() => {}));
