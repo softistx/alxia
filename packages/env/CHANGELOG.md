@@ -1,5 +1,11 @@
 # @alxia/env
 
+## 0.5.0
+
+### Minor Changes
+
+- [#532](https://github.com/softistx/alxia/pull/532) [`b24ea18`](https://github.com/softistx/alxia/commit/b24ea18245e0bd37105a5dfa9790c91e3200177e) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add the `fileOnly` option to `defineEnv`: a variable listed there is accepted only from `<NAME>_FILE`. The plain variable set is an `EnvError` issue naming it, and a required variable with no `<NAME>_FILE` is reported under the `_FILE` name ([#531](https://github.com/softistx/alxia/issues/531)).
+
 ## 0.4.0
 
 ### Minor Changes
