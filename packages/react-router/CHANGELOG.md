@@ -1,5 +1,11 @@
 # @alxia/react-router
 
+## 0.40.0
+
+### Minor Changes
+
+- [#535](https://github.com/softistx/alxia/pull/535) [`f143142`](https://github.com/softistx/alxia/commit/f143142198a54fef51d2dadbf002330a3a53d1b3) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add a delay-only global bucket to `createSignInThrottle`: with `globalMode: 'delay'` and `maxDelayMs` (3 000 by default), `wait(key)` answers per key only and the new `globalDelay()` gives a delay in milliseconds that grows with the failures past `globalMax`, capped at `maxDelayMs`. Refusing every key stays the default ([#534](https://github.com/softistx/alxia/issues/534)).
+
 ## 0.39.0
 
 ### Minor Changes
