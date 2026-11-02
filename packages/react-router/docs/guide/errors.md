@@ -1,7 +1,7 @@
 # An API's refusals, worded for the page
 
 This page covers how an app that calls a GraphQL API words that API's refusals
-for its pages: the error's shape, the request id it carries, the page a
+for its pages: the error's shape (and a REST API's RFC 9457 problem replies), the request id it carries, the page a
 request is for, the catalogue store of the API's messages, the form checks in
 the API's words, the provider that fills the catalogue, the wording of a
 refusal, the loaders, the error page and the actions that answer with it, the JSON those actions read and the fetcher hook that posts it, calling the API from a loader, and keeping the API's catalogue fresh.
@@ -11,6 +11,7 @@ import is `react-router`, never `@alxia/core`, so a page can import it
 
 - [What the subpath holds](#what-the-subpath-holds)
 - [Recognising an API error](#recognising-an-api-error)
+- [A REST API's problem replies](#a-rest-apis-problem-replies)
 - [The request id](#the-request-id)
 - [The page a request is for](#the-page-a-request-is-for)
 - [The catalogue store](#the-catalogue-store)
@@ -35,6 +36,7 @@ import is `react-router`, never `@alxia/core`, so a page can import it
 | `nextOf(url)` | the page a request is for, as `next` carries it back after sign-in |
 | `FormErrors` | what a form action answers when the API refused the input |
 | `routeError(error, options?)`, `errorRequestId(error)`, `RouteErrorData`, `RouteErrorOptions` | what a loader throws for the API's error, and the support reference its error page reads |
+| `problemError(reply, options?)`, `ProblemError`, `isProblemErrorLike`, `ProblemErrorLike`, `ProblemReply`, `ProblemErrorOptions` | the typed error of a REST API's RFC 9457 problem reply, built from `{ status, data }`; `routeError` and `apiCallFailure` recognise it |
 | `createApiMessages`, `ApiMessages`, `ApiMessagesOptions`, `CatalogueMessage(s)`, `ParamKind`, `MessageFormat`, `MessageValues` | the catalogue of the API's messages, held by the app |
 | `apiCodeResolver`, `ApiCodeResolver`, `ApiCodeResolverOptions`, `CodeIssueLike` | the words of a form's checks, from that catalogue; `CodeIssueLike` is the issue a custom `codeOf` receives |
 | `ApiMessagesProvider`, `ApiMessagesProviderProps` | fills the catalogue in the browser from the root's data |
@@ -120,6 +122,35 @@ attemptsLeftOf(error); // 3 after a wrong code, 0 on the last, undefined if unco
 
 [`signInFlow`'s `codeRefusal`](session.md#the-second-factor) words it for a
 sign-in's code page.
+
+## A REST API's problem replies
+
+An API that answers `application/problem+json` (RFC 9457) through an
+OpenAPI client has no GraphQL `errors`. Turn its `{ status, data }` reply into
+a typed error with `problemError`:
+
+```ts
+import { problemError, routeError } from '@alxia/react-router/errors';
+
+// A reply from an OpenAPI client.
+const reply = {
+	status: 409,
+	data: { type: 'about:blank', title: 'Conflict', detail: 'item exists' },
+};
+const error = problemError(reply, { requestId: 'req-1' });
+error.status; // 409
+error.title; // 'Conflict'
+error.detail; // 'item exists'
+error.message; // 'item exists' (the detail, else the title)
+throw routeError(error); // 401, 403, 404 and 503 become route errors
+```
+
+A body that is not a problem document (empty, text, no string `title`) gives
+the title `Error <status>`. `routeError` words a routed status like an
+`ApiError`, with the `message` and the `requestId` (a problem has no `code`),
+and `apiCallFailure` returns it as it is, with `requestId` set and a log line.
+`isProblemErrorLike` recognises it by its `name`, so it holds across two copies
+of the package.
 
 ## The request id
 
