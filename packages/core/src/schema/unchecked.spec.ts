@@ -38,4 +38,17 @@ describe('unchecked', () => {
 			problem({ status: 400, detail: 'no' })) as never);
 		expect((await app.request('/items')).status).toBe(500);
 	});
+
+	test('types only the statuses it declares, and keeps the others typed', () => {
+		const declared = responds({ 200: Item, 400: unchecked });
+		alxia().get('/a', declared, ({ reply }) =>
+			// @ts-expect-error 201 is not declared
+			reply(201, { id: 1 }),
+		);
+		alxia().get('/b', declared, ({ reply }) =>
+			// @ts-expect-error 200 still takes its schema's shape
+			reply(200, { id: 'x' }),
+		);
+		alxia().get('/c', declared, ({ reply }) => reply(400, 'any body'));
+	});
 });

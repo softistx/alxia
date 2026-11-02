@@ -1,6 +1,6 @@
 /**
  * A schema that accepts any value, to declare a status in `responds` whose
- * body the app checks itself (a problem document, an event stream).
+ * body the app checks itself (a problem document, say).
  */
 import type { StandardSchemaV1 } from './standard-schema';
 
