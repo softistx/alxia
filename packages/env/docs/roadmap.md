@@ -26,7 +26,7 @@ Nothing scheduled yet.
 
 ## Shipped
 
-### Next release
+### 0.5.0
 
 - **A value only from its file.** `defineEnv(shape, { fileOnly: ['API_KEY'] })`
   refuses `API_KEY` set directly (an error naming it) and reports a required

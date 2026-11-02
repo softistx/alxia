@@ -192,7 +192,8 @@ The read refuses, naming the variable and never the value or the path:
 
 A multi-line secret (a PEM key, say) is refused, since the value may hold no
 whitespace inside; pass it through the variable itself. The generated
-`.env.example` lists `API_KEY` only, never its `_FILE` twin.
+`.env.example` lists `API_KEY` only, never its `_FILE` twin, a `fileOnly`
+variable included: set its `_FILE` twin in the deployment.
 
 ### Only from the file: `fileOnly`
 
