@@ -10,11 +10,11 @@
     "typecheck": "react-router typegen && tsc"
   },
   "dependencies": {
-    "@alxia/compress": "^0.3.13",
-    "@alxia/core": "^0.18.1",
-    "@alxia/logger": "^0.6.10",
-    "@alxia/react-router": "^0.36.0",
-    "@alxia/secure-headers": "^0.5.3",
+    "@alxia/compress": "^0.3.14",
+    "@alxia/core": "^0.19.0",
+    "@alxia/logger": "^0.6.11",
+    "@alxia/react-router": "^0.36.1",
+    "@alxia/secure-headers": "^0.5.4",
     "@react-router/serve": "^8.5.0",
     "isbot": "^5.2.2",
     "react": "^19.3.1",
