@@ -414,6 +414,67 @@ environment; changing it signs everyone out. The session is not revocable
 before its expiry: keep `maxAge` short, and check the password again for
 anything sensitive.
 
+### A sign-in throttle
+
+A password sign-in needs a failed-attempt throttle and a cap on concurrent
+password hashes (argon2 at 64 MiB each is a memory spike when a hundred
+requests arrive together). `createSignInThrottle` is both, next to
+`signedSession`, and works with any sign-in, not only a signed session.
+
+```ts
+// app/throttle.server.ts
+import { createSignInThrottle } from '@alxia/react-router/session';
+
+export const throttle = createSignInThrottle({
+	max: 5, // failures per key...
+	windowMs: 15 * 60_000, // ...within this window
+});
+```
+
+```ts
+// in the sign-in action
+const email = String(form.get('email')).trim().toLowerCase();
+
+const seconds = throttle.wait(email);
+if (seconds > 0) return tooMany(seconds); // e.g. a 429 with Retry-After: seconds
+
+const checked = await throttle.verify(() => Bun.password.verify(password, hash));
+if (checked.busy) return tryLater(); // e.g. a 503 with Retry-After: 2
+if (!checked.value) {
+	throttle.fail(email);
+	return refused();
+}
+
+throttle.clear(email);
+headers.append('Set-Cookie', await operator.commit());
+```
+
+- `wait(key)` returns the seconds to wait, `0` when the key may try. It
+  records nothing, so call it before every attempt, also for an address that
+  does not exist: answer the same for a known and an unknown one.
+- `fail(key)` records a failure; `clear(key)` forgets the key after a success.
+  A key is blocked at `max` failures within `windowMs`, until the oldest
+  leaves the window.
+- `maxKeys` (10 000 by default) bounds the memory an attacker can make you
+  hold: past it the oldest key is dropped.
+- The global bucket counts every failure, all keys together. Past `globalMax`
+  failures within `globalWindowMs` (100 and one minute by default), `wait`
+  answers the seconds until the oldest of them leaves that window, for every
+  key. It delays everyone briefly and lifts itself; it never locks an
+  account, so one attacker spraying addresses cannot lock the real owner out
+  for the per-key window. `clear` leaves it alone.
+- `verify(task)` runs `task` (the password check) with at most
+  `maxConcurrentVerifies` (2) at once, and up to `maxQueuedVerifies` (4) more
+  waiting for a slot. Past that it answers `{ busy: true }` without running
+  the task. Otherwise `{ busy: false, value }`; a rejection of `task` passes
+  through and frees its slot.
+- `now` replaces the clock (`() => number` in milliseconds), for a test.
+
+It is per process, in memory: a restart forgets every failure, and behind
+several instances (or workers) each counts alone, so the effective limits are
+multiplied by the instance count. For a limit shared between instances, count
+in a store they share (for example `@nxgt/redis`' rate limits).
+
 ### Safari and `http://localhost`
 
 Safari (WebKit) drops a `Secure` cookie set over `http://localhost`, where
