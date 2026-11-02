@@ -11,4 +11,9 @@ export {
 	useDebouncedFetcher,
 } from './use-debounced-fetcher';
 export { type AnswerSource, useFetcherAnswer } from './use-fetcher-answer';
+export {
+	FetcherPromiseAborted,
+	type FetcherPromiseOptions,
+	useFetcherPromise,
+} from './use-fetcher-promise';
 export { type FormRefusalResult, useFormRefusal } from './use-form-refusal';

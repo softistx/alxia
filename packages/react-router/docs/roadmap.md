@@ -88,6 +88,11 @@ Nothing planned.
 
 ### Unreleased
 
+- **`useFetcherPromise` on `/fetcher`.** `run(submit)` returns a Promise
+  settled by the fetcher's next new answer, rejected with an `Error` when your
+  `refusal(answer)` returns a message. See [One submission's answer as a
+  Promise](guide/fetcher.md#one-submissions-answer-as-a-promise-usefetcherpromisefetcher-options).
+
 - **A health probe in `createServer`.** `health: '/health'` or `{ path,
   check, timeout }` declares `@alxia/core`'s liveness probe, in text, before
   every middleware. See [A health
