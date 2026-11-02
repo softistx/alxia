@@ -1,5 +1,6 @@
 import { expectedOf } from './describe';
 import { EnvError, type EnvIssue } from './error';
+import { readFromFile } from './file';
 import { printable } from './redact';
 import { collector, described } from './registry';
 import { type OutputOf, pathOf, type StandardSchema } from './standard';
@@ -32,6 +33,13 @@ export interface DefineEnvOptions<Shape extends EnvShape> {
 	readonly secret?: readonly (keyof Shape & string)[];
 	/** Where the variables are read from: `Bun.env`, or an object in a test. */
 	readonly source?: Readonly<Record<string, string | undefined>>;
+	/**
+	 * Variables that may be given as `<NAME>_FILE`, the path of a file holding
+	 * the value (Docker and Compose secrets). The file must not be readable by
+	 * group or others; its content is trimmed and must be one value with no
+	 * whitespace inside. Setting both `<NAME>` and `<NAME>_FILE` is an error.
+	 */
+	readonly fromFile?: readonly (keyof Shape & string)[];
 }
 
 function check(
@@ -81,8 +89,22 @@ export function defineEnv<const Shape extends EnvShape>(
 	const secret = new Set<string>(options.secret);
 	const values: Record<string, unknown> = {};
 	const issues: EnvIssue[] = [];
+	const files = new Set<string>(options.fromFile);
 	for (const [name, schema] of Object.entries(shape)) {
-		const value = check(name, schema, source[name], secret.has(name), issues);
+		let raw = source[name];
+		if (files.has(name)) {
+			const read = readFromFile(name, source);
+			if ('refusal' in read) {
+				issues.push({
+					path: name,
+					message: read.refusal,
+					expected: expectedOf(schema),
+				});
+				continue;
+			}
+			raw = read.value;
+		}
+		const value = check(name, schema, raw, secret.has(name), issues);
 		if (value !== undefined) values[name] = value;
 	}
 	const collecting = collector();
