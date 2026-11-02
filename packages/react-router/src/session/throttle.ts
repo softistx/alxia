@@ -1,0 +1,175 @@
+/** What `createSignInThrottle` takes; every field has a default. */
+export interface SignInThrottleOptions {
+	/** Failures one key may make within `windowMs` before it waits. 5 by default. */
+	readonly max?: number | undefined;
+	/** The per-key window, in milliseconds. 15 minutes by default. */
+	readonly windowMs?: number | undefined;
+	/** How many keys are held; past it the oldest is dropped. 10 000 by default. */
+	readonly maxKeys?: number | undefined;
+	/** Failures, all keys together, within `globalWindowMs` before every sign-in is delayed. 100 by default. */
+	readonly globalMax?: number | undefined;
+	/** The global window, in milliseconds: also the longest the global delay lasts. 1 minute by default. */
+	readonly globalWindowMs?: number | undefined;
+	/** Password verifications that run at once. 2 by default. */
+	readonly maxConcurrentVerifies?: number | undefined;
+	/** Verifications that wait for a slot; past it `verify` answers `{ busy: true }`. 4 by default; 0 for none. */
+	readonly maxQueuedVerifies?: number | undefined;
+	/** The clock, in milliseconds. `Date.now` by default; inject one in a test. */
+	readonly now?: (() => number) | undefined;
+}
+
+/** What `verify` answers: the task's value, or a refusal because the queue was full. */
+export type VerifyResult<T> =
+	| { readonly busy: false; readonly value: T }
+	| { readonly busy: true };
+
+/** A per-process sign-in throttle. */
+export interface SignInThrottle {
+	/** Seconds to wait before this key may try again, 0 when it may. Records nothing. */
+	wait(key: string): number;
+	/** Record a failed attempt for the key (and in the global bucket). */
+	fail(key: string): void;
+	/** Forget the key's failures after a successful sign-in. The global bucket is left alone. */
+	clear(key: string): void;
+	/** Run a password verification under the concurrency limit, or refuse when the wait queue is full. A rejection of `task` passes through and frees its slot. */
+	verify<T>(task: () => Promise<T>): Promise<VerifyResult<T>>;
+	/** How many keys are held now. */
+	readonly size: number;
+}
+
+const DEFAULTS = {
+	max: 5,
+	windowMs: 15 * 60_000,
+	maxKeys: 10_000,
+	globalMax: 100,
+	globalWindowMs: 60_000,
+	maxConcurrentVerifies: 2,
+	maxQueuedVerifies: 4,
+} as const;
+
+function positive(name: string, value: number, allowZero = false): number {
+	const ok = Number.isInteger(value) && (allowZero ? value >= 0 : value > 0);
+	if (!ok) {
+		throw new TypeError(
+			`createSignInThrottle(): ${name} must be a positive integer${allowZero ? ' or 0' : ''}; got ${String(value)}.`,
+		);
+	}
+	return value;
+}
+
+/**
+ * A failed-attempt throttle for a password sign-in, in this process's memory:
+ * `max` failures per key within `windowMs`, a bounded number of keys, a global
+ * bucket that delays every sign-in for a few seconds rather than locking an
+ * account, and `verify`, which holds password hashing (argon2 at 64 MiB each)
+ * to a small concurrency. Each process counts alone: behind several instances
+ * the limits multiply. Pass the lower-cased address as the key.
+ *
+ * @example
+ * const throttle = createSignInThrottle({ max: 5, windowMs: 15 * 60_000 });
+ * // in the sign-in action
+ * const seconds = throttle.wait(email);
+ * if (seconds > 0) return tooMany(seconds);
+ * const checked = await throttle.verify(() => Bun.password.verify(password, hash));
+ * if (checked.busy) return tryLater();
+ * if (!checked.value) { throttle.fail(email); return refused(); }
+ * throttle.clear(email);
+ */
+export function createSignInThrottle(
+	options: SignInThrottleOptions = {},
+): SignInThrottle {
+	const max = positive('max', options.max ?? DEFAULTS.max);
+	const windowMs = positive('windowMs', options.windowMs ?? DEFAULTS.windowMs);
+	const maxKeys = positive('maxKeys', options.maxKeys ?? DEFAULTS.maxKeys);
+	const globalMax = positive(
+		'globalMax',
+		options.globalMax ?? DEFAULTS.globalMax,
+	);
+	const globalWindowMs = positive(
+		'globalWindowMs',
+		options.globalWindowMs ?? DEFAULTS.globalWindowMs,
+	);
+	const slots = positive(
+		'maxConcurrentVerifies',
+		options.maxConcurrentVerifies ?? DEFAULTS.maxConcurrentVerifies,
+	);
+	const queueLimit = positive(
+		'maxQueuedVerifies',
+		options.maxQueuedVerifies ?? DEFAULTS.maxQueuedVerifies,
+		true,
+	);
+	const now = options.now ?? Date.now;
+
+	// A Map keeps insertion order: the first key is the oldest.
+	const failures = new Map<string, number[]>();
+	let global: number[] = [];
+
+	const recent = (key: string, at: number): number[] => {
+		const kept = (failures.get(key) ?? []).filter(
+			(time) => at - time < windowMs,
+		);
+		if (kept.length === 0) failures.delete(key);
+		return kept;
+	};
+	const seconds = (ms: number): number => Math.ceil(ms / 1000);
+
+	let running = 0;
+	const queue: Array<() => void> = [];
+	const release = () => {
+		const next = queue.shift();
+		if (next) next();
+		else running--;
+	};
+
+	return {
+		wait(key) {
+			const at = now();
+			let wait = 0;
+			const kept = recent(key, at);
+			if (kept.length >= max) {
+				wait = seconds(windowMs - (at - (kept[0] as number)));
+			}
+			global = global.filter((time) => at - time < globalWindowMs);
+			if (global.length >= globalMax) {
+				wait = Math.max(
+					wait,
+					seconds(globalWindowMs - (at - (global[0] as number))),
+				);
+			}
+			return wait;
+		},
+		fail(key) {
+			const at = now();
+			const kept = [...recent(key, at), at].slice(-max);
+			failures.delete(key);
+			failures.set(key, kept);
+			if (failures.size > maxKeys) {
+				const oldest = failures.keys().next().value;
+				if (oldest !== undefined) failures.delete(oldest);
+			}
+			global = [
+				...global.filter((time) => at - time < globalWindowMs),
+				at,
+			].slice(-globalMax);
+		},
+		clear(key) {
+			failures.delete(key);
+		},
+		async verify(task) {
+			if (running >= slots) {
+				if (queue.length >= queueLimit) return { busy: true };
+				await new Promise<void>((resolve) => queue.push(resolve));
+			} else {
+				running++;
+			}
+			try {
+				return { busy: false, value: await task() };
+			} finally {
+				release();
+			}
+		},
+		get size() {
+			return failures.size;
+		},
+	};
+}

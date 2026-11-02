@@ -66,3 +66,9 @@ export type {
 	StepUpSteps,
 	StepUpStepsOptions,
 } from './step-up-types';
+export {
+	createSignInThrottle,
+	type SignInThrottle,
+	type SignInThrottleOptions,
+	type VerifyResult,
+} from './throttle';

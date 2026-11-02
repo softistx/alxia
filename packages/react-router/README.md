@@ -1034,6 +1034,27 @@ on the form. `stepUpSteps` asks for a code before a sensitive action, and
 [session guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/session.md)
 has a complete sign-in route and the rest.
 
+A password sign-in of your own gets `createSignInThrottle` from the same
+subpath: failures per key within a window, a bounded number of keys, a global
+bucket that delays rather than locks, and a cap on concurrent password
+hashes. It is per process.
+
+```ts
+import { createSignInThrottle } from '@alxia/react-router/session';
+
+const throttle = createSignInThrottle({ max: 5, windowMs: 15 * 60_000 });
+
+const seconds = throttle.wait(email); // 0 when allowed
+if (seconds > 0) return tooMany(seconds);
+const checked = await throttle.verify(() => Bun.password.verify(password, hash));
+if (checked.busy) return tryLater();
+if (!checked.value) {
+	throttle.fail(email);
+	return refused();
+}
+throttle.clear(email);
+```
+
 ## A GraphQL subscription for the browser
 
 `@alxia/react-router/subscription` exposes subscriptions of your API to the

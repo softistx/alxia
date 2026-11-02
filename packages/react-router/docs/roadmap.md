@@ -88,6 +88,13 @@ Nothing planned.
 
 ### Unreleased
 
+- **`createSignInThrottle` on `/session`.** A failed-attempt throttle for a
+  password sign-in: `wait`, `fail` and `clear` per key within a window, a
+  bounded number of keys, a global bucket that delays rather than locks, and
+  `verify`, which holds password hashing to a small concurrency and refuses
+  past a short queue. Per process. See [A sign-in
+  throttle](guide/session.md#a-sign-in-throttle).
+
 - **`useFetcherPromise` on `/fetcher`.** `run(submit)` returns a Promise
   settled by the fetcher's next new answer, rejected with an `Error` when your
   `refusal(answer)` returns a message. See [One submission's answer as a
