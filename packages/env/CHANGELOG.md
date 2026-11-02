@@ -1,5 +1,11 @@
 # @alxia/env
 
+## 0.4.0
+
+### Minor Changes
+
+- [#527](https://github.com/softistx/alxia/pull/527) [`e8113ab`](https://github.com/softistx/alxia/commit/e8113abd386c0a57b4b5ab59bbdd481885cc23ec) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `defineEnv` reads a variable from `<NAME>_FILE` when it is listed in the new `fromFile` option (Docker and Compose secrets). The file must not be readable by group or others, its content is trimmed and must be one value with no whitespace inside, errors name the variable and never the value, and setting both `<NAME>` and `<NAME>_FILE` is an error.
+
 ## 0.3.1
 
 ### Patch Changes

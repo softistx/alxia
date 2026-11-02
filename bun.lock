@@ -154,7 +154,7 @@
     },
     "packages/env": {
       "name": "@alxia/env",
-      "version": "0.3.1",
+      "version": "0.4.0",
       "bin": {
         "alxia-env": "./dist/cli/index.js",
       },
