@@ -1,5 +1,11 @@
 # @alxia/react-router
 
+## 0.38.0
+
+### Minor Changes
+
+- [#523](https://github.com/softistx/alxia/pull/523) [`af6ac11`](https://github.com/softistx/alxia/commit/af6ac11d7831436d827a388d46417c9cd80023a4) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `useFetcherPromise` to `@alxia/react-router/fetcher`: `run(submit)` returns a Promise settled by the fetcher's next new answer, rejected with an `Error` when your `refusal(answer)` returns a message, for a confirm dialog that stays open on a refusal ([#522](https://github.com/softistx/alxia/issues/522)).
+
 ## 0.37.0
 
 ### Minor Changes
