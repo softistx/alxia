@@ -462,13 +462,52 @@ headers.append('Set-Cookie', await operator.commit());
   answers the seconds until the oldest of them leaves that window, for every
   key. It delays everyone briefly and lifts itself; it never locks an
   account, so one attacker spraying addresses cannot lock the real owner out
-  for the per-key window. `clear` leaves it alone.
+  for the per-key window. `clear` leaves it alone. For a softer policy, see
+  [the delay-only global bucket](#a-delay-only-global-bucket).
 - `verify(task)` runs `task` (the password check) with at most
   `maxConcurrentVerifies` (2) at once, and up to `maxQueuedVerifies` (4) more
   waiting for a slot. Past that it answers `{ busy: true }` without running
   the task. Otherwise `{ busy: false, value }`; a rejection of `task` passes
   through and frees its slot.
 - `now` replaces the clock (`() => number` in milliseconds), for a test.
+
+#### A delay-only global bucket
+
+By default a full global bucket makes `wait` answer a wait for every key, so
+a flood from many addresses also turns the real user away for up to
+`globalWindowMs`. With `globalMode: 'delay'` the bucket never refuses: `wait`
+answers per key only, and `globalDelay()` gives the milliseconds to slow the
+attempt down by.
+
+```ts
+export const throttle = createSignInThrottle({
+	max: 5,
+	windowMs: 15 * 60_000,
+	globalMax: 20, // failures, all keys together...
+	globalWindowMs: 15 * 60_000, // ...within this window
+	globalMode: 'delay', // 'refuse' by default
+	maxDelayMs: 3_000, // the longest delay, 3 000 by default
+});
+```
+
+```ts
+// in the sign-in action, before the verification
+const seconds = throttle.wait(email); // per key only in this mode
+if (seconds > 0) return tooMany(seconds);
+
+const delay = throttle.globalDelay();
+if (delay > 0) await Bun.sleep(delay);
+```
+
+- `globalDelay()` is `0` below `globalMax` failures in the window. From the
+  `globalMax`th it is `maxDelayMs / globalMax` for the first, and grows by
+  that much with each failure after, until it reaches `maxDelayMs` just
+  before twice `globalMax` failures (for `globalMax: 20` and `maxDelayMs: 3000`: 150 ms, 300 ms,
+  and so on up to 3 000 ms). It falls back as failures leave the window.
+  It records nothing, and `clear` leaves it alone.
+- It is always `0` in the default `'refuse'` mode.
+- Sleeping holds the request open, so keep `maxDelayMs` to a few seconds,
+  and let `verify`'s queue bound how many requests wait at once.
 
 It is per process, in memory: a restart forgets every failure, and behind
 several instances (or workers) each counts alone, so the effective limits are
