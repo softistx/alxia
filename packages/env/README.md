@@ -65,6 +65,9 @@ env.PORT; // 3000
   value; setting both `API_KEY` and `API_KEY_FILE` is an error.
 
 ```ts
+import { defineEnv } from '@alxia/env';
+import { z } from 'zod';
+
 const env = defineEnv({ API_KEY: z.string().min(1) }, { secret: ['API_KEY'], fromFile: ['API_KEY'] });
 ```
 

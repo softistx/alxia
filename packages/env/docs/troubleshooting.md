@@ -149,7 +149,7 @@ service lists the secret, and that the process user owns or may read it.
 **Why:** the value is the file's content with the whitespace around it
 trimmed, and a secret is one token.
 
-**Fix:** write the value alone in the file. Its final newline is fine.
+**Fix:** write the value alone in the file. Its final newline is fine. A multi-line secret (a PEM key) is refused too: pass it through the variable itself.
 
 ### `API_KEY: API_KEY and API_KEY_FILE are both set`
 

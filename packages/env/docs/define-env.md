@@ -29,6 +29,7 @@ function defineEnv<Shape extends Record<string, StandardSchema<unknown>>>(
 	options?: {
 		secret?: (keyof Shape & string)[]; // printed as '***', kept out of errors
 		source?: Record<string, string | undefined>; // Bun.env by default
+		fromFile?: (keyof Shape & string)[]; // read from <NAME>_FILE when it is set
 	},
 ): Env<Shape>;
 ```
@@ -187,6 +188,10 @@ The read refuses, naming the variable and never the value or the path:
 - an empty file, or a value with whitespace inside; whitespace around it
   (the final newline) is trimmed;
 - `API_KEY` and `API_KEY_FILE` both set.
+
+A multi-line secret (a PEM key, say) is refused, since the value may hold no
+whitespace inside; pass it through the variable itself. The generated
+`.env.example` lists `API_KEY` only, never its `_FILE` twin.
 
 A variable not listed in `fromFile` ignores its `_FILE` twin. `fromFile` does
 not make a variable a `secret`: list it there too to keep it out of logs.
