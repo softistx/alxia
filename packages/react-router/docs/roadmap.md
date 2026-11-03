@@ -86,13 +86,15 @@ Nothing planned.
 
 ## Shipped
 
-### Unreleased
+### 0.41.0
 
 - **`useVisibleInterval` and `useVisibleRevalidation` on `/fetcher`.** A
   callback, or a revalidation of the route's loaders, runs every N ms only
   while the page is visible, and at once when a hidden page comes back after
   more than N ms. See [Fresh data while the page is
   visible](guide/fetcher.md#fresh-data-while-the-page-is-visible-usevisibleintervalcallback-ms-options).
+
+### 0.40.0
 
 - **A delay-only global bucket for `createSignInThrottle`.** With
   `globalMode: 'delay'`, `wait` answers per key only and `globalDelay()` gives
@@ -101,6 +103,8 @@ Nothing planned.
   real user away. Refusing stays the default. See [A delay-only global
   bucket](guide/session.md#a-delay-only-global-bucket).
 
+### 0.39.0
+
 - **`createSignInThrottle` on `/session`.** A failed-attempt throttle for a
   password sign-in: `wait`, `fail` and `clear` per key within a window, a
   bounded number of keys, a global bucket that delays rather than locks, and
@@ -108,10 +112,14 @@ Nothing planned.
   past a short queue. Per process. See [A sign-in
   throttle](guide/session.md#a-sign-in-throttle).
 
+### 0.38.0
+
 - **`useFetcherPromise` on `/fetcher`.** `run(submit)` returns a Promise
   settled by the fetcher's next new answer, rejected with an `Error` when your
   `refusal(answer)` returns a message. See [One submission's answer as a
   Promise](guide/fetcher.md#one-submissions-answer-as-a-promise-usefetcherpromisefetcher-options).
+
+### 0.35.0
 
 - **A health probe in `createServer`.** `health: '/health'` or `{ path,
   check, timeout }` declares `@alxia/core`'s liveness probe, in text, before
