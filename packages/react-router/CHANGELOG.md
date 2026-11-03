@@ -1,5 +1,11 @@
 # @alxia/react-router
 
+## 0.41.0
+
+### Minor Changes
+
+- [#538](https://github.com/softistx/alxia/pull/538) [`ebe043b`](https://github.com/softistx/alxia/commit/ebe043b45737948f62f0a6969689704af4360927) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `useVisibleInterval(callback, ms, { enabled?, runOnVisible? }?)` and `useVisibleRevalidation(ms, { enabled? }?)` to `@alxia/react-router/fetcher`: a callback, or a revalidation of the route's loaders, runs every `ms` only while the page is visible, and at once when a hidden page comes back after more than `ms`. Fixes [#537](https://github.com/softistx/alxia/issues/537).
+
 ## 0.40.0
 
 ### Minor Changes
