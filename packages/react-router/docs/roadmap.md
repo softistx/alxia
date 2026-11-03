@@ -88,12 +88,6 @@ Nothing planned.
 
 ### Unreleased
 
-- **`useVisibleInterval` and `useVisibleRevalidation` on `/fetcher`.** A
-  callback, or a revalidation of the route's loaders, runs every N ms only
-  while the page is visible, and at once when a hidden page comes back after
-  more than N ms. See [Fresh data while the page is
-  visible](guide/fetcher.md#fresh-data-while-the-page-is-visible-usevisibleintervalcallback-ms-options).
-
 - **A delay-only global bucket for `createSignInThrottle`.** With
   `globalMode: 'delay'`, `wait` answers per key only and `globalDelay()` gives
   a bounded delay (capped at `maxDelayMs`) that grows with the failures past
@@ -117,6 +111,14 @@ Nothing planned.
   check, timeout }` declares `@alxia/core`'s liveness probe, in text, before
   every middleware. See [A health
   probe](guide/customising-the-server.md#a-health-probe).
+
+### 0.41.0
+
+- **`useVisibleInterval` and `useVisibleRevalidation` on `/fetcher`.** A
+  callback, or a revalidation of the route's loaders, runs every N ms only
+  while the page is visible, and at once when a hidden page comes back after
+  more than N ms. See [Fresh data while the page is
+  visible](guide/fetcher.md#fresh-data-while-the-page-is-visible-usevisibleintervalcallback-ms-options).
 
 ### 0.14.0
 
