@@ -6,9 +6,11 @@ component, so its data from an earlier visit is still there when the component
 mounts again, and a plain `useEffect` on `fetcher.data` reacts to it as if it
 were new. `@alxia/react-router/fetcher` holds the hook that tells them apart
 (`useFetcherAnswer`, which reads the fetcher structurally) and the one that
-loads a resource route for what the user types (`useDebouncedFetcher`, below).
-`react` is its only import, plus `react-router` for `useDebouncedFetcher`, and
-both render on the server.
+loads a resource route for what the user types (`useDebouncedFetcher`, below),
+and the ones that read data again while the page is visible
+(`useVisibleInterval`, `useVisibleRevalidation`, below). `react` is its only
+import, plus `react-router` for the hooks that use a fetcher or the
+revalidator, and all render on the server.
 
 ```tsx
 import { useJsonFetcher } from '@alxia/react-router/errors';
@@ -179,4 +181,4 @@ export function Board({ menuOpen }: { menuOpen: boolean }) {
   for `useRevalidator`.
 - The timer and the listener are cleared on unmount. On the server nothing
   starts, since effects do not run there.
-- Changing `ms` restarts the interval.
+- Changing `ms` restarts the interval. `ms` must be positive.

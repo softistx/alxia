@@ -1184,7 +1184,7 @@ import {
 	useVisibleRevalidation,
 } from '@alxia/react-router/fetcher';
 
-// the route's loaders, every minute
+// inside a component: the route's loaders, every minute
 useVisibleRevalidation(60_000);
 
 // any callback, such as a fetcher's load; `enabled: false` pauses it

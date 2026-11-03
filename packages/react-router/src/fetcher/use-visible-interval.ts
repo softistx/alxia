@@ -15,9 +15,9 @@ export interface VisibleIntervalOptions {
  * (`document.visibilityState`), for a screen that has no real-time channel
  * (a revalidation, a fetcher's `load`). A tick that fires while the page is
  * hidden is skipped; when the page becomes visible again after at least `ms`
- * since the last run, the callback runs at once (`runOnVisible`); a page that comes back
- * sooner waits for the next tick. The timer and the listener are cleared on unmount
- * and while `enabled` is false.
+ * since the last run, the callback runs at once (`runOnVisible`); a page that
+ * comes back sooner waits for the next tick. The timer and the listener are
+ * cleared on unmount and while `enabled` is false. `ms` must be positive.
  *
  * The callback is read from a ref: a new function each render never restarts
  * the timer, and the latest one runs. Skipping a read already in flight is the
@@ -33,7 +33,7 @@ export function useVisibleInterval(
 	latest.current = callback;
 
 	useEffect(() => {
-		if (!enabled) return;
+		if (!enabled || ms <= 0) return;
 		let last = Date.now();
 		const run = () => {
 			if (document.visibilityState !== 'visible') return;
