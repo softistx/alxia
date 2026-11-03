@@ -6,9 +6,11 @@ component, so its data from an earlier visit is still there when the component
 mounts again, and a plain `useEffect` on `fetcher.data` reacts to it as if it
 were new. `@alxia/react-router/fetcher` holds the hook that tells them apart
 (`useFetcherAnswer`, which reads the fetcher structurally) and the one that
-loads a resource route for what the user types (`useDebouncedFetcher`, below).
-`react` is its only import, plus `react-router` for `useDebouncedFetcher`, and
-both render on the server.
+loads a resource route for what the user types (`useDebouncedFetcher`, below),
+and the ones that read data again while the page is visible
+(`useVisibleInterval`, `useVisibleRevalidation`, below). `react` is its only
+import, plus `react-router` for the hooks that use a fetcher or the
+revalidator, and all render on the server.
 
 ```tsx
 import { useJsonFetcher } from '@alxia/react-router/errors';
@@ -140,3 +142,43 @@ export function Suggestions({ typed }: { typed: string }) {
   fetcher.
 - `enabled: false` asks nothing and forgets the previous answer (a closed
   dialog); `key` shares the fetcher with another component.
+
+## Fresh data while the page is visible: `useVisibleInterval(callback, ms, options?)`
+
+A screen with no real-time channel reads its data again on a timer. The timer
+should run only while the user can see the page, and a page that was hidden
+for a while should not show old data when it comes back.
+
+```tsx
+import { useFetcher } from 'react-router';
+import {
+	useVisibleInterval,
+	useVisibleRevalidation,
+} from '@alxia/react-router/fetcher';
+
+export function Board({ menuOpen }: { menuOpen: boolean }) {
+	// the route's loaders, every minute, never while a menu is open
+	useVisibleRevalidation(60_000, { enabled: !menuOpen });
+
+	// any callback, here a fetcher's load, every five minutes
+	const counts = useFetcher<Counts>();
+	useVisibleInterval(() => void counts.load('/counts'), 300_000);
+	return <Tiles counts={counts.data} />;
+}
+```
+
+- The callback runs every `ms` while `document.visibilityState` is
+  `'visible'`. A tick that fires while the page is hidden is skipped.
+- When a hidden page becomes visible and at least `ms` has passed since the
+  last run, the callback runs at once (`runOnVisible`, default `true`; pass
+  `false` to wait for the next tick). A page that comes back sooner waits for
+  the tick.
+- `enabled: false` stops the timer and removes the listener; `true` again
+  starts a fresh interval.
+- The callback is read from a ref: a new function each render does not
+  restart the timer, and the latest one runs. It decides whether to skip a
+  read already in flight (`fetcher.state`); `useVisibleRevalidation` does so
+  for `useRevalidator`.
+- The timer and the listener are cleared on unmount. On the server nothing
+  starts, since effects do not run there.
+- Changing `ms` restarts the interval. `ms` must be positive.

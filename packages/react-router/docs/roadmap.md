@@ -88,6 +88,12 @@ Nothing planned.
 
 ### Unreleased
 
+- **`useVisibleInterval` and `useVisibleRevalidation` on `/fetcher`.** A
+  callback, or a revalidation of the route's loaders, runs every N ms only
+  while the page is visible, and at once when a hidden page comes back after
+  more than N ms. See [Fresh data while the page is
+  visible](guide/fetcher.md#fresh-data-while-the-page-is-visible-usevisibleintervalcallback-ms-options).
+
 - **A delay-only global bucket for `createSignInThrottle`.** With
   `globalMode: 'delay'`, `wait` answers per key only and `globalDelay()` gives
   a bounded delay (capped at `maxDelayMs`) that grows with the failures past

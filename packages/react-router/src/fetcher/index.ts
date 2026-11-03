@@ -1,7 +1,8 @@
 /**
  * `@alxia/react-router/fetcher`: the hooks around a React Router fetcher's
- * answers. `react` and `react-router` are its imports, and every hook renders
- * on the server (a load starts in the browser only).
+ * answers, and the ones that keep a screen fresh while its page is visible.
+ * `react` and `react-router` are its imports, and every hook renders on the
+ * server (a load starts in the browser only).
  */
 
 export {
@@ -17,3 +18,8 @@ export {
 	useFetcherPromise,
 } from './use-fetcher-promise';
 export { type FormRefusalResult, useFormRefusal } from './use-form-refusal';
+export {
+	useVisibleInterval,
+	type VisibleIntervalOptions,
+} from './use-visible-interval';
+export { useVisibleRevalidation } from './use-visible-revalidation';
