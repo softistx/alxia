@@ -1324,7 +1324,7 @@ import { oauthGrants } from '@alxia/react-router/oauth';
 const grants = oauthGrants({
 	list: async (caller) => (await execute(ConnectedAppsQuery, {}, caller)).connectedApps,
 	revoke: (caller, id) => execute(RevokeConnectedAppMutation, { id }, caller),
-	scopes: { 'mcp:read': { key: 'read', access: 'read' } },
+	scopes: { 'mcp:read': { key: 'read', access: 'read' } }, // a listed scope's `key` is typed 'read', no cast
 });
 const apps = await grants.list(caller); // newest first
 const { status } = await grants.revoke(caller, apps[0].id); // 'revoked' | 'already-revoked' | 'step-up'
@@ -1556,7 +1556,7 @@ From `@alxia/react-router/oauth` (`react-router` is its only package import):
 | export | |
 | --- | --- |
 | `oauthConsent({ json, errors, viewer, caller, find, approve, deny, notFound?, stepUpRequired? })`, `ConsentOptions`, `ConsentRoute`, `ConsentRedirect`, `ConsentInput` | `{ loader(request), action(request, language) }` for the consent route: the loader answers `{ pending, viewer }` with `Cache-Control: no-store` (a 404 with `pending: null` for an unknown request); the action approves or denies the posted JSON and answers a `ConsentAnswer` |
-| `oauthGrants({ list, revoke, scopes?, notFound?, stepUpRequired? })`, `GrantsOptions`, `GrantsRoute`, `GrantScope`, `GrantScopeInfo`, `GrantLike`, `ListedGrant`, `RevokeResult` | `{ list(ctx), revoke(ctx, id) }` for the connected apps: grants newest first with mapped scopes; `revoke` answers `revoked`, `already-revoked` or `step-up` |
+| `oauthGrants({ list, revoke, scopes?, notFound?, stepUpRequired? })`, `GrantsOptions`, `GrantsRoute`, `GrantScope`, `GrantScopeInfo` (each takes the key type `K extends string`, inferred from `scopes`), `GrantLike`, `ListedGrant`, `RevokeResult` | `{ list(ctx), revoke(ctx, id) }` for the connected apps: grants newest first with mapped scopes; `revoke` answers `revoked`, `already-revoked` or `step-up` |
 | `consentShouldRevalidate(args)` | the route's `shouldRevalidate`: `false` after a submission, React Router's default otherwise |
 | `requestIdOf(url)` | the `request_id` (else `request`) of an authorization link, trimmed; `undefined` when empty |
 | `followableRedirect(value)` | the normalised address when `http:` or `https:`, else `undefined` |

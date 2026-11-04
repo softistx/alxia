@@ -1,20 +1,24 @@
 import { type ApiErrorLike, isApiErrorLike } from '../errors/api-error';
 import { STEP_UP_REQUIRED } from '../session/step-up-codes';
 
-/** What an app knows about one scope the API names. */
-export interface GrantScopeInfo {
+/**
+ * What an app knows about one scope the API names. `K` is the type of its
+ * keys: `oauthGrants` infers it from the `scopes` table, so a literal table
+ * gives a literal union; `string` otherwise.
+ */
+export interface GrantScopeInfo<K extends string = string> {
 	/** The app's own i18n key for the scope (`read`, `write`, …). */
-	readonly key?: string;
+	readonly key?: K;
 	/** What the scope lets the client do, for a card's tone and word. */
 	readonly access?: 'read' | 'write';
 }
 
 /** One scope of a grant: the API's name and label, plus what the app's table knows of it. */
-export interface GrantScope {
+export interface GrantScope<K extends string = string> {
 	readonly id: string;
 	/** The API's own label: what shows when the app has no words for the scope. */
 	readonly label: string;
-	readonly key?: string;
+	readonly key?: K;
 	readonly access?: 'read' | 'write';
 }
 
@@ -25,8 +29,11 @@ export interface GrantLike {
 }
 
 /** A grant as `list` answers it: the scopes mapped, the rest as the API sent it. */
-export type ListedGrant<G extends GrantLike> = Omit<G, 'scopes'> & {
-	readonly scopes: readonly GrantScope[];
+export type ListedGrant<G extends GrantLike, K extends string = string> = Omit<
+	G,
+	'scopes'
+> & {
+	readonly scopes: readonly GrantScope<K>[];
 };
 
 /** What `revoke` answers; a refusal other than these is thrown. */
@@ -37,7 +44,11 @@ export type RevokeResult =
 	/** The session is not confirmed lately: step up, then call `revoke` again. */
 	| { readonly status: 'step-up'; readonly id: string };
 
-export interface GrantsOptions<Ctx, G extends GrantLike> {
+export interface GrantsOptions<
+	Ctx,
+	G extends GrantLike,
+	K extends string = string,
+> {
 	/**
 	 * The grants of the viewer (or, with a `ctx` that names it, of another
 	 * account), in the order the API gives (oldest first).
@@ -46,7 +57,7 @@ export interface GrantsOptions<Ctx, G extends GrantLike> {
 	/** The revoking mutation for one grant. */
 	revoke(ctx: Ctx, id: string): Promise<unknown>;
 	/** The scopes the app words itself, by the API's scope name. */
-	readonly scopes?: Readonly<Record<string, GrantScopeInfo>>;
+	readonly scopes?: Readonly<Record<string, GrantScopeInfo<K>>>;
 	/**
 	 * Whether a refusal of `revoke` means the grant is unknown (revoked
 	 * elsewhere). Default: a 404.
@@ -56,9 +67,13 @@ export interface GrantsOptions<Ctx, G extends GrantLike> {
 	readonly stepUpRequired?: string;
 }
 
-export interface GrantsRoute<Ctx, G extends GrantLike> {
+export interface GrantsRoute<
+	Ctx,
+	G extends GrantLike,
+	K extends string = string,
+> {
 	/** The grants, newest first by `createdAt`, their scopes mapped. */
-	list(ctx: Ctx): Promise<ListedGrant<G>[]>;
+	list(ctx: Ctx): Promise<ListedGrant<G, K>[]>;
 	/** Revokes one grant; see `RevokeResult`. */
 	revoke(ctx: Ctx, id: string): Promise<RevokeResult>;
 }
@@ -79,13 +94,19 @@ function newestFirst<T extends { createdAt: string }>(
  * whatever the app's functions need (a caller, a user id). The page's
  * step-up replay is `useStepUpReplay` (see the session guide).
  *
+ * `K` is inferred from the keys of the `scopes` table: declare it `as const`
+ * and a listed scope's `key` is `K | undefined` (`'read' | 'write' | undefined`),
+ * with no cast; without a literal table it stays `string`.
+ *
  * @example
  * const grants = oauthGrants({ list: (c) => connectedApps(c), revoke: (c, id) => revokeApp(c, id) });
  * export const loader = async ({ request }) => ({ apps: await grants.list(caller(request)) });
  */
-export function oauthGrants<Ctx, G extends GrantLike>(
-	options: GrantsOptions<Ctx, G>,
-): GrantsRoute<Ctx, G> {
+export function oauthGrants<
+	Ctx,
+	G extends GrantLike,
+	K extends string = string,
+>(options: GrantsOptions<Ctx, G, K>): GrantsRoute<Ctx, G, K> {
 	const notFound =
 		options.notFound ?? ((error: ApiErrorLike) => error.status === 404);
 	const stepUpCode = options.stepUpRequired ?? STEP_UP_REQUIRED;
@@ -106,7 +127,7 @@ export function oauthGrants<Ctx, G extends GrantLike>(
 							...(info?.access !== undefined && { access: info.access }),
 						};
 					}),
-				}) as ListedGrant<G>,
+				}) as ListedGrant<G, K>,
 		);
 	}
 

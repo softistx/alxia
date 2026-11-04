@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
-import { oauthGrants } from './grants';
+import { describe, expect, expectTypeOf, test } from 'bun:test';
+import { type GrantScope, oauthGrants } from './grants';
 
 class ApiError extends Error {
 	override name = 'ApiError';
@@ -136,5 +136,37 @@ describe('oauthGrants revoke', () => {
 				},
 			}).revoke('c', 'g1'),
 		).rejects.toThrow('network');
+	});
+});
+
+describe('oauthGrants scope key type', () => {
+	test('a literal scopes table types a listed scope key as its union', async () => {
+		const scopes = {
+			'catalog:read': { key: 'read', access: 'read' },
+			'content:write': { key: 'write', access: 'write' },
+		} as const;
+		const route = oauthGrants({
+			list: async () => grants,
+			revoke: async () => {},
+			scopes,
+		});
+		const [first] = await route.list('ctx');
+		const scope = first?.scopes[0];
+		type Key = 'read' | 'write';
+		expectTypeOf(scope).toEqualTypeOf<GrantScope<Key> | undefined>();
+		expectTypeOf(scope?.key).toEqualTypeOf<Key | undefined>();
+		const words: Record<Key, string> = { read: 'Read', write: 'Write' };
+		if (scope?.key !== undefined)
+			expect(typeof words[scope.key]).toBe('string');
+	});
+
+	test('a table typed with plain strings keeps key as string', async () => {
+		const route = oauthGrants({
+			list: async () => grants,
+			revoke: async () => {},
+			scopes: { x: { key: 'read' } } as Record<string, { key?: string }>,
+		});
+		const [first] = await route.list('ctx');
+		expectTypeOf(first?.scopes[0]?.key).toEqualTypeOf<string | undefined>();
 	});
 });
