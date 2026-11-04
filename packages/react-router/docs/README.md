@@ -3,7 +3,7 @@
 The [package README](../README.md) is the short version. This folder is
 the long one: the setup, the Vite plugin and its default server, the build for Bun,
 customising the server, the typed context, the client's files, making the app
-installable and usable offline, wording an API's refusals, the BFF session, a GraphQL subscription relayed to the browser (`/subscription`), and what to do with each message.
+installable and usable offline, wording an API's refusals, the BFF session, a GraphQL subscription relayed to the browser (`/subscription`), the consent screen of an OAuth server (`/oauth`), and what to do with each message.
 
 | Page | Read it when |
 | --- | --- |

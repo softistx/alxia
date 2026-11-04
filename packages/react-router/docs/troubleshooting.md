@@ -3135,3 +3135,12 @@ export const shouldRevalidate = consentShouldRevalidate;
 **Why:** only an API refusal that `notFound` accepts (a 404 by default) means "unknown request"; anything else is thrown.
 
 **Fix:** pass `notFound: (error) => error.code === '<your API's code>'` when your API words it with another status.
+
+### The decision fails with "The API answered a redirect that is not an address"
+
+**When:** approving or denying throws instead of sending the browser to the client's callback.
+
+**Why:** `oauthConsent` follows a callback only when it is an `http:` or `https:` address (a `javascript:` or `data:` one would run in your page). The `redirectTo` your `approve` or `deny` returned was something else, or not a string.
+
+**Fix:** return the API's `approveOAuthRequest` / `denyOAuthRequest` object as is (`{ redirectTo }`), and check the client's registered redirect URI is an http(s) address.
+

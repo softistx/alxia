@@ -1262,7 +1262,7 @@ export function loader({ request }: Route.LoaderArgs) {
 
 ## The consent screen of an OAuth server
 
-`@alxia/react-router/oauth` (the server side, `react-router` its only import) and `@alxia/react-router/oauth/react`
+`@alxia/react-router/oauth` (the server side, `react-router` its only package import) and `@alxia/react-router/oauth/react`
 (the hook, `react` and `react-router`) hold the decision logic of the screen where a viewer allows or denies an OAuth
 client, over the GraphQL of `@nxgt/janus-oauth/graphql`. You pass the three calls as functions; the card and its words stay yours.
 
@@ -1532,7 +1532,7 @@ From `@alxia/react-router/lists` (`react` and `react-router` are its only import
 | `usePagedRows(firstPage, rowsOf, { cursorParam?, nextOf? }?)`, `PagedRows`, `PagedRowsOptions` | `{ rows, next, loading, error, loadMore }`: appends the pages the same route answers to `?<cursorParam>=<next>` (default `after`, `nextOf` default `page.next`) through `useFetcher`; starts over when `firstPage` is another object; a failure keeps the rows and sets `error` (an answer that is not a page), and data that is not a page is ignored |
 | `orFailed(after, run)`, `FAILED`, `isFailedPage(value)`, `FailedPage` | the loader half of `usePagedRows`: `run()`'s answer; an error is rethrown when `after` is empty, and with an `after` it answers `FAILED` (`{ failed: true }`, typed `Promise<T \| FailedPage>`), except a 3xx `Response`, which is rethrown. `isFailedPage` narrows an answer |
 
-From `@alxia/react-router/oauth` (`react-router` is its only import):
+From `@alxia/react-router/oauth` (`react-router` is its only package import):
 
 | export | |
 | --- | --- |

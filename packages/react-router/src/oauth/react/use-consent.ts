@@ -47,6 +47,16 @@ export function useConsent(
 	const [expired, setExpired] = useState(false);
 	const [leaving, setLeaving] = useState(false);
 
+	// Another request in the same mounted route starts from a clean card.
+	const [shownFor, setShownFor] = useState(requestId);
+	if (shownFor !== requestId) {
+		setShownFor(requestId);
+		setError(undefined);
+		setExpired(false);
+		setLeaving(false);
+		last.current = undefined;
+	}
+
 	const send = (intent: ConsentDecisionIntent) =>
 		fetcher.submit(
 			{ intent, id: requestId },
@@ -89,6 +99,8 @@ export function useConsent(
 	});
 
 	const { dialogProps } = stepUp;
+	// `last` is a ref, but each write sits beside a state change or a fetcher
+	// transition, so a render follows it.
 	const pending = busy || leaving || dialogProps.open;
 	return {
 		approve: () => decide('approve'),

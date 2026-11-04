@@ -2,7 +2,11 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Window } from 'happy-dom';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import {
+	createMemoryRouter,
+	RouterProvider,
+	useSearchParams,
+} from 'react-router';
 import type { ConsentAnswer } from '../answer';
 import { type UseConsentOptions, useConsent } from './use-consent';
 
@@ -155,5 +159,47 @@ describe('useConsent', () => {
 		expect(probe.hook?.dialogProps.open).toBe(false);
 		expect(probe.hook?.pending).toBe(false);
 		expect(went).toEqual([]);
+	});
+
+	test('another request id starts from a clean card', async () => {
+		const answers: ConsentAnswer[] = [
+			{
+				ok: false,
+				intent: 'deny',
+				id: 'r1',
+				stepUp: false,
+				expired: true,
+				error: '',
+			},
+		];
+		const probe: { hook?: Hook } = {};
+		function Page() {
+			const id = useSearchParams()[0].get('request_id') ?? '';
+			probe.hook = useConsent(id, { ...channels, go: () => {} });
+			return null;
+		}
+		const router = createMemoryRouter(
+			[
+				{
+					path: '/oauth/consent',
+					element: createElement(Page),
+					action: async () => answers.shift(),
+				},
+			],
+			{ initialEntries: ['/oauth/consent?request_id=r1'] },
+		);
+		const container = win.document.createElement('div');
+		win.document.body.appendChild(container);
+		const root = createRoot(container as unknown as Element);
+		await act(async () => {
+			root.render(createElement(RouterProvider, { router }));
+		});
+		await act(async () => probe.hook?.deny());
+		await act(async () => new Promise((r) => setTimeout(r, 20)));
+		expect(probe.hook?.expired).toBe(true);
+		await act(async () => {
+			await router.navigate('/oauth/consent?request_id=r2');
+		});
+		expect(probe.hook?.expired).toBe(false);
 	});
 });

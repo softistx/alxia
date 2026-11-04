@@ -46,7 +46,7 @@ describe('/oauth/react', () => {
 
 	test('shares no chunk with the main entry or the server side of /oauth', async () => {
 		const hooks = await filesOf(join(DIST, 'oauth/react/index.js'));
-		for (const other of ['index.js', 'oauth/index.js']) {
+		for (const other of ['index.js', 'oauth/index.js', 'session/index.js']) {
 			const files = await filesOf(join(DIST, other));
 			expect([...hooks].filter((file) => files.has(file))).toEqual([]);
 		}

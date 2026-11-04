@@ -11,7 +11,7 @@ Two subpaths, so a page never loads the server side:
 
 | subpath | holds | imports |
 | --- | --- | --- |
-| `@alxia/react-router/oauth` | `oauthConsent`, `consentShouldRevalidate`, `requestIdOf`, `followableRedirect`, the `ConsentAnswer` type | `react-router` |
+| `@alxia/react-router/oauth` | `oauthConsent`, `consentShouldRevalidate`, `requestIdOf`, `followableRedirect`, the `ConsentAnswer` type | `react-router` (its only package) |
 | `@alxia/react-router/oauth/react` | `useConsent` | `react`, `react-router` |
 
 ## The route's server side
@@ -63,6 +63,7 @@ What each half does:
   lately (the API's `STEP_UP_REQUIRED`) is `stepUp: true` with no message; a
   request the API no longer knows is `expired: true`; any other refusal is the
   worded `error` with its HTTP status.
+- The action does not call `viewer`: the session reaches the API through `caller`, and a refreshed cookie is set by the loader's answer only.
 - **`consentShouldRevalidate`** keeps the loader from running after a decision:
   the decision spends the request, so a reload would answer "expired" while the
   browser is on its way to the callback.
