@@ -1,5 +1,11 @@
 # @alxia/react-router
 
+## 0.44.0
+
+### Minor Changes
+
+- [#553](https://github.com/softistx/alxia/pull/553) [`f85521c`](https://github.com/softistx/alxia/commit/f85521c22f24cd931159527e60103ed307d2d1fc) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `useRevalidateOnFocus({ minHiddenMs, enabled })` to `@alxia/react-router/fetcher`: revalidates the route's loaders once when the page becomes visible or the window regains focus after being away for at least `minHiddenMs` (30 s by default), with no timer. A revalidation in flight is not doubled. Fixes [#552](https://github.com/softistx/alxia/issues/552).
+
 ## 0.43.0
 
 ### Minor Changes
