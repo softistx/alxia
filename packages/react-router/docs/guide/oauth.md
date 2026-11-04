@@ -169,6 +169,11 @@ export async function action({ request }: Route.ActionArgs) {
   API's; `key` and `access` come from your `scopes` table, the same table the
   consent card reads, so a scope reads the same on both screens. A scope
   missing from the table keeps the API's `label`.
+  The type of `key` follows your table: declare it `as const` and a listed
+  scope's `key` is `'read' | 'write' | undefined`, so
+  `words[scope.key]` on a `Record<'read' | 'write', string>` needs no cast
+  (`GrantScopeInfo<K>`, `GrantScope<K>` and `ListedGrant<G, K>` take the key
+  type `K extends string`, `string` by default).
 - **`revoke(ctx, id)`** answers `{ status: 'revoked', id }`;
   `{ status: 'already-revoked', id }` when the API no longer knows the grant
   (revoked elsewhere: what the user wanted is done, so it is no failure); or
