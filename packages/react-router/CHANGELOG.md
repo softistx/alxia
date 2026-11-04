@@ -1,5 +1,15 @@
 # @alxia/react-router
 
+## 0.43.0
+
+### Minor Changes
+
+- [#550](https://github.com/softistx/alxia/pull/550) [`7d93ba9`](https://github.com/softistx/alxia/commit/7d93ba9a23f7a83bbe716e553608d3f88572ebbd) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `oauthGrants` to `@alxia/react-router/oauth`: the server side of an account's connected apps. `list(ctx)` answers the grants newest first with their scopes mapped through the app's table, and `revoke(ctx, id)` answers `revoked`, `already-revoked` or `step-up`. Fixes [#548](https://github.com/softistx/alxia/issues/548).
+
+### Patch Changes
+
+- [#549](https://github.com/softistx/alxia/pull/549) [`befe81a`](https://github.com/softistx/alxia/commit/befe81ad62cc0c5fac45b3310e85f3472199da0b) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Document the `headers` export the consent route needs for its `Cache-Control: no-store` to reach the page's HTML, and a troubleshooting entry for a consent page that lacks it. Fixes [#547](https://github.com/softistx/alxia/issues/547).
+
 ## 0.42.0
 
 ### Minor Changes
