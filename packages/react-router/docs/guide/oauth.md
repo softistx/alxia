@@ -43,7 +43,13 @@ export const loader = ({ request }: Route.LoaderArgs) => consent.loader(request)
 export const action = ({ context, request }: Route.ActionArgs) =>
 	consent.action(request, alxiaOf(context).language);
 export const shouldRevalidate = consentShouldRevalidate;
+export function headers({ loaderHeaders }: Route.HeadersArgs) {
+	return loaderHeaders;
+}
 ```
+
+The `headers` export is needed: without it React Router copies only `Set-Cookie`
+from the loader, so the document response would lack `Cache-Control: no-store`.
 
 What each half does:
 
