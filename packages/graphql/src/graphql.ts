@@ -1,26 +1,15 @@
-import {
-	type Alxia,
-	type BaseContext,
-	type Empty,
-	isDev,
-	type RoutePath,
-} from '@alxia/core';
+import type { Alxia, BaseContext, Empty, RoutePath } from '@alxia/core';
 import type {
 	GraphQLSchemaWithContext,
 	YogaInitialContext,
 	YogaServerOptions,
 } from 'graphql-yoga';
 import { declareEndpoint } from './endpoint';
-import { graphqlHandler, type YogaContext, yogaServers } from './handler';
-import { reportsOperations } from './operation';
-import {
-	limitsParsing,
-	type ParseCacheOptions,
-	parseCaches,
-	resolveLimits,
-} from './parse-limits';
+import { graphqlHandler, type YogaContext } from './handler';
+import type { ParseCacheOptions } from './parse-limits';
 import type { SandboxOptions } from './sandbox';
 import { type GraphQLWsOptions, graphqlSocket } from './ws';
+import { yogaFor } from './yoga';
 
 /** The parts of a route's context Yoga owns, or that mean nothing to a resolver. */
 type RouteOnly =
@@ -194,40 +183,10 @@ export function graphql<
 		graphiql,
 		sandbox,
 		ws = false,
-		maxTokens,
-		maxNesting,
-		parseCache,
 		bodyLimit,
 		...yogaOptions
 	} = options;
-	const limits = resolveLimits(maxTokens, maxNesting, parseCache, yogaOptions);
-	const page = graphiql ?? true;
-	const yogaAt = yogaServers<UserCtx>(
-		{
-			// Yoga 5 ignores `requestId`; the `'warn'` logging default applies on both majors.
-			// The app issues its own request id, so a client-sent `x-request-id`
-			// is never echoed nor logged; and Yoga 6's per-request INFO line
-			// stays off unless the app asks for `logging: true` or 'info' (on both
-			// majors, an app that never set `logging` stops seeing Yoga's info lines).
-			...(yogaOptions as YogaServerOptions<YogaContext, UserCtx>),
-			...(yogaOptions.logging === undefined ? { logging: 'warn' } : {}),
-			...untrustedRequestId(yogaOptions),
-			plugins: [
-				limitsParsing(limits.tokens, limits.depth),
-				...(yogaOptions.plugins ?? []),
-				reportsOperations(),
-			],
-			cors,
-			graphiql: (ide === undefined
-				? (_request: Request, context: object) => isDev(context) && page
-				: ide === 'graphiql'
-					? page
-					: false) as YogaServerOptions<YogaContext, UserCtx>['graphiql'],
-		},
-		yogaOptions.parserAndValidationCache === undefined
-			? () => parseCaches(parseCache)
-			: undefined,
-	);
+	const yogaAt = yogaFor<UserCtx>(yogaOptions, { cors, ide, graphiql });
 	const handler = graphqlHandler(
 		yogaAt,
 		ide === 'apollo-sandbox' ? (sandbox ?? {}) : false,
@@ -243,19 +202,4 @@ export function graphql<
 			: graphqlSocket(yogaAt, path, ws === true ? {} : ws),
 	);
 	return app as never;
-}
-
-/**
- * Yoga 6 reads the client's `x-request-id`, answers with it and tags its
- * logger with it: log forging. Off by default (the app issues its own id);
- * an app that turns Yoga's id on keeps `trustHeader: false` unless it sets it.
- */
-function untrustedRequestId(options: object): object {
-	const { requestId } = options as { requestId?: unknown };
-	if (requestId === undefined) return { requestId: false };
-	if (requestId === true) return { requestId: { trustHeader: false } };
-	if (typeof requestId === 'object' && requestId !== null) {
-		return { requestId: { trustHeader: false, ...requestId } };
-	}
-	return {};
 }
