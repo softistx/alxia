@@ -8,7 +8,7 @@ were new. `@alxia/react-router/fetcher` holds the hook that tells them apart
 (`useFetcherAnswer`, which reads the fetcher structurally) and the one that
 loads a resource route for what the user types (`useDebouncedFetcher`, below),
 and the ones that read data again while the page is visible
-(`useVisibleInterval`, `useVisibleRevalidation`, below). `react` is its only
+(`useVisibleInterval`, `useVisibleRevalidation`, `useRevalidateOnFocus`, below). `react` is its only
 import, plus `react-router` for the hooks that use a fetcher or the
 revalidator, and all render on the server.
 
@@ -182,3 +182,30 @@ export function Board({ menuOpen }: { menuOpen: boolean }) {
 - The timer and the listener are cleared on unmount. On the server nothing
   starts, since effects do not run there.
 - Changing `ms` restarts the interval. `ms` must be positive.
+
+## Fresh data on return: `useRevalidateOnFocus(options?)`
+
+A page whose figures should be fresh when the user comes back to the tab, with
+no polling, revalidates its route's loaders on the return.
+
+```tsx
+import { useRevalidateOnFocus } from '@alxia/react-router/fetcher';
+
+export function Dashboard({ saving }: { saving: boolean }) {
+	// once when the user returns after 30 s or more, never while saving
+	useRevalidateOnFocus({ minHiddenMs: 30_000, enabled: !saving });
+	return <Figures />;
+}
+```
+
+- The page counts as left when `document.visibilityState` becomes `'hidden'`
+  or the window loses focus (`blur`). It counts as back on `visibilitychange`
+  to visible or on `focus`.
+- A return after at least `minHiddenMs` (default `30_000`) calls
+  `useRevalidator().revalidate()` once; a quicker return does nothing. The
+  visibility and focus events of one return revalidate once, not twice.
+- A revalidation already in flight is not doubled.
+- `enabled: false` removes the listeners; `true` again starts listening
+  afresh. They are also removed on unmount. No timer runs; use
+  `useVisibleRevalidation` to poll while the page is visible.
+- On the server nothing starts, since effects do not run there.

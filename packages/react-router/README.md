@@ -1175,17 +1175,21 @@ const { data, stale, state, retry } = useDebouncedFetcher<Found>(
 );
 ```
 
-A screen with no real-time channel reads its data again every N ms, **only while the page is visible**, and at once when a hidden page comes back after more than N ms:
+A screen with no real-time channel reads its data again every N ms, **only while the page is visible**, and at once when a hidden page comes back after more than N ms. `useRevalidateOnFocus` has no timer: it revalidates once when the user returns after being away:
 
 ```tsx
 import { useFetcher } from 'react-router';
 import {
+	useRevalidateOnFocus,
 	useVisibleInterval,
 	useVisibleRevalidation,
 } from '@alxia/react-router/fetcher';
 
 // inside a component: the route's loaders, every minute
 useVisibleRevalidation(60_000);
+
+// or no timer: once when the user comes back after 30 s away (the default)
+useRevalidateOnFocus({ minHiddenMs: 30_000 });
 
 // any callback, such as a fetcher's load; `enabled: false` pauses it
 const fetcher = useFetcher<Counts>();
@@ -1579,6 +1583,7 @@ From `@alxia/react-router/fetcher` (`react` and `react-router` are its imports; 
 | `useFormRefusal(result)`, `FormRefusalResult` | `useFormRefusal(fetcher.data)` returns the `FormErrors` of a fetcher answer that carries `fieldErrors` (`apiErrors.formRefusal`'s), `undefined` for no answer, a done step or a refusal without them; stable for one answer |
 | `useVisibleInterval(callback, ms, { enabled?, runOnVisible? }?)`, `VisibleIntervalOptions` | runs `callback` every `ms` only while `document.visibilityState` is `'visible'` (a tick while hidden is skipped); when a hidden page becomes visible after at least `ms` since the last run it runs at once (`runOnVisible`, default `true`); `enabled: false` stops it; the callback is read from a ref, so a new function never restarts the timer; the timer and listener are cleared on unmount; nothing starts on the server |
 | `useVisibleRevalidation(ms, { enabled? }?)` | `useVisibleInterval` over `useRevalidator`: revalidates the route's loaders every `ms` while the page is visible, skipping a tick while a revalidation is in flight |
+| `useRevalidateOnFocus({ minHiddenMs?, enabled? }?)`, `RevalidateOnFocusOptions` | `useRevalidator` on the page's return, no timer: when the tab becomes visible or the window gains focus after being hidden or blurred for at least `minHiddenMs` (default `30_000`), revalidates the route's loaders once; skips a revalidation already in flight; `enabled: false` removes the listeners |
 | `useDebouncedFetcher(value, to, { delayMs?, minLength?, enabled?, key?, keep? }?)`, `DebouncedFetcher`, `DebouncedFetcherOptions`, `DebouncedFetcherState` | a resource route loaded for what is typed: one `fetcher.load` after `delayMs` (250) without a change and from `minLength` (1) trimmed characters; `to` is a URL or `(value) => url`; returns `{ data, stale, state, retry }`: `data` is the answer for the value as it stands, else the previous one with `stale` set; `state` is `'idle' \| 'waiting' \| 'loading' \| 'done'`; `keep(answer)` filters what may stay as the stale answer; `retry()` (stable) asks again at once |
 
 From `@alxia/react-router/subscription` (no import, no peer):

@@ -19,6 +19,10 @@ export {
 } from './use-fetcher-promise';
 export { type FormRefusalResult, useFormRefusal } from './use-form-refusal';
 export {
+	type RevalidateOnFocusOptions,
+	useRevalidateOnFocus,
+} from './use-revalidate-on-focus';
+export {
 	useVisibleInterval,
 	type VisibleIntervalOptions,
 } from './use-visible-interval';
