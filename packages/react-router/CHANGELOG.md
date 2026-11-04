@@ -1,5 +1,11 @@
 # @alxia/react-router
 
+## 0.45.0
+
+### Minor Changes
+
+- [#558](https://github.com/softistx/alxia/pull/558) [`96117fd`](https://github.com/softistx/alxia/commit/96117fd3899c63f853bafff747f0524186b8c4e3) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `oauthGrants` infers the type of the scope keys from the `scopes` table: `GrantScopeInfo<K>`, `GrantScope<K>`, `GrantsOptions`, `GrantsRoute` and `ListedGrant` take a type parameter `K extends string` (default `string`), so a listed scope's `key` is `K | undefined` (`'read' | 'write' | undefined` for a table written with literal keys) and an app no longer casts it to index its own wording. Callers without a literal table keep `string`. Fixes [#557](https://github.com/softistx/alxia/issues/557).
+
 ## 0.44.0
 
 ### Minor Changes
