@@ -93,6 +93,7 @@ export function oauthGrants<Ctx, G extends GrantLike>(
 
 	async function list(ctx: Ctx) {
 		return newestFirst(await options.list(ctx)).map(
+			// the cast: TypeScript cannot prove `{ ...G, scopes }` is `Omit<G, 'scopes'> & { scopes }` for a generic G
 			(grant) =>
 				({
 					...grant,
