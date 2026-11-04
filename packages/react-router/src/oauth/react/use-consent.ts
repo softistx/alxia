@@ -1,0 +1,109 @@
+import { useRef, useState } from 'react';
+import { useFetcher } from 'react-router';
+import { useFetcherAnswer } from '../../fetcher/use-fetcher-answer';
+import {
+	type StepUpReplayOptions,
+	useStepUpReplay,
+} from '../../session/react/step-up';
+import type { ConsentAnswer, ConsentDecisionIntent } from '../answer';
+
+export interface UseConsentOptions
+	extends Pick<
+		StepUpReplayOptions<ConsentDecisionIntent>,
+		'request' | 'confirm'
+	> {
+	/**
+	 * Where the browser goes once a decision lands. A hard navigation by
+	 * default (`window.location.assign`): the callback is another site's.
+	 * A parameter so a test can watch it.
+	 */
+	go?(url: string): void;
+	/** The route whose action decides, when it is not the page's own. */
+	action?: string;
+}
+
+/**
+ * The decision of a consent screen, posted as JSON to the page's action
+ * (`oauthConsent().action`). A session not confirmed lately opens the shared
+ * step-up (`useStepUpReplay`, nothing spent) and the decision goes again by
+ * itself; a decision that lands sends the browser to the client's callback
+ * (`go`), and the card stays pending until the page is left. A request the
+ * API no longer knows is `expired`; any other refusal is the `error`.
+ *
+ * @example
+ * const { approve, deny, pending, expired, error, dialogProps } =
+ * 	useConsent(request.id, { request: stepUpRequest, confirm: stepUpConfirm });
+ */
+export function useConsent(
+	requestId: string,
+	{ go, action, request, confirm }: UseConsentOptions,
+) {
+	const fetcher = useFetcher<ConsentAnswer>({
+		key: `oauth-consent-${requestId}`,
+	});
+	const busy = fetcher.state !== 'idle';
+	const last = useRef<ConsentDecisionIntent | undefined>(undefined);
+	const [error, setError] = useState<string | undefined>(undefined);
+	const [expired, setExpired] = useState(false);
+	const [leaving, setLeaving] = useState(false);
+
+	const send = (intent: ConsentDecisionIntent) =>
+		fetcher.submit(
+			{ intent, id: requestId },
+			{
+				method: 'post',
+				encType: 'application/json',
+				...(action ? { action } : {}),
+			},
+		);
+
+	const decide = (intent: ConsentDecisionIntent) => {
+		if (busy || leaving) return;
+		last.current = intent;
+		setError(undefined);
+		void send(intent);
+	};
+
+	const latest = useFetcherAnswer(fetcher, (answer) => {
+		if (!answer.ok) {
+			if (answer.stepUp) return; // the dialog asks; `replay` sends again
+			last.current = undefined;
+			if (answer.expired) setExpired(true);
+			else setError(answer.error);
+			return;
+		}
+		setLeaving(true);
+		(go ?? ((url) => window.location.assign(url)))(answer.redirectTo);
+	});
+
+	const stepUp = useStepUpReplay<ConsentDecisionIntent>({
+		answer: latest,
+		action: last.current,
+		replay() {
+			if (last.current) void send(last.current);
+		},
+		// A decision carries no one-time code: nothing was spent.
+		spendsCode: () => false,
+		request,
+		confirm,
+	});
+
+	const { dialogProps } = stepUp;
+	const pending = busy || leaving || dialogProps.open;
+	return {
+		approve: () => decide('approve'),
+		deny: () => decide('deny'),
+		/** What the card spins: the decision in flight, held until the page is left. */
+		pending: pending ? (last.current ?? true) : (false as const),
+		expired,
+		error,
+		/** The step-up dialog's props; cancelling it frees the card. */
+		dialogProps: {
+			...dialogProps,
+			onCancel() {
+				dialogProps.onCancel();
+				last.current = undefined;
+			},
+		},
+	};
+}

@@ -92,7 +92,7 @@ Vite's preview server, as `bun run start` would: the pages, `/api`, the
 client's files and the app's middlewares. So does React Router's prerendering.
 
 `@alxia/core` and `react-router` 8 are peers, and `vite` 7 or 8 is an
-optional peer, for `/vite`; `react` 19 is an optional peer, for `/pwa/react`, `/fetcher` and `/lists`. The six `workbox-*`
+optional peer, for `/vite`; `react` 19 is an optional peer, for `/pwa/react`, `/fetcher`, `/lists` and `/oauth/react`. The six `workbox-*`
 packages (`workbox-core`, `workbox-expiration`, `workbox-navigation-preload`,
 `workbox-precaching`, `workbox-routing`, `workbox-strategies`) are optional
 peers too, for `/pwa/worker` (the [PWA section](#installable-and-offline-pwa) has the install line). `/errors` imports `react-router`, a required peer that is already installed. The package declares no dependency.
@@ -1260,6 +1260,57 @@ export function loader({ request }: Route.LoaderArgs) {
 `usePagedRows` reads `{ failed: true }` as a page without rows, so it sets `error` and keeps the rows. See [troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/troubleshooting.md). See the
 [lists guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/lists.md).
 
+## The consent screen of an OAuth server
+
+`@alxia/react-router/oauth` (the server side, `react-router` its only import) and `@alxia/react-router/oauth/react`
+(the hook, `react` and `react-router`) hold the decision logic of the screen where a viewer allows or denies an OAuth
+client, over the GraphQL of `@nxgt/janus-oauth/graphql`. You pass the three calls as functions; the card and its words stay yours.
+
+```tsx
+// app/routes/oauth/consent.tsx
+import { alxiaOf } from '@alxia/react-router';
+import { consentShouldRevalidate, oauthConsent } from '@alxia/react-router/oauth';
+import { useConsent } from '@alxia/react-router/oauth/react';
+import type { Route } from './+types/consent';
+
+const consent = oauthConsent({
+	json, // your jsonActions()
+	errors, // your createApiErrors(...)
+	viewer: (request) => requireViewer(request), // throws a redirect to sign in, back to this address
+	caller: (request) => sessionCaller(request),
+	find: async (id, caller) => (await execute(OAuthRequestQuery, { id }, caller)).oauthRequest,
+	approve: async ({ id, scopes }, caller) =>
+		(await execute(ApproveOAuthRequestMutation, { id, scopes }, caller)).approveOAuthRequest,
+	deny: async ({ id }, caller) => (await execute(DenyOAuthRequestMutation, { id }, caller)).denyOAuthRequest,
+});
+
+export const loader = ({ request }: Route.LoaderArgs) => consent.loader(request); // { pending, viewer }, no-store
+export const action = ({ context, request }: Route.ActionArgs) => consent.action(request, alxiaOf(context).language);
+export const shouldRevalidate = consentShouldRevalidate;
+
+export default function Consent({ loaderData }: Route.ComponentProps) {
+	const { pending: request } = loaderData;
+	if (!request) return <p>This request has expired.</p>;
+	const { approve, deny, pending, expired, error, dialogProps } = useConsent(request.id, {
+		request: stepUpRequest, // the step-up channels of useStepUpReplay
+		confirm: stepUpConfirm,
+	});
+	return (
+		<>
+			<button type="button" disabled={Boolean(pending)} onClick={approve}>Allow</button>
+			<button type="button" disabled={Boolean(pending)} onClick={deny}>Deny</button>
+			{expired ? <p role="alert">This request has expired.</p> : null}
+			{error ? <p role="alert">{error}</p> : null}
+			<StepUpDialog {...dialogProps} />
+		</>
+	);
+}
+```
+
+A decision lands as a hard navigation to the client's callback (only `http:` and `https:` are followed); a session not
+confirmed lately opens the shared step-up and the decision is posted again by itself. See the
+[OAuth consent guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/oauth.md).
+
 ## Traps
 
 - **A context key made in `app/` reaches the loaders only through the
@@ -1481,6 +1532,22 @@ From `@alxia/react-router/lists` (`react` and `react-router` are its only import
 | `usePagedRows(firstPage, rowsOf, { cursorParam?, nextOf? }?)`, `PagedRows`, `PagedRowsOptions` | `{ rows, next, loading, error, loadMore }`: appends the pages the same route answers to `?<cursorParam>=<next>` (default `after`, `nextOf` default `page.next`) through `useFetcher`; starts over when `firstPage` is another object; a failure keeps the rows and sets `error` (an answer that is not a page), and data that is not a page is ignored |
 | `orFailed(after, run)`, `FAILED`, `isFailedPage(value)`, `FailedPage` | the loader half of `usePagedRows`: `run()`'s answer; an error is rethrown when `after` is empty, and with an `after` it answers `FAILED` (`{ failed: true }`, typed `Promise<T \| FailedPage>`), except a 3xx `Response`, which is rethrown. `isFailedPage` narrows an answer |
 
+From `@alxia/react-router/oauth` (`react-router` is its only import):
+
+| export | |
+| --- | --- |
+| `oauthConsent({ json, errors, viewer, caller, find, approve, deny, notFound?, stepUpRequired? })`, `ConsentOptions`, `ConsentRoute`, `ConsentRedirect`, `ConsentInput` | `{ loader(request), action(request, language) }` for the consent route: the loader answers `{ pending, viewer }` with `Cache-Control: no-store` (a 404 with `pending: null` for an unknown request); the action approves or denies the posted JSON and answers a `ConsentAnswer` |
+| `consentShouldRevalidate(args)` | the route's `shouldRevalidate`: `false` after a submission, React Router's default otherwise |
+| `requestIdOf(url)` | the `request_id` (else `request`) of an authorization link, trimmed; `undefined` when empty |
+| `followableRedirect(value)` | the normalised address when `http:` or `https:`, else `undefined` |
+| `ConsentAnswer`, `ConsentDecisionIntent` | the types of the action's answer and of `'approve' \| 'deny'` |
+
+From `@alxia/react-router/oauth/react` (`react` and `react-router` are its only imports):
+
+| export | |
+| --- | --- |
+| `useConsent(requestId, { request, confirm, go?, action? })`, `UseConsentOptions` | `{ approve, deny, pending, expired, error, dialogProps }`: posts the decision as JSON, replays it after the shared step-up (`useStepUpReplay`), follows the callback with a hard navigation (`go`) and holds `pending` until the page is left |
+
 From `@alxia/react-router/link` (`react` and `react-router` are its only imports; it renders on the server):
 
 | export | |
@@ -1524,6 +1591,7 @@ The `alxia-react-router` bin, run with `bunx`:
 - [A BFF session](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/session.md): redirects that stay on the site, the cookies, the sign-in route, the second factor, the viewer and sign-out, the step-up, and the pages a mail's link opens.
 - [A fetcher's fresh answer](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/fetcher.md): `useFetcherAnswer`: a handler called once per new answer of a keyed fetcher, not for the data it held at mount; `useFetcherPromise`: one submission's answer as a Promise; `useDebouncedFetcher`: a resource route loaded for what is typed; `useVisibleInterval` and `useVisibleRevalidation`: a callback or a revalidation on an interval while the page is visible.
 - [Lists whose state is the URL](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/lists.md): `useSearchChange`, `useSameRouteLoading`, `usePagedRows`: a search that drops the cursor, a skeleton for the same page reloading, a load-more button.
+- [The consent screen of an OAuth server](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/oauth.md): `oauthConsent`, a loader and an action over the janus-oauth GraphQL, and `useConsent`: the decision, the step-up replay and the callback.
 - [Subscriptions for a BFF](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/subscriptions.md): exposing a GraphQL subscription to the browser through a resource route: the allow-list, the session's bearer, the headers, the heartbeat, abort and rate limits.
 - [Troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/troubleshooting.md): each message, and the traps that print none.
 - [Roadmap](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/roadmap.md): what is coming, and what is not planned.

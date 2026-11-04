@@ -1,0 +1,267 @@
+import { describe, expect, test } from 'bun:test';
+import { jsonActions } from '../errors/json-actions';
+import {
+	type ConsentOptions,
+	consentShouldRevalidate,
+	oauthConsent,
+} from './consent';
+
+class ApiError extends Error {
+	override name = 'ApiError';
+	readonly errors: never[] = [];
+	constructor(
+		readonly code: string | undefined,
+		readonly status: number,
+	) {
+		super(code ?? 'failed');
+	}
+}
+
+const errors = {
+	apiRefusal: (error: unknown) =>
+		error instanceof ApiError
+			? { message: `refused ${error.code}`, status: error.status }
+			: undefined,
+};
+
+type Calls = string[];
+
+function build(
+	overrides: Partial<
+		ConsentOptions<string, string, { name: string }, { id: string }>
+	> = {},
+	calls: Calls = [],
+) {
+	return oauthConsent({
+		json: jsonActions(),
+		errors,
+		viewer: async () => ({
+			viewer: { name: 'Ada' },
+			headers: { 'Set-Cookie': 'session=1' },
+		}),
+		caller: () => 'caller',
+		find: async (id: string) => {
+			calls.push(`find ${id}`);
+			return { id };
+		},
+		approve: async ({ id, scopes }) => {
+			calls.push(`approve ${id} ${scopes?.join(',') ?? '*'}`);
+			return { redirectTo: 'https://client.test/cb?code=1' };
+		},
+		deny: async ({ id }) => {
+			calls.push(`deny ${id}`);
+			return { redirectTo: 'https://client.test/cb?error=access_denied' };
+		},
+		...overrides,
+	});
+}
+
+const post = (body: unknown, contentType = 'application/json') =>
+	new Request('https://app.test/oauth/consent', {
+		method: 'POST',
+		headers: { 'content-type': contentType, origin: 'https://app.test' },
+		body: JSON.stringify(body),
+	});
+
+describe('oauthConsent loader', () => {
+	test('answers the viewer and the pending request, never cached', async () => {
+		const calls: Calls = [];
+		const route = build({}, calls);
+		const answer = await route.loader(
+			new Request('https://app.test/oauth/consent?request_id=r1'),
+		);
+		expect(answer.data).toEqual({
+			pending: { id: 'r1' },
+			viewer: { name: 'Ada' },
+		});
+		const headers = new Headers(answer.init?.headers);
+		expect(headers.get('Cache-Control')).toBe('no-store');
+		expect(headers.get('Set-Cookie')).toBe('session=1');
+		expect(answer.init?.status).toBeUndefined();
+		expect(calls).toEqual(['find r1']);
+	});
+
+	test('no request id in the address is a 404 without asking the API', async () => {
+		const calls: Calls = [];
+		const answer = await build({}, calls).loader(
+			new Request('https://app.test/oauth/consent'),
+		);
+		expect(answer.data.pending).toBeNull();
+		expect(answer.init?.status).toBe(404);
+		expect(calls).toEqual([]);
+	});
+
+	test('an unknown request (404 from the API, or null) is a 404 page, any other failure is thrown', async () => {
+		const url = 'https://app.test/oauth/consent?request_id=r1';
+		const missing = await build({
+			find: async () => {
+				throw new ApiError('oauth.errors.not-found', 404);
+			},
+		}).loader(new Request(url));
+		expect(missing.init?.status).toBe(404);
+		const none = await build({ find: async () => null }).loader(
+			new Request(url),
+		);
+		expect(none.init?.status).toBe(404);
+		await expect(
+			build({
+				find: async () => {
+					throw new ApiError('boom', 500);
+				},
+			}).loader(new Request(url)),
+		).rejects.toBeInstanceOf(ApiError);
+	});
+
+	test('a guest leaves through the redirect the viewer step throws', async () => {
+		const redirect = new Response(null, { status: 302 });
+		const route = build({
+			viewer: async () => {
+				throw redirect;
+			},
+		});
+		await expect(
+			route.loader(new Request('https://app.test/oauth/consent?request_id=r1')),
+		).rejects.toBe(redirect);
+	});
+});
+
+describe('oauthConsent action', () => {
+	test('approve sends the scopes and answers the callback address', async () => {
+		const calls: Calls = [];
+		const answer = await build({}, calls).action(
+			post({ intent: 'approve', id: 'r1', scopes: ['a', 'b'] }),
+			'en',
+		);
+		expect(answer).toEqual({
+			ok: true,
+			intent: 'approve',
+			id: 'r1',
+			redirectTo: 'https://client.test/cb?code=1',
+		});
+		expect(calls).toEqual(['approve r1 a,b']);
+	});
+
+	test('deny answers its callback', async () => {
+		const calls: Calls = [];
+		const answer = await build({}, calls).action(
+			post({ intent: 'deny', id: 'r1' }),
+			'en',
+		);
+		expect(answer).toMatchObject({ ok: true, intent: 'deny' });
+		expect(calls).toEqual(['deny r1']);
+	});
+
+	test('an unsafe redirect is refused, not followed', async () => {
+		const answer = (await build({
+			approve: async () => ({ redirectTo: 'javascript:alert(1)' }),
+		})
+			.action(post({ intent: 'approve', id: 'r1' }), 'en')
+			.catch((e) => e)) as unknown;
+		expect(answer).toBeInstanceOf(Error);
+	});
+
+	test('a step-up refusal is stepUp with no message', async () => {
+		const answer = (await build({
+			approve: async () => {
+				throw new ApiError('STEP_UP_REQUIRED', 403);
+			},
+		}).action(post({ intent: 'approve', id: 'r1' }), 'en')) as {
+			data: unknown;
+			init: { status: number };
+		};
+		expect(answer.data).toEqual({
+			ok: false,
+			intent: 'approve',
+			id: 'r1',
+			stepUp: true,
+			expired: false,
+			error: '',
+		});
+		expect(answer.init.status).toBe(403);
+	});
+
+	test('a request the API no longer knows is expired; another code is the worded error', async () => {
+		const expired = (await build({
+			deny: async () => {
+				throw new ApiError('oauth.errors.not-found', 404);
+			},
+		}).action(post({ intent: 'deny', id: 'r1' }), 'en')) as { data: object };
+		expect(expired.data).toMatchObject({
+			expired: true,
+			stepUp: false,
+			error: '',
+		});
+		const other = (await build({
+			deny: async () => {
+				throw new ApiError('oauth.errors.invalid-scope', 400);
+			},
+		}).action(post({ intent: 'deny', id: 'r1' }), 'en')) as { data: object };
+		expect(other.data).toMatchObject({
+			expired: false,
+			error: 'refused oauth.errors.invalid-scope',
+		});
+	});
+
+	test('the codes can be set by the app', async () => {
+		const answer = (await build({
+			stepUpRequired: 'fresh-login',
+			notFound: (error) => error.code === 'gone',
+			approve: async () => {
+				throw new ApiError('fresh-login', 403);
+			},
+		}).action(post({ intent: 'approve', id: 'r1' }), 'en')) as { data: object };
+		expect(answer.data).toMatchObject({ stepUp: true });
+	});
+
+	test('a bad body is a 400, a form post goes back, another site is a 403', async () => {
+		const route = build();
+		for (const body of [
+			{},
+			{ intent: 'steal', id: 'r1' },
+			{ intent: 'approve', id: '' },
+			{ intent: 'approve', id: 'r1', scopes: [1] },
+		]) {
+			const thrown = await route.action(post(body), 'en').catch((e) => e);
+			expect(thrown.init.status).toBe(400);
+		}
+		const form = await route
+			.action(post({ intent: 'deny', id: 'r1' }, 'text/plain'), 'en')
+			.catch((e) => e);
+		expect(form).toBeDefined();
+		const cross = await route
+			.action(
+				new Request('https://app.test/oauth/consent', {
+					method: 'POST',
+					headers: {
+						'content-type': 'application/json',
+						origin: 'https://evil.test',
+					},
+					body: JSON.stringify({ intent: 'deny', id: 'r1' }),
+				}),
+				'en',
+			)
+			.catch((e) => e);
+		expect(cross.init.status).toBe(403);
+	});
+});
+
+describe('consentShouldRevalidate', () => {
+	test('a submission never reloads; a navigation does as usual', () => {
+		expect(
+			consentShouldRevalidate({
+				formMethod: 'POST',
+				defaultShouldRevalidate: true,
+			}),
+		).toBe(false);
+		expect(
+			consentShouldRevalidate({
+				defaultShouldRevalidate: true,
+			}),
+		).toBe(true);
+		expect(
+			consentShouldRevalidate({
+				defaultShouldRevalidate: false,
+			}),
+		).toBe(false);
+	});
+});

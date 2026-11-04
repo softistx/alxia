@@ -35,6 +35,14 @@ number on it. Every release, with each change it made, is in
   over on a new first page, keep the rows when a page fails). See the
   [lists guide](guide/lists.md).
 
+- **`@alxia/react-router/oauth`: the consent screen of an OAuth server.**
+  `oauthConsent` gives a route's `loader` and `action` over the three
+  janus-oauth GraphQL calls (passed in as functions): the sign-in round trip,
+  `no-store`, the expired state, the step-up refusal and a callback address
+  that is only followed when it is http(s). `useConsent`
+  (`/oauth/react`) posts the decision, replays it after the shared step-up
+  and follows the callback. See the [OAuth guide](guide/oauth.md).
+
 ## Next
 
 Nothing planned.

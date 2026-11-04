@@ -3105,3 +3105,33 @@ action, a guard that returned early) produces no answer, so nothing ends it.
 
 **Fix:** make `replay` post the refused action, or call `cancel()` when it has
 nothing to send.
+
+### The consent page shows "expired" right after a decision
+
+**When:** a viewer allows or denies a client and, before the browser reaches the client's callback, the page replaces itself with the expired state.
+
+**Why:** the decision spends the request, so the route's loader reloaded after the action's submission and the API no longer knew the request.
+
+**Fix:** export `consentShouldRevalidate` from `@alxia/react-router/oauth` as the route's `shouldRevalidate`:
+
+```ts
+import { consentShouldRevalidate } from '@alxia/react-router/oauth';
+
+export const shouldRevalidate = consentShouldRevalidate;
+```
+
+### A decision answers `ok: false` with an empty `error`
+
+**When:** `useConsent` leaves `error` unset and the card does nothing after a click.
+
+**Why:** an empty `error` goes with `stepUp: true` (the session needs confirming: the dialog opens, and the decision is posted again once confirmed) or `expired: true` (the API no longer knows the request). If neither dialog nor expired state shows, the page did not pass `dialogProps` to its step-up dialog or did not render `expired`.
+
+**Fix:** render `<StepUpDialog {...dialogProps} />` and the `expired` state beside the card.
+
+### `oauthConsent` treats a failing `find` as an expired request
+
+**When:** every failure of `find` renders the expired page, or a real "unknown request" is thrown to the error page.
+
+**Why:** only an API refusal that `notFound` accepts (a 404 by default) means "unknown request"; anything else is thrown.
+
+**Fix:** pass `notFound: (error) => error.code === '<your API's code>'` when your API words it with another status.

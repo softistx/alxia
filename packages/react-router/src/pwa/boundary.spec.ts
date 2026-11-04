@@ -38,6 +38,34 @@ describe('/session/react', () => {
 	});
 });
 
+describe('/oauth/react', () => {
+	test('imports react and react-router alone: no core, no node: module, no bun', async () => {
+		const imports = await importsOf(join(DIST, 'oauth/react/index.js'));
+		expect([...new Set(imports)].sort()).toEqual(['react', 'react-router']);
+	});
+
+	test('shares no chunk with the main entry or the server side of /oauth', async () => {
+		const hooks = await filesOf(join(DIST, 'oauth/react/index.js'));
+		for (const other of ['index.js', 'oauth/index.js']) {
+			const files = await filesOf(join(DIST, other));
+			expect([...hooks].filter((file) => files.has(file))).toEqual([]);
+		}
+	});
+});
+
+describe('/oauth', () => {
+	test('imports react-router alone: no core, no node: module, no bun', async () => {
+		const imports = await importsOf(join(DIST, 'oauth/index.js'));
+		expect([...new Set(imports)]).toEqual(['react-router']);
+	});
+
+	test('shares no chunk with the main entry', async () => {
+		const server = await filesOf(join(DIST, 'oauth/index.js'));
+		const main = await filesOf(join(DIST, 'index.js'));
+		expect([...server].filter((file) => main.has(file))).toEqual([]);
+	});
+});
+
 describe('/lists', () => {
 	test('imports react and react-router alone: no core, no node: module, no bun', async () => {
 		const imports = await importsOf(join(DIST, 'lists/index.js'));
