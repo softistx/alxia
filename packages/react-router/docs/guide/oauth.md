@@ -169,7 +169,7 @@ export async function action({ request }: Route.ActionArgs) {
   API's; `key` and `access` come from your `scopes` table, the same table the
   consent card reads, so a scope reads the same on both screens. A scope
   missing from the table keeps the API's `label`.
-  The type of `key` follows your table: declare it `as const` and a listed
+  The type of `key` follows your table: write its keys as literals and a listed
   scope's `key` is `'read' | 'write' | undefined`, so
   `words[scope.key]` on a `Record<'read' | 'write', string>` needs no cast
   (`GrantScopeInfo<K>`, `GrantScope<K>` and `ListedGrant<G, K>` take the key

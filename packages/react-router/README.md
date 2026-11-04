@@ -1324,7 +1324,7 @@ import { oauthGrants } from '@alxia/react-router/oauth';
 const grants = oauthGrants({
 	list: async (caller) => (await execute(ConnectedAppsQuery, {}, caller)).connectedApps,
 	revoke: (caller, id) => execute(RevokeConnectedAppMutation, { id }, caller),
-	scopes: { 'mcp:read': { key: 'read', access: 'read' } } as const, // a listed scope's `key` is typed 'read'
+	scopes: { 'mcp:read': { key: 'read', access: 'read' } }, // a listed scope's `key` is typed 'read', no cast
 });
 const apps = await grants.list(caller); // newest first
 const { status } = await grants.revoke(caller, apps[0].id); // 'revoked' | 'already-revoked' | 'step-up'
