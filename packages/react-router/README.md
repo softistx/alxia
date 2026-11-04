@@ -1175,7 +1175,7 @@ const { data, stale, state, retry } = useDebouncedFetcher<Found>(
 );
 ```
 
-A screen with no real-time channel reads its data again every N ms, **only while the page is visible**, and at once when a hidden page comes back after more than N ms:
+A screen with no real-time channel reads its data again every N ms, **only while the page is visible**, and at once when a hidden page comes back after more than N ms. `useRevalidateOnFocus` has no timer: it revalidates once when the user returns after being away:
 
 ```tsx
 import { useFetcher } from 'react-router';
