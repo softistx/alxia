@@ -1,5 +1,11 @@
 # @alxia/graphql
 
+## 0.14.0
+
+### Minor Changes
+
+- [#545](https://github.com/softistx/alxia/pull/545) [`f2c0a79`](https://github.com/softistx/alxia/commit/f2c0a791963a3b351fd33806b137aa7f0e276701) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `graphqlExecutor(options)`, which runs a query or a mutation in process through the same Yoga setup as `graphql()` (plugins, `maxTokens`, `maxNesting`, the parse cache, error masking) with a server context the caller gives, for an MCP tool or a job.
+
 ## 0.13.3
 
 ### Patch Changes
