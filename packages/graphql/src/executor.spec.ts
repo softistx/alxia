@@ -122,4 +122,11 @@ describe('graphqlExecutor', () => {
 		controller.abort();
 		await expect(pending).rejects.toThrow();
 	});
+
+	test('types the context from the schema', () => {
+		// @ts-expect-error viewer is required by the schema's context
+		void execute({ query: '{ me }' }, {});
+		// @ts-expect-error a route's option means nothing in process
+		graphqlExecutor({ schema, ide: 'graphiql' });
+	});
 });

@@ -128,7 +128,11 @@ export function graphqlExecutor<
 			}),
 			context as never,
 		);
-		if (!response.headers.get('content-type')?.includes('json')) {
+		if (
+			/text\/event-stream|multipart\/mixed/.test(
+				response.headers.get('content-type') ?? '',
+			)
+		) {
 			void response.body?.cancel();
 			return SUBSCRIPTION_REFUSED;
 		}

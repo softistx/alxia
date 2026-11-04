@@ -137,7 +137,7 @@ export interface GraphQLOptions<
  * what the schema's resolvers read. A mistake comes back as a `schema`
  * whose type is the message.
  */
-export type ProvidesContext<Provided, Required> = Provided extends Required
+type ProvidesContext<Provided, Required> = Provided extends Required
 	? unknown
 	: {
 			readonly schema: `the schema's resolvers read a context the app does not build: missing ${Exclude<
