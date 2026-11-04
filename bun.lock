@@ -194,7 +194,7 @@
     },
     "packages/graphql": {
       "name": "@alxia/graphql",
-      "version": "0.13.3",
+      "version": "0.14.0",
       "devDependencies": {
         "@alxia/core": "workspace:^",
         "@alxia/logger": "workspace:^",
