@@ -41,7 +41,9 @@ number on it. Every release, with each change it made, is in
   `no-store`, the expired state, the step-up refusal and a callback address
   that is only followed when it is http(s). `useConsent`
   (`/oauth/react`) posts the decision, replays it after the shared step-up
-  and follows the callback. See the [OAuth guide](guide/oauth.md).
+  and follows the callback. `oauthGrants` gives the account's connected apps:
+  the grants newest first with their scopes mapped, and a revoke that answers
+  revoked, already revoked or step-up. See the [OAuth guide](guide/oauth.md).
 
 ## Next
 

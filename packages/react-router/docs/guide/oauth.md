@@ -11,7 +11,7 @@ Two subpaths, so a page never loads the server side:
 
 | subpath | holds | imports |
 | --- | --- | --- |
-| `@alxia/react-router/oauth` | `oauthConsent`, `consentShouldRevalidate`, `requestIdOf`, `followableRedirect`, the `ConsentAnswer` type | `react-router` (its only package) |
+| `@alxia/react-router/oauth` | `oauthConsent`, `consentShouldRevalidate`, `oauthGrants`, `requestIdOf`, `followableRedirect`, the `ConsentAnswer` and `RevokeResult` types | `react-router` (its only package) |
 | `@alxia/react-router/oauth/react` | `useConsent` | `react`, `react-router` |
 
 ## The route's server side
@@ -114,6 +114,66 @@ as JSON to the page's action (or `action`), and returns:
 `go(url)` is a hard navigation by default (`window.location.assign`): the
 callback is another site's, so a client-side navigation would not leave. Pass
 your own to watch it in a test.
+
+## Connected apps
+
+The other half of an OAuth server is the account's list of apps it allowed.
+`oauthGrants` takes your two GraphQL calls (the list and the revoking
+mutation) and returns `list(ctx)` and `revoke(ctx, id)`. `ctx` is whatever your
+functions need: a caller, or `{ caller, userId }` for an admin's view of another
+account.
+
+```ts
+// app/routes/account/security.tsx
+import { data } from 'react-router';
+import { oauthGrants } from '@alxia/react-router/oauth';
+import type { Route } from './+types/security';
+
+const grants = oauthGrants({
+	list: async (caller) => (await execute(ConnectedAppsQuery, {}, caller)).connectedApps,
+	revoke: (caller, id) => execute(RevokeConnectedAppMutation, { id }, caller),
+	// the scopes your app words itself; any other shows the API's label
+	scopes: {
+		'mcp:read': { key: 'read', access: 'read' },
+		'mcp:write': { key: 'write', access: 'write' },
+	},
+});
+
+export async function loader({ request }: Route.LoaderArgs) {
+	const { viewer, headers } = await requireViewer(request);
+	const apps = await grants.list(sessionCaller(request));
+	return data({ viewer, apps }, { headers: { ...headers, 'Cache-Control': 'no-store' } });
+}
+
+// a refreshed cookie set by the loader must reach the browser
+export const headers: Route.HeadersFunction = ({ loaderHeaders }) => loaderHeaders;
+
+export async function action({ request }: Route.ActionArgs) {
+	const form = await request.formData();
+	const result = await grants.revoke(sessionCaller(request), String(form.get('id')));
+	// 'revoked' and 'already-revoked' both reload the list;
+	// 'step-up' opens the step-up dialog and the page posts again once confirmed
+	return data(result, { status: result.status === 'step-up' ? 403 : 200 });
+}
+```
+
+- **`list(ctx)`** calls your `list`, sorts the grants **newest first** by
+  `createdAt` (the API answers them oldest first; your array is not changed) and
+  maps each scope to `{ id, label, key?, access? }`. `id` and `label` are the
+  API's; `key` and `access` come from your `scopes` table, the same table the
+  consent card reads, so a scope reads the same on both screens. A scope
+  missing from the table keeps the API's `label`.
+- **`revoke(ctx, id)`** answers `{ status: 'revoked', id }`;
+  `{ status: 'already-revoked', id }` when the API no longer knows the grant
+  (revoked elsewhere: what the user wanted is done, so it is no failure); or
+  `{ status: 'step-up', id }` when the session is not confirmed lately. Any
+  other failure is thrown.
+- Options that differ from the defaults: `notFound(error)` (a 404 by default;
+  pass `(error) => error.code === '<your API's code>'` when your API words it
+  otherwise) and `stepUpRequired` (`STEP_UP_REQUIRED` by default), as for
+  `oauthConsent`.
+- `oauthGrants` does not check the viewer or the request: run your sign-in step
+  first, as the example does, and your same-site check on the action.
 
 ## The pure helpers
 
