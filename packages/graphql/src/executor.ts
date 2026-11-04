@@ -113,7 +113,7 @@ export function graphqlExecutor<
 				method: 'POST',
 				headers: {
 					'content-type': 'application/json',
-					accept: 'application/json',
+					accept: 'application/json, text/event-stream',
 				},
 				body: JSON.stringify({
 					query: request.query,
