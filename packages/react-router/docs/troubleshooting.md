@@ -3106,6 +3106,20 @@ action, a guard that returned early) produces no answer, so nothing ends it.
 **Fix:** make `replay` post the refused action, or call `cancel()` when it has
 nothing to send.
 
+### The consent page's HTML has no `Cache-Control: no-store`
+
+**When:** `curl -sI` on the consent page shows no `Cache-Control: no-store` on the document, while the `.data` requests of the same route carry it. The page holds the pending request and the viewer's details, so a shared cache could keep them.
+
+**Why:** a route with no `headers` export gets only the loader's `Set-Cookie` headers on its document response; React Router copies the rest only through `headers`.
+
+**Fix:** export the loader's headers from the consent route, as the [consent guide](guide/oauth.md#the-routes-server-side) does:
+
+```ts
+export function headers({ loaderHeaders }: Route.HeadersArgs) {
+	return loaderHeaders;
+}
+```
+
 ### The consent page shows "expired" right after a decision
 
 **When:** a viewer allows or denies a client and, before the browser reaches the client's callback, the page replaces itself with the expired state.
