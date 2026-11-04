@@ -20,7 +20,6 @@ const execute = graphqlExecutor({
 const { data, errors } = await execute(
 	{
 		query: 'query ($id: ID!) { user(id: $id) { name } }',
-		operationName: undefined,
 		variables: { id: '1' },
 	},
 	{ viewer, services }, // what a resolver reads as its context
@@ -42,8 +41,9 @@ promise.
 
 ## Its options
 
-`schema`, `plugins`, `maskedErrors`, `maxTokens`, `maxNesting`, `parseCache`,
-`logging` and Yoga's other options. Not `path`, `ide`, `ws`, `bodyLimit` or
+`schema`, `plugins`, `maskedErrors` (on by default), `maxTokens` (15 000),
+`maxNesting` (1 000), `parseCache` (64 MiB, 1 024 documents, one hour; `false`
+for none), `logging` and Yoga's other options. Not `path`, `ide`, `ws`, `bodyLimit` or
 `cors`: they belong to a route.
 
 ## What it does not do
