@@ -96,6 +96,13 @@ Nothing planned.
 
 ## Shipped
 
+### Unreleased
+
+- **`useRevalidateOnFocus` on `/fetcher`.** The route's loaders are read again
+  once when the user comes back to the page after being away for at least
+  `minHiddenMs` (30 s by default), with no timer. See [Fresh data on
+  return](guide/fetcher.md#fresh-data-on-return-userevalidateonfocusoptions).
+
 ### 0.41.0
 
 - **`useVisibleInterval` and `useVisibleRevalidation` on `/fetcher`.** A
