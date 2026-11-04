@@ -1311,6 +1311,21 @@ A decision lands as a hard navigation to the client's callback (only `http:` and
 confirmed lately opens the shared step-up and the decision is posted again by itself. See the
 [OAuth consent guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/oauth.md).
 
+The account's connected apps use `oauthGrants`: `list(ctx)` answers the grants newest first with their scopes mapped, and
+`revoke(ctx, id)` answers `revoked`, `already-revoked` (the API no longer knows it) or `step-up`.
+
+```ts
+import { oauthGrants } from '@alxia/react-router/oauth';
+
+const grants = oauthGrants({
+	list: async (caller) => (await execute(ConnectedAppsQuery, {}, caller)).connectedApps,
+	revoke: (caller, id) => execute(RevokeConnectedAppMutation, { id }, caller),
+	scopes: { 'mcp:read': { key: 'read', access: 'read' } },
+});
+const apps = await grants.list(caller); // newest first
+const { status } = await grants.revoke(caller, apps[0].id); // 'revoked' | 'already-revoked' | 'step-up'
+```
+
 ## Traps
 
 - **A context key made in `app/` reaches the loaders only through the
@@ -1537,6 +1552,7 @@ From `@alxia/react-router/oauth` (`react-router` is its only package import):
 | export | |
 | --- | --- |
 | `oauthConsent({ json, errors, viewer, caller, find, approve, deny, notFound?, stepUpRequired? })`, `ConsentOptions`, `ConsentRoute`, `ConsentRedirect`, `ConsentInput` | `{ loader(request), action(request, language) }` for the consent route: the loader answers `{ pending, viewer }` with `Cache-Control: no-store` (a 404 with `pending: null` for an unknown request); the action approves or denies the posted JSON and answers a `ConsentAnswer` |
+| `oauthGrants({ list, revoke, scopes?, notFound?, stepUpRequired? })`, `GrantsOptions`, `GrantsRoute`, `GrantScope`, `GrantScopeInfo`, `GrantLike`, `ListedGrant`, `RevokeResult` | `{ list(ctx), revoke(ctx, id) }` for the connected apps: grants newest first with mapped scopes; `revoke` answers `revoked`, `already-revoked` or `step-up` |
 | `consentShouldRevalidate(args)` | the route's `shouldRevalidate`: `false` after a submission, React Router's default otherwise |
 | `requestIdOf(url)` | the `request_id` (else `request`) of an authorization link, trimmed; `undefined` when empty |
 | `followableRedirect(value)` | the normalised address when `http:` or `https:`, else `undefined` |

@@ -3150,6 +3150,14 @@ export const shouldRevalidate = consentShouldRevalidate;
 
 **Fix:** pass `notFound: (error) => error.code === '<your API's code>'` when your API words it with another status.
 
+### `oauthGrants` `revoke` throws instead of answering `already-revoked` or `step-up`
+
+**When:** revoking a connected app rejects with the API's error, though the grant is gone or the session needs confirming.
+
+**Why:** `revoke` recognises an unknown grant by `notFound` (a 404 by default) and a stale session by the code `stepUpRequired` (`STEP_UP_REQUIRED` by default), both read from an `ApiError`. An API that words them with another status or code, or a call that throws something that is not an API error, is rethrown.
+
+**Fix:** pass `notFound: (error) => error.code === '<your API's code>'` and `stepUpRequired: '<your API's code>'`, and let the API's errors through as they are.
+
 ### The decision fails with "The API answered a redirect that is not an address"
 
 **When:** approving or denying throws instead of sending the browser to the client's callback.
