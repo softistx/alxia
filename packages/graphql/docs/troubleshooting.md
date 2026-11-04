@@ -37,6 +37,7 @@ symptom.
 - [`405 {"errors":[{"message":"Can only perform a mutation operation from a POST request."}]}`](#405-errorsmessagecan-only-perform-a-mutation-operation-from-a-post-request)
 - [`406` with an empty body](#406-with-an-empty-body)
 - [`413 {"error":"content_too_large", …}`](#413-errorcontent_too_large--on-post-graphql)
+- [`graphqlExecutor runs queries and mutations, not a subscription.`](#graphqlexecutor-runs-queries-and-mutations-not-a-subscription)
 - [`Syntax Error: Document contains more than 15000 tokens. Parsing aborted.`](#syntax-error-document-contains-more-than-15000-tokens-parsing-aborted)
 - [`Syntax Error: Document is nested more than 1000 levels deep. Parsing aborted.`](#syntax-error-document-is-nested-more-than-1000-levels-deep-parsing-aborted)
 - [`Syntax Error: Document is nested too deeply to parse.`](#syntax-error-document-is-nested-too-deeply-to-parse)
@@ -323,6 +324,19 @@ graphql(app, { schema, parseCache: { maxBytes: 16 * 1024 * 1024 } });
 ```
 
 ## Responses
+
+### `graphqlExecutor runs queries and mutations, not a subscription.`
+
+**When:** `graphqlExecutor(...)` is given a document whose operation is a
+subscription; the answer is `{ errors: [{ extensions: { code:
+'SUBSCRIPTION_NOT_SUPPORTED' } }] }`.
+
+**Why:** the executor answers once, with the endpoint's JSON body. A
+subscription streams.
+
+**Fix:** serve the subscription through `graphql(app, { schema })` (SSE, or
+`ws: true`), and use the executor for queries and mutations
+([guide](guide/executor.md)).
 
 ### `Syntax Error: Document contains more than 15000 tokens. Parsing aborted.`
 

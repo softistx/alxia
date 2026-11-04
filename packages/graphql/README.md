@@ -310,6 +310,21 @@ app.listen({ port: 4000 });
 
 See [the endpoint guide](https://github.com/softistx/alxia/blob/develop/packages/graphql/docs/guide/endpoint.md#errors-health-and-shutdown).
 
+## In process
+
+`graphqlExecutor(options)` runs a query or a mutation in the process, with the
+same plugins, limits, parse cache and error masking as `graphql()`, and a
+server context you pass: for an MCP tool or a job, not a browser.
+
+```ts
+import { graphqlExecutor } from '@alxia/graphql';
+
+const execute = graphqlExecutor({ schema, plugins: [useAuth()] });
+const { data, errors } = await execute({ query: '{ me { id } }' }, { viewer });
+```
+
+See [the guide](https://github.com/softistx/alxia/blob/develop/packages/graphql/docs/guide/executor.md).
+
 ## Testing
 
 `graphqlClient` from `@alxia/graphql/testing` sends operations to the app
@@ -343,6 +358,8 @@ See
 | export | |
 | --- | --- |
 | `graphql(app, options)` | the endpoint: `schema`, `path`, `ide`, `sandbox`, `ws`, `maxTokens`, `maxNesting`, `parseCache`, `bodyLimit`, and every Yoga option |
+| `graphqlExecutor(options)` | `(request: { query, operationName?, variables? }, context, { signal? }?) => Promise<{ data?, errors? }>`: a query or mutation in process, through the options of `graphql()` without the route's (`path`, `ide`, `ws`, `bodyLimit`, `cors`) |
+| `ExecutorRequest`, `ExecutorResult`, `ExecutorError`, `ExecutorCall`, `GraphQLExecutor`, `GraphQLExecutorOptions` | its types |
 | `GraphQLWsOptions` | `ws`'s options: `path`, `keepAlive` |
 | `GraphQLWsContext` | what an operation over WebSocket adds to the context: `connectionParams` |
 | `renderSandbox(endpoint, options?)`, `SANDBOX_POLICY` | the Sandbox page, and the policy it loads under |

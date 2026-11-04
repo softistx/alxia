@@ -1,5 +1,14 @@
 export { type BoundedStreamOptions, boundedStream } from './bounded-stream';
 export {
+	type ExecutorCall,
+	type ExecutorError,
+	type ExecutorRequest,
+	type ExecutorResult,
+	type GraphQLExecutor,
+	type GraphQLExecutorOptions,
+	graphqlExecutor,
+} from './executor';
+export {
 	type GraphQLContext,
 	type GraphQLOptions,
 	type GraphQLWsContext,
