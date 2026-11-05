@@ -1,20 +1,28 @@
 # @alxia/janus
 
 Identities, sessions and permissions for [alxia](https://www.npmjs.com/package/@alxia/core),
-on [`@nxgt/janus`](https://www.npmjs.com/package/@nxgt/janus): your process,
+on [`@softistx/janus`](https://github.com/orgs/softistx/packages/npm/package/janus): your process,
 your database. The user typed in the context, the session cookie kept and
 renewed, janus's refusals answered with their status and a safe body. No
 dependency.
 
 ```sh
-bun add @alxia/janus @nxgt/janus @alxia/core
+bun add @alxia/janus @softistx/janus @alxia/core
 bun add -d typescript
 ```
 
-It mirrors [`@nxgt/janus-hono`](https://www.npmjs.com/package/@nxgt/janus-hono):
+`@softistx/janus` is private, on GitHub Packages. Map its scope in your
+`bunfig.toml` and export a token that reads packages (`read:packages`):
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+```
+
+It mirrors [`@softistx/janus-hono`](https://github.com/orgs/softistx/packages/npm/package/janus-hono):
 the same cookie, the same rules, the same bodies.
 
-A BFF that calls a janus API, rather than running `@nxgt/janus` itself, wants
+A BFF that calls a janus API, rather than running `@softistx/janus` itself, wants
 [`@alxia/react-router/session`](https://www.npmjs.com/package/@alxia/react-router).
 
 ## Usage
@@ -22,7 +30,7 @@ A BFF that calls a janus API, rather than running `@nxgt/janus` itself, wants
 ```ts
 import { alxia, validate } from '@alxia/core';
 import { janusErrors, session } from '@alxia/janus';
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 import { z } from 'zod';
 
 const accounts = janus({
@@ -107,14 +115,14 @@ before `createI18n()`, still answers it.
 | 403 | `USER_INACTIVE`, `STEP_UP_REQUIRED` |
 | 404 | `NOT_FOUND` |
 | 409 | `LOGIN_TAKEN`, `VERSION_CONFLICT`, `SECOND_FACTOR_*` |
-| 429 | `MAIL_THROTTLED` (`@nxgt/janus` 0.18+), with `retryAfter` and `Retry-After` |
+| 429 | `MAIL_THROTTLED` (`@softistx/janus` 0.18+), with `retryAfter` and `Retry-After` |
 | 500 | `PERMISSION_DEPTH` |
 | 501 | `UNSUPPORTED` |
 | 503 | `STORE_FAILED` |
 
 ## `permission(access, permission, type, load, options?)`
 
-A guard on `@nxgt/janus/permissions`: the routes after it run only if the
+A guard on `@softistx/janus/permissions`: the routes after it run only if the
 subject — the session's `user`, or `options.subject(ctx)` — holds
 `permission` on the object `load` finds, which they read as `object`.
 Anonymous is a 401, nothing loaded a 404, a denial a 403, each typed. Scope
@@ -123,8 +131,8 @@ it with `group`:
 ```ts
 import { alxia } from '@alxia/core';
 import { byParam, janusErrors, permission, session } from '@alxia/janus';
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
-import { createMemoryRelations, defineModel, permissions } from '@nxgt/janus/permissions';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
+import { createMemoryRelations, defineModel, permissions } from '@softistx/janus/permissions';
 import { z } from 'zod';
 
 const relations = createMemoryRelations();
@@ -190,9 +198,9 @@ on every app: annotate what it reads, or leave it unannotated.
 | --- | --- |
 | `session(accounts, options?)` | the middleware: `user`, `session`, `auth` |
 | `SessionOptions` | its options: `type`, `required`, `device` |
-| `RequestAuth`, `SessionOpened` | the type of `ctx.auth`: `send`, `signOut`, `device`; and what `send` takes: `token`, `session` and `user` from `@nxgt/janus`'s `SignedIn`, and `deviceToken?` |
+| `RequestAuth`, `SessionOpened` | the type of `ctx.auth`: `send`, `signOut`, `device`; and what `send` takes: `token`, `session` and `user` from `@softistx/janus`'s `SignedIn`, and `deviceToken?` |
 | `sendSession`, `signOut`, `deviceOf`, `sendDevice` | the cookies, outside a route |
-| `DEVICE_COOKIE` | the device cookie's name, `janus-device`: the one `@nxgt/janus-hono` uses, so a device one remembers the other does too |
+| `DEVICE_COOKIE` | the device cookie's name, `janus-device`: the one `@softistx/janus-hono` uses, so a device one remembers the other does too |
 | `SendSessionOptions`, `DeviceCookieOptions` | their options: `device`; `name`, `domain`, `path`, `sameSite`, `secure`, `maxAge` |
 | `janusErrors(options?)` | the middleware: janus's refusals answered; `use` it before `session()` |
 | `JanusErrors`, `SessionMiddleware` | the types of what `janusErrors()` and `session()` make |

@@ -31,7 +31,7 @@ import is `react-router`, never `@alxia/core`, so a page can import it
 | `ApiErrorEntryLike`, `ApiErrorExtensionsLike`, `ApiErrorParamsLike`, `ApiFieldErrorLike` | one error of the response, its `extensions`, their `params`, and one refused field |
 | `waitMinutes(extensions)` | the minutes of a throttle's wait: `minutes` (at least one), else `retryAfter` rounded up to minutes |
 | `retryAfterOf(error)` | the seconds a 429 asks to wait, for a countdown on your own forms: `retryAfter` of the first error's `params`, else of its `extensions`, rounded up and held at a day; `undefined` when none is usable |
-| `attemptsLeftOf(error)` | the tries a refused code leaves, as `@nxgt/janus` counts them: `extensions.attemptsLeft` of the first error, else `params.attemptsLeft`; `undefined` when it is not a whole number from 0 up |
+| `attemptsLeftOf(error)` | the tries a refused code leaves, as `@softistx/janus` counts them: `extensions.attemptsLeft` of the first error, else `params.attemptsLeft`; `undefined` when it is not a whole number from 0 up |
 | `REQUEST_ID_HEADER`, `requestIdOf(response)` | the header an API echoes on every response, and its value |
 | `nextOf(url)` | the page a request is for, as `next` carries it back after sign-in |
 | `FormErrors` | what a form action answers when the API refused the input |
@@ -107,7 +107,7 @@ export async function action({ request }: { request: Request }) {
 
 ### The tries a code leaves
 
-A wrong second-factor or step-up code is refused with `@nxgt/janus`'s
+A wrong second-factor or step-up code is refused with `@softistx/janus`'s
 `CODE_INVALID` and the tries left in `extensions.attemptsLeft`.
 `attemptsLeftOf(error)` reads that count from the first error, else from its
 `params`, and answers `undefined` for anything that is not a whole number from

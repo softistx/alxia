@@ -22,7 +22,7 @@ export interface GrantScope<K extends string = string> {
 	readonly access?: 'read' | 'write';
 }
 
-/** The least a grant must have (`OAuthConnectedApp` of `@nxgt/janus-oauth/graphql`). */
+/** The least a grant must have (`OAuthConnectedApp` of `@softistx/janus-oauth/graphql`). */
 export interface GrantLike {
 	readonly createdAt: string;
 	readonly scopes: readonly { readonly name: string; readonly label: string }[];
@@ -89,7 +89,7 @@ function newestFirst<T extends { createdAt: string }>(
 
 /**
  * The server side of an account's connected apps (the OAuth grants of
- * `@nxgt/janus-oauth/graphql`): a sorted, mapped list for a loader and a
+ * `@softistx/janus-oauth/graphql`): a sorted, mapped list for a loader and a
  * revoke step for an action, over the app's own GraphQL calls. `Ctx` is
  * whatever the app's functions need (a caller, a user id). The page's
  * step-up replay is `useStepUpReplay` (see the session guide).

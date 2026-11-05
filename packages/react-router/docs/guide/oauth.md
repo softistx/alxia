@@ -1,9 +1,9 @@
 # The consent screen of an OAuth server
 
-An app that is the OAuth server of other apps (`@nxgt/janus-oauth`) asks its
+An app that is the OAuth server of other apps (`@softistx/janus-oauth`) asks its
 viewer, on one screen, whether a client may act for them. The API serves the
 three calls (`oauthRequest`, `approveOAuthRequest`, `denyOAuthRequest` of
-`@nxgt/janus-oauth/graphql`); the decision logic around them is the same in
+`@softistx/janus-oauth/graphql`); the decision logic around them is the same in
 every app, so `@alxia/react-router` holds it. The screen itself (the card, the
 words, the scopes' labels) stays yours.
 

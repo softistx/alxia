@@ -217,14 +217,14 @@ body, so it goes first; `session()` follows. Sign-in stays on the janus
 instance, and `auth.send` sets the cookie.
 
 ```sh
-bun add @alxia/janus @nxgt/janus
+bun add @alxia/janus @softistx/janus
 ```
 
 ```ts
 // file: src/session-app.ts
 import { alxia, validate } from '@alxia/core';
 import { janusErrors, session } from '@alxia/janus';
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 import { z } from 'zod';
 
 const accounts = janus({

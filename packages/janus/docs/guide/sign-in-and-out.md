@@ -8,7 +8,7 @@ before — and the unbound functions for code outside a route.
 ```ts
 import { alxia, validate } from '@alxia/core';
 import { janusErrors, session } from '@alxia/janus';
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 import { z } from 'zod';
 
 const accounts = janus({
@@ -76,7 +76,7 @@ same:
 ```ts
 import { alxia, validate } from '@alxia/core';
 import { janusErrors, session } from '@alxia/janus';
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 import { z } from 'zod';
 
 const accounts = janus({
@@ -116,7 +116,7 @@ Switch on `status` first:
 })
 ```
 
-The challenge is a secret like a session token; `@nxgt/janus`'s
+The challenge is a secret like a session token; `@softistx/janus`'s
 second-factor guide says where to keep it and how to confirm it.
 
 ## `ctx.auth.signOut()`
@@ -138,7 +138,7 @@ await again.json();           // false, and the cookie is cleared all the same
 
 Behind `session(accounts)`, an anonymous request gets that `false`; behind
 `session(accounts, { required: true })`, it gets a 401 instead. Signing out of
-every device is `accounts.signOutEverywhere(user)`, `@nxgt/janus`'s.
+every device is `accounts.signOutEverywhere(user)`, `@softistx/janus`'s.
 
 A store that cannot answer makes it throw `STORE_FAILED`, a 503 through
 [`janusErrors()`](errors.md); the cookie is not cleared then.
@@ -153,7 +153,7 @@ client keeps in a long-lived cookie and presents at its next sign-in.
 ```ts
 import { alxia, validate } from '@alxia/core';
 import { janusErrors, session } from '@alxia/janus';
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 import { z } from 'zod';
 
 const accounts = janus({
@@ -224,7 +224,7 @@ Given to `session(accounts, { device })`, to `sendSession` as
 | `maxAge` | `number`, seconds | `34_560_000` (400 days, the most a browser keeps) | the cookie's `Max-Age` |
 
 The cookie is always `HttpOnly`. `DEVICE_COOKIE` is `'janus-device'`, the
-name `@nxgt/janus-hono` uses, so a device one of them remembers, the other
+name `@softistx/janus-hono` uses, so a device one of them remembers, the other
 does too:
 
 ```ts
@@ -243,7 +243,7 @@ any `session()`, which then looks up no session at all:
 ```ts
 import { alxia, validate } from '@alxia/core';
 import { deviceOf, janusErrors, sendSession, session, signOut } from '@alxia/janus';
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 import { z } from 'zod';
 
 const accounts = janus({
@@ -303,7 +303,7 @@ interface RequestAuth {
 	signOut(): Promise<boolean>;
 }
 
-/** The part of @nxgt/janus's SignedIn — or of signUp's answer — that opens a session. */
+/** The part of @softistx/janus's SignedIn — or of signUp's answer — that opens a session. */
 interface SessionOpened<U> extends Pick<SignedIn<U>, 'token' | 'session' | 'user'> {
 	readonly deviceToken?: string | null;
 }
@@ -336,5 +336,5 @@ interface DeviceCookieOptions {
 const DEVICE_COOKIE = 'janus-device';
 ```
 
-`ResponseSettings` is `@alxia/core`'s, `Session` is `@nxgt/janus`'s;
+`ResponseSettings` is `@alxia/core`'s, `Session` is `@softistx/janus`'s;
 `Auth` is described in [Sessions](sessions.md#signature).

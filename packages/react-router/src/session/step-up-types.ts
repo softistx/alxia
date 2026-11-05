@@ -7,7 +7,7 @@ import type {
 	StepUpVia,
 } from './model';
 
-/** The codes the step-up tells apart; `@nxgt/janus`'s by default. */
+/** The codes the step-up tells apart; `@softistx/janus`'s by default. */
 export interface StepUpCodes extends SignInCodes {
 	/** The code of a mutation that needs a step-up first (`'STEP_UP_REQUIRED'`). */
 	readonly stepUpRequired?: string | undefined;

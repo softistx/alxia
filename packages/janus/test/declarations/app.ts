@@ -1,6 +1,6 @@
 // An app behind sessions and permissions, behind exported functions whose
 // return types are inferred: a declaration build must be able to name each
-// one through `@alxia/janus`, `@alxia/core` and `@nxgt/janus` alone (TS2883
+// one through `@alxia/janus`, `@alxia/core` and `@softistx/janus` alone (TS2883
 // otherwise).
 import { alxia, validate } from '@alxia/core';
 import {
@@ -12,13 +12,13 @@ import {
 	session,
 	signOut,
 } from '@alxia/janus';
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 import {
 	createMemoryRelations,
 	defineModel,
 	permissions,
 	when,
-} from '@nxgt/janus/permissions';
+} from '@softistx/janus/permissions';
 import { z } from 'zod';
 
 const auth = janus({

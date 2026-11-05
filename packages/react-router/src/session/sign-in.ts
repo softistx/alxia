@@ -55,7 +55,7 @@ function resolve<L extends string, C>(
  * The server side of a BFF's sign-in, over the cookies, the app's
  * `createApiErrors` and its `jsonActions`: where an answer lands, the form
  * steps with their refusals, the second factor, the viewer and sign-out.
- * Built once, beside the app's cookies; it speaks `@nxgt/janus`'s words
+ * Built once, beside the app's cookies; it speaks `@softistx/janus`'s words
  * (`signedIn`, `secondFactor`, `CODE_INVALID`) and the app maps its API's.
  *
  * @example
