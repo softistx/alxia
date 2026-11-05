@@ -377,9 +377,10 @@ of 2026-11-05, "CI stays light": the single runner queued five jobs of about
   newest versions `@alxia/create` resolves. A few minutes measured
   locally, most of it the four image builds; kept out of `bun run test`.
 
-The four jobs after Artifacts install versions `bun.lock` does not hold
-(Newest majors and Templates resolve without it), so an upstream release can turn them red with
-no change here. They are informational: read them, never make
+The other four nightly jobs install versions `bun.lock` does not hold (Newest
+majors and Templates drop it), so an upstream release can turn them red with no
+change here, and they only restore Bun's cache (`save-cache: false` on the
+`setup` action), never save it. They are informational: read them, never make
 them required, and a pull request that widens a peer range runs
 `bun scripts/newest-peers.ts` locally (or dispatches Nightly on its branch).
 `newest-peers.ts`, `floor-peers.ts` and `newest-majors.ts`

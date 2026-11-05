@@ -76,7 +76,8 @@ const INERT = [
  * The names to run for the files changed: those of the packages holding a
  * changed file, plus every package that needs one of them, transitively (a
  * dependent is checked against the change). `undefined` means everything: a
- * file outside the packages that can change any of them changed.
+ * file outside the packages that can change any of them changed, or one under
+ * `packages/` or `examples/` that no workspace member owns.
  */
 export function affected(
 	nodes: readonly Node[],
@@ -88,7 +89,7 @@ export function affected(
 			file.startsWith(`${relative(ROOT, node.dir)}/`),
 		);
 		if (owner !== undefined) roots.add(owner.name);
-		else if (/^(packages|examples)\//.test(file)) continue;
+		else if (/^(packages|examples)\//.test(file)) return undefined;
 		else if (!INERT.some((pattern) => pattern.test(file))) return undefined;
 	}
 	let grew = true;
@@ -107,7 +108,9 @@ export function affected(
 
 /** The files changed on this branch since it left `ref`. */
 export async function changedSince(ref: string): Promise<string[]> {
-	const run = await $`git diff --name-only ${ref}...HEAD`.cwd(ROOT).quiet();
+	const run = await $`git diff --name-only --no-renames ${ref}...HEAD`
+		.cwd(ROOT)
+		.quiet();
 	return run.stdout.toString().split('\n').filter(Boolean);
 }
 

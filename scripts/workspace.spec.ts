@@ -108,7 +108,15 @@ describe('affected', () => {
 		expect(affected(nodes, ['packages/env/a.ts', 'bun.lock'])).toBeUndefined();
 	});
 
-	test('a folder that is no package is ignored', () => {
-		expect(names(['packages/gone/a.ts'])).toEqual([]);
+	test('a path under packages/ that no member owns runs everything', () => {
+		expect(affected(nodes, ['packages/gone/a.ts'])).toBeUndefined();
+		expect(affected(nodes, ['examples/gone/a.ts'])).toBeUndefined();
+	});
+
+	test('a file moved between two packages flags both', () => {
+		// `git diff --no-renames` lists the old path and the new one.
+		expect(
+			names(['packages/env/src/a.ts', 'packages/core/src/a.ts']).sort(),
+		).toEqual(['@alxia/core', '@alxia/cors', '@alxia/di', '@alxia/env', 'app']);
 	});
 });
