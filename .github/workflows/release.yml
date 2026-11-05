@@ -24,14 +24,14 @@ permissions:
 jobs:
   release:
     name: Release
-    # GitHub-hosted: this repository is public, so the minutes are free and
-    # unlimited.
     runs-on: ubuntu-latest
-    # Measured on the 44 runs up to 2026-09-27: under a minute and a half.
-    # Generous on purpose: a publish killed half-way is worse than one waited
-    # on, and the concurrency group above never cancels one under way — this
-    # only stops a run that has hung.
-    timeout-minutes: 10
+    # Under a minute and a half up to 2026-09-27; then verify:artifacts moved
+    # into this job (installs every package as a consumer, private @softistx
+    # peers included) and run 42059767550 (2026-11-05) was cut at 10 minutes
+    # inside it. Generous on purpose: a publish killed half-way is worse than
+    # one waited on, and the concurrency group above never cancels one under
+    # way — this only stops a run that has hung.
+    timeout-minutes: 25
     # NPM_TOKEN lives in the `npm` environment, whose only deployment branch is
     # develop: a workflow edited on any other branch cannot read it.
     environment: npm
