@@ -36,6 +36,9 @@ jobs:
           --health-timeout 2s
           --health-retries 10
     env:
+      # Reads the private @softistx/* packages (bunfig.toml), in every install
+      # and in verify:artifacts.
+      GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
       REDIS_URL: redis://localhost:6379
     steps:
       - name: Checkout code
@@ -45,8 +48,6 @@ jobs:
           fetch-depth: 0
       - name: Setup
         uses: ./.github/actions/setup
-        with:
-          packages-token: ${{ secrets.PACKAGES_TOKEN }}
       # The Biome bun.lock resolved, as `bun run check` runs it locally: one
       # version, the one biome.json's $schema names, and never `latest`.
       - name: Lint code
@@ -110,20 +111,19 @@ jobs:
           --health-timeout 2s
           --health-retries 10
     env:
+      # Reads the private @softistx/* packages (bunfig.toml), in every install
+      # and in verify:artifacts.
+      GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
       REDIS_URL: redis://localhost:6379
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
       - name: Setup
         uses: ./.github/actions/setup
-        with:
-          packages-token: ${{ secrets.PACKAGES_TOKEN }}
       # Rewrites the manifests in this checkout only, then installs what they
       # now name: the lockfile is for the other end, so no --frozen-lockfile.
       - name: Use the newest peers
         run: bun scripts/newest-peers.ts && bun install
-        env:
-          GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
       - name: Build packages
         run: bun run build
       - name: Type checking
@@ -151,18 +151,17 @@ jobs:
           --health-timeout 2s
           --health-retries 10
     env:
+      # Reads the private @softistx/* packages (bunfig.toml), in every install
+      # and in verify:artifacts.
+      GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
       REDIS_URL: redis://localhost:6379
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
       - name: Setup
         uses: ./.github/actions/setup
-        with:
-          packages-token: ${{ secrets.PACKAGES_TOKEN }}
       - name: Use the floor of each @nxgt/* peer
         run: bun scripts/floor-peers.ts && bun install
-        env:
-          GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
       - name: Build packages
         run: bun run build
       - name: Type checking
@@ -186,17 +185,17 @@ jobs:
     name: Newest majors
     runs-on: ubuntu-latest
     timeout-minutes: 8
+    env:
+      # Reads the private @softistx/* packages (bunfig.toml), in every install
+      # and in verify:artifacts.
+      GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
       - name: Setup
         uses: ./.github/actions/setup
-        with:
-          packages-token: ${{ secrets.PACKAGES_TOKEN }}
       - name: Use the newest majors
         run: rm bun.lock && bun scripts/newest-majors.ts && bun install
-        env:
-          GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
       - name: Build packages
         run: bun run build
       - name: Type checking
@@ -217,13 +216,15 @@ jobs:
     name: Templates
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      # Reads the private @softistx/* packages (bunfig.toml), in every install
+      # and in verify:artifacts.
+      GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
       - name: Setup
         uses: ./.github/actions/setup
-        with:
-          packages-token: ${{ secrets.PACKAGES_TOKEN }}
       - name: Build packages
         run: bun run build
       - name: Create each template and run it

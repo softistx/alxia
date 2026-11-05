@@ -31,8 +31,8 @@ export interface JanusErrorBody {
 }
 
 export function bodyOf(error: JanusError): JanusErrorBody {
-	// `MAIL_THROTTLED` (429) exists from @softistx/janus 0.18: compared as a
-	// string so that the range still admits 0.17, where the code is not typed.
+	// `MAIL_THROTTLED` (429) exists from janus 0.18: compared as a
+	// string so that a janus where the code is not typed still type-checks.
 	if ((error.code as string) === 'MAIL_THROTTLED') {
 		return error.retryAfter === undefined
 			? { code: error.code }

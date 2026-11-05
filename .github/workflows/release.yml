@@ -35,6 +35,12 @@ jobs:
     # NPM_TOKEN lives in the `npm` environment, whose only deployment branch is
     # develop: a workflow edited on any other branch cannot read it.
     environment: npm
+    env:
+      # Reads the private @softistx/* packages (bunfig.toml) in the installs,
+      # changeset:version and verify:artifacts, and changelog-github's PR
+      # metadata. The changesets action's own API calls keep the job token,
+      # through `github-token` below.
+      GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -42,8 +48,6 @@ jobs:
           fetch-depth: 0
       - name: Setup
         uses: ./.github/actions/setup
-        with:
-          packages-token: ${{ secrets.PACKAGES_TOKEN }}
       - name: Build packages
         run: bun run build
       # No npmrc step: `bunfig.toml` reads $NPM_TOKEN from the environment.
@@ -58,7 +62,5 @@ jobs:
           # v2 ignores GITHUB_TOKEN in env for its own GitHub API calls.
           github-token: ${{ secrets.GITHUB_TOKEN }}
         env:
-          # changelog-github still reads GITHUB_TOKEN while versioning.
           # NPM_TOKEN publishes, read through bunfig.toml.
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}

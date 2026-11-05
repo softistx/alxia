@@ -23,9 +23,8 @@ same<Equal<StepUpVia, StepUpByEmail<never>['via'] | StepUpByApp<never>['via']>>(
 	true,
 );
 
-// `MAIL_THROTTLED` came after @softistx/janus 0.17.1 (as @nxgt/janus): a janus
-// without it, as the floor of `@alxia/janus`'s peer range once was, is
-// let through here, so this one code is checked by the lock's janus alone.
+// `MAIL_THROTTLED` came after janus 0.17.1 (as @nxgt/janus, before the rename): a janus
+// without it is let through here, so this one code is checked by the lock's janus alone.
 type Code =
 	| JanusErrorCode
 	| ('MAIL_THROTTLED' extends JanusErrorCode ? never : 'MAIL_THROTTLED');
