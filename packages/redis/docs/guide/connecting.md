@@ -30,7 +30,7 @@ redis(client: RedisClient, options?: RedisContextOptions)        // a plugin, gi
 ```
 
 Any `RedisClient` will do. `connectRedis` from
-[`@softistx/redis`](https://www.npmjs.com/package/@softistx/redis) is the usual
+`@softistx/redis` is the usual
 way: it shares one client per URI across the process, connects it once
 even when two calls race, and gives back a `RedisConnection` with
 `client`, `ping()` and `close()`. A client you open yourself works the

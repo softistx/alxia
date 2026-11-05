@@ -6,7 +6,7 @@ to close; building them in every handler repeats the wiring. You want each
 value created once, or once per request, closed when it is done, and typed
 where a route reads it.
 
-`@alxia/di` is a middleware on [`@softistx/di`](https://www.npmjs.com/package/@softistx/di):
+`@alxia/di` is a middleware on `@softistx/di`:
 a Container of typed Tokens, a lazy Scope per request, disposed when the
 request ends.
 

@@ -231,5 +231,5 @@ alxia()
 
 - [Connecting](connecting.md) — the client, and closing it.
 - [Testing](testing.md) — a route with a cache, in a spec.
-- [`@softistx/redis`](https://www.npmjs.com/package/@softistx/redis) — caches,
+- `@softistx/redis` — caches,
   locks and pub/sub in full.

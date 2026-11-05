@@ -1,7 +1,7 @@
 # @alxia/redis
 
 Redis for [alxia](https://www.npmjs.com/package/@alxia/core), on
-[`@softistx/redis`](https://www.npmjs.com/package/@softistx/redis) —
+`@softistx/redis` —
 Bun's own Redis client, no driver, no dependency:
 
 - `redisStore`: a rate-limit store every process shares;
@@ -10,7 +10,7 @@ Bun's own Redis client, no driver, no dependency:
 - `redis`: the client, typed caches and a lock in the context;
 - `redisCheck`: a readiness check for core's `health()`.
 
-Each takes Bun's `RedisClient`, or an [`@softistx/redis`](https://www.npmjs.com/package/@softistx/redis) handle: see [With @softistx/redis](#with-softistxredis).
+Each takes Bun's `RedisClient`, or an `@softistx/redis` handle: see [With @softistx/redis](#with-softistxredis).
 
 ```sh
 bun add @alxia/redis @softistx/redis zod @alxia/core

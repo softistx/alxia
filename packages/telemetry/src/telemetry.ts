@@ -62,7 +62,7 @@ export type TelemetryMiddleware = Middleware<
 > & { telemetry: Telemetry };
 
 /**
- * One server span per request, with [`@softistx/telemetry`](https://www.npmjs.com/package/@softistx/telemetry),
+ * One server span per request, with `@softistx/telemetry`,
  * as a middleware.
  *
  * Give it to `use` first: the span then holds everything the request

@@ -351,7 +351,7 @@ response.headers.get('traceparent'); // '00-<trace id>-<span id>-01'
 | `spanName` | `(ctx: RequestContext) => string` | `"<METHOD> <path>"` | the span's name when it opens, kept when no route matches |
 | `traceResponse` | `boolean` | `false` | sets `traceparent` on the response |
 
-With `service`, every [`TelemetryOptions`](https://www.npmjs.com/package/@softistx/telemetry)
+With `service`, every `TelemetryOptions`
 of `@softistx/telemetry` is accepted alongside:
 
 | Option | Type | Default | Effect |

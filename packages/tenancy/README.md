@@ -1,6 +1,6 @@
 # @alxia/tenancy
 
-Tenancy for an application on [`@softistx/mongo`](https://www.npmjs.com/package/@softistx/mongo):
+Tenancy for an application on `@softistx/mongo`:
 one contract, `TenantStore`, and two strategies behind it. `perOrganization`
 keeps a core database (accounts, the organisation registry, cross-organisation
 data) and one database per organisation; `single` keeps one database and one

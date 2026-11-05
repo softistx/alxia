@@ -1,7 +1,7 @@
 # @alxia/telemetry
 
 Traces and logs for [alxia](https://www.npmjs.com/package/@alxia/core), on
-[`@softistx/telemetry`](https://www.npmjs.com/package/@softistx/telemetry): no
+`@softistx/telemetry`: no
 OpenTelemetry SDK, no dependency. One server span per request, around
 everything the request runs, named for its route — and every log written
 inside it carrying its trace id.

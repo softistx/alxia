@@ -1,7 +1,7 @@
 # @alxia/di
 
 Dependency injection for [alxia](https://www.npmjs.com/package/@alxia/core),
-on [`@softistx/di`](https://www.npmjs.com/package/@softistx/di): typed Tokens, no
+on `@softistx/di`: typed Tokens, no
 decorators, no dependency. Each request gets its own Scope, created only if
 the request uses it and disposed of when it ends. A route reads what it
 needs from its context, exposed by name, and a Token the Container does

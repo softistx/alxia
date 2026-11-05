@@ -274,5 +274,5 @@ Yield (`await Bun.sleep(0)`) inside long synchronous work, or move it to a
 
 - [Rate limits](rate-limits.md) — `redisStore`.
 - [Testing](testing.md) — specs for a guarded route.
-- [`@softistx/redis`](https://www.npmjs.com/package/@softistx/redis) —
+- `@softistx/redis` —
   the primitive underneath, for idempotency outside HTTP.

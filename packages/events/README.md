@@ -1,7 +1,7 @@
 # @alxia/events
 
-An event bus for an application on [`@softistx/mongo`](https://www.npmjs.com/package/@softistx/mongo)
-and [`@softistx/redis`](https://www.npmjs.com/package/@softistx/redis), built on a
+An event bus for an application on `@softistx/mongo`
+and `@softistx/redis`, built on a
 transactional outbox. A module writes an event in the same MongoDB transaction
 as the change that caused it, so the two stand or fall together. A relay hands
 each event to the modules that subscribed, through queues; each subscriber
