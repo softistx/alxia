@@ -126,8 +126,13 @@ describe('the graphql template', () => {
 			expect(example).toMatch(new RegExp(`^(# )?${name}=`, 'm'));
 	});
 
-	test("typechecks under this repository's strictest settings", () =>
-		expectTypechecks(dir));
+	// A tsc run over the project: about 1 s on a laptop, past the 5 s default
+	// on the CPU-capped vps runner (alxia#563 and #568, 2026-11-05).
+	test(
+		"typechecks under this repository's strictest settings",
+		() => expectTypechecks(dir),
+		30_000,
+	);
 
 	test('its spec passes', () => expectSpecPasses(dir, 14), 30_000);
 });
