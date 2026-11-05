@@ -18,7 +18,7 @@
         "@alxia/compress": "^0.3.14",
         "@alxia/core": "^0.19.0",
         "@alxia/logger": "^0.6.11",
-        "@alxia/react-router": "^0.45.0",
+        "@alxia/react-router": "^0.46.0",
         "@alxia/secure-headers": "^0.5.4",
         "@react-router/serve": "^8.5.0",
         "isbot": "^5.2.2",
@@ -140,7 +140,7 @@
     },
     "packages/di": {
       "name": "@alxia/di",
-      "version": "0.1.6",
+      "version": "0.2.0",
       "devDependencies": {
         "@alxia/core": "workspace:^",
         "@softistx/di": "^0.3.0",
@@ -171,7 +171,7 @@
     },
     "packages/events": {
       "name": "@alxia/events",
-      "version": "0.1.8",
+      "version": "0.2.0",
       "devDependencies": {
         "@alxia/modules": "workspace:^",
         "@alxia/tenancy": "workspace:^",
@@ -239,7 +239,7 @@
     },
     "packages/janus": {
       "name": "@alxia/janus",
-      "version": "0.3.18",
+      "version": "0.4.0",
       "devDependencies": {
         "@alxia/core": "workspace:^",
         "@alxia/i18n": "workspace:^",
@@ -346,7 +346,7 @@
     },
     "packages/react-router": {
       "name": "@alxia/react-router",
-      "version": "0.45.0",
+      "version": "0.46.0",
       "bin": {
         "alxia-react-router": "./dist/cli/index.js",
       },
@@ -416,7 +416,7 @@
     },
     "packages/redis": {
       "name": "@alxia/redis",
-      "version": "0.6.2",
+      "version": "0.7.0",
       "devDependencies": {
         "@alxia/cache": "workspace:^",
         "@alxia/core": "workspace:^",
@@ -453,7 +453,7 @@
     },
     "packages/telemetry": {
       "name": "@alxia/telemetry",
-      "version": "0.7.9",
+      "version": "0.8.0",
       "devDependencies": {
         "@alxia/core": "workspace:^",
         "@softistx/telemetry": "^0.3.0",
@@ -468,7 +468,7 @@
     },
     "packages/tenancy": {
       "name": "@alxia/tenancy",
-      "version": "0.5.0",
+      "version": "0.6.0",
       "devDependencies": {
         "@alxia/modules": "workspace:^",
         "@softistx/mongo": "^0.27.0",

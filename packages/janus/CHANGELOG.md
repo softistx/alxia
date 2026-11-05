@@ -1,5 +1,17 @@
 # @alxia/janus
 
+## 0.4.0
+
+### Minor Changes
+
+- [#564](https://github.com/softistx/alxia/pull/564) [`71d2458`](https://github.com/softistx/alxia/commit/71d2458a4bb7f45accf46d50cfb03dd6419023e1) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Peers @softistx/janus 0.38
+  
+  BREAKING CHANGE: `@alxia/janus` now peers `@softistx/janus` `>=0.38.1 <0.39.0` (0.38 adds social sign-in, new error codes and events; a `switch` over `JanusErrorCode` or `UserEventType` must handle the new members), and `@alxia/react-router` is built against 0.38.1.
+
+- [#561](https://github.com/softistx/alxia/pull/561) [`c2ee865`](https://github.com/softistx/alxia/commit/c2ee865aaa2f5f82f742f8de6c35388daa3bae9b) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Peers @softistx/janus (renamed from @nxgt/janus, private GitHub Packages)
+  
+  BREAKING CHANGE: install `@softistx/janus` ^0.38.1 in place of `@nxgt/janus`, with a token that reads the private `@softistx` scope on GitHub Packages.
+
 ## 0.3.18
 
 ### Patch Changes

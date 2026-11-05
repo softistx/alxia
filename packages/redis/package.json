@@ -1,6 +1,6 @@
 {
 	"name": "@alxia/redis",
-	"version": "0.6.2",
+	"version": "0.7.0",
 	"description": "Redis for alxia on @softistx/redis: a rate-limit store every process shares, idempotent routes, caches and locks in the context",
 	"license": "MIT",
 	"type": "module",
