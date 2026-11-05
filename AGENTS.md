@@ -432,7 +432,11 @@ version just published while `@alxia/create` is already visible: it then
 writes the newest release of the same minor, whose `^` range still takes
 the new one.
 Merging to `develop` opens a "Version packages" PR; merging that publishes
-with `bun publish`, in dependency order. Registry configuration lives in
+with `bun publish`, in dependency order. @softistx/janus* is private on GitHub Packages: `bun install` reads
+`$GITHUB_TOKEN` (`read:packages`; locally `export GITHUB_TOKEN=$(gh auth token)`),
+and CI passes the org secret `PACKAGES_TOKEN` through the `packages-token`
+input of `.github/actions/setup`, which every job calling it must set. Floor,
+newest and `nxgt:outdated` checks are scoped to `@nxgt/*` and skip it (the janus floor is its lock's version; extending them to GitHub Packages is open). `verify:artifacts` asks GitHub Packages for the scope, with the same token. A public `@alxia/janus` thus has a private peer (owner decision, 2026-11-04). Registry configuration lives in
 `bunfig.toml`, never in `.npmrc`; publishing reads `$NPM_TOKEN`. Every
 package is public and MIT, with its own copy of `LICENSE`.
 
