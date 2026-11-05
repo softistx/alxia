@@ -12,6 +12,11 @@ on:
 # re-checked the commit its pull request had just checked, so no run is
 # started for a merge. The tests stay in CI, once per change.
 #
+# One light job (owner's rule of 2026-11-05): lint, build, typecheck and tests
+# of the packages the pull request touches and of those that depend on them
+# (scripts/workspace.ts --since). The rest — newest and floor peers, newest
+# majors, templates, and `verify:artifacts` — runs nightly (nightly.yml).
+#
 # A pull request's new push supersedes its run in progress.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -24,9 +29,8 @@ jobs:
     # minutes now count against the org's quota; moving to the
     # CI_RUNNER_LIBS selector comes with the @softistx move.
     runs-on: ubuntu-latest
-    # Measured 2026-11-05: about 9 minutes (typecheck 2, tests 4, artifacts 1).
-    # Past 12 it is hung, and the six-hour default would hold the runner for
-    # nothing.
+    # Past 12 minutes it is hung, and the six-hour default would hold the
+    # runner for nothing.
     timeout-minutes: 12
     # @alxia/redis's specs run against a real Redis.
     services:
@@ -48,7 +52,9 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
-          # `changeset status --since=origin/develop` needs the base branch.
+          # `changeset status --since=origin/develop` and the choice of the
+          # packages to check (`git diff origin/<base>...HEAD`) need the base
+          # branch and its history.
           fetch-depth: 0
       - name: Setup
         uses: ./.github/actions/setup
@@ -56,29 +62,34 @@ jobs:
       # version, the one biome.json's $schema names, and never `latest`.
       - name: Lint code
         run: bunx biome ci
-      # Build FIRST. Every package's `exports` points at `./dist/*`, so on a
-      # clean checkout `@alxia/core` resolves to nothing for its dependents and
-      # typecheck reports phantom TS2307s. A developer's tree always has a
-      # stale `dist/` lying around, which hides this locally — it only ever
-      # shows up in CI. `bun run build` goes through scripts/workspace.ts,
-      # which builds each package after the siblings it depends on, so
-      # building from nothing works.
+      # Build FIRST, every package (about 6 s): each package's `exports` points
+      # at `./dist/*`, so on a clean checkout `@alxia/core` resolves to nothing
+      # for its dependents and typecheck reports phantom TS2307s. A developer's
+      # tree always has a stale `dist/` lying around, which hides this locally.
+      # `bun run build` goes through scripts/workspace.ts, which builds each
+      # package after the siblings it depends on, so building from nothing
+      # works.
       - name: Build packages
         run: bun run build
+      # From here the packages are only the ones this pull request touches, and
+      # those that depend on them; a change to a root file (bun.lock,
+      # tsconfig*, biome.json, build.ts, .github/, scripts/) checks them all.
+      # `--since` is `git diff --name-only <ref>...HEAD`.
       - name: Type checking
-        run: bun run typecheck
+        run: >-
+          bun run typecheck:scripts &&
+          bun run scripts/workspace.ts typecheck packages examples
+          --since=origin/${{ github.base_ref }}
       # Per package, not one `bun test` for the whole workspace: each package's
       # `test` script writes the generated fixtures its specs import first.
+      # The specs of `scripts/` are 0.2 s and always run.
       - name: Run tests
-        run: bun run test
-      # The build exits 0 on packages that throw the instant they are imported —
-      # it happened three times in nxgt-core. This packs them, installs them as a consumer
-      # does and imports every declared subpath.
-      - name: Verify the built artifacts load
-        run: bun run verify:artifacts
+        run: >-
+          bun run scripts/workspace.ts test packages examples
+          --since=origin/${{ github.base_ref }} &&
+          bun test ./scripts/
       # The docs: no broken relative link or anchor, and the code of the
-      # README, "Start in 5 minutes" and the recipes type-checked, and run
-      # where it has a spec (the Redis recipes use the service above). After
+      # README, "Start in 5 minutes" and the recipes type-checked (4 s). After
       # the build: the snippets import the packages through their `dist/`.
       - name: Check the docs
         run: bun run check:docs
@@ -93,143 +104,3 @@ jobs:
       - name: Changeset present
         if: github.head_ref != 'changeset-release/develop'
         run: bun run changeset:status
-
-  newest-peers:
-    # The job above runs the lockfile's toolchain: the first alternative of
-    # each peer range. This one runs the last — TypeScript 7 for
-    # `typescript: ^6.0.3 || ^7.0.0`, graphql 17 for @alxia/graphql — so a
-    # widened range stays true after the one check that widened it. It
-    # resolves without a lockfile, so an upstream release can turn it red
-    # with no change here: read it, do not make it a required check.
-    name: Newest peers
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
-    services:
-      redis:
-        image: redis:7.4
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 2s
-          --health-timeout 2s
-          --health-retries 10
-    env:
-      # Reads the private @softistx/* packages (bunfig.toml), in every install
-      # and in verify:artifacts.
-      GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
-      REDIS_URL: redis://localhost:6379
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-      - name: Setup
-        uses: ./.github/actions/setup
-      # Rewrites the manifests in this checkout only, then installs what they
-      # now name: the lockfile is for the other end, so no --frozen-lockfile.
-      - name: Use the newest peers
-        run: bun scripts/newest-peers.ts && bun install
-      - name: Build packages
-        run: bun run build
-      - name: Type checking
-        run: bun run typecheck
-      - name: Run tests
-        run: bun run test
-      - name: Verify the built artifacts load
-        run: bun run verify:artifacts
-
-  floor-peers:
-    # The lock runs the top of each @nxgt/* peer range; this job its floor, the
-    # lowest published version the range admits. Informational: read it, do not
-    # make it a required check.
-    name: Floor peers
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
-    services:
-      redis:
-        image: redis:7.4
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 2s
-          --health-timeout 2s
-          --health-retries 10
-    env:
-      # Reads the private @softistx/* packages (bunfig.toml), in every install
-      # and in verify:artifacts.
-      GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
-      REDIS_URL: redis://localhost:6379
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-      - name: Setup
-        uses: ./.github/actions/setup
-      - name: Use the floor of each @nxgt/* peer
-        run: bun scripts/floor-peers.ts && bun install
-      - name: Build packages
-        run: bun run build
-      - name: Type checking
-        run: bun run typecheck
-      - name: Run tests
-        run: bun run test
-      - name: Verify the built artifacts load
-        run: bun run verify:artifacts
-
-  newest-majors:
-    # "Newest peers" proves the peer ranges as written. This one tries what
-    # npm calls `latest` for each widened peer — TypeScript 7 and graphql 17
-    # today, the same as above — so the day TypeScript 8 or graphql 18 ships,
-    # it is built against before any range accepts it, and the step below
-    # warns that it is ahead (or behind, when `latest` trails the ranges).
-    # No bun.lock either: nothing else stays pinned, so this one is noisier.
-    # Informational like the job above: read it, do not make it required.
-    # No tests, so no Redis: green here means it builds, typechecks and
-    # loads. A change in behaviour shows only once a range is widened and
-    # the job above runs the specs on it.
-    name: Newest majors
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    env:
-      # Reads the private @softistx/* packages (bunfig.toml), in every install
-      # and in verify:artifacts.
-      GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-      - name: Setup
-        uses: ./.github/actions/setup
-      - name: Use the newest majors
-        run: rm bun.lock && bun scripts/newest-majors.ts && bun install
-      - name: Build packages
-        run: bun run build
-      - name: Type checking
-        run: bun run typecheck
-      - name: Verify the built artifacts load
-        run: bun run verify:artifacts
-
-  templates:
-    # `bun create @alxia` as a user runs it, from this checkout's packed
-    # tarballs, served by a registry on localhost that passes the rest to
-    # npm's: each template is written, installed, typechecked, tested and
-    # built, its production server answered, then its Dockerfile built and
-    # the image answered too. What is not alxia's —
-    # React Router, TypeScript, Vite — comes from npm at the newest
-    # versions @alxia/create resolves, so an upstream release can turn it red
-    # with no change here: informational, like the two jobs above. Measured
-    # locally in a few minutes, most of it the four docker builds.
-    name: Templates
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    env:
-      # Reads the private @softistx/* packages (bunfig.toml), in every install
-      # and in verify:artifacts.
-      GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-      - name: Setup
-        uses: ./.github/actions/setup
-      - name: Build packages
-        run: bun run build
-      - name: Create each template and run it
-        run: bun run verify:templates

@@ -1,0 +1,182 @@
+name: Nightly
+
+# What a pull request's CI (ci.yml) no longer runs (owner's rule of
+# 2026-11-05, "CI stays light"): the matrices that install versions bun.lock
+# does not hold, the templates, and the artifacts check. Every night on
+# `develop`, and on demand. A red run here is read, not required.
+#
+# `verify:artifacts` also runs before every publish (`changeset:publish`).
+
+on:
+  schedule:
+    # 07:23 UTC — off the hour, when scheduled runs queue.
+    - cron: '23 7 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  artifacts:
+    # The same toolchain as a pull request's job: packs every package,
+    # installs it as a consumer does and imports every declared subpath. The
+    # build exits 0 on packages that throw the instant they are imported — it
+    # happened three times in nxgt-core. About 50 s, which is why it is not on
+    # every pull request.
+    name: Artifacts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Reads the private @softistx/* packages (bunfig.toml), in every install
+      # and in verify:artifacts.
+      GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Setup
+        uses: ./.github/actions/setup
+      - name: Build packages
+        run: bun run build
+      - name: Verify the built artifacts load
+        run: bun run verify:artifacts
+
+  newest-peers:
+    # A pull request's job (ci.yml) runs the lockfile's toolchain: the first alternative of
+    # each peer range. This one runs the last — TypeScript 7 for
+    # `typescript: ^6.0.3 || ^7.0.0`, graphql 17 for @alxia/graphql — so a
+    # widened range stays true after the one check that widened it. It
+    # resolves without a lockfile, so an upstream release can turn it red
+    # with no change here: read it, do not make it a required check.
+    name: Newest peers
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      redis:
+        image: redis:7.4
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s
+          --health-timeout 2s
+          --health-retries 10
+    env:
+      # Reads the private @softistx/* packages (bunfig.toml), in every install
+      # and in verify:artifacts.
+      GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+      REDIS_URL: redis://localhost:6379
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Setup
+        uses: ./.github/actions/setup
+      # Rewrites the manifests in this checkout only, then installs what they
+      # now name: the lockfile is for the other end, so no --frozen-lockfile.
+      - name: Use the newest peers
+        run: bun scripts/newest-peers.ts && bun install
+      - name: Build packages
+        run: bun run build
+      - name: Type checking
+        run: bun run typecheck
+      - name: Run tests
+        run: bun run test
+      - name: Verify the built artifacts load
+        run: bun run verify:artifacts
+
+  floor-peers:
+    # The lock runs the top of each @nxgt/* peer range; this job its floor, the
+    # lowest published version the range admits. Informational: read it, do not
+    # make it a required check.
+    name: Floor peers
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      redis:
+        image: redis:7.4
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s
+          --health-timeout 2s
+          --health-retries 10
+    env:
+      # Reads the private @softistx/* packages (bunfig.toml), in every install
+      # and in verify:artifacts.
+      GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+      REDIS_URL: redis://localhost:6379
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Setup
+        uses: ./.github/actions/setup
+      - name: Use the floor of each @nxgt/* peer
+        run: bun scripts/floor-peers.ts && bun install
+      - name: Build packages
+        run: bun run build
+      - name: Type checking
+        run: bun run typecheck
+      - name: Run tests
+        run: bun run test
+      - name: Verify the built artifacts load
+        run: bun run verify:artifacts
+
+  newest-majors:
+    # "Newest peers" proves the peer ranges as written. This one tries what
+    # npm calls `latest` for each widened peer — TypeScript 7 and graphql 17
+    # today, the same as above — so the day TypeScript 8 or graphql 18 ships,
+    # it is built against before any range accepts it, and the step below
+    # warns that it is ahead (or behind, when `latest` trails the ranges).
+    # No bun.lock either: nothing else stays pinned, so this one is noisier.
+    # Informational like the job above: read it, do not make it required.
+    # No tests, so no Redis: green here means it builds, typechecks and
+    # loads. A change in behaviour shows only once a range is widened and
+    # the Newest peers job runs the specs on it.
+    name: Newest majors
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      # Reads the private @softistx/* packages (bunfig.toml), in every install
+      # and in verify:artifacts.
+      GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Setup
+        uses: ./.github/actions/setup
+      - name: Use the newest majors
+        run: rm bun.lock && bun scripts/newest-majors.ts && bun install
+      - name: Build packages
+        run: bun run build
+      - name: Type checking
+        run: bun run typecheck
+      - name: Verify the built artifacts load
+        run: bun run verify:artifacts
+
+  templates:
+    # `bun create @alxia` as a user runs it, from this checkout's packed
+    # tarballs, served by a registry on localhost that passes the rest to
+    # npm's: each template is written, installed, typechecked, tested and
+    # built, its production server answered, then its Dockerfile built and
+    # the image answered too. What is not alxia's —
+    # React Router, TypeScript, Vite — comes from npm at the newest
+    # versions @alxia/create resolves, so an upstream release can turn it red
+    # with no change here: informational, like the peer jobs above. Measured
+    # locally in a few minutes, most of it the four docker builds.
+    name: Templates
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Reads the private @softistx/* packages (bunfig.toml), in every install
+      # and in verify:artifacts.
+      GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Setup
+        uses: ./.github/actions/setup
+      - name: Build packages
+        run: bun run build
+      - name: Create each template and run it
+        run: bun run verify:templates
