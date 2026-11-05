@@ -83,13 +83,12 @@ describe('read', () => {
 		const { manifests: found, lockPackages } = await read();
 		const packages: Tracked[] = tracked(found, lockPackages);
 		expect(packages.map(({ name, dirs }) => [name, dirs])).toEqual([
-			// di, mongo, redis and telemetry moved to @softistx: only the
+			// di, i18n, mongo, redis and telemetry moved to @softistx: only the
 			// @nxgt/* packages still on npm are tracked.
 			// @alxia/react-router's is a devDependency: its /errors spec checks
 			// that the client's ApiError fits ApiErrorLike.
 			['@nxgt/graphql-client', ['packages/react-router']],
 			['@nxgt/httpyz', ['packages/create']],
-			['@nxgt/i18n', ['packages/i18n', 'packages/janus']],
 			['@nxgt/openapi-codegen', ['packages/create']],
 			['@nxgt/openapi-httpyz', ['packages/create']],
 		]);

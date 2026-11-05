@@ -104,8 +104,8 @@ describe('without fallbacks or fallBackTo', () => {
 		expect(i18n.chain()).toEqual(['fr']);
 	});
 
-	test("a missing key does not reach @nxgt/i18n's own fallback language", async () => {
-		// @nxgt/i18n 3 looks a missing key up in its global fallback ('en'),
+	test("a missing key does not reach @softistx/i18n's own fallback language", async () => {
+		// @softistx/i18n 3 looks a missing key up in its global fallback ('en'),
 		// which is not the fallback given here.
 		const i18n = createI18n<Key>({ resources, fallback: 'fr' });
 		const app = alxia()
@@ -129,7 +129,7 @@ describe('without fallbacks or fallBackTo', () => {
 describe('the order of the chain', () => {
 	test('a value that is no message does not hand the key to the next fallback', async () => {
 		// pt holds a number and a section at the keys; fr holds the messages.
-		// @nxgt/i18n would answer them from its own fallback, `en`.
+		// @softistx/i18n would answer them from its own fallback, `en`.
 		const i18n = createI18n<'a' | 'g'>({
 			resources: {
 				en: { a: 'EN', g: 'EN-g' },

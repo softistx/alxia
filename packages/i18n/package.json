@@ -1,7 +1,7 @@
 {
 	"name": "@alxia/i18n",
 	"version": "0.4.7",
-	"description": "Translations for alxia on @nxgt/i18n: t() bound to the request's language, keys typed by your catalogue, ICU messages",
+	"description": "Translations for alxia on @softistx/i18n: t() bound to the request's language, keys typed by your catalogue, ICU messages",
 	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -43,13 +43,13 @@
 	"devDependencies": {
 		"@alxia/core": "workspace:^",
 		"@alxia/language": "workspace:^",
-		"@nxgt/i18n": "^3.1.0",
+		"@softistx/i18n": "^3.2.0",
 		"@types/bun": "^1.4.4"
 	},
 	"peerDependencies": {
 		"@alxia/core": "workspace:^",
 		"@alxia/language": "workspace:^",
-		"@nxgt/i18n": "^3.0.0",
+		"@softistx/i18n": "^3.2.0",
 		"typescript": "^6.0.3 || ^7.0.0"
 	}
 }

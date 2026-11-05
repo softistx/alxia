@@ -1,12 +1,12 @@
 # @alxia/i18n
 
 Translations for [alxia](https://www.npmjs.com/package/@alxia/core), on
-[`@nxgt/i18n`](https://www.npmjs.com/package/@nxgt/i18n): `t()` bound to the
+[`@softistx/i18n`](https://github.com/softistx/nxgt-core/tree/develop/packages/i18n): `t()` bound to the
 request's language, keys typed by your catalogue, ICU messages — plurals,
 selects, numbers.
 
 ```sh
-bun add @alxia/i18n @alxia/language @nxgt/i18n@^3 @alxia/core
+bun add @alxia/i18n @alxia/language @softistx/i18n@^3.2 @alxia/core
 bun add -d typescript
 ```
 
@@ -15,7 +15,7 @@ bun add -d typescript
 ```ts
 import { alxia } from '@alxia/core';
 import { createI18n } from '@alxia/i18n';
-import { resources as shared } from '@nxgt/i18n';
+import { resources as shared } from '@softistx/i18n';
 
 const en = { ...shared.en, cart: { items: '{count, plural, =0 {No items} one {One item} other {# items}}' } };
 const fr = { ...shared.fr, cart: { items: '{count, plural, =0 {Aucun article} one {Un article} other {# articles}}' } };
@@ -35,7 +35,7 @@ app.listen(3000);
 - **Keys** are typed by the fallback's catalogue in the `resources` form, and by
   the type argument with an explicit `Key` (below): `t('cart.itmes')` is a
   compile error. A key a language lacks answers itself, unless you give it a [chain](#a-key-missing-in-the-requests-language).
-- **`@nxgt/i18n`'s shared keys** — `errors.not-found`, `zod.*` — are yours by
+- **`@softistx/i18n`'s shared keys** — `errors.not-found`, `zod.*` — are yours by
   spreading its `resources` into your catalogues.
 
 ## A key missing in the request's language
@@ -74,7 +74,7 @@ fallback]`, each once, and answers the key only when all miss.
 `i18n.chain()` is that list, for data the app labels itself. Without
 `fallbacks` and `fallBackTo`, `t()` reads the request's language alone, as
 before; once `fallbacks` is given, or `fallBackTo()` called, `fallback` joins its lookup.
-The chain is walked by `@alxia/i18n` alone: `@nxgt/i18n` 3's own fallback
+The chain is walked by `@alxia/i18n` alone: `@softistx/i18n` 3's own fallback
 language (`getFallbackLanguage()`, `'en'` unless set) is never tried for `t()`,
 so a key no language of the chain holds answers itself.
 
@@ -150,17 +150,17 @@ read: in a middleware declared before it, or a route declared before it
 ([troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/i18n/docs/troubleshooting.md#i18nt-answers-in-the-fallback-before-the-language-is-read)).
 `i18n.language()` says which.
 
-### `@nxgt/i18n`'s own `translate`
+### `@softistx/i18n`'s own `translate`
 
-`createI18n()` registers the request's language as one of `@nxgt/i18n`'s
+`createI18n()` registers the request's language as one of `@softistx/i18n`'s
 language sources: its `getLanguage()` and `translate` — and every nxgt
 package that translates through them, an error's message — speak the alxia
-request's language too, for a language `@nxgt/i18n` has a catalogue for
+request's language too, for a language `@softistx/i18n` has a catalogue for
 (`en`, `fr`, and what `registerCatalogue()` adds).
 
-Upgrading from `@nxgt/i18n` 2: bump it to `^3` in every package of the app; a
+Upgrading from `@softistx/i18n` 2: bump it to `^3` in every package of the app; a
 2.x copy does not share 3.x's catalogue state
-([troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/i18n/docs/troubleshooting.md#a-catalogue-registered-with-nxgti18n-is-not-seen-by-translate)).
+([troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/i18n/docs/troubleshooting.md#a-catalogue-registered-with-softistxi18n-is-not-seen-by-translate)).
 
 ## Cached responses
 
@@ -182,6 +182,6 @@ A response in the request's language varies by what decided it: give
 
 ## Documentation
 
-- [Guide](https://github.com/softistx/alxia/tree/develop/packages/i18n/docs): the catalogues and every option, reading what an earlier middleware added, what the routes read, ICU messages and typed keys, `t()` outside a route, and `@nxgt/i18n`'s own `translate`.
+- [Guide](https://github.com/softistx/alxia/tree/develop/packages/i18n/docs): the catalogues and every option, reading what an earlier middleware added, what the routes read, ICU messages and typed keys, `t()` outside a route, and `@softistx/i18n`'s own `translate`.
 - [Troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/i18n/docs/troubleshooting.md): an error, a key shown instead of a message, or a response in the wrong language, and what to do about it.
 - [Roadmap](https://github.com/softistx/alxia/blob/develop/packages/i18n/docs/roadmap.md): what is coming, and what is not planned.

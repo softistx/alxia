@@ -2,8 +2,8 @@ import type { Catalogues } from './types';
 
 /**
  * Whether `catalogue` has a message at the dotted `key`: the lookup
- * `@nxgt/i18n`'s translator makes, a string — a number or a section of
- * messages is not one, and `@nxgt/i18n` 3 would answer it from its own
+ * `@softistx/i18n`'s translator makes, a string — a number or a section of
+ * messages is not one, and `@softistx/i18n` 3 would answer it from its own
  * fallback language — so that a language which lacks a key can be told from one whose
  * message happens to be the key itself. A key is a dotted path, or a flat
  * key of the catalogue; bracket paths (`a[0]`) are not supported, unlike

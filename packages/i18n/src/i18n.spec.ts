@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, test } from 'bun:test';
 import { alxia } from '@alxia/core';
-import { getLanguage } from '@nxgt/i18n';
+import { getLanguage } from '@softistx/i18n';
 import { i18n } from '../test/catalogues';
 import { createI18n } from './i18n';
 
@@ -119,7 +119,7 @@ describe('several plugins, and requests within requests', () => {
 	});
 });
 
-describe("@nxgt/i18n's own getLanguage", () => {
+describe("@softistx/i18n's own getLanguage", () => {
 	test("speaks the alxia request's language", async () => {
 		const spoken = alxia()
 			.use(i18n)

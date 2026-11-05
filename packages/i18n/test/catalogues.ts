@@ -1,6 +1,6 @@
 /** The catalogues, the instance and the type probe the i18n specs share. */
 import type { Middleware } from '@alxia/core';
-import { resources as shared } from '@nxgt/i18n';
+import { resources as shared } from '@softistx/i18n';
 import { createI18n } from '../src/i18n';
 
 /** What a middleware requires of the app that uses it: what its context reads beyond the base. */

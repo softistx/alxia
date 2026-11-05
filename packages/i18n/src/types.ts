@@ -1,6 +1,6 @@
 import type { BaseContext, Empty, Middleware, Next } from '@alxia/core';
 import type { LanguageContext, LanguageOptions } from '@alxia/language';
-import type { TranslationContext } from '@nxgt/i18n';
+import type { TranslationContext } from '@softistx/i18n';
 
 /** Catalogues by language: `{ en: { greeting: 'Hello {name}' }, fr: … }`. */
 export type Catalogues = Readonly<
@@ -9,7 +9,7 @@ export type Catalogues = Readonly<
 
 /**
  * Every key of a catalogue, dotted: `users.greeting`. The keys of
- * `@nxgt/i18n`'s `Path`, nine levels deep: a section nested deeper gives
+ * `@softistx/i18n`'s `Path`, nine levels deep: a section nested deeper gives
  * `${section}.${string}`, any key under it.
  *
  * `Path` recurses without a bound. A catalogue that is a type parameter —
@@ -69,7 +69,7 @@ export interface I18nOptions<
 > extends CommonOptions<keyof C & string, Ctx> {
 	/**
 	 * The catalogues, one per language: their keys are the languages
-	 * supported. Spread `@nxgt/i18n`'s `resources` into them for its shared
+	 * supported. Spread `@softistx/i18n`'s `resources` into them for its shared
 	 * keys — `errors.not-found`, `zod.*`.
 	 */
 	readonly resources: C;

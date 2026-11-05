@@ -3,7 +3,7 @@
 This page covers `createI18n()`: the catalogues and the fallback, the
 `@alxia/language` options it passes through, what the routes behind it
 read, how messages are formatted and keys typed, where its own `t()` knows
-the request's language and where it does not, and how `@nxgt/i18n`'s
+the request's language and where it does not, and how `@softistx/i18n`'s
 `translate` follows it.
 
 ```ts
@@ -92,9 +92,9 @@ when `resolve` is absent or not annotated. See
   [The fallback chain](#the-fallback-chain) and
   [Catalogues loaded at runtime](#catalogues-loaded-at-runtime).
 
-It also registers the request's language with `@nxgt/i18n` — one source,
+It also registers the request's language with `@softistx/i18n` — one source,
 however many times `createI18n()` is called, so building an app per test
-does not grow `@nxgt/i18n`'s list; see [`@nxgt/i18n`'s own `translate`](#nxgti18ns-own-translate).
+does not grow `@softistx/i18n`'s list; see [`@softistx/i18n`'s own `translate`](#softistxi18ns-own-translate).
 
 ## Options
 
@@ -152,14 +152,14 @@ import fr from './locales/fr.json';
 export const i18n = createI18n({ resources: { en, fr }, fallback: 'en' });
 ```
 
-`@nxgt/i18n` ships catalogues of its own, in English and French: error
+`@softistx/i18n` ships catalogues of its own, in English and French: error
 messages (`errors.not-found`, `errors.unauthenticated`, …), validation
 messages, and `zod.*`. Spread its `resources` into yours to translate them
 with the same `t`:
 
 ```ts
 import { createI18n } from '@alxia/i18n';
-import { resources as shared } from '@nxgt/i18n';
+import { resources as shared } from '@softistx/i18n';
 
 const en = { ...shared.en, home: { title: 'Welcome' } };
 const fr = { ...shared.fr, home: { title: 'Bienvenue' } };
@@ -286,7 +286,7 @@ error TS2339: Property 't' does not exist on type 'Context<Empty, "/", Empty>'.
 
 ## Messages
 
-Messages are ICU, formatted by `@nxgt/i18n` with `intl-messageformat` in
+Messages are ICU, formatted by `@softistx/i18n` with `intl-messageformat` in
 the request's language. The second argument of `t` holds the values:
 
 ```ts
@@ -394,7 +394,7 @@ type Key = KeyOf<typeof en>; // 'cart.items'
 export const describeCart = (t: Translate<Key>, count: number) => t('cart.items', { count });
 ```
 
-`KeyOf` gives the keys of `@nxgt/i18n`'s `Path`, nine levels deep; a section
+`KeyOf` gives the keys of `@softistx/i18n`'s `Path`, nine levels deep; a section
 nested deeper gives `section.${string}`, any key under it. The bound is what
 lets a function generic over its catalogues hand them to `createI18n`:
 
@@ -466,7 +466,7 @@ appears in `chain()`.
 - **`chain()`** returns that list for the request running (`[fallback]` plus
   `fallbacks(fallback)` outside one), for data the app labels itself: pick
   the first language of the chain a stored label has.
-- **`@nxgt/i18n`'s own fallback is never part of it.** `@nxgt/i18n` 3 looks a
+- **`@softistx/i18n`'s own fallback is never part of it.** `@softistx/i18n` 3 looks a
   missing key up in its global fallback language (`getFallbackLanguage()`);
   `t()` finds the language that holds the key itself, in the chain's order,
   and hands it over, so that fallback is neither tried first nor tried at all:
@@ -585,7 +585,7 @@ Declare it after `.use(i18n)` (and after the observers, `logger()` and
 ```ts
 import { alxia, defineMiddleware, HttpError } from '@alxia/core';
 import { createI18n } from '@alxia/i18n';
-import { resources as shared } from '@nxgt/i18n';
+import { resources as shared } from '@softistx/i18n';
 
 const i18n = createI18n({ resources: { en: shared.en, fr: shared.fr }, fallback: 'en' });
 
@@ -609,12 +609,12 @@ export const app = alxia()
 ```
 
 Outside any request, a job that knows its user's language uses
-`@nxgt/i18n`'s `createTranslator` on the same catalogues, with that
+`@softistx/i18n`'s `createTranslator` on the same catalogues, with that
 language:
 
 ```ts
 import { createI18n, type KeyOf } from '@alxia/i18n';
-import { createTranslator } from '@nxgt/i18n';
+import { createTranslator } from '@softistx/i18n';
 
 const en = { mail: { subject: 'Your order {id}' } };
 const fr = { mail: { subject: 'Votre commande {id}' } };
@@ -626,23 +626,23 @@ const translator = createTranslator<KeyOf<typeof en>>(resources);
 translator('mail.subject', { id: 42 }, 'fr'); // 'Votre commande 42'
 ```
 
-`createTranslator`'s third argument is any language string (`@nxgt/i18n` 3's
+`createTranslator`'s third argument is any language string (`@softistx/i18n` 3's
 `Language` is `string`). Unlike `t()`, that translator looks a missing key, or a
-language with no catalogue, up in `@nxgt/i18n`'s own fallback language
+language with no catalogue, up in `@softistx/i18n`'s own fallback language
 (`getFallbackLanguage()`, `'en'` unless `setFallbackLanguage()` changed it)
 before answering the key.
 
-## `@nxgt/i18n`'s own `translate`
+## `@softistx/i18n`'s own `translate`
 
 `createI18n()` registers the request's language as a language source of
-`@nxgt/i18n`. Its `getLanguage()` and `translate` — and every package that
-translates through them — answer in the alxia request's language, for a language `@nxgt/i18n` has a
+`@softistx/i18n`. Its `getLanguage()` and `translate` — and every package that
+translates through them — answer in the alxia request's language, for a language `@softistx/i18n` has a
 catalogue for:
 
 ```ts
 import { alxia } from '@alxia/core';
 import { createI18n } from '@alxia/i18n';
-import { getLanguage, translate, resources as shared } from '@nxgt/i18n';
+import { getLanguage, translate, resources as shared } from '@softistx/i18n';
 
 const i18n = createI18n({ resources: { en: shared.en, fr: shared.fr }, fallback: 'en' });
 
@@ -652,7 +652,7 @@ export const app = alxia()
 // GET /?lang=fr → {"language":"fr","message":"Impossible de trouver la ressource demandée."}
 ```
 
-Its limits are `@nxgt/i18n`'s:
+Its limits are `@softistx/i18n`'s:
 
 - **It speaks the languages it has a catalogue for.** `en` and `fr`, and any
   you give it with `registerCatalogue('de', catalogue)`. A request in `de`
@@ -720,14 +720,14 @@ test('answers in the fallback when nothing names a language', async () => {
 
 ## A realistic setup
 
-Catalogues in JSON, `@nxgt/i18n`'s shared messages spread in, a service
+Catalogues in JSON, `@softistx/i18n`'s shared messages spread in, a service
 that translates without being passed a language, errors rendered in the
 request's language, and a language switcher that sticks:
 
 ```ts
 // src/i18n.ts
 import { createI18n } from '@alxia/i18n';
-import { resources as shared } from '@nxgt/i18n';
+import { resources as shared } from '@softistx/i18n';
 import ownEn from './locales/en.json';
 import ownFr from './locales/fr.json';
 

@@ -9,7 +9,7 @@ import {
 	settle,
 } from '@alxia/core';
 import { type LanguageContext, language } from '@alxia/language';
-import { registerLanguageSource } from '@nxgt/i18n';
+import { registerLanguageSource } from '@softistx/i18n';
 import {
 	chainOf,
 	type Frame,
@@ -28,7 +28,7 @@ import type {
 } from './types';
 
 /**
- * The request's language as `@nxgt/i18n` hears it: the first an i18n
+ * The request's language as `@softistx/i18n` hears it: the first an i18n
  * middleware read, when an app uses several. Opened for each request —
  * one made from inside another included — by the first that runs on it.
  */
@@ -41,7 +41,7 @@ function hearing<T>(url: URL, work: () => T): T {
 		: requests.run({ url }, work);
 }
 
-/** `@nxgt/i18n`'s source: one function, so registering it again keeps one. */
+/** `@softistx/i18n`'s source: one function, so registering it again keeps one. */
 const requestLanguage = () => requests.getStore()?.language;
 
 /** What the middleware of one `createI18n()` works with. */
@@ -78,7 +78,7 @@ function perRequest({ current, detected, steps, live }: Parts) {
 }
 
 /**
- * Translations, as a middleware, on [`@nxgt/i18n`](https://www.npmjs.com/package/@nxgt/i18n):
+ * Translations, as a middleware, on [`@softistx/i18n`](https://www.npmjs.com/package/@softistx/i18n):
  * `@alxia/language` reads the request's language among the catalogues', and
  * the routes declared after it read `language` and `t`, bound to it. Keys
  * are typed by the fallback's catalogue; messages are ICU — plurals,
@@ -97,7 +97,7 @@ function perRequest({ current, detected, steps, live }: Parts) {
  * Catalogues that load at runtime take their keys as a type argument:
  * `createI18n<Key>({ fallback: 'en' })`, then `i18n.setResources(loaded)`.
  *
- * It registers the request's language as one of `@nxgt/i18n`'s language
+ * It registers the request's language as one of `@softistx/i18n`'s language
  * sources, so its own `getLanguage()` and `translate` — and every nxgt
  * package that translates through them — speak it too.
  */
