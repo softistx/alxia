@@ -1,0 +1,305 @@
+import { describe, expect, test } from 'bun:test';
+import { sessionCookies } from './cookies';
+import {
+	type SocialOutcome,
+	type SocialRoutesOptions,
+	socialRoutes,
+} from './social';
+
+const cookies = sessionCookies({
+	session: 'app_session',
+	challenge: 'app_challenge',
+	secure: false,
+});
+
+function setup(
+	outcome: SocialOutcome = {
+		kind: 'session',
+		token: 'tok',
+		expiresAt: new Date(Date.now() + 3600_000),
+	},
+	overrides: Partial<SocialRoutesOptions<{ id: number }>> = {},
+) {
+	const calls: unknown[] = [];
+	const social = socialRoutes<{ id: number }>({
+		providers: ['google', 'github'],
+		flowCookie: { secure: false },
+		start: async (provider, ctx) => {
+			calls.push(['start', provider, ctx.returnTo, ctx.context]);
+			return { url: `https://idp.test/${provider}?state=s1`, flow: 'flow 1' };
+		},
+		complete: async (input, ctx) => {
+			calls.push(['complete', input, ctx.context]);
+			return outcome;
+		},
+		cookies,
+		...overrides,
+	});
+	return { social, calls };
+}
+
+const args = (path: string, provider: string | undefined, cookie?: string) => ({
+	request: new Request(`http://app.test${path}`, {
+		headers: cookie ? { cookie } : {},
+	}),
+	params: { provider },
+	context: { id: 7 },
+});
+const setCookies = (r: Response) => r.headers.getSetCookie();
+
+describe('socialRoutes().start', () => {
+	test('sets the flow cookie and redirects to the provider', async () => {
+		const { social, calls } = setup();
+		const response = await social.start(
+			args('/auth/google?next=/orders', 'google'),
+		);
+		expect(response.status).toBe(302);
+		expect(response.headers.get('location')).toBe(
+			'https://idp.test/google?state=s1',
+		);
+		expect(setCookies(response)).toEqual([
+			'social_flow=flow%201; Max-Age=600; Path=/auth; HttpOnly; SameSite=Lax',
+		]);
+		expect(calls).toEqual([['start', 'google', '/orders', { id: 7 }]]);
+	});
+
+	test('an unsafe next becomes /, and secure prefixes the cookie', async () => {
+		const { social, calls } = setup(undefined, {
+			flowCookie: { secure: true, name: 'f', seconds: 60 },
+		});
+		const response = await social.start(
+			args('/auth/github?next=//evil.test', 'github'),
+		);
+		expect(setCookies(response)).toEqual([
+			'__Secure-f=flow%201; Max-Age=60; Path=/auth; HttpOnly; Secure; SameSite=Lax',
+		]);
+		expect((calls[0] as unknown[])[2]).toBe('/');
+	});
+
+	test('an unknown or missing provider is a 404 and nothing is called', async () => {
+		const { social, calls } = setup();
+		for (const provider of ['facebook', undefined, '__proto__']) {
+			const thrown = await social
+				.start(args('/auth/x', provider))
+				.catch((e) => e);
+			expect(thrown).toBeInstanceOf(Response);
+			expect(thrown.status).toBe(404);
+		}
+		expect(calls).toEqual([]);
+	});
+});
+
+describe('socialRoutes().callback', () => {
+	const cb = '/auth/google/callback?code=c&state=s1';
+	const withFlow = 'social_flow=flow%201';
+
+	test('a session: the API token goes in the app cookie, the flow cookie is cleared', async () => {
+		const { social, calls } = setup({
+			kind: 'session',
+			token: 'tok',
+			expiresAt: new Date(Date.now() + 3600_000),
+			returnTo: '/orders',
+		});
+		const response = await social.callback(args(cb, 'google', withFlow));
+		expect(response.headers.get('location')).toBe('/orders');
+		const [flow, session] = setCookies(response);
+		expect(flow).toBe(
+			'social_flow=; Max-Age=0; Path=/auth; HttpOnly; SameSite=Lax',
+		);
+		expect(session).toStartWith('app_session=');
+		expect(session).toContain('tok');
+		expect(calls).toEqual([
+			[
+				'complete',
+				{
+					provider: 'google',
+					callbackUrl: `http://app.test${cb}`,
+					flow: 'flow 1',
+				},
+				{ id: 7 },
+			],
+		]);
+	});
+
+	test('a session with an unsafe returnTo lands on /', async () => {
+		const { social } = setup({
+			kind: 'session',
+			token: 't',
+			expiresAt: new Date(Date.now() + 1000),
+			returnTo: 'https://evil.test',
+		});
+		const response = await social.callback(args(cb, 'google', withFlow));
+		expect(response.headers.get('location')).toBe('/');
+	});
+
+	test('a second factor: the challenge cookie is set and the 2FA page is next', async () => {
+		const { social } = setup({
+			kind: 'secondFactor',
+			challenge: 'chal',
+			returnTo: '/orders',
+		});
+		const response = await social.callback(args(cb, 'google', withFlow));
+		expect(response.headers.get('location')).toBe(
+			'/sign-in/second-factor?next=%2Forders',
+		);
+		const [flow, challenge] = setCookies(response);
+		expect(flow).toStartWith('social_flow=; Max-Age=0');
+		expect(challenge).toStartWith('app_challenge=chal');
+	});
+
+	test('an error goes to the sign-in page with its code, flow cookie cleared', async () => {
+		const { social } = setup({ kind: 'error', code: 'STATE_MISMATCH' });
+		const response = await social.callback(args(cb, 'google', withFlow));
+		expect(response.headers.get('location')).toBe(
+			'/sign-in?error=STATE_MISMATCH',
+		);
+		expect(setCookies(response)).toHaveLength(1);
+		expect(setCookies(response)[0]).toStartWith('social_flow=; Max-Age=0');
+	});
+
+	test('no flow cookie: flow_missing, and the API is not called', async () => {
+		const { social, calls } = setup();
+		const response = await social.callback(args(cb, 'google'));
+		expect(response.headers.get('location')).toBe(
+			'/sign-in?error=flow_missing',
+		);
+		expect(calls).toEqual([]);
+	});
+
+	test('a flow cookie the API refuses (state mismatch) is the API outcome, passed through', async () => {
+		const { social, calls } = setup({
+			kind: 'error',
+			code: 'SOCIAL_STATE_INVALID',
+		});
+		const response = await social.callback(
+			args(cb, 'google', 'social_flow=forged'),
+		);
+		expect(response.headers.get('location')).toBe(
+			'/sign-in?error=SOCIAL_STATE_INVALID',
+		);
+		expect((calls[0] as unknown[][])[1]).toMatchObject({ flow: 'forged' });
+	});
+
+	test('an unknown provider is a 404 before anything is read', async () => {
+		const { social, calls } = setup();
+		const thrown = await social
+			.callback(args(cb, 'facebook', withFlow))
+			.catch((e) => e);
+		expect(thrown.status).toBe(404);
+		expect(calls).toEqual([]);
+	});
+
+	test('paths, base and error parameter are the app’s', async () => {
+		const { social } = setup(
+			{ kind: 'error', code: 'X' },
+			{ paths: { signIn: '/login', base: '/oauth' }, errorParam: 'e' },
+		);
+		const response = await social.callback(args(cb, 'google', 'social_flow=f'));
+		expect(response.headers.get('location')).toBe('/login?e=X');
+		expect(setCookies(response)[0]).toContain('Path=/oauth');
+	});
+
+	test('a path that is not of this site throws a TypeError', () => {
+		expect(() =>
+			setup(undefined, { paths: { signIn: '//evil.test' } }),
+		).toThrow(TypeError);
+	});
+});
+
+describe('socialRoutes() review cases', () => {
+	const cb = '/auth/google/callback';
+	const withFlow = 'social_flow=f';
+	const land = async (
+		outcome: SocialOutcome,
+		overrides: Partial<SocialRoutesOptions<{ id: number }>> = {},
+	) => {
+		const { social } = setup(outcome, overrides);
+		return social.callback(args(cb, 'google', withFlow));
+	};
+
+	test('a session with a past or unreadable end is an error outcome', async () => {
+		for (const expiresAt of [new Date(Date.now() - 1000), 'not a date']) {
+			const response = await land({ kind: 'session', token: 't', expiresAt });
+			expect(response.headers.get('location')).toBe(
+				'/sign-in?error=invalid_session',
+			);
+			expect(setCookies(response)).toHaveLength(1);
+		}
+	});
+
+	test('an empty token or an empty challenge is an error outcome', async () => {
+		const future = new Date(Date.now() + 60_000);
+		const a = await land({ kind: 'session', token: '', expiresAt: future });
+		const b = await land({ kind: 'secondFactor', challenge: '' });
+		expect(a.headers.get('location')).toBe('/sign-in?error=invalid_session');
+		expect(b.headers.get('location')).toBe('/sign-in?error=invalid_session');
+	});
+
+	test('a session landing clears the challenge cookie', async () => {
+		const response = await land({
+			kind: 'session',
+			token: 't',
+			expiresAt: new Date(Date.now() + 60_000),
+		});
+		const all = setCookies(response);
+		expect(all).toHaveLength(3);
+		expect(all.some((c) => c.startsWith('app_challenge=; Max-Age=0'))).toBe(
+			true,
+		);
+	});
+
+	test('a second factor with no challenge cookie in the app is an error outcome', async () => {
+		const response = await land(
+			{ kind: 'secondFactor', challenge: 'c' },
+			{ cookies: sessionCookies({ session: 'app_session', secure: false }) },
+		);
+		expect(response.headers.get('location')).toBe(
+			'/sign-in?error=invalid_session',
+		);
+	});
+
+	test('a complete that throws propagates', async () => {
+		const { social } = setup(undefined, {
+			complete: async () => {
+				throw new Error('api down');
+			},
+		});
+		await expect(social.callback(args(cb, 'google', withFlow))).rejects.toThrow(
+			'api down',
+		);
+	});
+
+	test('secure: true prefixes the flow cookie and the clearing cookie is Secure', async () => {
+		const { social } = setup(
+			{ kind: 'error', code: 'X' },
+			{ flowCookie: { secure: true } },
+		);
+		expect(social.flowCookieName).toBe('__Secure-social_flow');
+		const response = await social.callback(
+			args(cb, 'google', '__Secure-social_flow=f'),
+		);
+		expect(setCookies(response)[0]).toContain('Secure');
+		expect(setCookies(response)[0]).toStartWith(
+			'__Secure-social_flow=; Max-Age=0',
+		);
+	});
+
+	test('start without ?next sends returnTo "/"', async () => {
+		const { social, calls } = setup();
+		await social.start(args('/auth/google', 'google'));
+		expect((calls[0] as unknown[])[2]).toBe('/');
+	});
+
+	test('flowCookie is validated at call time', () => {
+		for (const flowCookie of [
+			{ secure: false, name: 'a b' },
+			{ secure: false, name: '__Host-x' },
+			{ secure: false, seconds: 0 },
+			{ secure: false, seconds: Number.NaN },
+		]) {
+			expect(() => setup(undefined, { flowCookie })).toThrow(
+				/socialRoutes\(\): flowCookie/,
+			);
+		}
+	});
+});

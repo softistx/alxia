@@ -565,6 +565,44 @@ await app.request('/?index', { method: 'POST', body: new URLSearchParams({ step:
 
 The single-fetch form is `POST /_.data?index`.
 
+### `TypeError: socialRoutes(): paths.base must be a path of this site with no query or fragment, starting with a single "/"; got …`
+
+`paths.base`, `paths.signIn` or `paths.secondFactor` (the message names which)
+is not a path of this site: it has no leading `/`, starts with `//`, or holds a
+`?` or `#`.
+
+```ts
+socialRoutes({ /* … */ paths: { base: '/auth', signIn: '/sign-in' } });
+```
+
+### `TypeError: socialRoutes(): flowCookie.name "…" must be an RFC 6265 cookie name with no __Secure- or __Host- prefix …`
+
+`flowCookie.name` holds a character a cookie name cannot (a space, `;`, `=`), or
+already carries `__Secure-` or `__Host-`. Give the base name: the package adds
+`__Secure-` when `secure` is true.
+
+```ts
+socialRoutes({ flowCookie: { secure: true, name: 'my_social_flow' } /* … */ });
+```
+
+### `TypeError: socialRoutes(): flowCookie.seconds must be a finite number above 0; got …`
+
+`flowCookie.seconds` is `0`, negative, `NaN` or `Infinity`. It is the time the
+sign-in may take at the provider; the default is 600.
+
+```ts
+socialRoutes({ flowCookie: { secure: true, seconds: 600 } /* … */ });
+```
+
+### `404 Not Found` from `/auth/:provider` or its callback
+
+The `:provider` of the URL is not in `providers`. `start` and `callback` throw
+the 404 before reading the cookie or calling the API.
+
+```ts
+socialRoutes({ providers: ['google', 'github'] /* … */ });
+```
+
 ### `TypeError: reactRouter(): client is …, which is not a directory. …`
 
 ```text

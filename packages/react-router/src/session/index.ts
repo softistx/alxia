@@ -55,6 +55,16 @@ export {
 	type SignedSessionOptions,
 	signedSession,
 } from './signed';
+export {
+	type SocialArgs,
+	type SocialCompleteInput,
+	type SocialFlowCookie,
+	type SocialOutcome,
+	type SocialRoutes,
+	type SocialRoutesOptions,
+	type SocialStart,
+	socialRoutes,
+} from './social';
 export { stepUpSteps } from './step-up';
 export { STEP_UP_OVER, STEP_UP_REQUIRED } from './step-up-codes';
 export type {
