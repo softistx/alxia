@@ -8,11 +8,11 @@ export const TOTP_CODE: RegExp = /^\d{6}$/;
  */
 export type SecondFactorKind = 'code' | 'recovery';
 
-/** How a sign-in ended, in `@nxgt/janus`'s words (`SignInResult['status']`). */
+/** How a sign-in ended, in `@softistx/janus`'s words (`SignInResult['status']`). */
 export type SignInStatus = 'signedIn' | 'secondFactor';
 
 /**
- * How a step-up is confirmed, in `@nxgt/janus`'s words: a code mailed to the
+ * How a step-up is confirmed, in `@softistx/janus`'s words: a code mailed to the
  * current address, or the account's second factor.
  */
 export type StepUpVia = 'email' | 'secondFactor';

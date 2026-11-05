@@ -4,7 +4,7 @@ import type { FormErrors } from '../errors/form-errors';
 import type { InferOutput, StandardSchemaV1 } from '../errors/standard-schema';
 import type { SignInAnswer, SignInFlow } from './flow-types';
 
-/** The codes the links tell apart; `@nxgt/janus`'s by default. */
+/** The codes the links tell apart; `@softistx/janus`'s by default. */
 export interface AuthLinksCodes {
 	/**
 	 * The API's wait on mailed links; `MAIL_THROTTLED` by default. A list when
@@ -20,7 +20,7 @@ export interface AuthLinksOptions<L extends string, C = undefined> {
 	 * `cookies`, `errors` and `json` are the ones the links use.
 	 */
 	readonly signIn: SignInFlow<L, C, boolean>;
-	/** The codes the links tell apart; `@nxgt/janus`'s by default. */
+	/** The codes the links tell apart; `@softistx/janus`'s by default. */
 	readonly codes?: AuthLinksCodes | undefined;
 	/**
 	 * The app's own words for a refusal of `requestLink` that is not a field's

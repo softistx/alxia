@@ -1,6 +1,6 @@
 import { CHALLENGE_OVER } from './codes';
 
-/** `@nxgt/janus`'s code for a mutation that needs a recent step-up. */
+/** `@softistx/janus`'s code for a mutation that needs a recent step-up. */
 export const STEP_UP_REQUIRED = 'STEP_UP_REQUIRED';
 
 /**

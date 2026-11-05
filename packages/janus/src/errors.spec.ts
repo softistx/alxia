@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'bun:test';
 import { alxia } from '@alxia/core';
-import { JanusError, type JanusErrorCode, statusOf } from '@nxgt/janus';
+import { JanusError, type JanusErrorCode, statusOf } from '@softistx/janus';
 import { bodyOf, janusErrors } from './errors';
 
 /**
- * `MAIL_THROTTLED` is typed from @nxgt/janus 0.18 and the peer range still
+ * `MAIL_THROTTLED` is typed from @softistx/janus 0.18 and the peer range still
  * admits 0.17, which has neither the code nor `MailThrottledError`: this
  * stands in for it on both.
  */
@@ -41,7 +41,7 @@ const appThrowing = (error: JanusError, format?: { errors: 'problem' }) =>
 const mailThrottleKnown = statusOf(mailThrottled) !== undefined;
 
 describe.skipIf(!mailThrottleKnown)(
-	'janusErrors(), MAIL_THROTTLED (@nxgt/janus 0.18+)',
+	'janusErrors(), MAIL_THROTTLED (@softistx/janus 0.18+)',
 	() => {
 		it('answers MAIL_THROTTLED 429 with Retry-After and retryAfter in the body', async () => {
 			const response = await appThrowing(

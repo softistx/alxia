@@ -6,7 +6,7 @@ import type {
 	ModelConfig,
 	ObjectTypeOf,
 	SubjectRef,
-} from '@nxgt/janus/permissions';
+} from '@softistx/janus/permissions';
 
 /**
  * An object of type `T` as the application loads it: its id, every field a
@@ -20,7 +20,7 @@ export type Awaitable<V> = V | Promise<V>;
 
 /**
  * The options of `permission()`: `ctx` required exactly when a condition of
- * the permission is reachable, as for `can()`. `@nxgt/janus-hono`'s, over
+ * the permission is reachable, as for `can()`. `@softistx/janus-hono`'s, over
  * alxia's context, kept twice on purpose — except that `SubjectCtx` and
  * `CheckCtx`, what `subject` and `ctx` read beyond `BaseContext`, are
  * inferred from their annotated parameters, which the Hono ones are not.

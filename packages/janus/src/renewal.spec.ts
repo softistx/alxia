@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { alxia, HttpError, validate } from '@alxia/core';
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 import { z } from 'zod';
 import { ada, cookieOf, DAY, password, setup, signUp } from '../test/app';
 import { session } from './session';

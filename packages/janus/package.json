@@ -1,7 +1,7 @@
 {
 	"name": "@alxia/janus",
 	"version": "0.3.18",
-	"description": "Identities and sessions for alxia on @nxgt/janus: the user typed in the context, the session cookie kept and renewed, a typed 401",
+	"description": "Identities and sessions for alxia on @softistx/janus: the user typed in the context, the session cookie kept and renewed, a typed 401",
 	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -45,13 +45,13 @@
 		"@alxia/i18n": "workspace:^",
 		"@alxia/language": "workspace:^",
 		"@nxgt/i18n": "^3.1.0",
-		"@nxgt/janus": "^0.29.0",
+		"@softistx/janus": "^0.37.0",
 		"@types/bun": "^1.4.4",
 		"zod": "^4.6.5"
 	},
 	"peerDependencies": {
 		"@alxia/core": "workspace:^",
-		"@nxgt/janus": ">=0.17.1 <0.30.0",
+		"@softistx/janus": ">=0.37.0 <0.38.0",
 		"typescript": "^6.0.3 || ^7.0.0"
 	}
 }

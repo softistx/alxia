@@ -1,14 +1,14 @@
 # Permissions
 
-This page covers `permission()`: a guard on `@nxgt/janus/permissions` that
+This page covers `permission()`: a guard on `@softistx/janus/permissions` that
 lets the routes after it run only when the subject holds a permission on
 the object they are about, loads that object once, and hands it to them.
 
 ```ts
 import { alxia } from '@alxia/core';
 import { byParam, janusErrors, permission, session } from '@alxia/janus';
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
-import { createMemoryRelations, defineModel, permissions } from '@nxgt/janus/permissions';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
+import { createMemoryRelations, defineModel, permissions } from '@softistx/janus/permissions';
 import { z } from 'zod';
 
 const relations = createMemoryRelations();
@@ -51,7 +51,7 @@ should get. `janusErrors()` is given to `use` before `session()`, so it
 answers what `session()` and the guard throw.
 
 `object` is what `findRecord` answered, typed as such. Granting access is
-`@nxgt/janus`'s:
+`@softistx/janus`'s:
 
 ```ts
 await access.grant({ type: 'record', id: 'r1' }, 'owners', user); // user: what janus() answered
@@ -142,7 +142,7 @@ reads**, as a `string` or `null` — `ObjectData` says so, and a `load`
 answering an object without one does not compile:
 
 ```ts
-import { createMemoryRelations, defineModel, fromField, permissions } from '@nxgt/janus/permissions';
+import { createMemoryRelations, defineModel, fromField, permissions } from '@softistx/janus/permissions';
 
 const access = permissions({
 	model: defineModel({
@@ -172,7 +172,7 @@ A permission whose rule is a `when(…)` condition needs a context to decide.
 require it for that permission, and refuse it for one without a condition:
 
 ```ts
-import { when } from '@nxgt/janus/permissions';
+import { when } from '@softistx/janus/permissions';
 
 const model = defineModel({
 	subjects: accounts.types,
@@ -371,5 +371,5 @@ two parameters default to `BaseContext`, so `OptionsArgs<C, T, P, O>` is
 the unannotated one.
 
 `ModelConfig`, `ObjectTypeOf`, `CheckableOf`, `CtxOf`, `FieldsOf`,
-`SubjectRef` and `Permissions` are `@nxgt/janus/permissions`'s; its
+`SubjectRef` and `Permissions` are `@softistx/janus/permissions`'s; its
 permissions guide covers the model itself.

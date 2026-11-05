@@ -1,4 +1,4 @@
-import type { Authenticated } from '@nxgt/janus';
+import type { Authenticated } from '@softistx/janus';
 import type { Auth } from './types';
 
 export type Found = Authenticated<{ readonly type: string }> | null;

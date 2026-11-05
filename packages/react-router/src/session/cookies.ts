@@ -47,7 +47,7 @@ export interface SessionCookiesOptions extends SessionCookiesBaseOptions {
 	readonly challenge: string;
 	/** Where the browser sends the challenge. `'/sign-in'` by default. */
 	readonly challengePath?: string | undefined;
-	/** The most the challenge lives. 300, `@nxgt/janus`'s lifetime, by default. */
+	/** The most the challenge lives. 300, `@softistx/janus`'s lifetime, by default. */
 	readonly challengeSeconds?: number | undefined;
 }
 

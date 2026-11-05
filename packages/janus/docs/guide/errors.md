@@ -1,14 +1,14 @@
 # Errors
 
 This page covers `janusErrors()`: the middleware that answers every refusal
-`@nxgt/janus` throws — a wrong password, a login taken, a store down —
+`@softistx/janus` throws — a wrong password, a login taken, a store down —
 with its status and a body a client can act on, typed on the routes after
 it; and `bodyOf` and `statusOf`, the two functions it is made of.
 
 ```ts
 import { alxia, validate } from '@alxia/core';
 import { janusErrors, session } from '@alxia/janus';
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 import { z } from 'zod';
 
 const accounts = janus({
@@ -76,7 +76,7 @@ const app = alxia()
 
 ## Statuses
 
-`statusOf(code)` is `@nxgt/janus`'s, re-exported:
+`statusOf(code)` is `@softistx/janus`'s, re-exported:
 
 | Status | Codes |
 | --- | --- |
@@ -85,7 +85,7 @@ const app = alxia()
 | 403 | `USER_INACTIVE`, `STEP_UP_REQUIRED` |
 | 404 | `NOT_FOUND` |
 | 409 | `LOGIN_TAKEN`, `VERSION_CONFLICT`, `SECOND_FACTOR_NOT_ENROLLED`, `SECOND_FACTOR_ACTIVE` |
-| 429 | `MAIL_THROTTLED` — too many e-mails asked for one address or user (`@nxgt/janus` 0.18 or later) |
+| 429 | `MAIL_THROTTLED` — too many e-mails asked for one address or user (`@softistx/janus` 0.18 or later) |
 | 500 | `PERMISSION_DEPTH` — a permission check walked past `maxDepth`: not a denial |
 | 501 | `UNSUPPORTED` — a wiring mistake: a store lacks a method a flow needs |
 | 503 | `STORE_FAILED` — **an outage, never a 401 or a 404** |
@@ -109,12 +109,12 @@ your logs, and stay on the `JanusError`.
 | `PASSWORD_TOO_SHORT` | `{ code, minLength? }` |
 | `CODE_INVALID` | `{ code, attemptsLeft? }` |
 | `CREDENTIALS_INVALID` | `{ code, retryAfter? }` — seconds; also sent as `Retry-After` |
-| `MAIL_THROTTLED` | `{ code, retryAfter? }` — seconds; also sent as `Retry-After` (needs `@nxgt/janus` 0.18 or later, which adds the code) |
+| `MAIL_THROTTLED` | `{ code, retryAfter? }` — seconds; also sent as `Retry-After` (needs `@softistx/janus` 0.18 or later, which adds the code) |
 | every other code | `{ code }` |
 
 ```ts
 import { bodyOf } from '@alxia/janus';
-import { NotFoundError } from '@nxgt/janus';
+import { NotFoundError } from '@softistx/janus';
 
 bodyOf(new NotFoundError('user')); // { code: 'NOT_FOUND' }
 ```
@@ -223,10 +223,10 @@ interface JanusErrorBody {
 	readonly retryAfter?: number;
 }
 
-function statusOf(code: JanusErrorCode): JanusErrorStatus; // @nxgt/janus's
+function statusOf(code: JanusErrorCode): JanusErrorStatus; // @softistx/janus's
 ```
 
-`JanusError`, `JanusErrorCode` and `JanusErrorStatus` are `@nxgt/janus`'s;
+`JanusError`, `JanusErrorCode` and `JanusErrorStatus` are `@softistx/janus`'s;
 `Middleware`, `Next`, `Reply`, `Problem` and `BaseContext` are `@alxia/core`'s.
 
 The permission guard's own refusals — `{ error: 'forbidden' }` and the

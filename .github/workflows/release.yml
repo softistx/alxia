@@ -42,6 +42,8 @@ jobs:
           fetch-depth: 0
       - name: Setup
         uses: ./.github/actions/setup
+        with:
+          packages-token: ${{ secrets.PACKAGES_TOKEN }}
       - name: Build packages
         run: bun run build
       # No npmrc step: `bunfig.toml` reads $NPM_TOKEN from the environment.

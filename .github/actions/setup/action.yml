@@ -1,6 +1,11 @@
 name: 'Setup'
 description: 'Common setup steps for CI jobs'
 
+inputs:
+  packages-token:
+    description: 'Token with read:packages, for the private @softistx scope on GitHub Packages'
+    required: true
+
 runs:
   using: 'composite'
   steps:
@@ -11,10 +16,14 @@ runs:
       with:
         bun-version: 1.4.4
     - name: Install dependencies
-      # No token: @alxia/* are public on npmjs, and installing them needs no
-      # authentication. Only the release job authenticates, through bunfig.toml
-      # reading NPM_TOKEN.
+      # @alxia/* are public on npmjs and need no authentication to install;
+      # only the release job authenticates for them, through bunfig.toml
+      # reading NPM_TOKEN. @softistx/* are private on GitHub Packages:
+      # bunfig.toml reads their token from $GITHUB_TOKEN, which a composite
+      # action cannot take from `secrets`, so the caller passes it as an input.
       #
       # No Biome step: ci.yml runs the Biome bun.lock resolved, `bunx biome ci`.
       run: bun i --frozen-lockfile
+      env:
+        GITHUB_TOKEN: ${{ inputs.packages-token }}
       shell: bash

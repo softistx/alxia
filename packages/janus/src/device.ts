@@ -1,6 +1,6 @@
 import type { ResponseSettings } from '@alxia/core';
 
-/** `@nxgt/janus-hono`'s name for it, so a device remembered by one is by the other. */
+/** `@softistx/janus-hono`'s name for it, so a device remembered by one is by the other. */
 export const DEVICE_COOKIE = 'janus-device';
 
 const MAX_AGE = 400 * 24 * 60 * 60;

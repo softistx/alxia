@@ -4,12 +4,12 @@ import type {
 	SignInResult,
 	StepUpByApp,
 	StepUpByEmail,
-} from '@nxgt/janus';
+} from '@softistx/janus';
 import { CHALLENGE_OVER, INVALID_CODE, MAIL_THROTTLED } from './codes';
 import type { SignInStatus, StepUpVia } from './model';
 import { STEP_UP_OVER, STEP_UP_REQUIRED } from './step-up-codes';
 
-// The names this subpath speaks are `@nxgt/janus`'s. The assertions below are
+// The names this subpath speaks are `@softistx/janus`'s. The assertions below are
 // checked by `tsc` (the package's `typecheck` runs over the specs): a janus
 // that renames a status or a `via` stops compiling here.
 type Equal<A, B> =
@@ -23,8 +23,8 @@ same<Equal<StepUpVia, StepUpByEmail<never>['via'] | StepUpByApp<never>['via']>>(
 	true,
 );
 
-// `MAIL_THROTTLED` came after @nxgt/janus 0.17.1, the floor CI's "Floor peers"
-// job installs (the floor of `@alxia/janus`'s peer range): a janus without it is
+// `MAIL_THROTTLED` came after @softistx/janus 0.17.1 (as @nxgt/janus): a janus
+// without it, as the floor of `@alxia/janus`'s peer range once was, is
 // let through here, so this one code is checked by the lock's janus alone.
 type Code =
 	| JanusErrorCode
@@ -38,7 +38,7 @@ const codes: readonly Code[] = [
 	MAIL_THROTTLED,
 ] as const;
 
-describe('@nxgt/janus’s names', () => {
+describe('@softistx/janus’s names', () => {
 	test('the sign-in statuses and the step-up ways are janus’s', () => {
 		const statuses: SignInStatus[] = ['signedIn', 'secondFactor'];
 		const ways: StepUpVia[] = ['email', 'secondFactor'];

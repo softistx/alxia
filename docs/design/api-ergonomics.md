@@ -92,7 +92,7 @@ await signOut(ctx, auth);
 
 **Revised in the slice** (owner, 2026-10-02). The first proposal had
 `ctx.auth.signIn(body)` sign in by itself. That cannot work: in
-`@nxgt/janus`, sign-in lives on each user type and each flow
+`@softistx/janus`, sign-in lives on each user type and each flow
 (`accounts.patient.signIn`, `signUp`, `signInCode`, magic links, step-up…), and
 each answers either a session or a challenge. So the context binds what
 every flow ends with, and the sign-in call stays on the instance:

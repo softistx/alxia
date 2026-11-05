@@ -552,7 +552,7 @@ passwords tried at one login in fifteen minutes, `signIn` refuses until the
 next window, the right password included. Nothing is locked.
 
 **Fix:** wait `retryAfter` seconds, and show it to the user. The throttle is
-`janus({ signIn: { throttle } })`'s, in `@nxgt/janus`.
+`janus({ signIn: { throttle } })`'s, in `@softistx/janus`.
 
 ### `429 {"code":"MAIL_THROTTLED","retryAfter":600}`
 
@@ -561,7 +561,7 @@ link, a sign-in code, a password reset, an address verification, a
 change-of-address e-mail (`changeEmail.send`) or a step-up code. The
 response carries `Retry-After: 600`.
 
-**Why:** `@nxgt/janus` 0.18 and later throttles the requests that send
+**Why:** `@softistx/janus` 0.18 and later throttles the requests that send
 e-mail, on by default: past five in ten minutes for one address or user, it
 refuses until the next window. The count is per flow, per address or user,
 per window: five magic links and five reset e-mails count separately. The
@@ -569,8 +569,8 @@ last e-mail sent still works.
 
 **Fix:** wait `retryAfter` seconds, which `Retry-After` carries too, and tell
 the visitor to use the last e-mail they received or to wait. To tune it, pass
-`janus({ mail: { throttle: { attempts, window } } })`, in `@nxgt/janus`;
-`mail: { throttle: false }` turns it off. Needs `@nxgt/janus` 0.18 or later.
+`janus({ mail: { throttle: { attempts, window } } })`, in `@softistx/janus`;
+`mail: { throttle: false }` turns it off. Needs `@softistx/janus` 0.18 or later.
 
 ## Traps
 

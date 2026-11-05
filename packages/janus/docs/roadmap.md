@@ -20,12 +20,12 @@ Nothing scheduled yet.
 ## Not planned
 
 - **A runtime dependency.** `@alxia/janus` declares no dependency, only
-  peers: it is built on `@alxia/core`'s public API, `@nxgt/janus`, and
+  peers: it is built on `@alxia/core`'s public API, `@softistx/janus`, and
   Bun's own cookie parser.
 - **Identities of its own.** Users, passwords, sessions and permissions are
-  `@nxgt/janus`'s, with your database behind its stores: this package only
+  `@softistx/janus`'s, with your database behind its stores: this package only
   wires them into an app — the context, the cookies, the answers — so a
-  flow `@nxgt/janus` adds is usable here without a release of this one.
+  flow `@softistx/janus` adds is usable here without a release of this one.
 - **A BFF that calls a janus API.** An app that renders its pages and holds
   the session in its own cookie does not run this package: it calls the API.
   Its session is `@alxia/react-router/session`.
@@ -63,14 +63,14 @@ Nothing scheduled yet.
   a session renewed in passing is sent again, only to a client that
   presented it as a cookie, and never over one the route set itself.
 - **Devices remembered.** `ctx.auth.device` and `ctx.auth.send` read and
-  write the device cookie under the name `@nxgt/janus-hono` uses, so a
+  write the device cookie under the name `@softistx/janus-hono` uses, so a
   device one remembers the other does too.
 - **Janus's refusals answered.** `janusErrors()` answers every `JanusError`
   with its status and a body holding only what a client can act on, typed
   on the routes after it, with `Retry-After` for a throttled sign-in; an
   outage is a 503, never a 401.
 - **A permission guard.** `permission(access, permission, type, load)`
-  loads the object once, checks it with `@nxgt/janus/permissions`, and
+  loads the object once, checks it with `@softistx/janus/permissions`, and
   hands it to the routes as `object`; anonymous, not found and denied are
   a typed 401, 404 and 403, and a condition's context is required by the
   types exactly when the permission has one.
