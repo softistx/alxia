@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { foldersOf, readNodes, waves } from './workspace';
+import { ROOT } from './artifacts/packages';
+import { affected, foldersOf, readNodes, waves } from './workspace';
 
 describe('waves', () => {
 	test('a package runs after every sibling it names', () => {
@@ -55,5 +56,67 @@ describe('readNodes', () => {
 		expect(example?.needs).toContain('@alxia/react-router');
 		// Not in its own folder's names: its first wave, once packages ran.
 		expect(waves(example === undefined ? [] : [example])).toHaveLength(1);
+	});
+});
+
+describe('affected', () => {
+	const at = (dir: string) => `${ROOT}/${dir}`;
+	const nodes = [
+		{ name: '@alxia/core', dir: at('packages/core'), needs: [] },
+		{ name: '@alxia/cors', dir: at('packages/cors'), needs: ['@alxia/core'] },
+		{ name: '@alxia/di', dir: at('packages/di'), needs: ['@alxia/core'] },
+		{ name: '@alxia/env', dir: at('packages/env'), needs: [] },
+		{ name: 'app', dir: at('examples/app'), needs: ['@alxia/cors'] },
+	];
+	const names = (changed: string[]) => [...(affected(nodes, changed) ?? [])];
+
+	test('a package and everything that needs it, transitively', () => {
+		expect(names(['packages/core/src/a.ts']).sort()).toEqual([
+			'@alxia/core',
+			'@alxia/cors',
+			'@alxia/di',
+			'app',
+		]);
+		expect(names(['packages/cors/README.md']).sort()).toEqual([
+			'@alxia/cors',
+			'app',
+		]);
+	});
+
+	test('a leaf runs alone', () => {
+		expect(names(['packages/env/src/a.ts'])).toEqual(['@alxia/env']);
+	});
+
+	test('docs, changesets and notes run nothing', () => {
+		expect(
+			names(['docs/guide.md', '.changeset/x.md', 'AGENTS.md', 'LICENSE']),
+		).toEqual([]);
+	});
+
+	test('a root file runs everything', () => {
+		for (const file of [
+			'bun.lock',
+			'package.json',
+			'tsconfig.base.json',
+			'biome.json',
+			'build.ts',
+			'.github/workflows/ci.yml',
+			'scripts/workspace.ts',
+		]) {
+			expect(affected(nodes, [file])).toBeUndefined();
+		}
+		expect(affected(nodes, ['packages/env/a.ts', 'bun.lock'])).toBeUndefined();
+	});
+
+	test('a path under packages/ that no member owns runs everything', () => {
+		expect(affected(nodes, ['packages/gone/a.ts'])).toBeUndefined();
+		expect(affected(nodes, ['examples/gone/a.ts'])).toBeUndefined();
+	});
+
+	test('a file moved between two packages flags both', () => {
+		// `git diff --no-renames` lists the old path and the new one.
+		expect(
+			names(['packages/env/src/a.ts', 'packages/core/src/a.ts']).sort(),
+		).toEqual(['@alxia/core', '@alxia/cors', '@alxia/di', '@alxia/env', 'app']);
 	});
 });

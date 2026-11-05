@@ -311,13 +311,31 @@ installed tarball with `--help`.
 
 ## CI
 
-`.github/workflows/ci.yml` runs five jobs on every pull request:
+`.github/workflows/ci.yml` runs ONE job on every pull request (owner's rule
+of 2026-11-05, "CI stays light": the single runner queued five jobs of about
+12 minutes each, and `ci` timed out inside "Run tests"):
 
-- **CI**, the required one: lint, build, typecheck, tests, `verify:artifacts`
-  and the changeset check, on the lockfile's toolchain — the first
-  alternative of each peer range (`typescript: ^6.0.3 || ^7.0.0` installs 6),
-  except the `@nxgt/*` peers, whose devDependencies are bumped to npm
-  `latest`, the top of the range, when `nxgt:outdated` reports them behind.
+- **CI**, the required one: Biome, build (every package, about 6 s),
+  typecheck, tests, `check:docs` and the changeset check, on the lockfile's
+  toolchain — the first alternative of each peer range (`typescript: ^6.0.3
+  || ^7.0.0` installs 6), except the `@nxgt/*` peers, whose devDependencies
+  are bumped to npm `latest`, the top of the range, when `nxgt:outdated`
+  reports them behind. Typecheck and tests take `--since=origin/<base>`:
+  `scripts/workspace.ts` runs only the packages `git diff --name-only
+  <ref>...HEAD` touches and every package that needs one of them, transitively
+  (`affected`, spec'd in `workspace.spec.ts`; the `examples/` depend on the
+  packages by name, so they follow). A changed file outside `packages/` and
+  `examples/` that is not docs, a changeset or a note (`bun.lock`, the root
+  `package.json`, `tsconfig*`, `biome.json`, `build.ts`, `bunfig.toml`,
+  `.github/`, `scripts/`) runs every package. Bun's install cache
+  (`~/.bun/install/cache`, keyed on `bun.lock`) is restored by the `setup`
+  action. Locally `bun run typecheck` and `bun run test` still run everything.
+
+`.github/workflows/nightly.yml` runs the rest every night on `develop`
+(`schedule`, 07:23 UTC) and on `workflow_dispatch`, never on a pull request:
+
+- **Artifacts**: `bun run verify:artifacts` (about 50 s: it packs every
+  package and installs it as a consumer). It also runs before each publish.
 - **Newest peers**: `scripts/newest-peers.ts` pins each peer to the last
   alternative of its range, then the same build, typecheck, tests and
   `verify:artifacts`. Widening a range is all it takes for this to test it.
@@ -359,10 +377,13 @@ installed tarball with `--help`.
   newest versions `@alxia/create` resolves. A few minutes measured
   locally, most of it the four image builds; kept out of `bun run test`.
 
-The last four install versions `bun.lock` does not hold (Newest majors and
-Templates resolve without it), so an upstream release can turn them red with
-no change here. They are informational: read them, never make
-them required. `newest-peers.ts`, `floor-peers.ts` and `newest-majors.ts`
+The other four nightly jobs install versions `bun.lock` does not hold (Newest
+majors and Templates drop it), so an upstream release can turn them red with no
+change here, and they only restore Bun's cache (`save-cache: false` on the
+`setup` action), never save it. They are informational: read them, never make
+them required, and a pull request that widens a peer range runs
+`bun scripts/newest-peers.ts` locally (or dispatches Nightly on its branch).
+`newest-peers.ts`, `floor-peers.ts` and `newest-majors.ts`
 rewrite manifests in place; never commit what they write.
 
 `.github/workflows/nxgt-versions.yml` runs one more, every Monday and on
@@ -435,7 +456,7 @@ Merging to `develop` opens a "Version packages" PR; merging that publishes
 with `bun publish`, in dependency order. @softistx/janus* is private on GitHub Packages: `bun install` reads
 `$GITHUB_TOKEN` (`read:packages`; locally `export GITHUB_TOKEN=$(gh auth token)`),
 and CI passes the org secret `PACKAGES_TOKEN` as `GITHUB_TOKEN`
-at job level in every job of `ci.yml` and `release.yml` (installs and
+at job level in every job of `ci.yml`, `nightly.yml` and `release.yml` (installs and
 `verify:artifacts`; the changesets action's own API calls keep the job token). Floor,
 newest and `nxgt:outdated` checks are scoped to `@nxgt/*` and skip it (the janus floor is its lock's version; extending them to GitHub Packages is open). `verify:artifacts` asks GitHub Packages for the scope, with the same token. A public `@alxia/janus` thus has a private peer (owner decision, 2026-11-04). Registry configuration lives in
 `bunfig.toml`, never in `.npmrc`; publishing reads `$NPM_TOKEN`. Every
