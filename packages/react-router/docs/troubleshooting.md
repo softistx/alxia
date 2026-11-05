@@ -565,6 +565,25 @@ await app.request('/?index', { method: 'POST', body: new URLSearchParams({ step:
 
 The single-fetch form is `POST /_.data?index`.
 
+### `TypeError: socialRoutes(): paths.base must be a path of this site with no query or fragment, starting with a single "/"; got …`
+
+`paths.base`, `paths.signIn` or `paths.secondFactor` (the message names which)
+is not a path of this site: it has no leading `/`, starts with `//`, or holds a
+`?` or `#`.
+
+```ts
+socialRoutes({ /* … */ paths: { base: '/auth', signIn: '/sign-in' } });
+```
+
+### `404 Not Found` from `/auth/:provider` or its callback
+
+The `:provider` of the URL is not in `providers`. `start` and `callback` throw
+the 404 before reading the cookie or calling the API.
+
+```ts
+socialRoutes({ providers: ['google', 'github'] /* … */ });
+```
+
 ### `TypeError: reactRouter(): client is …, which is not a directory. …`
 
 ```text

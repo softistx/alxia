@@ -1067,15 +1067,34 @@ API's token in (a janus `Set-Cookie` cannot be relayed to the browser).
 import { socialRoutes } from '@alxia/react-router/session';
 import { cookies } from './session.server';
 
-export const social = socialRoutes<AppContext>({
+// The app's own: its caller context and its GraphQL client.
+declare const apiOf: (context: AppContext | undefined) => {
+	socialSignInStart(input: {
+		provider: string;
+		returnTo: string;
+	}): Promise<{ url: string; flow: string }>;
+	socialSignInComplete(input: {
+		provider: string;
+		callbackUrl: string;
+		flow: string;
+	}): Promise<
+		| { kind: 'session'; token: string; expiresAt: string }
+		| { kind: 'secondFactor'; challenge: string }
+		| { kind: 'error'; code: string }
+	>;
+};
+interface AppContext {
+	readonly user?: string;
+}
+
+export const social = socialRoutes<AppContext, 'google' | 'github'>({
 	providers: ['google', 'github'],
 	flowCookie: { secure: !import.meta.env.DEV },
 	start: (provider, { returnTo, context }) =>
-		context.api.socialSignInStart({ provider, returnTo }),
+		apiOf(context).socialSignInStart({ provider, returnTo }),
 	complete: ({ provider, callbackUrl, flow }, { context }) =>
-		context.api.socialSignInComplete({ provider, callbackUrl, flow }),
-	commitSession: cookies.commit,
-	commitChallenge: cookies.commitChallenge,
+		apiOf(context).socialSignInComplete({ provider, callbackUrl, flow }),
+	cookies,
 });
 ```
 
@@ -1093,19 +1112,39 @@ export const loader = social.callback;
   to `url`.
 - `callback` reads that cookie (none: the sign-in page with
   `?error=flow_missing`, and the API is not called), gives `complete` the full
-  callback URL, and always clears the cookie. `complete` answers one of:
-  `{ kind: 'session', token, expiresAt, returnTo? }` (the session cookie is
-  written, then a redirect to `returnTo`, checked), `{ kind: 'secondFactor',
-  challenge, expiresAt?, returnTo? }` (the challenge cookie is written, then a
-  redirect to `/sign-in/second-factor?next=…`) or `{ kind: 'error', code }`
-  (a redirect to `/sign-in?error=<code>`).
+  callback URL, and clears the cookie on every outcome it lands. `complete`
+  answers one of: `{ kind: 'session', token, expiresAt, returnTo? }` (the
+  session cookie is written and any challenge cookie cleared, then a redirect
+  to `returnTo`, checked), `{ kind: 'secondFactor', challenge, expiresAt?,
+  returnTo? }` (the challenge cookie is written, then a redirect to
+  `/sign-in/second-factor?next=…`; `?next` is left out when `returnTo` is `/`)
+  or `{ kind: 'error', code }` (a redirect to `/sign-in?error=<code>`).
+  A session with no token or an end that is missing, unreadable or past, a
+  second factor with an empty challenge, and a second factor when `cookies`
+  has no challenge helpers, are each an error outcome with the code
+  `invalid_session` (`invalidSessionCode` changes it).
 - The state check is the API's: a flow token that does not match the callback's
   `state` comes back as an error outcome. A `complete` that throws (the API is
-  unreachable) is not caught; the route's error boundary answers.
+  unreachable) is not caught: the route's error boundary answers, and the flow
+  cookie is left to expire after its 600 s.
 - `paths: { base, signIn, secondFactor }`, `errorParam` and `missingFlowCode`
-  change the defaults; each path must be a path of this site (a `TypeError`
-  otherwise). Give the flow cookie's `Path` (`paths.base`) the prefix the two
-  routes share.
+  change the defaults (`signIn` is `/sign-in` and `secondFactor` is
+  `/sign-in/second-factor`); each path must be a path of this site (a
+  `TypeError` otherwise). `flowCookie.name` must be an RFC 6265 token with no
+  `__Secure-` or `__Host-` prefix and `flowCookie.seconds` a finite number
+  above 0, or `socialRoutes()` throws a `TypeError`.
+- **Both routes must live under `paths.base`** (`/auth` by default): the flow
+  cookie's `Path` is that prefix, so a route elsewhere never receives it and
+  the callback answers `flow_missing`.
+- **GET callbacks only.** A provider that answers with a cross-site `POST`
+  (`response_mode=form_post`, as Apple does) is not supported: a `Lax` cookie is
+  not sent on a cross-site POST, so the flow cookie would be missing.
+- A `sameSite: 'strict'` session cookie is not sent on the request that follows
+  the provider's redirect chain, so the page the callback lands on can look
+  signed out until the next navigation. Keep `lax` for a social sign-in.
+- A social sign-in over a browser that already holds a session writes the new
+  cookie but does not revoke the old API session: it ends when it expires.
+  Revoke it in `complete` (the request's cookie is on `request`) if that matters.
 
 ## Pages a mail's link opens
 
