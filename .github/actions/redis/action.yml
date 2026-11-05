@@ -1,0 +1,28 @@
+name: 'Start Redis'
+description: 'Starts a Redis container on a free loopback port and exports REDIS_URL and REDIS_CONTAINER'
+
+runs:
+  using: 'composite'
+  steps:
+    # A `services:` container leans on the runner's own Docker setup, and the
+    # runners of one machine share its ports. So: a free loopback port, a name
+    # unique to the run, attempt and job, and the URL exported as REDIS_URL,
+    # which @alxia/redis's and @alxia/events's specs read. Docker is a
+    # requirement of the runners; the step says so when it is missing.
+    - name: Start Redis
+      shell: bash
+      run: |
+        set -eo pipefail
+        docker info >/dev/null 2>&1 || { echo "::error::Docker is not usable on this runner"; exit 1; }
+        name="alxia-redis-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$GITHUB_JOB"
+        docker run -d --name "$name" -p 127.0.0.1::6379 redis:7.4
+        echo "REDIS_CONTAINER=$name" >> "$GITHUB_ENV"
+        ready=0
+        for _ in $(seq 60); do
+          if docker exec "$name" redis-cli ping 2>/dev/null | grep -q PONG; then ready=1; break; fi
+          sleep 1
+        done
+        [ "$ready" = 1 ] || { docker logs "$name"; exit 1; }
+        port=$(docker port "$name" 6379/tcp | head -n 1 | sed 's/.*://')
+        [[ "$port" =~ ^[0-9]+$ ]] || { echo "::error::no host port for $name"; exit 1; }
+        echo "REDIS_URL=redis://127.0.0.1:$port" >> "$GITHUB_ENV"

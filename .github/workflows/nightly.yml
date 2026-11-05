@@ -25,7 +25,7 @@ jobs:
     # happened three times in nxgt-core. About 50 s, which is why it is not on
     # every pull request.
     name: Artifacts
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     timeout-minutes: 10
     env:
       # Reads the private @softistx/* packages (bunfig.toml), in every install
@@ -49,26 +49,17 @@ jobs:
     # resolves without a lockfile, so an upstream release can turn it red
     # with no change here: read it, do not make it a required check.
     name: Newest peers
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     timeout-minutes: 12
-    services:
-      redis:
-        image: redis:7.4
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 2s
-          --health-timeout 2s
-          --health-retries 10
     env:
       # Reads the private @softistx/* packages (bunfig.toml), in every install
       # and in verify:artifacts.
       GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
-      REDIS_URL: redis://localhost:6379
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+      - name: Start Redis
+        uses: ./.github/actions/redis
       - name: Setup
         uses: ./.github/actions/setup
         with:
@@ -85,32 +76,26 @@ jobs:
         run: bun run test
       - name: Verify the built artifacts load
         run: bun run verify:artifacts
+      - name: Stop Redis
+        if: ${{ always() }}
+        run: docker rm -f "${REDIS_CONTAINER:-none}" || true
 
   floor-peers:
     # The lock runs the top of each @nxgt/* peer range; this job its floor, the
     # lowest published version the range admits. Informational: read it, do not
     # make it a required check.
     name: Floor peers
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     timeout-minutes: 12
-    services:
-      redis:
-        image: redis:7.4
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 2s
-          --health-timeout 2s
-          --health-retries 10
     env:
       # Reads the private @softistx/* packages (bunfig.toml), in every install
       # and in verify:artifacts.
       GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
-      REDIS_URL: redis://localhost:6379
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+      - name: Start Redis
+        uses: ./.github/actions/redis
       - name: Setup
         uses: ./.github/actions/setup
         with:
@@ -125,6 +110,9 @@ jobs:
         run: bun run test
       - name: Verify the built artifacts load
         run: bun run verify:artifacts
+      - name: Stop Redis
+        if: ${{ always() }}
+        run: docker rm -f "${REDIS_CONTAINER:-none}" || true
 
   newest-majors:
     # "Newest peers" proves the peer ranges as written. This one tries what
@@ -138,7 +126,7 @@ jobs:
     # loads. A change in behaviour shows only once a range is widened and
     # the Newest peers job runs the specs on it.
     name: Newest majors
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     timeout-minutes: 8
     env:
       # Reads the private @softistx/* packages (bunfig.toml), in every install
@@ -171,7 +159,7 @@ jobs:
     # with no change here: informational, like the peer jobs above. Measured
     # locally in a few minutes, most of it the four docker builds.
     name: Templates
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     timeout-minutes: 10
     env:
       # Reads the private @softistx/* packages (bunfig.toml), in every install
