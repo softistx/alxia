@@ -235,7 +235,7 @@ describe('socialRoutes() review cases', () => {
 		expect(b.headers.get('location')).toBe('/sign-in?error=invalid_session');
 	});
 
-	test('a session landing clears an existing challenge cookie', async () => {
+	test('a session landing clears the challenge cookie', async () => {
 		const response = await land({
 			kind: 'session',
 			token: 't',

@@ -1,4 +1,4 @@
-import { type SessionCookies, challengeCleared } from './cookies';
+import { challengeCleared, type SessionCookies } from './cookies';
 import { secondFactorPath } from './model/paths';
 import { safeNext } from './model/safe-next';
 import { sitePath } from './model/site-path';
@@ -110,6 +110,62 @@ const found = (location: string, cookies: readonly string[]): Response => {
 	return new Response(null, { status: 302, headers });
 };
 
+/** The flow cookie's checked name (prefixed when secure), lifetime and flag. */
+function flowCookieOf(flowCookie: SocialFlowCookie): {
+	readonly name: string;
+	readonly seconds: number;
+	readonly secure: boolean;
+} {
+	const { secure, seconds = 600 } = flowCookie;
+	const baseName = flowCookie.name ?? 'social_flow';
+	if (!isCookieName(baseName) || /^__(?:Host|Secure)-/.test(baseName)) {
+		throw new TypeError(
+			`socialRoutes(): flowCookie.name ${JSON.stringify(baseName)} must be an RFC 6265 cookie name with no __Secure- or __Host- prefix (the package adds __Secure- when secure is true).`,
+		);
+	}
+	if (!Number.isFinite(seconds) || seconds <= 0) {
+		throw new TypeError(
+			`socialRoutes(): flowCookie.seconds must be a finite number above 0; got ${seconds}.`,
+		);
+	}
+	return { name: `${secure ? '__Secure-' : ''}${baseName}`, seconds, secure };
+}
+
+/** What `landOutcome` reads: data and the two closures that build a response. */
+interface LandContext {
+	readonly cookies: SessionCookies<boolean>;
+	readonly secondFactor: string;
+	readonly clear: () => string;
+	readonly failed: (code: string) => Response;
+	readonly invalid: string;
+}
+
+/** Where a `complete` outcome leads; the flow cookie is cleared on each. */
+function landOutcome(ctx: LandContext, outcome: SocialOutcome): Response {
+	const { cookies, clear, failed, invalid } = ctx;
+	if (outcome.kind === 'error') return failed(outcome.code);
+	if (outcome.kind === 'session') {
+		// A session with no token or no readable, future end would be set and dead at once.
+		if (
+			!outcome.token ||
+			!outcome.expiresAt ||
+			millisOf(outcome.expiresAt) <= Date.now()
+		) {
+			return failed(invalid);
+		}
+		return found(safeNext(outcome.returnTo), [
+			clear(),
+			cookies.commit(outcome.token, outcome.expiresAt),
+			...challengeCleared(cookies),
+		]);
+	}
+	if (!outcome.challenge || !cookies.commitChallenge) return failed(invalid);
+	return found(secondFactorPath(safeNext(outcome.returnTo), ctx.secondFactor), [
+		clear(),
+		cookies.commitChallenge(outcome.challenge, outcome.expiresAt),
+	]);
+}
+
 /**
  * The two routes of a social sign-in for a BFF that keeps the API's session
  * token in its own cookie: `start` redirects to the provider with a flow
@@ -143,35 +199,26 @@ export function socialRoutes<C = unknown, P extends string = string>(
 	const signIn = sitePath(options.paths?.signIn ?? '/sign-in', {
 		label: 'socialRoutes(): paths.signIn',
 	});
-	const { secure, seconds = 600 } = options.flowCookie;
-	const baseName = options.flowCookie.name ?? 'social_flow';
-	if (!isCookieName(baseName) || /^__(?:Host|Secure)-/.test(baseName)) {
-		throw new TypeError(
-			`socialRoutes(): flowCookie.name ${JSON.stringify(baseName)} must be an RFC 6265 cookie name with no __Secure- or __Host- prefix (the package adds __Secure- when secure is true).`,
-		);
-	}
-	if (!Number.isFinite(seconds) || seconds <= 0) {
-		throw new TypeError(
-			`socialRoutes(): flowCookie.seconds must be a finite number above 0; got ${seconds}.`,
-		);
-	}
-	const name = `${secure ? '__Secure-' : ''}${baseName}`;
-	const invalid = options.invalidSessionCode ?? 'invalid_session';
-	const { cookies } = options;
+	const { name, seconds, secure } = flowCookieOf(options.flowCookie);
 	const errorParam = options.errorParam ?? 'error';
 	const missing = options.missingFlowCode ?? 'flow_missing';
-	const providers = new Set(options.providers);
-	const keep = (flow: string) =>
-		serializeCookie(name, flow, { maxAge: seconds, path: base, secure });
+	const providers = new Set<string>(options.providers);
 	const clear = () =>
 		serializeCookie(name, '', { maxAge: 0, path: base, secure });
 	const failed = (code: string) => {
 		const url = new URLSearchParams({ [errorParam]: code });
 		return found(`${signIn}?${url}`, [clear()]);
 	};
+	const land: LandContext = {
+		cookies: options.cookies,
+		secondFactor,
+		clear,
+		failed,
+		invalid: options.invalidSessionCode ?? 'invalid_session',
+	};
 	const providerOf = (args: SocialArgs<C>): P => {
 		const provider = args.params.provider;
-		if (provider === undefined || !providers.has(provider as P)) {
+		if (provider === undefined || !providers.has(provider)) {
 			throw new Response('Not Found', { status: 404 });
 		}
 		return provider as P;
@@ -189,7 +236,12 @@ export function socialRoutes<C = unknown, P extends string = string>(
 				context: args.context,
 				returnTo,
 			});
-			return found(started.url, [keep(started.flow)]);
+			const keep = serializeCookie(name, started.flow, {
+				maxAge: seconds,
+				path: base,
+				secure,
+			});
+			return found(started.url, [keep]);
 		},
 		async callback(args) {
 			const provider = providerOf(args);
@@ -199,24 +251,7 @@ export function socialRoutes<C = unknown, P extends string = string>(
 				{ provider, callbackUrl: args.request.url, flow },
 				{ request: args.request, context: args.context },
 			);
-			if (outcome.kind === 'error') return failed(outcome.code);
-			if (outcome.kind === 'session') {
-				// A session with no token or no readable, future end would be set and dead at once.
-				if (!outcome.token || millisOf(outcome.expiresAt) <= Date.now()) {
-					return failed(invalid);
-				}
-				return found(safeNext(outcome.returnTo), [
-					clear(),
-					cookies.commit(outcome.token, outcome.expiresAt),
-					...challengeCleared(cookies),
-				]);
-			}
-			if (!outcome.challenge || !cookies.commitChallenge)
-				return failed(invalid);
-			return found(secondFactorPath(safeNext(outcome.returnTo), secondFactor), [
-				clear(),
-				cookies.commitChallenge(outcome.challenge, outcome.expiresAt),
-			]);
+			return landOutcome(land, outcome);
 		},
 	};
 }
