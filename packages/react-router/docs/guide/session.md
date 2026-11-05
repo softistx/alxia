@@ -1054,6 +1054,59 @@ With no try left, a mailed code is over (`error: 'expired'`: ask for a new
 one), and an app or a recovery code is `locked`: asking again would fail
 too, so the form says to wait.
 
+## Social sign-in
+
+A BFF that offers "Sign in with Google" needs two routes: one that sends the
+browser to the provider, and one the provider calls back. `socialRoutes` writes
+both. The GraphQL calls (`socialSignInStart`, `socialSignInComplete`) stay the
+app's, since the app owns its API client and the session cookie it keeps the
+API's token in (a janus `Set-Cookie` cannot be relayed to the browser).
+
+```ts
+// app/social.server.ts
+import { socialRoutes } from '@alxia/react-router/session';
+import { cookies } from './session.server';
+
+export const social = socialRoutes<AppContext>({
+	providers: ['google', 'github'],
+	flowCookie: { secure: !import.meta.env.DEV },
+	start: (provider, { returnTo, context }) =>
+		context.api.socialSignInStart({ provider, returnTo }),
+	complete: ({ provider, callbackUrl, flow }, { context }) =>
+		context.api.socialSignInComplete({ provider, callbackUrl, flow }),
+	commitSession: cookies.commit,
+	commitChallenge: cookies.commitChallenge,
+});
+```
+
+```ts
+// app/routes/auth.$provider.tsx
+export const loader = social.start;
+// app/routes/auth.$provider.callback.tsx
+export const loader = social.callback;
+```
+
+- `start` answers a 404 for a provider that is not in `providers`. It passes
+  the request's `?next` (checked with `safeNext`, `/` otherwise) as
+  `returnTo`, keeps the `flow` token in an `HttpOnly; SameSite=Lax` cookie
+  (`social_flow`, `__Secure-` when `secure`, `Path=/auth`, 600 s) and redirects
+  to `url`.
+- `callback` reads that cookie (none: the sign-in page with
+  `?error=flow_missing`, and the API is not called), gives `complete` the full
+  callback URL, and always clears the cookie. `complete` answers one of:
+  `{ kind: 'session', token, expiresAt, returnTo? }` (the session cookie is
+  written, then a redirect to `returnTo`, checked), `{ kind: 'secondFactor',
+  challenge, expiresAt?, returnTo? }` (the challenge cookie is written, then a
+  redirect to `/sign-in/second-factor?next=…`) or `{ kind: 'error', code }`
+  (a redirect to `/sign-in?error=<code>`).
+- The state check is the API's: a flow token that does not match the callback's
+  `state` comes back as an error outcome. A `complete` that throws (the API is
+  unreachable) is not caught; the route's error boundary answers.
+- `paths: { base, signIn, secondFactor }`, `errorParam` and `missingFlowCode`
+  change the defaults; each path must be a path of this site (a `TypeError`
+  otherwise). Give the flow cookie's `Path` (`paths.base`) the prefix the two
+  routes share.
+
 ## Pages a mail's link opens
 
 A magic link, a password reset or an invitation opens a page whose URL
