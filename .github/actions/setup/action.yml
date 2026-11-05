@@ -9,6 +9,12 @@ inputs:
 runs:
   using: 'composite'
   steps:
+    # Node 22+ for the tools that run under node: a self-hosted runner's
+    # system Node may be older (18 on the vps ones).
+    - name: Setup Node
+      uses: actions/setup-node@v4
+      with:
+        node-version: '24'
     # GitHub-hosted runners carry no Bun, and the version must match the one
     # the lockfile was written with.
     - name: Setup Bun
