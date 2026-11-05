@@ -5,7 +5,7 @@
  */
 import { describe, expect, mock, spyOn, test } from 'bun:test';
 import { alxia } from '@alxia/core';
-import { ContainerDisposedError, container, token } from '@nxgt/di';
+import { ContainerDisposedError, container, token } from '@softistx/di';
 import { di } from './di';
 
 const Pool = token<{ query(): string }>()('pool');

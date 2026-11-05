@@ -8,7 +8,7 @@ Redis.
 ```ts
 import { alxia, validate } from '@alxia/core';
 import { idempotency, type IdempotencyErrorBody } from '@alxia/redis';
-import { connectRedis } from '@nxgt/redis';
+import { connectRedis } from '@softistx/redis';
 import { z } from 'zod';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
@@ -112,7 +112,7 @@ interface IdempotencyErrorBody {
 ```ts
 import { alxia, validate } from '@alxia/core';
 import { idempotency, type IdempotencyErrorBody } from '@alxia/redis';
-import { connectRedis } from '@nxgt/redis';
+import { connectRedis } from '@softistx/redis';
 import { z } from 'zod';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
@@ -161,7 +161,7 @@ gets the replay rather than the `409`:
 ```ts
 import { alxia } from '@alxia/core';
 import { idempotency, type IdempotencyErrorBody } from '@alxia/redis';
-import { connectRedis } from '@nxgt/redis';
+import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
 
@@ -191,7 +191,7 @@ reads the forwarded header. Where requests carry a user, scope by the user:
 ```ts
 import { alxia } from '@alxia/core';
 import { idempotency, type IdempotencyErrorBody } from '@alxia/redis';
-import { connectRedis } from '@nxgt/redis';
+import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
 
@@ -226,7 +226,7 @@ client is allowed through. Declare them **before**:
 import { alxia } from '@alxia/core';
 import { rateLimit } from '@alxia/rate-limit';
 import { idempotency, redisStore } from '@alxia/redis';
-import { connectRedis } from '@nxgt/redis';
+import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
 
@@ -274,5 +274,5 @@ Yield (`await Bun.sleep(0)`) inside long synchronous work, or move it to a
 
 - [Rate limits](rate-limits.md) — `redisStore`.
 - [Testing](testing.md) — specs for a guarded route.
-- [`@nxgt/redis`](https://www.npmjs.com/package/@nxgt/redis) —
+- `@softistx/redis` —
   the primitive underneath, for idempotency outside HTTP.

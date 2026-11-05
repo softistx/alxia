@@ -1,6 +1,6 @@
-import type { Mongo, MongoActor } from '@nxgt/mongo';
-import type { Migration } from '@nxgt/mongo/migrations';
-import { migrate } from '@nxgt/mongo/migrations';
+import type { Mongo, MongoActor } from '@softistx/mongo';
+import type { Migration } from '@softistx/mongo/migrations';
+import { migrate } from '@softistx/mongo/migrations';
 import { visitTenants } from './each-tenant';
 import { unknownOrganization } from './errors';
 import { dbOf, migrateTargets } from './migrate';

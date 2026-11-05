@@ -1,9 +1,9 @@
 /**
- * The errors `@alxia/di` throws. Each extends `@nxgt/di`'s `DiError` and
+ * The errors `@alxia/di` throws. Each extends `@softistx/di`'s `DiError` and
  * carries a stable `code`: match on it, or on the class, never on the message.
  */
 
-import { DiError } from '@nxgt/di';
+import { DiError } from '@softistx/di';
 
 /**
  * An `expose` middleware ran with no Scope on the context. The types refuse

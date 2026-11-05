@@ -16,7 +16,7 @@ import {
 	createTelemetry,
 	type SpanRecord,
 	uninstallTelemetry,
-} from '@nxgt/telemetry';
+} from '@softistx/telemetry';
 import { telemetry } from './telemetry';
 
 let stop: (() => Promise<void>) | undefined;

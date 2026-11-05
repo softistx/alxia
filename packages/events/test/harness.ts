@@ -12,7 +12,7 @@ import {
 	id,
 	openMongo,
 	type TypedCollection,
-} from '@nxgt/mongo';
+} from '@softistx/mongo';
 import { ObjectId } from 'mongodb';
 import { z } from 'zod';
 import {

@@ -12,7 +12,7 @@ import {
 	originalUrl,
 	settle,
 } from '@alxia/core';
-import type { SpanScope, Telemetry } from '@nxgt/telemetry';
+import type { SpanScope, Telemetry } from '@softistx/telemetry';
 import { HTTP_ROUTE, operationSpan, requestAttributes } from './attributes';
 import { operationSpans } from './socket';
 import { handOver, record } from './span';

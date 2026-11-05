@@ -1,6 +1,6 @@
 import { describe, expect, spyOn, test } from 'bun:test';
 import { alxia } from '@alxia/core';
-import { container, ScopeDisposedError, token } from '@nxgt/di';
+import { container, ScopeDisposedError, token } from '@softistx/di';
 import {
 	Greeting,
 	Principal,

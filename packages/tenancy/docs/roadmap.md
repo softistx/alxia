@@ -36,7 +36,7 @@ Nothing scheduled yet.
   The two stores keep a tenant's data in a database of its own, or alone.
 - **A tenant resolved from a host name or a path.** The tenant comes from a
   header; the host's edge can set it.
-- **Other databases than MongoDB.** The stores are written on `@nxgt/mongo`.
+- **Other databases than MongoDB.** The stores are written on `@softistx/mongo`.
 
 ## Shipped
 

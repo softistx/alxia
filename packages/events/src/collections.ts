@@ -1,5 +1,5 @@
 import { defineModule } from '@alxia/modules';
-import { defineCollection, id } from '@nxgt/mongo';
+import { defineCollection, id } from '@softistx/mongo';
 import { z } from 'zod';
 
 const DAY = 24 * 3600;

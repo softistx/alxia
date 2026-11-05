@@ -12,7 +12,7 @@ import {
 	type Signal,
 	type SpanRecord,
 	uninstallTelemetry,
-} from '@nxgt/telemetry';
+} from '@softistx/telemetry';
 import { telemetry } from './telemetry';
 
 afterEach(() => uninstallTelemetry());

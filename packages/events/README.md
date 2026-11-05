@@ -1,15 +1,23 @@
 # @alxia/events
 
-An event bus for an application on [`@nxgt/mongo`](https://www.npmjs.com/package/@nxgt/mongo)
-and [`@nxgt/redis`](https://www.npmjs.com/package/@nxgt/redis), built on a
+An event bus for an application on `@softistx/mongo`
+and `@softistx/redis`, built on a
 transactional outbox. A module writes an event in the same MongoDB transaction
 as the change that caused it, so the two stand or fall together. A relay hands
 each event to the modules that subscribed, through queues; each subscriber
 applies it once, however many times it is delivered.
 
 ```sh
-bun add @alxia/events @alxia/modules @alxia/tenancy @nxgt/mongo @nxgt/redis mongodb zod
+bun add @alxia/events @alxia/modules @alxia/tenancy @softistx/mongo @softistx/redis mongodb zod
 bun add -d typescript
+```
+
+`@softistx/mongo` and `@softistx/redis` are private, on GitHub Packages. Map the scope in your
+project's `bunfig.toml` and export `GITHUB_TOKEN`, a token with `read:packages`:
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
 ```
 
 MongoDB must run as a **replica set** (transactions need one). See
@@ -26,7 +34,7 @@ import {
 	type SubscriberContext,
 } from '@alxia/events';
 import { single } from '@alxia/tenancy';
-import { connectMongo, defineMongo, openMongo } from '@nxgt/mongo';
+import { connectMongo, defineMongo, openMongo } from '@softistx/mongo';
 
 // `Tenant` and `Core` are your tenant and core collection wirings
 // (see the guide, "Write a subscriber").
@@ -88,7 +96,7 @@ In production, a relay and workers run beside the app. Each module that
 subscribes gets a queue, `events.<module>`:
 
 ```ts
-import { bindQueue, connectRedis } from '@nxgt/redis';
+import { bindQueue, connectRedis } from '@softistx/redis';
 import { createEvents, eventsQueue } from '@alxia/events';
 
 const redis = await connectRedis(process.env.REDIS_URL!);
@@ -133,7 +141,7 @@ await events.drain(scope.tenant.id); // omit the tenant to drain every tenant
 | `events.emit(source, event, options?)` | writes the event through `source.mongo`, a transaction's handle |
 | `events.drain(tenant?)` | runs pending events through their subscribers in this process |
 | `events.relay(options)` | `tick()`, `start()`, `stop()`: a leader-locked poll that enqueues jobs |
-| `events.work(options?)` | one `@nxgt/redis` worker per subscribing module's queue |
+| `events.work(options?)` | one `@softistx/redis` worker per subscribing module's queue |
 | `events.deadLetters({ limit? })` | the jobs that used all their attempts |
 | `eventsQueue(module, options?)`, `queueName(module)`, `EventsQueueOptions`, `EventQueue`, `EventJob` | the definition of `events.<module>`, its options, the bound queue's type and a job's payload |
 | `deliver(store, mongo, tenant, event, subscription)`, `Delivery` | one subscriber, once: inbox row plus handler in a transaction, handed its module's narrowed scope |
@@ -142,7 +150,7 @@ await events.drain(scope.tenant.id); // omit the tenant to drain every tenant
 | `EventsError`, `EventsErrorCode` | the refusals, with a stable `code` namespaced `events.` (`events.undeclared-type`, `events.missing-queue`, ...) |
 | `EventEnvelope`, `EventInput`, `EmitOptions`, `EventWorkers`, `EmitSource`, `EventsMongo`, `Subscriber`, `SubscriberContext`, `DeadLetter`, `Relay`, `RelayOptions`, `Events`, `EventsOptions` | the types |
 
-Peers: `@alxia/modules`, `@alxia/tenancy`, `@nxgt/mongo`, `@nxgt/redis`,
+Peers: `@alxia/modules`, `@alxia/tenancy`, `@softistx/mongo`, `@softistx/redis`,
 `mongodb`, `zod`, `typescript`.
 
 ## Documentation

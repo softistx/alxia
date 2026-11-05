@@ -1,5 +1,5 @@
 import type { Tenant, TenantStore } from '@alxia/tenancy';
-import type { WorkOptions } from '@nxgt/redis';
+import type { WorkOptions } from '@softistx/redis';
 import { deliver } from './deliver';
 import { dispatchPending, type Send } from './dispatch';
 import { fromWire, toWire } from './envelope';

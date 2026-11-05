@@ -6,8 +6,8 @@ import {
 	id,
 	type Mongo,
 	openMongo,
-} from '@nxgt/mongo';
-import { defineMigration, type Migration } from '@nxgt/mongo/migrations';
+} from '@softistx/mongo';
+import { defineMigration, type Migration } from '@softistx/mongo/migrations';
 import { ObjectId } from 'mongodb';
 import { z } from 'zod';
 import type { Tenant, TenantRegistry, TenantStatus } from '../src';

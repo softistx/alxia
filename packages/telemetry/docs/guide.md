@@ -8,7 +8,7 @@ call another service from inside it.
 ```ts
 import { alxia } from '@alxia/core';
 import { telemetry } from '@alxia/telemetry';
-import { consoleExporter, createLogger } from '@nxgt/telemetry';
+import { consoleExporter, createLogger } from '@softistx/telemetry';
 
 const tracing = telemetry({ service: 'checkout', exporters: [consoleExporter()] });
 const log = createLogger('Orders');
@@ -27,7 +27,7 @@ app.listen(3000);
 
 `GET /orders/o-1` now writes a server span named `GET /orders/:id` to the
 console, and the `order read` log line carries that span's `traceId` and
-`spanId`. Swap `consoleExporter()` for any other `@nxgt/telemetry`
+`spanId`. Swap `consoleExporter()` for any other `@softistx/telemetry`
 exporter, and nothing else changes.
 
 ## The signature
@@ -53,7 +53,7 @@ interface Hooks {
 }
 ```
 
-`SpanScope`, `Telemetry` and `TelemetryOptions` are `@nxgt/telemetry`'s;
+`SpanScope`, `Telemetry` and `TelemetryOptions` are `@softistx/telemetry`'s;
 `RequestContext` is `@alxia/core`'s. `telemetry()` returns a middleware:
 pass it to `app.use`, called. A `use()` on the app runs on every request,
 so it traces them all, a 404 included, and it adds `span` and `telemetry`
@@ -74,7 +74,7 @@ and a span opened with `span()`, belong to it.
 ```ts
 import { alxia } from '@alxia/core';
 import { telemetry } from '@alxia/telemetry';
-import { consoleExporter, createLogger, span } from '@nxgt/telemetry';
+import { consoleExporter, createLogger, span } from '@softistx/telemetry';
 
 const log = createLogger('Orders');
 
@@ -184,7 +184,7 @@ is a span of its own, in the upgrade's trace.
 | ends | with the upgrade's answer | once the operation ended: its result sent, a subscription completed, stopped by its client or cut by the socket's close |
 | status | by the upgrade's answer | `error` when answered with errors: a resolver that threw, a document that fails validation, a subscription that failed |
 
-`@nxgt/telemetry` has no span links, so each operation is a child of the
+`@softistx/telemetry` has no span links, so each operation is a child of the
 upgrade's span rather than linked to it: its trace holds the connection's
 operations, each with its own duration. An upgrade `traced` leaves out
 has no span, nor have its operations, and an unsampled upgrade's
@@ -213,7 +213,7 @@ turns a `RangeError` into a 400:
 ```ts
 import { alxia, defineMiddleware } from '@alxia/core';
 import { telemetry } from '@alxia/telemetry';
-import { consoleExporter } from '@nxgt/telemetry';
+import { consoleExporter } from '@softistx/telemetry';
 
 const app = alxia()
 	.use(telemetry({ service: 'checkout', exporters: [consoleExporter()] }))
@@ -263,7 +263,7 @@ spans back, a test for one:
 
 ```ts
 import { HTTP_ROUTE, HTTP_STATUS } from '@alxia/telemetry';
-import type { SpanRecord } from '@nxgt/telemetry';
+import type { SpanRecord } from '@softistx/telemetry';
 
 function routeOf(span: SpanRecord): string {
 	return `${String(span.attributes[HTTP_ROUTE])} ${String(span.attributes[HTTP_STATUS])}`;
@@ -274,13 +274,13 @@ All of them are the server span's own: a child span — a database call, an
 outgoing request — and a log written inside the request carry its trace
 and span ids, not the request's path, method or the client's address. An
 attribute every log of a request should carry is yours to give, with
-`@nxgt/telemetry`'s `withAttributes`: it reaches what runs inside it, so
+`@softistx/telemetry`'s `withAttributes`: it reaches what runs inside it, so
 a middleware declared after `telemetry()` covers the rest of the request:
 
 ```ts
 import { alxia, defineMiddleware } from '@alxia/core';
 import { telemetry } from '@alxia/telemetry';
-import { withAttributes } from '@nxgt/telemetry';
+import { withAttributes } from '@softistx/telemetry';
 
 const app = alxia()
 	.use(telemetry({ service: 'shop' }))
@@ -303,7 +303,7 @@ call should carry:
 ```ts
 import { alxia } from '@alxia/core';
 import { telemetry } from '@alxia/telemetry';
-import { consoleExporter, span } from '@nxgt/telemetry';
+import { consoleExporter, span } from '@softistx/telemetry';
 
 const app = alxia()
 	.use(telemetry({ service: 'checkout', exporters: [consoleExporter()] }))
@@ -318,7 +318,7 @@ const app = alxia()
 	});
 ```
 
-`currentTraceparent()` from `@nxgt/telemetry` says the same thing without a
+`currentTraceparent()` from `@softistx/telemetry` says the same thing without a
 scope at hand. With httpyz, [`@nxgt/telemetry-httpyz`](https://www.npmjs.com/package/@nxgt/telemetry-httpyz)
 does it for every call.
 
@@ -328,7 +328,7 @@ does it for every call.
 ```ts
 import { alxia } from '@alxia/core';
 import { telemetry } from '@alxia/telemetry';
-import { consoleExporter } from '@nxgt/telemetry';
+import { consoleExporter } from '@softistx/telemetry';
 
 const app = alxia()
 	.use(telemetry({ service: 'checkout', exporters: [consoleExporter()], traceResponse: true }))
@@ -351,8 +351,8 @@ response.headers.get('traceparent'); // '00-<trace id>-<span id>-01'
 | `spanName` | `(ctx: RequestContext) => string` | `"<METHOD> <path>"` | the span's name when it opens, kept when no route matches |
 | `traceResponse` | `boolean` | `false` | sets `traceparent` on the response |
 
-With `service`, every [`TelemetryOptions`](https://www.npmjs.com/package/@nxgt/telemetry)
-of `@nxgt/telemetry` is accepted alongside:
+With `service`, every `TelemetryOptions`
+of `@softistx/telemetry` is accepted alongside:
 
 | Option | Type | Default | Effect |
 | --- | --- | --- | --- |
@@ -373,7 +373,7 @@ start-up, in a job — finds it too.
 
 ```ts
 import { telemetry } from '@alxia/telemetry';
-import { consoleExporter } from '@nxgt/telemetry';
+import { consoleExporter } from '@softistx/telemetry';
 
 const tracing = telemetry({
 	service: 'checkout',
@@ -390,7 +390,7 @@ shared with a worker, or built per test.
 ```ts
 import { alxia } from '@alxia/core';
 import { telemetry } from '@alxia/telemetry';
-import { consoleExporter, createTelemetry } from '@nxgt/telemetry';
+import { consoleExporter, createTelemetry } from '@softistx/telemetry';
 
 const shared = createTelemetry('checkout', { exporters: [consoleExporter()] }).install();
 
@@ -437,7 +437,7 @@ the request is traced, or named `"<METHOD> <path>"`, and nothing is logged.
 ```ts
 import { alxia } from '@alxia/core';
 import { telemetry } from '@alxia/telemetry';
-import { consoleExporter } from '@nxgt/telemetry';
+import { consoleExporter } from '@softistx/telemetry';
 
 const app = alxia()
 	.use(telemetry({ service: 'checkout', exporters: [consoleExporter()] }))
@@ -466,7 +466,7 @@ runs, and stop the app when the process is asked to end.
 ```ts
 import { alxia } from '@alxia/core';
 import { telemetry } from '@alxia/telemetry';
-import { consoleExporter } from '@nxgt/telemetry';
+import { consoleExporter } from '@softistx/telemetry';
 
 const tracing = telemetry({ service: 'checkout', exporters: [consoleExporter()] });
 
@@ -493,7 +493,7 @@ bun add @nxgt/telemetry-otlp
 ```ts
 import { alxia } from '@alxia/core';
 import { telemetry } from '@alxia/telemetry';
-import { ratioSampler } from '@nxgt/telemetry';
+import { ratioSampler } from '@softistx/telemetry';
 import { otlpExporter } from '@nxgt/telemetry-otlp';
 
 const tracing = telemetry({
@@ -533,7 +533,7 @@ import {
 	type Signal,
 	type SpanRecord,
 	uninstallTelemetry,
-} from '@nxgt/telemetry';
+} from '@softistx/telemetry';
 
 afterEach(() => uninstallTelemetry());
 

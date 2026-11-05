@@ -1,5 +1,5 @@
 import type { CachedResponse, CacheStore } from '@alxia/cache';
-import { bindCache, defineCache } from '@nxgt/redis';
+import { bindCache, defineCache } from '@softistx/redis';
 import { z } from 'zod';
 import { nameUnder, type RedisTarget } from './handle';
 
@@ -51,7 +51,7 @@ function tagKeeper(
 }
 
 /**
- * An `@alxia/cache` store in Redis, on `@nxgt/redis`'s typed caches: every
+ * An `@alxia/cache` store in Redis, on `@softistx/redis`'s typed caches: every
  * process sharing the Redis serves what one of them kept. A record that no
  * longer reads as a response is a miss, and is dropped. Tags are Redis sets
  * of the keys they name.
@@ -60,7 +60,7 @@ function tagKeeper(
  * app.use(cache({ ttl: 60, store: redisCacheStore(connection.client, { name: 'shop' }) }));
  * ```
  *
- * Given an `@nxgt/redis` handle instead of a client, every key, the tag sets
+ * Given an `@softistx/redis` handle instead of a client, every key, the tag sets
  * included, is under the handle's `prefix`.
  */
 export function redisCacheStore(
@@ -68,7 +68,7 @@ export function redisCacheStore(
 	options: RedisCacheStoreOptions,
 ): CacheStore {
 	const { client, name } = nameUnder(target, options.name);
-	// `@nxgt/redis` keeps a record for whole seconds; the store's own `ttl`
+	// `@softistx/redis` keeps a record for whole seconds; the store's own `ttl`
 	// and `stale` decide freshness to the millisecond.
 	const records = bindCache(
 		client,

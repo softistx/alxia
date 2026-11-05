@@ -7,7 +7,7 @@ how to close it.
 ```ts
 import { alxia } from '@alxia/core';
 import { redis } from '@alxia/redis';
-import { connectRedis } from '@nxgt/redis';
+import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL'] ?? 'redis://127.0.0.1:6379');
 
@@ -30,7 +30,7 @@ redis(client: RedisClient, options?: RedisContextOptions)        // a plugin, gi
 ```
 
 Any `RedisClient` will do. `connectRedis` from
-[`@nxgt/redis`](https://www.npmjs.com/package/@nxgt/redis) is the usual
+`@softistx/redis` is the usual
 way: it shares one client per URI across the process, connects it once
 even when two calls race, and gives back a `RedisConnection` with
 `client`, `ping()` and `close()`. A client you open yourself works the
@@ -57,7 +57,7 @@ connection first, then build the app:
 import { alxia } from '@alxia/core';
 import { rateLimit } from '@alxia/rate-limit';
 import { idempotency, redisStore } from '@alxia/redis';
-import { connectRedis } from '@nxgt/redis';
+import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
 
@@ -93,7 +93,7 @@ server that is not there keeps trying for about half a minute before it
 rejects. For a check that should fail at once, pass `autoReconnect: false`:
 
 ```ts
-import { connectRedis } from '@nxgt/redis';
+import { connectRedis } from '@softistx/redis';
 
 try {
 	const check = await connectRedis(Bun.env['REDIS_URL']!, { autoReconnect: false });
@@ -114,7 +114,7 @@ everywhere.
 
 ```ts
 import { alxia } from '@alxia/core';
-import { connectRedis } from '@nxgt/redis';
+import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
 
@@ -130,7 +130,7 @@ Nothing here listens to a signal. Close the connection when the process
 stops:
 
 ```ts
-import { connectRedis } from '@nxgt/redis';
+import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
 
@@ -140,10 +140,10 @@ process.on('SIGTERM', async () => {
 });
 ```
 
-`closeRedis()` from `@nxgt/redis` closes every client the process opened
+`closeRedis()` from `@softistx/redis` closes every client the process opened
 through `connectRedis` — the end of a test file, say.
 
-## With an `@nxgt/redis` handle
+## With an `@softistx/redis` handle
 
 `openRedis(defineRedis({ … }))` opens the client and wires the caches, a
 `prefix` and a lock in one object, the handle. Every export that takes a
@@ -154,7 +154,7 @@ every key it writes:
 import { cache } from '@alxia/cache';
 import { alxia, health } from '@alxia/core';
 import { idempotency, redis, redisCacheStore, redisCheck } from '@alxia/redis';
-import { defineCache, defineRedis, openRedis } from '@nxgt/redis';
+import { defineCache, defineRedis, openRedis } from '@softistx/redis';
 import { z } from 'zod';
 
 const users = defineCache({ name: 'user', key: (id: string) => id, ttl: 300, schema: z.object({ id: z.string(), name: z.string() }) });
@@ -177,7 +177,7 @@ const app = alxia()
 | `idempotency(handle, { name: 'orders' })` | `shop:orders:<route>:<scope>:<Idempotency-Key>` |
 | `redis(handle)` | `shop:<cache name>:<key>`, `lock:shop:<key>` |
 
-The lock is `@nxgt/redis`'s, which writes `lock:` first and the prefix inside
+The lock is `@softistx/redis`'s, which writes `lock:` first and the prefix inside
 it. `redis(handle)` puts `redis` (the client), `caches`, `lock` and `prefix` in
 the context; `caches` is the handle's own `cache` scope, typed by each schema.
 
@@ -192,7 +192,7 @@ never listened closes it, as it always did. Opt out with
 `redis(handle, { close: false })` when something else owns the handle. The
 stores and `idempotency` never close it; an app that does not mount
 `redis(handle)` closes the handle itself. A `client` that `defineRedis` was
-given is never closed by `@nxgt/redis`.
+given is never closed by `@softistx/redis`.
 
 **Health.** `redisCheck(handle)` is a check for `health({ checks })`: it
 passes while every instance answers a `PING` and is down when one does not;
@@ -205,7 +205,7 @@ several is refused with a `TypeError` naming them. Give a bare client,
 `handle.clients.<name>`, to the factory that lives on one of them, with the
 prefix in its `name`.
 
-**Defined once.** Since `@nxgt/redis` 0.7 the rate limit and the idempotent
+**Defined once.** Since `@softistx/redis` 0.7 the rate limit and the idempotent
 operation can be wired by `defineRedis` too, and `redisStore` and `idempotency`
 take what it wired: [Defined once, in `defineRedis`](#defined-once-in-defineredis).
 
@@ -218,14 +218,14 @@ under it, and the new keys start empty.
 `defineRedis` takes `limits` and `idempotency` next to `caches`, and the handle
 exposes each as `handle.limits.<name>` and `handle.idempotency.<name>`, typed
 from the definitions and writing `<prefix>:<name>:<key>`, the layout every
-`@nxgt/redis` consumer of the deployment shares. Hand the wired entry to the
+`@softistx/redis` consumer of the deployment shares. Hand the wired entry to the
 store and to the middleware instead of a name:
 
 ```ts
 import { alxia } from '@alxia/core';
 import { rateLimit } from '@alxia/rate-limit';
 import { idempotency, idempotencyResult, redisStore } from '@alxia/redis';
-import { defineIdempotency, defineRateLimit, defineRedis, openRedis } from '@nxgt/redis';
+import { defineIdempotency, defineRateLimit, defineRedis, openRedis } from '@softistx/redis';
 
 const api = defineRateLimit({ name: 'api', key: (ip: string) => ip, limit: 100, per: 60_000 });
 const orders = defineIdempotency({ name: 'orders', key: (id: string) => id, ttl: 86_400, schema: idempotencyResult });
@@ -274,7 +274,7 @@ What to know:
   does not: the by-name store counts under `shop:api:<limit>/<windowMs>:<key>`,
   the wired one under `shop:api:<key>`, so counts restart:
   [troubleshooting](../troubleshooting.md#counts-restart-after-moving-a-rate-limit-to-the-wired-form).
-- **Both forms stay**, on `@nxgt/redis` 0.9 and later: the peer is `^0.9.0`, so bump from 0.7 or 0.8.
+- **Both forms stay**, on `@softistx/redis` 0.9 and later: the peer is `^0.9.0`, so bump from 0.7 or 0.8.
 
 ## Naming keys
 
@@ -289,7 +289,7 @@ apps and several features can share one Redis:
 | `redis(client, { caches })` | each cache's own `<name>:<key>`, and `lock:<key>` |
 
 Two features given the same `name` share their keys; give each its own. Given a
-[handle](#with-an-nxgtredis-handle), each key also starts with its `prefix`.
+[handle](#with-an-softistxredis-handle), each key also starts with its `prefix`.
 
 ## Next
 

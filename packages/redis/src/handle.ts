@@ -1,8 +1,8 @@
-import type { BoundIdempotency, BoundRateLimit, Redis } from '@nxgt/redis';
+import type { BoundIdempotency, BoundRateLimit, Redis } from '@softistx/redis';
 import type { RedisClient } from 'bun';
 
 /**
- * What the factories take: Bun's own client, or the handle `@nxgt/redis`'s
+ * What the factories take: Bun's own client, or the handle `@softistx/redis`'s
  * `openRedis(defineRedis({ … }))` gives back.
  */
 export type RedisTarget = RedisClient | Redis<any>;
@@ -34,7 +34,7 @@ export function resolve(target: RedisTarget): ResolvedTarget {
 	const [only] = names;
 	if (names.length !== 1 || only === undefined) {
 		throw new TypeError(
-			`@alxia/redis: this @nxgt/redis handle wires ${names.length} Redis instances (${names.map((name) => `"${name}"`).join(', ')}), and one is needed. Pass the client of one, as handle.clients.${names[0] ?? 'name'}, with its prefix in the name you give.`,
+			`@alxia/redis: this @softistx/redis handle wires ${names.length} Redis instances (${names.map((name) => `"${name}"`).join(', ')}), and one is needed. Pass the client of one, as handle.clients.${names[0] ?? 'name'}, with its prefix in the name you give.`,
 		);
 	}
 	const instance = target.instances[only as never] as {
@@ -56,7 +56,7 @@ export function nameUnder(
 	return { client, name: prefix === undefined ? name : `${prefix}:${name}` };
 }
 
-/** A rate limit bound by `@nxgt/redis`, wired or by hand: `consume`, `peek`, `reset` and `keyFor`. */
+/** A rate limit bound by `@softistx/redis`, wired or by hand: `consume`, `peek`, `reset` and `keyFor`. */
 export function isWiredLimit(value: object): value is BoundRateLimit<string> {
 	const limit = value as Partial<BoundRateLimit<string>>;
 	return (
@@ -67,7 +67,7 @@ export function isWiredLimit(value: object): value is BoundRateLimit<string> {
 	);
 }
 
-/** An idempotency bound by `@nxgt/redis`, wired or by hand: `run`, `forget` and `keyFor`. */
+/** An idempotency bound by `@softistx/redis`, wired or by hand: `run`, `forget` and `keyFor`. */
 export function isWiredIdempotency(
 	value: object,
 ): value is BoundIdempotency<string, any, any> {

@@ -3,7 +3,7 @@
 Each entry is headed by the text you see: a TypeScript error, an exception
 at startup, an exception in the log beside a `500 {"error":"internal"}`, or
 the response a client got. `@alxia/redis` throws almost nothing of its own: the
-messages are `@nxgt/redis`'s and Bun's, and it lets
+messages are `@softistx/redis`'s and Bun's, and it lets
 each through; its own refusals, a handle of several instances, a wired guard given a
 `name`, `ttl` or `lease`, or a client given without a `name`, say what to pass instead. It prints one warning of its own, under
 [Runtime: a warning in the log](#runtime-a-warning-in-the-log). What prints nothing is under [Traps](#traps), by symptom.
@@ -24,7 +24,7 @@ each through; its own refusals, a handle of several instances, a wired guard giv
 - [`TypeError: redisStore: the definition "…" is not the rate this limit counts by`](#typeerror-redisstore-the-definition--is-not-the-rate-this-limit-counts-by)
 - [`TypeError: connectRedis: this URI is already connected with other options. Pass the same options everywhere, or close the first connection.`](#typeerror-connectredis-this-uri-is-already-connected-with-other-options-pass-the-same-options-everywhere-or-close-the-first-connection)
 
-- [`TypeError: @alxia/redis: this @nxgt/redis handle wires N Redis instances (…), and one is needed.`](#typeerror-alxiaredis-this-nxgtredis-handle-wires-n-redis-instances--and-one-is-needed)
+- [`TypeError: @alxia/redis: this @softistx/redis handle wires N Redis instances (…), and one is needed.`](#typeerror-alxiaredis-this-softistxredis-handle-wires-n-redis-instances--and-one-is-needed)
 - [`TypeError: defineRedis: instance "default" wires no cache, no channel, no rate limit and no idempotency. Pass the module that exports them, or drop the instance.`](#typeerror-defineredis-instance-default-wires-no-cache-no-channel-no-rate-limit-and-no-idempotency-pass-the-module-that-exports-them-or-drop-the-instance)
 - [`TypeError: defineRedis: instance "default" wires the cache "users" and the rate limit "login" under one name, "user". They would share every key in Redis. Give one of them a name of its own.`](#typeerror-defineredis-instance-default-wires-the-cache-users-and-the-rate-limit-login-under-one-name-user-they-would-share-every-key-in-redis-give-one-of-them-a-name-of-its-own)
 
@@ -231,7 +231,7 @@ await check.close();
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
 ```
 
-### `TypeError: @alxia/redis: this @nxgt/redis handle wires N Redis instances (…), and one is needed.`
+### `TypeError: @alxia/redis: this @softistx/redis handle wires N Redis instances (…), and one is needed.`
 
 **When:** a handle wiring several instances is given to `redis()`,
 `redisStore`, `redisCacheStore`, `idempotency` or `redisCheck`, at startup.
@@ -250,10 +250,10 @@ or wire one instance per handle.
 ### `TypeError: defineRedis: instance "default" wires no cache, no channel, no rate limit and no idempotency. Pass the module that exports them, or drop the instance.`
 
 **When:** `defineRedis({ uri, prefix })` is written only to give the stores
-and `idempotency` a prefix. `@nxgt/redis` 0.5 said `wires no cache and no
+and `idempotency` a prefix. `@softistx/redis` 0.5 said `wires no cache and no
 channel`; 0.6 counts the rate limits and the idempotency it can now wire too.
 
-**Why:** `@nxgt/redis` refuses a handle that wires nothing.
+**Why:** `@softistx/redis` refuses a handle that wires nothing.
 
 **Fix:** wire at least one of the four on it: a cache, which `redis(handle)`
 then puts in the context as `caches`, a channel, a rate limit or an idempotency:
@@ -296,7 +296,7 @@ limit named "user" twice, under "a" and "b"`.
 `<prefix>:<name>:<key>`, so one name is one keyspace, and they would
 overwrite each other's values or meet as `WRONGTYPE`. The same wiring that lets
 `redisStore(handle.limits.login)` and `idempotency(handle.idempotency.orders)`
-write the layout `@nxgt/redis` writes refuses the clash.
+write the layout `@softistx/redis` writes refuses the clash.
 
 **Fix:** rename one: the **definition's** `name`, not its export:
 
@@ -321,7 +321,7 @@ TypeError: defineRateLimit: "api:1000000/31536000000" has a burst of 1000000 and
 
 **Why:** the script counts in exact integers; `limit × windowMs` past that
 bound would lose precision. `redisStore` hands each policy to
-`@nxgt/redis` when it first counts under it, and a refused policy is
+`@softistx/redis` when it first counts under it, and a refused policy is
 not kept, so it is checked again, and refused again, on each request.
 
 **Fix:** state the same rate over a shorter window:
@@ -533,7 +533,7 @@ number, or below 1.
 TypeError: defineRateLimit: "api:5/1.5" has a per of 1.5; it is a whole number of milliseconds, and must be at least 1
 ```
 
-**Why:** `redisStore` hands each `limit`/`windowMs` to `@nxgt/redis`
+**Why:** `redisStore` hands each `limit`/`windowMs` to `@softistx/redis`
 the first time it counts under it, and the guard counts in whole
 milliseconds. `rateLimit` never passes such a value: it refuses it at
 startup, with [`TypeError: rateLimit: windowMs must be a whole number of 1 or more, not …`](https://github.com/softistx/alxia/blob/develop/packages/rate-limit/docs/troubleshooting.md#typeerror-ratelimit--must-be-a-whole-number-of-1-or-more-not-).
@@ -542,7 +542,7 @@ startup, with [`TypeError: rateLimit: windowMs must be a whole number of 1 or mo
 
 ```ts
 import { redisStore } from '@alxia/redis';
-import { connectRedis } from '@nxgt/redis';
+import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
 const store = redisStore(connection.client, { name: 'api' });
@@ -570,7 +570,7 @@ To shut a route, answer it yourself.
 
 ```ts
 import { redisStore } from '@alxia/redis';
-import { connectRedis } from '@nxgt/redis';
+import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
 const store = redisStore(connection.client, { name: 'api' });
@@ -755,7 +755,7 @@ response is still replayed.
 
 **Why:** the two layouts differ. The by-name store keeps one bucket per policy,
 `shop:api:<limit>/<windowMs>:<key>` and `shop:api:policies`; the wired limit
-is `@nxgt/redis`'s own, `shop:api:<key>`, the layout every other consumer of
+is `@softistx/redis`'s own, `shop:api:<key>`, the layout every other consumer of
 the handle shares. The old buckets are not read any more and expire by
 themselves.
 

@@ -1,4 +1,4 @@
-import { type BoundQueue, type Duration, defineQueue } from '@nxgt/redis';
+import { type BoundQueue, type Duration, defineQueue } from '@softistx/redis';
 import { z } from 'zod';
 import { wireEnvelope } from './envelope';
 

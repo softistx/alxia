@@ -8,7 +8,7 @@ is created, how routes get their values, and when it is disposed of.
 ```ts
 import { alxia } from '@alxia/core';
 import { di } from '@alxia/di';
-import { container, token } from '@nxgt/di';
+import { container, token } from '@softistx/di';
 
 const RequestId = token<string>()('requestId');
 
@@ -29,7 +29,7 @@ it has no `scope`, and reading one fails to compile. Given to `use` on the
 app, it runs on every request, a 404 included; in a group, on the group's
 routes alone.
 
-`scope` is a Scope of `@nxgt/di`: `resolve` takes any Token the Container
+`scope` is a Scope of `@softistx/di`: `resolve` takes any Token the Container
 provides, singletons included, and always returns a Promise. Its `resolve`
 is bound, so `({ scope: { resolve } })` works.
 
@@ -48,7 +48,7 @@ the right type for each. It receives the request's context:
 ```ts
 import { alxia, defineMiddleware } from '@alxia/core';
 import { di } from '@alxia/di';
-import { container, token } from '@nxgt/di';
+import { container, token } from '@softistx/di';
 
 interface User { id: string }
 const Principal = token<User>()('principal');
@@ -93,7 +93,7 @@ group's `use`, or to one route:
 ```ts
 import { alxia } from '@alxia/core';
 import { di } from '@alxia/di';
-import { container, token } from '@nxgt/di';
+import { container, token } from '@softistx/di';
 
 interface Report { rows(): Promise<unknown[]> }
 declare const report: Report;
@@ -152,7 +152,7 @@ decided, so it never replaces the response nor the route's error:
 
 ```ts
 import { di } from '@alxia/di';
-import { container } from '@nxgt/di';
+import { container } from '@softistx/di';
 
 declare const logger: { error(message: string, error: unknown): void };
 
@@ -181,7 +181,7 @@ Build the app from the Container it is given, and send it requests with
 ```ts
 import { alxia } from '@alxia/core';
 import { di } from '@alxia/di';
-import { container, token } from '@nxgt/di';
+import { container, token } from '@softistx/di';
 
 interface Db { query(sql: string): Promise<unknown[]> }
 declare function connect(): Promise<Db>;

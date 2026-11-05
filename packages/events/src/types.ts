@@ -1,6 +1,6 @@
 import type { ModuleName } from '@alxia/modules';
 import type { ModuleScope } from '@alxia/tenancy';
-import type { TypedCollection } from '@nxgt/mongo';
+import type { TypedCollection } from '@softistx/mongo';
 import type { inbox, outbox } from './collections';
 import type { EventEnvelope } from './envelope';
 

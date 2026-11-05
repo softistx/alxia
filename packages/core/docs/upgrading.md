@@ -274,7 +274,7 @@ await b.stop(); // closed
 **Notice.** One app behaves as before, a `stop()` before `listen` included:
 it closes the handle while no app serves it. `redis(handle, { close: false })`
 is unchanged. It needs `@alxia/core` 0.14, whose `onStop` is given the server
-([Connecting](https://github.com/softistx/alxia/blob/develop/packages/redis/docs/guide/connecting.md#with-an-nxgtredis-handle)).
+([Connecting](https://github.com/softistx/alxia/blob/develop/packages/redis/docs/guide/connecting.md#with-an-softistxredis-handle)).
 
 ## 0.13.0
 

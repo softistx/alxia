@@ -4,7 +4,7 @@ import {
 	markFactory,
 	type NextFunction,
 } from '@alxia/core';
-import type { Container } from '@nxgt/di';
+import type { Container } from '@softistx/di';
 import { exposeFrom } from './expose';
 import { LazyScope, type RuntimeScope } from './lazy-scope';
 import { lifecycleOf } from './lifecycle';

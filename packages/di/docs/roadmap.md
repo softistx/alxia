@@ -19,7 +19,7 @@ Nothing scheduled yet.
 ## Not planned
 
 - **`app.services`, or any registry on the app.** A route reads the Scope, or what an `expose` before it put on its context by name: what it depends on is in its own chain, checked by the types.
-- **A second container.** `@alxia/di` is an adapter over `@nxgt/di`, a peer: the Tokens, the lifetimes, the captive check and the Modules are its.
+- **A second container.** `@alxia/di` is an adapter over `@softistx/di`, a peer: the Tokens, the lifetimes, the captive check and the Modules are its.
 
 ## Shipped
 

@@ -1,4 +1,4 @@
-import type { Mongo } from '@nxgt/mongo';
+import type { Mongo } from '@softistx/mongo';
 import type { EachTenantOptions, Tenant, TenantResult } from './types';
 
 /**

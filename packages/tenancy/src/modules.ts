@@ -5,8 +5,8 @@ import type {
 	ModuleName,
 } from '@alxia/modules';
 import { coreMigrationsOf, migrationsOf, resolveModules } from '@alxia/modules';
-import type { Mongo } from '@nxgt/mongo';
-import type { Migration } from '@nxgt/mongo/migrations';
+import type { Mongo } from '@softistx/mongo';
+import type { Migration } from '@softistx/mongo/migrations';
 import { ModuleWiringError } from './errors';
 
 /**

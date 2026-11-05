@@ -6,12 +6,12 @@ to close; building them in every handler repeats the wiring. You want each
 value created once, or once per request, closed when it is done, and typed
 where a route reads it.
 
-`@alxia/di` is a middleware on [`@nxgt/di`](https://www.npmjs.com/package/@nxgt/di):
+`@alxia/di` is a middleware on `@softistx/di`:
 a Container of typed Tokens, a lazy Scope per request, disposed when the
 request ends.
 
 ```sh
-bun add @alxia/di @nxgt/di @alxia/core
+bun add @alxia/di @softistx/di @alxia/core
 bun add -d typescript
 ```
 
@@ -24,7 +24,7 @@ the user, read from its headers.
 
 ```ts
 // file: src/services.ts
-import { container, token } from '@nxgt/di';
+import { container, token } from '@softistx/di';
 
 export interface Db {
 	orders(user: string): Promise<string[]>;

@@ -1,5 +1,5 @@
 import type { Tenant, TenantStore } from '@alxia/tenancy';
-import { ConflictError } from '@nxgt/mongo';
+import { ConflictError } from '@softistx/mongo';
 import type { EventEnvelope } from './envelope';
 import type { Subscription } from './registry';
 import type { EventsMongo, SubscriberContext } from './types';

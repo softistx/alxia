@@ -10,7 +10,7 @@ import {
 	type SpanScope,
 	span,
 	uninstallTelemetry,
-} from '@nxgt/telemetry';
+} from '@softistx/telemetry';
 import { telemetry } from './telemetry';
 
 afterEach(() => uninstallTelemetry());

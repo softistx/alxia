@@ -166,11 +166,11 @@ and never assume an earlier event arrived.
 ## Run the relay and the workers
 
 Each module that subscribes has a queue, `events.<module>`. Define it with
-`eventsQueue`, bind it with `@nxgt/redis`, and hand the bound queues to
+`eventsQueue`, bind it with `@softistx/redis`, and hand the bound queues to
 `createEvents`.
 
 ```ts
-import { bindQueue } from '@nxgt/redis';
+import { bindQueue } from '@softistx/redis';
 import { createEvents, eventsQueue } from '@alxia/events';
 
 const queues = {
@@ -187,7 +187,7 @@ const workers = events.work({ concurrency: 4 });
 backoff doubling from 5 s, and keeps failed jobs 30 days.
 
 **The relay** runs in one process of the deployment at a time: each pass takes a
-`@nxgt/redis` lock (`events:relay`, 30 s), and a process that does not get it
+`@softistx/redis` lock (`events:relay`, 30 s), and a process that does not get it
 does nothing. A pass visits every tenant (`eachTenant`), reads at most
 `batchSize` (100) pending events per query in `_id` order, adds one job per
 (event, subscriber) with `jobId = <eventId>:<module>:<type>`, then sets
@@ -207,7 +207,7 @@ to `onError`; the other tenants go on.
 `relay.tick()` runs one pass and returns `{ leader, dispatched }`, which is what
 a spec or a cron-driven worker calls.
 
-**The workers** (`events.work(options)`, `options` those of `@nxgt/redis`'
+**The workers** (`events.work(options)`, `options` those of `@softistx/redis`'
 `queue.work`) start one worker per subscribing module. A job carries the
 envelope, so it does not read the outbox: a TTL cannot expire an event that is
 still being retried. The worker opens the tenant's database, then runs the

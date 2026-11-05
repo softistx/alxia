@@ -7,13 +7,13 @@ import {
 	type Redis,
 	type SoleInstance,
 	withLock,
-} from '@nxgt/redis';
+} from '@softistx/redis';
 import type { RedisClient } from 'bun';
 import type { z } from 'zod';
 import { isHandle, resolve } from './handle';
 
 /**
- * Any `@nxgt/redis` cache definition, whatever its key parameters and
+ * Any `@softistx/redis` cache definition, whatever its key parameters and
  * schema: what `redis()`'s `caches` hold. The constraint a function generic
  * over the caches it hands to `redis()` takes:
  *
@@ -36,7 +36,7 @@ export type BoundCaches<Caches extends Record<string, AnyCache>> = {
 };
 
 export interface RedisContextOptions<Caches extends Record<string, AnyCache>> {
-	/** `@nxgt/redis` cache definitions, by the name routes read them under. */
+	/** `@softistx/redis` cache definitions, by the name routes read them under. */
 	readonly caches?: Caches;
 }
 
@@ -46,7 +46,7 @@ export interface RedisContext<Caches extends Record<string, AnyCache>> {
 	readonly redis: RedisClient;
 	/** Each cache, bound and typed by its schema: `caches.users.remember(…)`. */
 	readonly caches: BoundCaches<Caches>;
-	/** `work` under a lock every process sharing the Redis respects: `@nxgt/redis`'s `withLock`. */
+	/** `work` under a lock every process sharing the Redis respects: `@softistx/redis`'s `withLock`. */
 	lock<T>(
 		key: string,
 		work: () => Promise<T> | T,
@@ -133,7 +133,7 @@ function fromHandle<C>(handle: Redis<C>, options: RedisHandleOptions = {}) {
  *    .get('/users/:id', async ({ caches, params, reply }) => reply.ok(await caches.users.remember(params.id, load)));
  * ```
  *
- * Given an `@nxgt/redis` handle, the caches are the handle's own, the
+ * Given an `@softistx/redis` handle, the caches are the handle's own, the
  * prefix is in front of every key and lock, and the handle is closed when
  * the last app serving it stops, after the drain (`{ close: false }` to
  * close it yourself):

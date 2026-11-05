@@ -1,5 +1,5 @@
 import type { BaseContext, NextFunction } from '@alxia/core';
-import type { AnyToken } from '@nxgt/di';
+import type { AnyToken } from '@softistx/di';
 import { ScopeNotMountedError } from './errors';
 import type { RuntimeScope } from './lazy-scope';
 

@@ -13,7 +13,7 @@ import {
 	type Telemetry,
 	type TelemetryOptions,
 	withTelemetry,
-} from '@nxgt/telemetry';
+} from '@softistx/telemetry';
 import { defaultName, guarded } from './hooks';
 import { traceRequest } from './request';
 
@@ -30,7 +30,7 @@ interface Hooks {
 }
 
 /**
- * A telemetry built from `service` and `@nxgt/telemetry`'s options, and
+ * A telemetry built from `service` and `@softistx/telemetry`'s options, and
  * installed; or one handed over as `instance`, adopted and not closed.
  */
 export type TelemetryPluginOptions =
@@ -62,7 +62,7 @@ export type TelemetryMiddleware = Middleware<
 > & { telemetry: Telemetry };
 
 /**
- * One server span per request, with [`@nxgt/telemetry`](https://www.npmjs.com/package/@nxgt/telemetry),
+ * One server span per request, with `@softistx/telemetry`,
  * as a middleware.
  *
  * Give it to `use` first: the span then holds everything the request

@@ -1,6 +1,6 @@
 import type { Module } from '@alxia/modules';
 import type { Tenant, TenantStore } from '@alxia/tenancy';
-import type { WorkOptions } from '@nxgt/redis';
+import type { WorkOptions } from '@softistx/redis';
 import { type EmitOptions, emitEvent } from './emit';
 import type { EventEnvelope, EventInput } from './envelope';
 import { EventsError } from './errors';

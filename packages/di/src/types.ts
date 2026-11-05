@@ -6,7 +6,12 @@ import type {
 	Next,
 	Plugin,
 } from '@alxia/core';
-import type { AnyToken, Scope, ScopeResolvable, TokenValue } from '@nxgt/di';
+import type {
+	AnyToken,
+	Scope,
+	ScopeResolvable,
+	TokenValue,
+} from '@softistx/di';
 
 /** What `di` adds to the context: the request's Scope. */
 export interface ScopeContext<Singletons, Scoped> {

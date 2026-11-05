@@ -9,7 +9,7 @@ from the memory store.
 import { alxia } from '@alxia/core';
 import { rateLimit } from '@alxia/rate-limit';
 import { redisStore } from '@alxia/redis';
-import { connectRedis } from '@nxgt/redis';
+import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
 
@@ -50,12 +50,12 @@ with the memory store.
 
 A limit wired by `defineRedis`, `redisStore(handle.limits.api)`, takes no
 `name`: its definition holds the name and the rate, and the keys are
-`<prefix>:<name>:<key>`, shared with every other `@nxgt/redis` consumer. See
+`<prefix>:<name>:<key>`, shared with every other `@softistx/redis` consumer. See
 [Defined once, in `defineRedis`](connecting.md#defined-once-in-defineredis).
 
 ### The rate, written once
 
-A bound limit carries its `definition` (`@nxgt/redis` 0.7), so the store of
+A bound limit carries its `definition` (`@softistx/redis` 0.7), so the store of
 the bound limit alone declares it as its `policy`:
 
 ```ts
@@ -105,7 +105,7 @@ import { expect, test } from 'bun:test';
 import { alxia } from '@alxia/core';
 import { rateLimit } from '@alxia/rate-limit';
 import { redisStore } from '@alxia/redis';
-import { connectRedis } from '@nxgt/redis';
+import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
 
@@ -137,7 +137,7 @@ different policy they do not. Give each limit its own name:
 import { alxia } from '@alxia/core';
 import { rateLimit } from '@alxia/rate-limit';
 import { redisStore } from '@alxia/redis';
-import { connectRedis } from '@nxgt/redis';
+import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
 
@@ -159,7 +159,7 @@ are the same count.
 `rateLimit` refuses a `limit` or a `windowMs` that is not a whole number of
 1 or more when it is created, with
 [`TypeError: rateLimit: … must be a whole number of 1 or more, not …`](https://github.com/softistx/alxia/blob/develop/packages/rate-limit/docs/troubleshooting.md#typeerror-ratelimit--must-be-a-whole-number-of-1-or-more-not-).
-`redisStore` checks two more bounds, `@nxgt/redis`'s, only when it
+`redisStore` checks two more bounds, `@softistx/redis`'s, only when it
 first counts under a policy, not when the app starts. A policy past either
 makes the first request it counts, and every one after it, a
 `500 {"error":"internal"}`, with the reason in the log — a refused policy
@@ -183,7 +183,7 @@ and [ten years](../troubleshooting.md#typeerror-defineratelimit--would-take-long
 import { alxia, validate } from '@alxia/core';
 import { rateLimit } from '@alxia/rate-limit';
 import { redisStore } from '@alxia/redis';
-import { connectRedis } from '@nxgt/redis';
+import { connectRedis } from '@softistx/redis';
 import { z } from 'zod';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
@@ -211,7 +211,7 @@ needs no count of its own:
 
 ```ts
 import { redisStore } from '@alxia/redis';
-import { connectRedis } from '@nxgt/redis';
+import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
 

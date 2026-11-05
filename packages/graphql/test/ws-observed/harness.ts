@@ -11,7 +11,7 @@ import {
 	type SpanRecord,
 	type Telemetry,
 	uninstallTelemetry,
-} from '@nxgt/telemetry';
+} from '@softistx/telemetry';
 import { type Client, createClient } from 'graphql-ws';
 import { createSchema } from 'graphql-yoga';
 import { graphql } from '../../src/graphql';

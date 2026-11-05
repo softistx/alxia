@@ -6,7 +6,7 @@
  * a span of its own in the upgrade's trace.
  */
 import type { OperationObserver, OperationOutcome } from '@alxia/core';
-import { continuing, type Telemetry, withTelemetry } from '@nxgt/telemetry';
+import { continuing, type Telemetry, withTelemetry } from '@softistx/telemetry';
 import { operationSpan } from './attributes';
 
 /**

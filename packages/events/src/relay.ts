@@ -1,4 +1,4 @@
-import { RedisError, withLock } from '@nxgt/redis';
+import { RedisError, withLock } from '@softistx/redis';
 import type { RedisClient } from 'bun';
 
 export interface RelayOptions {
