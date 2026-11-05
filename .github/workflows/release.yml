@@ -36,10 +36,12 @@ jobs:
     # develop: a workflow edited on any other branch cannot read it.
     environment: npm
     env:
-      # Reads the private @softistx/* packages (bunfig.toml) in the installs,
-      # changeset:version and verify:artifacts, and changelog-github's PR
-      # metadata. The changesets action's own API calls keep the job token,
-      # through `github-token` below.
+      # Reads the private @softistx/* packages (bunfig.toml) in the install,
+      # the build and verify:artifacts. NOT on the changesets step: changesets/
+      # action v2 fails when env GITHUB_TOKEN differs from its `github-token`
+      # input ("The GITHUB_TOKEN environment variable is set and does not match
+      # the github-token input", run 42049734543, 2026-11-05), so that step sets
+      # its own GITHUB_TOKEN and passes PACKAGES_TOKEN apart.
       GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
     steps:
       - name: Checkout code
@@ -50,6 +52,11 @@ jobs:
         uses: ./.github/actions/setup
       - name: Build packages
         run: bun run build
+      # Here rather than inside changeset:publish: it installs the private
+      # @softistx peers, which need PACKAGES_TOKEN, and the publish step runs
+      # with the job token (see the env comment above).
+      - name: Verify the artifacts
+        run: bun run verify:artifacts
       # No npmrc step: `bunfig.toml` reads $NPM_TOKEN from the environment.
       # v2 of the action no longer writes one from NPM_TOKEN either.
       - name: Version or publish
@@ -62,5 +69,11 @@ jobs:
           # v2 ignores GITHUB_TOKEN in env for its own GitHub API calls.
           github-token: ${{ secrets.GITHUB_TOKEN }}
         env:
+          # Must equal the `github-token` input (see the env comment above);
+          # changelog-github reads it for PR metadata.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Read by changeset:version's `bun install --lockfile-only`, which
+          # resolves the private @softistx peers the job token cannot read.
+          PACKAGES_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
           # NPM_TOKEN publishes, read through bunfig.toml.
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}

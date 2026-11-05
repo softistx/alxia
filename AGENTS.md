@@ -336,6 +336,11 @@ of 2026-11-05, "CI stays light": the single runner queued five jobs of about
 
 - **Artifacts**: `bun run verify:artifacts` (about 50 s: it packs every
   package and installs it as a consumer). It also runs before each publish.
+  It is also the job that **saves Bun's install cache on `develop`**: with CI
+  on pull requests only, a pull request restores caches from its own branch
+  and from `develop` alone, so without this every run installs cold (5 min of
+  Setup measured on vps-1). After a merge that changes `bun.lock`, dispatch
+  Nightly on `develop` to warm it before the next night.
 - **Newest peers**: `scripts/newest-peers.ts` pins each peer to the last
   alternative of its range, then the same build, typecheck, tests and
   `verify:artifacts`. Widening a range is all it takes for this to test it.
