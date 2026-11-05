@@ -147,7 +147,7 @@ Nothing planned.
 
 - **`@alxia/react-router/session` and `/session/model`: a BFF session for a
   janus API.** An app that is the backend of its own pages and calls a GraphQL
-  API that signs users in with `@nxgt/janus` gets its session from one place:
+  API that signs users in with `@softistx/janus` gets its session from one place:
   `sessionCookies` (the session and, when the API has one, the second-factor
   challenge, in an HttpOnly cookie), `signInFlow` (where a sign-in lands, the second factor,
   the viewer, sign-out), `stepUpSteps` (the code asked before a sensitive

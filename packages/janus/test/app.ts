@@ -7,14 +7,14 @@ import {
 	janus,
 	type Session,
 	scryptHasher,
-} from '@nxgt/janus';
+} from '@softistx/janus';
 import {
 	createMemoryRelations,
 	defineModel,
 	fromField,
 	permissions,
 	when,
-} from '@nxgt/janus/permissions';
+} from '@softistx/janus/permissions';
 import { z } from 'zod';
 import { janusErrors } from '../src/errors';
 import { byParam, permission } from '../src/permission';

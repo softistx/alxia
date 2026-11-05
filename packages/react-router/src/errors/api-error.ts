@@ -38,7 +38,7 @@ export interface ApiErrorExtensionsLike {
 	readonly minutes?: unknown;
 	/** A throttle's wait, in seconds. */
 	readonly retryAfter?: unknown;
-	/** The tries a refused code leaves, as `@nxgt/janus` counts them. */
+	/** The tries a refused code leaves, as `@softistx/janus` counts them. */
 	readonly attemptsLeft?: unknown;
 	readonly [key: string]: unknown;
 }
@@ -122,7 +122,7 @@ export function retryAfterOf(error: ApiErrorLike): number | undefined {
 }
 
 /**
- * The tries a refused code leaves, as `@nxgt/janus` counts them:
+ * The tries a refused code leaves, as `@softistx/janus` counts them:
  * `extensions.attemptsLeft` of the first error, else the same key in its
  * `params`. A whole number from 0 up; `undefined` when the API sent none or
  * something that is not a count.

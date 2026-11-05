@@ -252,7 +252,7 @@ async function routeIntent<L extends string, C>(
 /**
  * The server side of a BFF's step-up: `request` and `confirm` answer the
  * page's fetcher with `StepUpRequestAnswer` and `StepUpConfirmAnswer`, which
- * `stepUpReducer` takes as they are. It speaks `@nxgt/janus`'s words
+ * `stepUpReducer` takes as they are. It speaks `@softistx/janus`'s words
  * (`CODE_INVALID`, `TOKEN_*`, `STEP_UP_REQUIRED`); the app maps the rest.
  *
  * @example

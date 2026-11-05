@@ -11,7 +11,7 @@ import type {
 	ObjectTypeOf,
 	Permissions,
 	SubjectRef,
-} from '@nxgt/janus/permissions';
+} from '@softistx/janus/permissions';
 import type { Awaitable, ObjectData, OptionsArgs } from './permission-options';
 import { refused } from './refused';
 

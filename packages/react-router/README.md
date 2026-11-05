@@ -986,7 +986,7 @@ has the rest.
 ## Sessions for a BFF
 
 An app that renders its pages and calls a GraphQL API that signs users in
-with `@nxgt/janus` keeps the API's token in its own HttpOnly cookie.
+with `@softistx/janus` keeps the API's token in its own HttpOnly cookie.
 `@alxia/react-router/session` holds that session's server side, built on
 `/errors`; `/session/react` holds the page's hooks around it (`useSignOut`, `useLinkParam`,
 `useCodeField`); `/session/model` imports nothing and is safe in a component.
@@ -1268,7 +1268,7 @@ export function loader({ request }: Route.LoaderArgs) {
 
 `@alxia/react-router/oauth` (the server side, `react-router` its only package import) and `@alxia/react-router/oauth/react`
 (the hook, `react` and `react-router`) hold the decision logic of the screen where a viewer allows or denies an OAuth
-client, over the GraphQL of `@nxgt/janus-oauth/graphql`. You pass the three calls as functions; the card and its words stay yours.
+client, over the GraphQL of `@softistx/janus-oauth/graphql`. You pass the three calls as functions; the card and its words stay yours.
 
 ```tsx
 // app/routes/oauth/consent.tsx
@@ -1453,7 +1453,7 @@ From `@alxia/react-router/errors` (`react-router` is its only package import, an
 | `ApiErrorLike`, `ApiErrorEntryLike`, `ApiErrorExtensionsLike`, `ApiErrorParamsLike`, `ApiFieldErrorLike` | the shape of the refusal: `errors`, `code`, `status`, `requestId?`, and each error's `extensions` (`code`, `params`, `fields`, `field`, `minutes`, `retryAfter`) |
 | `waitMinutes(extensions)` | the minutes of a throttle's wait: `minutes` (at least one), else `retryAfter` rounded up |
 | `retryAfterOf(error)` | the seconds a 429 asks to wait, for a countdown on your own forms: `retryAfter` of the first error's `params`, else of its `extensions`; a finite number from 0 or a decimal string, rounded up, held at a day (86 400); `undefined` when none is usable |
-| `attemptsLeftOf(error)` | the tries a refused code leaves, as `@nxgt/janus` counts them: `extensions.attemptsLeft` of the first error, else `params.attemptsLeft`; `undefined` when it is not a whole number from 0 up |
+| `attemptsLeftOf(error)` | the tries a refused code leaves, as `@softistx/janus` counts them: `extensions.attemptsLeft` of the first error, else `params.attemptsLeft`; `undefined` when it is not a whole number from 0 up |
 | `REQUEST_ID_HEADER`, `requestIdOf(response)` | `x-request-id`, and the id a response carries, if the API sent one |
 | `nextOf(url)` | the path and search of the page a request is for, without React Router's `.data`, `/_.data`, `_routes` and empty `index`; it never starts with two slashes, but an app still validates `next` before redirecting to it |
 | `FormErrors` | what a form action answers when the API refused the input: `fieldErrors` by field and a `formError` (`undefined` when every message sits under a field), already translated; `submitForm` answers it |

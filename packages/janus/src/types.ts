@@ -1,4 +1,4 @@
-import type { SharedApi, SignedIn } from '@nxgt/janus';
+import type { SharedApi, SignedIn } from '@softistx/janus';
 
 /** Anything `janus()` answered: the part of it this package calls. */
 export type Auth<U extends { readonly type: string }> = Pick<
@@ -10,7 +10,7 @@ export type Auth<U extends { readonly type: string }> = Pick<
 export type UserOfAuth<A> = A extends Auth<infer U> ? U : never;
 
 /**
- * What `sendSession` takes: the part of `@nxgt/janus`'s `SignedIn` — or of
+ * What `sendSession` takes: the part of `@softistx/janus`'s `SignedIn` — or of
  * `signUp`'s answer — that opens a session.
  */
 export interface SessionOpened<U>

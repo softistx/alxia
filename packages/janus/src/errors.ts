@@ -15,12 +15,12 @@ import {
 	type JanusErrorCode,
 	type JanusErrorStatus,
 	statusOf,
-} from '@nxgt/janus';
+} from '@softistx/janus';
 
 /**
  * The body a refusal is answered with: its `code`, and only what the client
  * can act on. Never `reason`, `login`, a hash prefix or a cause: those are
- * for your logs. `@nxgt/janus-hono`'s `bodyOf`, kept twice on purpose.
+ * for your logs. `@softistx/janus-hono`'s `bodyOf`, kept twice on purpose.
  */
 export interface JanusErrorBody {
 	readonly code: JanusErrorCode;
@@ -31,8 +31,8 @@ export interface JanusErrorBody {
 }
 
 export function bodyOf(error: JanusError): JanusErrorBody {
-	// `MAIL_THROTTLED` (429) exists from @nxgt/janus 0.18: compared as a
-	// string so that the range still admits 0.17, where the code is not typed.
+	// `MAIL_THROTTLED` (429) exists from janus 0.18: compared as a
+	// string so that a janus where the code is not typed still type-checks.
 	if ((error.code as string) === 'MAIL_THROTTLED') {
 		return error.retryAfter === undefined
 			? { code: error.code }

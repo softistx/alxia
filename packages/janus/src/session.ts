@@ -9,7 +9,7 @@ import {
 	settle,
 	withHeaders,
 } from '@alxia/core';
-import type { Session } from '@nxgt/janus';
+import type { Session } from '@softistx/janus';
 import { type DeviceCookieOptions, deviceOf } from './device';
 import { authenticateOnce, type Found } from './lookup';
 import { refused } from './refused';

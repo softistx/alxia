@@ -17,13 +17,14 @@ concurrency:
 jobs:
   ci:
     name: CI
-    # GitHub-hosted: this repository is public, so the minutes are free and
-    # unlimited.
+    # GitHub-hosted. The repository went private on 2026-11-05, so these
+    # minutes now count against the org's quota; moving to the
+    # CI_RUNNER_LIBS selector comes with the @softistx move.
     runs-on: ubuntu-latest
-    # Measured on the 50 runs up to 2026-09-27: the job took 1 to 2 minutes,
-    # typecheck the longest step. Past 8 it is hung, and the six-hour default
-    # would hold the runner for nothing.
-    timeout-minutes: 8
+    # Measured 2026-11-05: about 9 minutes (typecheck 2, tests 4, artifacts 1).
+    # Past 12 it is hung, and the six-hour default would hold the runner for
+    # nothing.
+    timeout-minutes: 12
     # @alxia/redis's specs run against a real Redis.
     services:
       redis:
@@ -36,6 +37,9 @@ jobs:
           --health-timeout 2s
           --health-retries 10
     env:
+      # Reads the private @softistx/* packages (bunfig.toml), in every install
+      # and in verify:artifacts.
+      GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
       REDIS_URL: redis://localhost:6379
     steps:
       - name: Checkout code
@@ -96,7 +100,7 @@ jobs:
     # with no change here: read it, do not make it a required check.
     name: Newest peers
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     services:
       redis:
         image: redis:7.4
@@ -108,6 +112,9 @@ jobs:
           --health-timeout 2s
           --health-retries 10
     env:
+      # Reads the private @softistx/* packages (bunfig.toml), in every install
+      # and in verify:artifacts.
+      GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
       REDIS_URL: redis://localhost:6379
     steps:
       - name: Checkout code
@@ -133,7 +140,7 @@ jobs:
     # make it a required check.
     name: Floor peers
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     services:
       redis:
         image: redis:7.4
@@ -145,6 +152,9 @@ jobs:
           --health-timeout 2s
           --health-retries 10
     env:
+      # Reads the private @softistx/* packages (bunfig.toml), in every install
+      # and in verify:artifacts.
+      GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
       REDIS_URL: redis://localhost:6379
     steps:
       - name: Checkout code
@@ -176,6 +186,10 @@ jobs:
     name: Newest majors
     runs-on: ubuntu-latest
     timeout-minutes: 8
+    env:
+      # Reads the private @softistx/* packages (bunfig.toml), in every install
+      # and in verify:artifacts.
+      GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -203,6 +217,10 @@ jobs:
     name: Templates
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      # Reads the private @softistx/* packages (bunfig.toml), in every install
+      # and in verify:artifacts.
+      GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4

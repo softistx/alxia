@@ -8,7 +8,7 @@ session's cookie again.
 ```ts
 import { alxia } from '@alxia/core';
 import { janusErrors, session } from '@alxia/janus';
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 import { z } from 'zod';
 
 const accounts = janus({
@@ -105,7 +105,7 @@ another type is anonymous there. Scope it with `group`:
 ```ts
 import { alxia } from '@alxia/core';
 import { janusErrors, session } from '@alxia/janus';
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 import { z } from 'zod';
 
 const accounts = janus({
@@ -148,7 +148,7 @@ A patient's session on `/staff/me` is a 401, as if they had sent none. A
 | `auth` | `RequestAuth`: `send`, `signOut`, `device` | the same | the same |
 | a 401 to an anonymous request | no | yes | yes |
 
-`Session` is `@nxgt/janus`'s: `id`, `userId`, `authenticatedAt`,
+`Session` is `@softistx/janus`'s: `id`, `userId`, `authenticatedAt`,
 `expiresAt`, `revokedAt`, `createdAt`. The token is never in it.
 
 `user` is the whole user as `janus()` answers it — your schema's fields,
@@ -173,7 +173,7 @@ twice — once open, for the sign-in routes; once required, for the rest:
 ```ts
 import { alxia, validate } from '@alxia/core';
 import { janusErrors, session } from '@alxia/janus';
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 import { z } from 'zod';
 
 const accounts = janus({
@@ -231,7 +231,7 @@ conditions:
 ```ts
 import { alxia } from '@alxia/core';
 import { session } from '@alxia/janus';
-import { createMemoryStores, fixedClock, janus, scryptHasher } from '@nxgt/janus';
+import { createMemoryStores, fixedClock, janus, scryptHasher } from '@softistx/janus';
 import { z } from 'zod';
 
 const clock = fixedClock(Date.UTC(2026, 8, 24));
@@ -286,7 +286,7 @@ given to every request.
 import { expect, test } from 'bun:test';
 import { alxia } from '@alxia/core';
 import { session } from '@alxia/janus';
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 import { z } from 'zod';
 
 const accounts = janus({
@@ -361,7 +361,7 @@ type UserOfAuth<A> = A extends Auth<infer U> ? U : never;
 [Signing in and out](sign-in-and-out.md#signatures).
 `UserOf<A, T>` is `Extract<UserOfAuth<A>, { readonly type: T }>`; it is not
 exported. `Middleware`, `Next`, `Empty`, `Reply` and `Problem` are `@alxia/core`'s; `Session` and
-`SharedApi` are `@nxgt/janus`'s.
+`SharedApi` are `@softistx/janus`'s.
 
 Next: [Signing in and out](sign-in-and-out.md) sets the cookie this middleware
 reads.

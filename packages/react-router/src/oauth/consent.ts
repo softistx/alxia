@@ -7,7 +7,7 @@ import { STEP_UP_REQUIRED } from '../session/step-up-codes';
 import type { ConsentAnswer, ConsentDecisionIntent } from './answer';
 import { followableRedirect, requestIdOf } from './model';
 
-/** Where a decided request sends the browser, as `OAuthDecision` of `@nxgt/janus-oauth/graphql` has it. */
+/** Where a decided request sends the browser, as `OAuthDecision` of `@softistx/janus-oauth/graphql` has it. */
 export interface ConsentRedirect {
 	readonly redirectTo: string;
 }
@@ -110,7 +110,7 @@ function inputOf(body: unknown): ConsentInput {
 /**
  * The server side of the screen where a viewer allows or denies an OAuth
  * client (`oauthRequest`, `approveOAuthRequest` and `denyOAuthRequest` of
- * `@nxgt/janus-oauth/graphql`): a loader and an action for one route, the
+ * `@softistx/janus-oauth/graphql`): a loader and an action for one route, the
  * GraphQL calls passed in. The page reads `useConsent`
  * (`@alxia/react-router/oauth/react`).
  *

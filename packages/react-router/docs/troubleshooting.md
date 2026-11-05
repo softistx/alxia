@@ -1833,7 +1833,7 @@ TypeError: sessionCookies(): challengeSeconds must be a positive integer; got 0.
 
 **Why:** `challengeSeconds`, the most the second-factor challenge's cookie lives, is `0`, negative, fractional or `NaN` (a lifetime read from an environment variable that is empty gives `NaN`). With `0` the browser would drop the cookie at once and the code page would never find its challenge.
 
-**Fix:** pass whole seconds above 0, or leave it out for the default of 300, the lifetime of an `@nxgt/janus` challenge. A longer value gains nothing: the cookie also ends with the challenge itself.
+**Fix:** pass whole seconds above 0, or leave it out for the default of 300, the lifetime of an `@softistx/janus` challenge. A longer value gains nothing: the cookie also ends with the challenge itself.
 
 ### `TypeError: sessionCookies(): challengePath must start with "/" and hold no ";" or control character; got ….`
 
@@ -2868,7 +2868,7 @@ The browser's cookie panel shows no `__Host-` session cookie after a sign-in, or
 
 The user types a wrong code in the step-up dialog and lands on the sign-in page, instead of seeing "wrong code".
 
-**Why:** `@nxgt/janus-graphql` answers `CODE_INVALID` with HTTP 401. A caller that redirects to the sign-in page on any 401 takes the wrong code for a dead session, before `stepUp.confirm` sees the error.
+**Why:** `@softistx/janus-graphql` answers `CODE_INVALID` with HTTP 401. A caller that redirects to the sign-in page on any 401 takes the wrong code for a dead session, before `stepUp.confirm` sees the error.
 
 **Fix:** in the app's caller, redirect to sign-in only for a session 401 (`UNAUTHENTICATED`), never for a step-up's `CODE_INVALID`. Or set `onSignedOut: 'sign-in'` on `stepUpSteps`: `route()` then redirects only a signed-out user. [Step-up](guide/session.md#call-the-step-up-with-a-caller-that-does-not-sign-out-on-a-401) has the full section.
 

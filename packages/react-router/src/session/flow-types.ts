@@ -6,7 +6,7 @@ import type { SessionCookies } from './cookies';
 import type { SecondFactorKind, SignInPaths, SignInStatus } from './model';
 
 /**
- * What a sign-in step answers, in `@nxgt/janus`'s words. An app maps its
+ * What a sign-in step answers, in `@softistx/janus`'s words. An app maps its
  * API's enums to it, once: `SIGNED_IN` to `signedIn`, `SECOND_FACTOR` to
  * `secondFactor`, and anything else (such as a `LINKED`) to `other`.
  */
@@ -27,7 +27,7 @@ export type SignInAnswer =
 /** What a sign-in form's action answers when it stays on the page. */
 export type SignInFormError<T = object> = T & { formError: string };
 
-/** The codes the flow tells apart; `@nxgt/janus`'s by default. */
+/** The codes the flow tells apart; `@softistx/janus`'s by default. */
 export interface SignInCodes {
 	/** A wrong code that may leave tries (`'CODE_INVALID'`). */
 	readonly invalidCode?: string | undefined;

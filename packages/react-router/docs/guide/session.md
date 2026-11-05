@@ -1,7 +1,7 @@
 # A BFF session
 
 This page is for a React Router app that is the backend of its own pages (a
-BFF) in front of a GraphQL API that signs users in with `@nxgt/janus`, and
+BFF) in front of a GraphQL API that signs users in with `@softistx/janus`, and
 holds the API's session token in an HttpOnly cookie of its own. The browser
 never sees the token; the app sends it to the API as a bearer, on the user's
 behalf.
@@ -20,9 +20,9 @@ It covers three subpaths:
   safe in a component as well as in a loader: redirects that stay on the
   site, the sign-in pages' paths, and the step-up's state.
 
-The flow speaks `@nxgt/janus`'s words (`signedIn`, `secondFactor`,
+The flow speaks `@softistx/janus`'s words (`signedIn`, `secondFactor`,
 `CODE_INVALID`, `via: 'email' | 'secondFactor'`) without importing it; the app
-maps its API's enums once. An app that runs `@nxgt/janus` itself, with its own
+maps its API's enums once. An app that runs `@softistx/janus` itself, with its own
 database, wants [`@alxia/janus`](https://www.npmjs.com/package/@alxia/janus)
 instead.
 
@@ -534,7 +534,7 @@ actions use, so every body is read with the same same-origin check).
 request, for its abort signal, and [the caller's context](#the-callers-context),
 for the visitor's address and language.
 
-`toAnswer` maps the API's words to `@nxgt/janus`'s: a
+`toAnswer` maps the API's words to `@softistx/janus`'s: a
 `SignInAnswer` is `{ status: 'signedIn', token, expiresAt }`,
 `{ status: 'secondFactor', challenge, expiresAt? }` or `{ status: 'other' }`
 (an API's `LINKED`, say, which opens no session). The default codes are
@@ -935,7 +935,7 @@ the loader would keep it in the browser's history and the caches.
 
 ### What each answer leads to
 
-This is the table of `@nxgt/janus-graphql`'s `confirmStepUp`, with what
+This is the table of `@softistx/janus-graphql`'s `confirmStepUp`, with what
 `confirm` answers:
 
 | the API says | status | `confirm` answers |
@@ -993,7 +993,7 @@ own can spread either. `invalidCode` in `challengeOver` is a
 
 ### Call the step-up with a caller that does not sign out on a 401
 
-`@nxgt/janus-graphql` answers a wrong code (`CODE_INVALID`) with HTTP 401. A
+`@softistx/janus-graphql` answers a wrong code (`CODE_INVALID`) with HTTP 401. A
 caller that treats every 401 as "the session is dead" and redirects to the
 sign-in page would sign the user out on the first typo. Make the caller of the
 step-up's two operations leave a 401 alone, or have it redirect only when the

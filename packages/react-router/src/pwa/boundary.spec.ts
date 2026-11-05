@@ -334,12 +334,12 @@ describe('/session', () => {
 		expect(dts).not.toContain('@alxia/core');
 	});
 
-	test('never imports @nxgt/janus, a devDependency used by a spec alone', async () => {
+	test('never imports @softistx/janus, a devDependency used by a spec alone', async () => {
 		const main = await filesOf(join(DIST, 'session/index.js'));
 		for (const file of main) {
-			expect(await Bun.file(file).text()).not.toContain('@nxgt/janus');
+			expect(await Bun.file(file).text()).not.toContain('@softistx/janus');
 		}
 		const dts = await Bun.file(join(DIST, 'session/index.d.ts')).text();
-		expect(dts).not.toContain('@nxgt/janus');
+		expect(dts).not.toContain('@softistx/janus');
 	});
 });
