@@ -11,8 +11,13 @@
  *
  *   bun run scripts/workspace.ts build
  *   bun run scripts/workspace.ts test packages examples
+ *   bun run scripts/workspace.ts test packages examples --since=origin/develop
+ *
+ * With `--since=<ref>` only the packages changed since `<ref>` run, and those
+ * that depend on them (see `affected`): a pull request's CI tests what it
+ * touches, not the whole workspace.
  */
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { $ } from 'bun';
 import { ROOT } from './artifacts/packages';
 
@@ -49,6 +54,64 @@ export function waves(nodes: readonly Node[]): Node[][] {
 		result.push(ready);
 	}
 	return result;
+}
+
+/**
+ * Paths that belong to no package and change no build, test or type: docs,
+ * changesets, licence, notes. Everything else outside `packages/` and
+ * `examples/` (the lockfile, root manifest, tsconfigs, Biome, `build.ts`,
+ * `bunfig.toml`, `.github/`, `scripts/`) can change any package's result.
+ */
+const INERT = [
+	/^docs\//,
+	/^\.changeset\//,
+	/^\.claude\//,
+	/^[^/]+\.md$/,
+	/^LICENSE$/,
+	/^\.gitignore$/,
+	/^\.nxgt-issues\.json$/,
+];
+
+/**
+ * The names to run for the files changed: those of the packages holding a
+ * changed file, plus every package that needs one of them, transitively (a
+ * dependent is checked against the change). `undefined` means everything: a
+ * file outside the packages that can change any of them changed, or one under
+ * `packages/` or `examples/` that no workspace member owns.
+ */
+export function affected(
+	nodes: readonly Node[],
+	changed: readonly string[],
+): Set<string> | undefined {
+	const roots = new Set<string>();
+	for (const file of changed) {
+		const owner = nodes.find((node) =>
+			file.startsWith(`${relative(ROOT, node.dir)}/`),
+		);
+		if (owner !== undefined) roots.add(owner.name);
+		else if (/^(packages|examples)\//.test(file)) return undefined;
+		else if (!INERT.some((pattern) => pattern.test(file))) return undefined;
+	}
+	let grew = true;
+	while (grew) {
+		grew = false;
+		for (const node of nodes) {
+			if (roots.has(node.name)) continue;
+			if (node.needs.some((need) => roots.has(need))) {
+				roots.add(node.name);
+				grew = true;
+			}
+		}
+	}
+	return roots;
+}
+
+/** The files changed on this branch since it left `ref`. */
+export async function changedSince(ref: string): Promise<string[]> {
+	const run = await $`git diff --name-only --no-renames ${ref}...HEAD`
+		.cwd(ROOT)
+		.quiet();
+	return run.stdout.toString().split('\n').filter(Boolean);
 }
 
 /** The workspace folders a script can run in, in the order they may run. */
@@ -94,7 +157,9 @@ export async function readNodes(folder: Folder): Promise<Node[]> {
 }
 
 if (import.meta.main) {
-	const [script, ...rest] = process.argv.slice(2);
+	const [script, ...all] = process.argv.slice(2);
+	const since = all.find((arg) => arg.startsWith('--since='));
+	const rest = all.filter((arg) => arg !== since);
 	if (script === undefined) {
 		console.error(
 			'Usage: bun run scripts/workspace.ts <script> [packages] [examples]',
@@ -108,8 +173,29 @@ if (import.meta.main) {
 		console.error((error as Error).message);
 		process.exit(1);
 	}
+	let only: Set<string> | undefined;
+	if (since !== undefined) {
+		const everyone = [
+			...(await readNodes('packages')),
+			...(await readNodes('examples')),
+		];
+		const changed = await changedSince(since.slice('--since='.length));
+		only = affected(everyone, changed);
+		console.log(
+			only === undefined
+				? `${script}: a root file changed, every package runs.`
+				: `${script}: ${only.size} package(s) affected by ${changed.length} changed file(s): ${[...only].join(', ') || 'none'}.`,
+		);
+	}
 	const plan: Node[][] = [];
-	for (const folder of folders) plan.push(...waves(await readNodes(folder)));
+	for (const folder of folders) {
+		const nodes = await readNodes(folder);
+		plan.push(
+			...waves(
+				only === undefined ? nodes : nodes.filter((n) => only.has(n.name)),
+			),
+		);
+	}
 	for (const wave of plan) {
 		const results = await Promise.all(
 			wave.map(async (node) => {
