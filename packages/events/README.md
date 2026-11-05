@@ -13,7 +13,7 @@ bun add -d typescript
 ```
 
 `@softistx/mongo` and `@softistx/redis` are private, on GitHub Packages. Map the scope in your
-`bunfig.toml` and export a token that reads packages (`read:packages`):
+project's `bunfig.toml` and export `GITHUB_TOKEN`, a token with `read:packages`:
 
 ```toml
 [install.scopes]
