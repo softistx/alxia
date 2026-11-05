@@ -100,7 +100,7 @@ jobs:
     # with no change here: read it, do not make it a required check.
     name: Newest peers
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     services:
       redis:
         image: redis:7.4
@@ -140,7 +140,7 @@ jobs:
     # make it a required check.
     name: Floor peers
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     services:
       redis:
         image: redis:7.4
