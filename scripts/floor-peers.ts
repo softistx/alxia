@@ -10,7 +10,7 @@
  * range, so a floor could rot unseen. CI's "Floor peers" job runs this,
  * installs, then builds, typechecks, tests and verifies the artifacts. The
  * floor is pinned exactly, in the devDependencies of every package that
- * installs the peer (`@alxia/janus` installs `@nxgt/i18n` beside its own
+ * installs the peer (`@alxia/janus` installs `@softistx/i18n` beside its own
  * peer): one copy then sits in the workspace.
  *
  * The same job also runs the other major of `graphql-yoga`: the lockfile
