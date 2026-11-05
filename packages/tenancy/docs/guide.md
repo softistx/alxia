@@ -108,7 +108,7 @@ One `MongoClient` serves the process. The core `Mongo` and every tenant's are
 opened on it with `client`, which they never close.
 
 ```ts
-import { connectMongo, defineMongo, openMongo } from '@nxgt/mongo';
+import { connectMongo, defineMongo, openMongo } from '@softistx/mongo';
 import { perOrganization } from '@alxia/tenancy';
 
 const { client } = await connectMongo(process.env.MONGO_URI!);
@@ -367,7 +367,7 @@ const store = perOrganization({ /* … */ membership });
 ```
 
 An in-memory replica set (`mongodb-memory-server`) is enough to run a suite:
-`@nxgt/mongo` transactions need one. To check isolation, create two tenants and
+`@softistx/mongo` transactions need one. To check isolation, create two tenants and
 assert that what one writes through its `scope.mongo` is invisible from the
 other; to check your own store or registry, run the same assertions against
 `perOrganization` and `single` and compare, as this package does.

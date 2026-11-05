@@ -4,8 +4,8 @@ import {
 	type Mongo,
 	type MongoActor,
 	type MongoConfig,
-} from '@nxgt/mongo';
-import { migrate } from '@nxgt/mongo/migrations';
+} from '@softistx/mongo';
+import { migrate } from '@softistx/mongo/migrations';
 import { activateTenant } from './activate';
 import { createTenantDatabases, type TenantDatabases } from './databases';
 import { visitTenants } from './each-tenant';

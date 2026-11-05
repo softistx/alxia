@@ -13,7 +13,7 @@ request:
 ```ts
 import { alxia } from '@alxia/core';
 import { di } from '@alxia/di';
-import { container, token } from '@nxgt/di';
+import { container, token } from '@softistx/di';
 
 interface Db { close(): Promise<void> }
 declare function connect(): Promise<Db>;
@@ -60,7 +60,7 @@ next request would fail with `ContainerDisposedError`.
 ```ts
 import { alxia } from '@alxia/core';
 import { di } from '@alxia/di';
-import { container } from '@nxgt/di';
+import { container } from '@softistx/di';
 
 const services = container();
 const deps = di(services);
@@ -92,7 +92,7 @@ application decides, once nothing serves from it any more.
 ```ts
 import { alxia } from '@alxia/core';
 import { di } from '@alxia/di';
-import { container } from '@nxgt/di';
+import { container } from '@softistx/di';
 
 const services = container();
 const app = alxia()

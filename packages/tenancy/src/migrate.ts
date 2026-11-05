@@ -1,5 +1,5 @@
-import type { Migration } from '@nxgt/mongo/migrations';
-import { migrate, migrationStatus, rollback } from '@nxgt/mongo/migrations';
+import type { Migration } from '@softistx/mongo/migrations';
+import { migrate, migrationStatus, rollback } from '@softistx/mongo/migrations';
 import type { Db } from 'mongodb';
 import { UnknownMigrationError } from './errors';
 import type { MigrateMode, MigrationOutcome } from './types';

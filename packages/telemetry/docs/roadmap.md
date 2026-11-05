@@ -20,9 +20,9 @@ Nothing scheduled yet.
 ## Not planned
 
 - **A second telemetry implementation.** `@alxia/telemetry` is an adapter
-  over `@nxgt/telemetry`, a peer: the spans, the logs, the sampling and the
+  over `@softistx/telemetry`, a peer: the spans, the logs, the sampling and the
   exporters are its, and so is everything they gain.
-- **The OpenTelemetry SDK.** Signals go out through `@nxgt/telemetry`'s
+- **The OpenTelemetry SDK.** Signals go out through `@softistx/telemetry`'s
   exporters — to a collector with `@nxgt/telemetry-otlp` — with no SDK and
   no runtime dependency.
 
@@ -63,7 +63,7 @@ Nothing scheduled yet.
 
 - **One server span per request.** `alxia().use(telemetry({ service, exporters }))`
   opens a span around everything a request runs — middlewares, handler, what
-  they await — and every log written with `@nxgt/telemetry`'s
+  they await — and every log written with `@softistx/telemetry`'s
   `createLogger` inside it carries its trace id.
 - **Named for the route.** The span is renamed `GET /orders/:id` once
   routing has matched, with `http.route`: one dashboard row per route.
@@ -75,6 +75,6 @@ Nothing scheduled yet.
   `@nxgt/telemetry-hono`'s, exported as constants, so a span from either
   reads the same in a dashboard.
 - **Your telemetry, or one built for you.** `service` with
-  `@nxgt/telemetry`'s options, or an existing `instance`, adopted; `traced`
+  `@softistx/telemetry`'s options, or an existing `instance`, adopted; `traced`
   and `spanName` to choose and name the spans. Routes read `span` and
   `telemetry`.

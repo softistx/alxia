@@ -12,15 +12,15 @@ one process at a time.
 [`@alxia/cache`](../../packages/cache) already take: the plugin never knows
 which store it was given, so you can start with the in-memory defaults and
 switch by one option. Everything runs on Bun's own Redis client, through
-[`@nxgt/redis`](https://www.npmjs.com/package/@nxgt/redis) 0.7 to 0.9.
+[`@softistx/redis`](https://www.npmjs.com/package/@softistx/redis) 0.7 to 0.9.
 
 ```sh
-bun add @alxia/core @alxia/rate-limit @alxia/cache @alxia/redis @nxgt/redis zod
+bun add @alxia/core @alxia/rate-limit @alxia/cache @alxia/redis @softistx/redis zod
 ```
 
 ## One handle for the deployment
 
-Open Redis once with `@nxgt/redis`, and hand the **handle** to every export
+Open Redis once with `@softistx/redis`, and hand the **handle** to every export
 that takes a client. `prefix` goes in front of every key of the deployment
 (`shop:api:…`, `shop:pages:…`, `lock:shop:…`), so two apps share a Redis
 without meeting, and the handle is closed with the app. The typed caches, the
@@ -31,7 +31,7 @@ what it wired.
 ```ts
 // file: src/redis.ts
 import { idempotencyResult } from '@alxia/redis';
-import { defineCache, defineIdempotency, defineRateLimit, defineRedis, openRedis } from '@nxgt/redis';
+import { defineCache, defineIdempotency, defineRateLimit, defineRedis, openRedis } from '@softistx/redis';
 import { z } from 'zod';
 
 export const User = z.object({ id: z.string(), name: z.string() });
@@ -103,7 +103,7 @@ export const createApp = (handle: Handle) => {
 ```
 
 `redisStore(handle.limits.api)` counts under `shop:api:<address>`, the key
-`@nxgt/redis` writes for the wired limit, so a job in the same deployment that
+`@softistx/redis` writes for the wired limit, so a job in the same deployment that
 calls `handle.limits.api.consume(address)` shares the count with these routes.
 The definition `api`, which the bound limit carries as `handle.limits.api.definition`, is the one place the rate is written: the store gives it to
 `rateLimit` as its `policy`, so the 429 and the `RateLimit-*` headers cannot
@@ -224,7 +224,7 @@ test('a value is loaded once, and the key carries the prefix', async () => {
 ## Reference
 
 - [Connecting](../../packages/redis/docs/guide/connecting.md) and the
-  [`@nxgt/redis` handle](../../packages/redis/README.md#with-nxgtredis)
+  [`@softistx/redis` handle](../../packages/redis/README.md#with-softistxredis)
 - [Rate limits](../../packages/redis/docs/guide/rate-limits.md),
   [the response cache](../../packages/redis/docs/guide/response-cache.md),
   [caches and locks](../../packages/redis/docs/guide/caches-and-locks.md),

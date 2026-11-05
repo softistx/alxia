@@ -69,18 +69,18 @@ and its own invalidations ([Invalidation](invalidation.md#across-processes)).
 
 ## In Redis
 
-`@alxia/redis` ships `redisCacheStore`, a `CacheStore` on `@nxgt/redis`:
+`@alxia/redis` ships `redisCacheStore`, a `CacheStore` on `@softistx/redis`:
 every process sharing the Redis serves what one of them kept, and one
 `invalidateTag` reaches them all.
 
 ```sh
-bun add @alxia/redis @nxgt/redis zod
+bun add @alxia/redis @softistx/redis zod
 ```
 
 ```ts
 import { cache } from '@alxia/cache';
 import { redisCacheStore } from '@alxia/redis';
-import { connectRedis } from '@nxgt/redis';
+import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env.REDIS_URL!);
 

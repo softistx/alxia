@@ -7,7 +7,7 @@ import {
 	setDefaultTimeout,
 	test,
 } from 'bun:test';
-import { bindQueue } from '@nxgt/redis';
+import { bindQueue } from '@softistx/redis';
 import { RedisClient } from 'bun';
 import {
 	databaseOf,

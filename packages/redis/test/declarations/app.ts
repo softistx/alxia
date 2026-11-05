@@ -1,6 +1,6 @@
 // An app on Redis, behind exported functions whose return types are
 // inferred: a declaration build must be able to name each one through
-// `@alxia/redis`, `@alxia/core`, `@nxgt/redis` and `zod` alone (TS2883
+// `@alxia/redis`, `@alxia/core`, `@softistx/redis` and `zod` alone (TS2883
 // otherwise).
 import { cache } from '@alxia/cache';
 import { alxia } from '@alxia/core';
@@ -20,7 +20,7 @@ import {
 	defineRateLimit,
 	defineRedis,
 	openRedis,
-} from '@nxgt/redis';
+} from '@softistx/redis';
 import { z } from 'zod';
 
 // Bun's `RedisClient`, named through the plugin: the fixtures compile
@@ -89,7 +89,7 @@ export function guard() {
 	return idempotency(client, { name: 'refunds', wait: 1_000 });
 }
 
-// An `@nxgt/redis` handle: the caches typed from its scopes.
+// An `@softistx/redis` handle: the caches typed from its scopes.
 export const openShop = () =>
 	openRedis(
 		defineRedis({

@@ -1,6 +1,6 @@
 import type { Module, ModuleName } from '@alxia/modules';
-import type { Mongo } from '@nxgt/mongo';
-import type { Migration, migrationStatus } from '@nxgt/mongo/migrations';
+import type { Mongo } from '@softistx/mongo';
+import type { Migration, migrationStatus } from '@softistx/mongo/migrations';
 import type { ModuleScope, ModuleSource } from './modules';
 
 export type TenantStatus = 'provisioning' | 'active' | 'archived';
@@ -52,7 +52,7 @@ export interface TenantRegistry<T extends Tenant> {
 	list(options: { withDeleted: boolean }): Promise<T[]>;
 	/**
 	 * Registers a tenant as `provisioning`. A taken slug rejects with
-	 * `@nxgt/mongo`'s `ConflictError` or a `TenancyError` `slug-taken`.
+	 * `@softistx/mongo`'s `ConflictError` or a `TenancyError` `slug-taken`.
 	 */
 	create(input: { slug: string; name: string }, actor: string): Promise<T>;
 	/** Marks the tenant `active` (optimistic lock included, if it has one). */

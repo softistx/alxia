@@ -1,4 +1,4 @@
-import { type Mongo, type MongoConfig, openMongo } from '@nxgt/mongo';
+import { type Mongo, type MongoConfig, openMongo } from '@softistx/mongo';
 import type { ObjectId } from 'mongodb';
 import { type DatabaseNaming, namer } from './names';
 

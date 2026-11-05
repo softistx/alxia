@@ -5,7 +5,7 @@
  */
 import { describe, expect, expectTypeOf, test } from 'bun:test';
 import { alxia } from '@alxia/core';
-import { container, type Scope, token } from '@nxgt/di';
+import { container, type Scope, token } from '@softistx/di';
 import {
 	Config,
 	Greeting,

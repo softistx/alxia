@@ -1,7 +1,7 @@
 {
 	"name": "@alxia/di",
 	"version": "0.1.6",
-	"description": "Dependency injection for alxia on @nxgt/di: a lazy Scope per request, disposed when it ends, and typed values exposed to the routes that read them",
+	"description": "Dependency injection for alxia on @softistx/di: a lazy Scope per request, disposed when it ends, and typed values exposed to the routes that read them",
 	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -42,12 +42,12 @@
 	},
 	"devDependencies": {
 		"@alxia/core": "workspace:^",
-		"@nxgt/di": "^0.2.0",
+		"@softistx/di": "^0.3.0",
 		"@types/bun": "^1.4.4"
 	},
 	"peerDependencies": {
 		"@alxia/core": "workspace:^",
-		"@nxgt/di": "^0.2.0",
+		"@softistx/di": "^0.3.0",
 		"typescript": "^6.0.3 || ^7.0.0"
 	}
 }

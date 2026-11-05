@@ -1,9 +1,9 @@
 // An app behind di, behind exported values whose types are inferred: a
 // declaration build must be able to name each one through `@alxia/di`,
-// `@alxia/core` and `@nxgt/di` alone (TS2883 otherwise).
+// `@alxia/core` and `@softistx/di` alone (TS2883 otherwise).
 import { alxia } from '@alxia/core';
 import { di } from '@alxia/di';
-import { container, token } from '@nxgt/di';
+import { container, token } from '@softistx/di';
 
 interface Orders {
 	list(): Promise<string[]>;

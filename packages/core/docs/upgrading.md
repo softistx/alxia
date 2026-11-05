@@ -274,7 +274,7 @@ await b.stop(); // closed
 **Notice.** One app behaves as before, a `stop()` before `listen` included:
 it closes the handle while no app serves it. `redis(handle, { close: false })`
 is unchanged. It needs `@alxia/core` 0.14, whose `onStop` is given the server
-([Connecting](https://github.com/softistx/alxia/blob/develop/packages/redis/docs/guide/connecting.md#with-an-nxgtredis-handle)).
+([Connecting](https://github.com/softistx/alxia/blob/develop/packages/redis/docs/guide/connecting.md#with-an-softistxredis-handle)).
 
 ## 0.13.0
 
@@ -1203,7 +1203,7 @@ Nothing to do for any of them:
   `interface` can no longer extend it.
 - `@alxia/redis` 0.5: `redisStore(handle.limits.api)` alone carries the rate;
   the two-argument form `redisStore(bound, api)` works and is deprecated.
-  The peer is `@nxgt/redis` `^0.7.0`.
+  The peer is `@softistx/redis` `^0.7.0`.
 - `@alxia/core` 0.5.1: `use(validate(…))`, `use(responds(…))` and
   `use(compose(…))` fail on the error's first line, and `use(m1, …, m9)` is
   one error naming the limit of 8.
@@ -1229,7 +1229,7 @@ Nothing to do for any of them:
 | [Dev comfort, on in dev](#dev-comfort-on-in-dev) | core, every package middleware, graphql, react-router, create | yes: dev is on only under `NODE_ENV=development`, so a `dev` script must set it; a factory given uncalled throws where it is declared |
 | [`dev` and `start` scripts](#dev-and-start-scripts) | your app, create | yes, for a `dev` script without `NODE_ENV=development`: no route table, no hint, no error page |
 | [GraphiQL follows the dev switch](#graphiql-follows-the-dev-switch) | graphql | yes: `graphql()` without `ide` serves no GraphiQL outside dev |
-| [`@alxia/redis` on `@nxgt/redis` 0.5](#alxiaredis-on-nxgtredis-05) | redis | yes: `@nxgt/redis` `^0.5.0`, `@nxgt/redis-guard` dropped |
+| [`@alxia/redis` on `@softistx/redis` 0.5](#alxiaredis-on-softistxredis-05) | redis | yes: `@softistx/redis` `^0.5.0`, `@nxgt/redis-guard` dropped |
 | [`bun create @alxia` and `@alxia/env`](#bun-create-alxia-and-alxiaenv) | create, env | no, for an existing app: new templates, `defineEnv` |
 | [More than 8 middlewares: `compose`](#more-than-8-middlewares-compose) | core | no: new; a ninth middleware's error now names the limit |
 
@@ -1881,32 +1881,32 @@ graphql(app, { schema });
 GraphiQL: give `ide: 'graphiql'`. A test that loads the IDE under
 `bun test` (`NODE_ENV=test`, so not in dev) gives `ide` too.
 
-### `@alxia/redis` on `@nxgt/redis` 0.5
+### `@alxia/redis` on `@softistx/redis` 0.5
 
-**What changed.** `@alxia/redis`, released with core 0.5, is on `@nxgt/redis` `^0.5.0` alone:
+**What changed.** `@alxia/redis`, released with core 0.5, is on `@softistx/redis` `^0.5.0` alone:
 the rate limits and the idempotency `@nxgt/redis-guard` held moved into
-`@nxgt/redis`, and `@nxgt/redis-guard` is no longer a peer. `redis(handle)`
-takes an `@nxgt/redis` handle, closed in `onStop`, and `redisCheck(handle,
+`@softistx/redis`, and `@nxgt/redis-guard` is no longer a peer. `redis(handle)`
+takes an `@softistx/redis` handle, closed in `onStop`, and `redisCheck(handle,
 { timeout })` is a readiness check for `health({ checks })`.
 
 ```sh
 # before
-bun add @alxia/redis @nxgt/redis@^0.3.1 @nxgt/redis-guard@^0.3.1
+bun add @alxia/redis @softistx/redis@^0.3.1 @nxgt/redis-guard@^0.3.1
 
 # after
 bun remove @nxgt/redis-guard
-bun add @alxia/redis@latest @nxgt/redis@^0.5.0
+bun add @alxia/redis@latest @softistx/redis@^0.5.0
 ```
 
 ```ts no-check
 // before
 import { defineIdempotency } from '@nxgt/redis-guard';
 
-// after: the same names, from @nxgt/redis
-import { defineIdempotency } from '@nxgt/redis';
+// after: the same names, from @softistx/redis
+import { defineIdempotency } from '@softistx/redis';
 ```
 
-**Can it break your code.** Yes: install `@nxgt/redis` `^0.5.0` and remove
+**Can it break your code.** Yes: install `@softistx/redis` `^0.5.0` and remove
 `@nxgt/redis-guard`. A hand-built `IdempotencyDefinition` now needs its
 `lease`, which `defineIdempotency` fills with 10 000. `@alxia/redis`'s own
 API is unchanged for a bare `RedisClient`.

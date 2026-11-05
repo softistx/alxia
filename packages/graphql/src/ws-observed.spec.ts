@@ -6,7 +6,7 @@
  * socket; a subscription stopped or cut ended.
  */
 import { afterEach, describe, expect, test } from 'bun:test';
-import type { SpanRecord } from '@nxgt/telemetry';
+import type { SpanRecord } from '@softistx/telemetry';
 import {
 	ADD,
 	NOTES,

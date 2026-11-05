@@ -4,7 +4,7 @@
  */
 
 import { mock } from 'bun:test';
-import { container, token } from '@nxgt/di';
+import { container, token } from '@softistx/di';
 
 export interface User {
 	readonly id: string;

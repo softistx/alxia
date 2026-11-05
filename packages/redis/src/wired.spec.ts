@@ -7,7 +7,7 @@ import {
 	defineRateLimit,
 	defineRedis,
 	openRedis,
-} from '@nxgt/redis';
+} from '@softistx/redis';
 import { useRedis } from '../test/server';
 import { idempotency } from './idempotency';
 import { idempotencyResult } from './idempotency-response';
@@ -58,7 +58,7 @@ const limited = (store: RateLimitStore) =>
 		.get('/', ({ reply }) => reply(200, 'ok'));
 
 describe('redisStore(handle.limits.api)', () => {
-	test('counts under <prefix>:<name>:<key>, as @nxgt/redis does, and shares the count with it', async () => {
+	test('counts under <prefix>:<name>:<key>, as @softistx/redis does, and shares the count with it', async () => {
 		const handle = await open();
 		const app = limited(redisStore(handle.limits.api));
 		expect((await app.request('/')).status).toBe(200);

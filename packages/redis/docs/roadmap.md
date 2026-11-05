@@ -7,7 +7,7 @@ number on it. Every release, with each change it made, is in
 
 ## Now
 
-The peer floor moves to `@nxgt/redis` `^0.9.0` in the upcoming release (was `^0.7.0 || ^0.8.0 || ^0.9.0`): an app on 0.7 or 0.8 bumps it, since `@alxia/events` needs 0.9's queue.
+The peer floor moves to `@softistx/redis` `^0.9.0` in the upcoming release (was `^0.7.0 || ^0.8.0 || ^0.9.0`): an app on 0.7 or 0.8 bumps it, since `@alxia/events` needs 0.9's queue.
 
 Otherwise nothing in progress: `idempotency` as a middleware, the last change planned,
 shipped in 0.2.0 and finished in 0.3.0.
@@ -23,7 +23,7 @@ Nothing scheduled yet.
 ## Not planned
 
 - **A second Redis implementation.** `@alxia/redis` is an adapter over
-  [`@nxgt/redis`](https://www.npmjs.com/package/@nxgt/redis),
+  [`@softistx/redis`](https://www.npmjs.com/package/@softistx/redis),
   never a rewrite of it: its scripts, keys and errors are what it runs.
   They run on Bun's built-in `RedisClient`, so there is no driver to
   install, and it does not run on Node.
@@ -42,7 +42,7 @@ Nothing scheduled yet.
 ### 0.5.0: the definition read from the bound limit
 
 - **`redisStore(handle.limits.api)` alone carries the policy.** On
-  `@nxgt/redis` 0.7 a bound limit exposes its `definition`, so the store reads
+  `@softistx/redis` 0.7 a bound limit exposes its `definition`, so the store reads
   `limit` and `per` from it: `rateLimit({ store: redisStore(handle.limits.api) })`
   needs no numbers, wired or bound by hand. The two-argument form,
   `redisStore(handle.limits.api, api)`, is deprecated; it compares `limit` and
@@ -50,7 +50,7 @@ Nothing scheduled yet.
 - **`idempotency(handle.idempotency.orders)` reads its definition.** It names
   itself from `definition.name` in the unscoped-request warning, where it
   rebuilt the name from a key.
-- **The peer is `@nxgt/redis` `^0.7.0`.** The single-argument form has no rate
+- **The peer is `@softistx/redis` `^0.7.0`.** The single-argument form has no rate
   to read from an older bound limit, so it cannot degrade gracefully.
 
 ### 0.4.0: the rate, written once
@@ -62,30 +62,30 @@ Nothing scheduled yet.
   type, with `@alxia/rate-limit` 0.4) and writes its `RateLimit-*` headers
   from it, and numbers that differ throw at declaration. `redisStore` returns
   a `PolicyStore`. The one-argument form stays, with its numbers repeated.
-  (`@nxgt/redis` 0.6 does not expose a bound limit's rate, hence the
+  (`@softistx/redis` 0.6 does not expose a bound limit's rate, hence the
   definition as an argument.)
 
 ### 0.3.0, continued: wired guards
 
-- **On `@nxgt/redis` 0.6 (until 0.5.0).** The peer range is `^0.5.0 || ^0.6.0`: the new forms
+- **On `@softistx/redis` 0.6 (until 0.5.0).** The peer range is `^0.5.0 || ^0.6.0`: the new forms
   need no more than 0.5's types, and 0.6 only adds `handle.limits` and
   `handle.idempotency` to wire them.
 - **A rate limit and an idempotency defined once.** `redisStore(handle.limits.api)`
   and `idempotency(handle.idempotency.orders)` take what `defineRedis`
   wired, so the definition lives in one place and writes the keys
-  `@nxgt/redis` writes, `<prefix>:<name>:<key>`: every consumer of the handle
+  `@softistx/redis` writes, `<prefix>:<name>:<key>`: every consumer of the handle
   shares the count. `idempotencyResult` is the schema of the wired idempotency.
   Both older forms stay.
 
 ### 0.3.0
 
-- **On `@nxgt/redis` 0.5 alone.** The rate limits and the idempotency that
-  `@nxgt/redis-guard` held live in `@nxgt/redis` now, and `@nxgt/redis-guard`
+- **On `@softistx/redis` 0.5 alone.** The rate limits and the idempotency that
+  `@nxgt/redis-guard` held live in `@softistx/redis` now, and `@nxgt/redis-guard`
   is no longer a peer.
 - **One form for `idempotency`.** The middleware's type is a plain
   `(ctx, next)` function, and `app.plugin(idempotency(…))`, deprecated in
   0.2.0, is gone: give it to `use(…)`.
-- **An `@nxgt/redis` handle everywhere.** `redis(handle)` takes the handle
+- **An `@softistx/redis` handle everywhere.** `redis(handle)` takes the handle
   `openRedis(defineRedis({ … }))` gives: typed `caches` from its scopes, a
   `lock` and every key under its `prefix`, and the handle closed once in
   `onStop`, after the drain (`{ close: false }` to opt out). `redisStore`,
@@ -111,7 +111,7 @@ Nothing scheduled yet.
   Redis server's clock; a refused request counts nothing, and the 429
   stays typed.
 - **A response cache every process shares.** `redisCacheStore` is an
-  `@alxia/cache` store on `@nxgt/redis`'s typed caches; a record that no
+  `@alxia/cache` store on `@softistx/redis`'s typed caches; a record that no
   longer reads as a response is a miss, and `invalidateTag` reaches every
   process.
 - **Idempotent routes.** `idempotency` runs a `POST` or `PATCH` once per

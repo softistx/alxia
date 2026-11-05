@@ -1,6 +1,6 @@
 # @alxia/tenancy
 
-Tenancy for an application on [`@nxgt/mongo`](https://www.npmjs.com/package/@nxgt/mongo):
+Tenancy for an application on [`@softistx/mongo`](https://www.npmjs.com/package/@softistx/mongo):
 one contract, `TenantStore`, and two strategies behind it. `perOrganization`
 keeps a core database (accounts, the organisation registry, cross-organisation
 data) and one database per organisation; `single` keeps one database and one
@@ -9,14 +9,14 @@ gets is that organisation's database, so a resolver never builds a database
 name and a query cannot reach another organisation's data.
 
 ```sh
-bun add @alxia/tenancy @alxia/modules @nxgt/mongo mongodb
+bun add @alxia/tenancy @alxia/modules @softistx/mongo mongodb
 bun add -d typescript
 ```
 
 ## In 30 seconds
 
 ```ts
-import { connectMongo, defineMongo, openMongo } from '@nxgt/mongo';
+import { connectMongo, defineMongo, openMongo } from '@softistx/mongo';
 import { perOrganization } from '@alxia/tenancy';
 
 const { client } = await connectMongo(process.env.MONGO_URI!);
@@ -210,7 +210,7 @@ The boot errors (`tenancy.module-wiring`, `tenancy.unknown-migration`) are a dif
 kind: a developer's, never shown to a user, so they use the kernel's boot shape
 (`tenancy.<reason>` and a message).
 
-Peers: `@alxia/modules`, `@nxgt/mongo`, `mongodb`, `typescript`.
+Peers: `@alxia/modules`, `@softistx/mongo`, `mongodb`, `typescript`.
 
 ## Documentation
 

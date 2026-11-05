@@ -8,7 +8,7 @@ every process sharing a Redis serves from, and invalidates together.
 import { cache } from '@alxia/cache';
 import { alxia } from '@alxia/core';
 import { redisCacheStore } from '@alxia/redis';
-import { connectRedis } from '@nxgt/redis';
+import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
 
@@ -48,7 +48,7 @@ Everything else — `ttl`, `staleWhileRevalidate`, `key`, `vary`, `statuses`,
 ## What it stores
 
 - **A response** is one Redis string at `<name>:response:<key>`: an
-  `@nxgt/redis` cache record holding the status, the headers, the body as
+  `@softistx/redis` cache record holding the status, the headers, the body as
   base64, and the cache's `storedAt`, `ttl` and `stale`. Redis expires it
   when `ttl + staleWhileRevalidate` has passed, rounded up to the second.
 - **A tag** is a Redis set at `<name>:tag:<tag>`, of the response keys it
@@ -79,7 +79,7 @@ process sharing it misses on its next request:
 import { cache } from '@alxia/cache';
 import { alxia, validate } from '@alxia/core';
 import { redisCacheStore } from '@alxia/redis';
-import { connectRedis } from '@nxgt/redis';
+import { connectRedis } from '@softistx/redis';
 import { z } from 'zod';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);

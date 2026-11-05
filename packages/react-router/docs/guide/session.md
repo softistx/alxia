@@ -512,7 +512,7 @@ if (delay > 0) await Bun.sleep(delay);
 It is per process, in memory: a restart forgets every failure, and behind
 several instances (or workers) each counts alone, so the effective limits are
 multiplied by the instance count. For a limit shared between instances, count
-in a store they share (for example `@nxgt/redis`' rate limits).
+in a store they share (for example `@softistx/redis`' rate limits).
 
 ### Safari and `http://localhost`
 

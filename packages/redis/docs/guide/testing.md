@@ -9,7 +9,7 @@ connected.
 import { beforeAll, beforeEach, expect, test } from 'bun:test';
 import { alxia } from '@alxia/core';
 import { idempotency } from '@alxia/redis';
-import { connectRedis, type RedisConnection } from '@nxgt/redis';
+import { connectRedis, type RedisConnection } from '@softistx/redis';
 
 let connection: RedisConnection;
 let app: ReturnType<typeof makeApp>;
@@ -71,7 +71,7 @@ import { expect, test } from 'bun:test';
 import { alxia } from '@alxia/core';
 import { rateLimit } from '@alxia/rate-limit';
 import { redisStore } from '@alxia/redis';
-import { connectRedis } from '@nxgt/redis';
+import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL'] ?? 'redis://127.0.0.1:6379');
 
@@ -97,7 +97,7 @@ declared after it alone, never by a request no route matches. Send a key it refu
 import { expect, test } from 'bun:test';
 import { alxia } from '@alxia/core';
 import { idempotency } from '@alxia/redis';
-import { connectRedis } from '@nxgt/redis';
+import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL'] ?? 'redis://127.0.0.1:6379');
 
@@ -119,7 +119,7 @@ Close the connections once the file is done:
 
 ```ts
 import { afterAll } from 'bun:test';
-import { closeRedis } from '@nxgt/redis';
+import { closeRedis } from '@softistx/redis';
 
 afterAll(async () => {
 	await closeRedis();

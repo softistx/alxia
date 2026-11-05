@@ -1,26 +1,26 @@
 # @alxia/di
 
 Dependency injection for [alxia](https://www.npmjs.com/package/@alxia/core),
-on [`@nxgt/di`](https://www.npmjs.com/package/@nxgt/di): typed Tokens, no
+on [`@softistx/di`](https://www.npmjs.com/package/@softistx/di): typed Tokens, no
 decorators, no dependency. Each request gets its own Scope, created only if
 the request uses it and disposed of when it ends. A route reads what it
 needs from its context, exposed by name, and a Token the Container does
 not provide fails to compile.
 
 ```sh
-bun add @alxia/di @nxgt/di @alxia/core
+bun add @alxia/di @softistx/di @alxia/core
 bun add -d typescript
 ```
 
-The peers are `@alxia/core` (`^0.14.0`: `deps.lifecycle` reads the server `onStop` is given), `@nxgt/di` (`^0.2.0`) and `typescript`
+The peers are `@alxia/core` (`^0.14.0`: `deps.lifecycle` reads the server `onStop` is given), `@softistx/di` (`^0.2.0`) and `typescript`
 (`^6.0.3 || ^7.0.0`): the Container is the app's own, built with its copy of
-`@nxgt/di`. Your `tsconfig.json` needs:
+`@softistx/di`. Your `tsconfig.json` needs:
 
 ```jsonc
 {
 	"compilerOptions": {
 		"moduleResolution": "bundler", // `nodenext` is not supported
-		"strict": true // the provide-order checks of @nxgt/di need strictFunctionTypes
+		"strict": true // the provide-order checks of @softistx/di need strictFunctionTypes
 	}
 }
 ```
@@ -30,7 +30,7 @@ The peers are `@alxia/core` (`^0.14.0`: `deps.lifecycle` reads the server `onSto
 ```ts
 import { alxia } from '@alxia/core';
 import { di } from '@alxia/di';
-import { container, token } from '@nxgt/di';
+import { container, token } from '@softistx/di';
 
 interface Db {
 	orders(user: string): Promise<string[]>;
@@ -119,9 +119,9 @@ never on the message. Each message, its cause and its fix are in
 | class | `code` | meaning |
 | --- | --- | --- |
 | `ScopeNotMountedError` (this package, a `DiError`) | `DI_SCOPE_NOT_MOUNTED` | an `expose` ran with no Scope on its context, past the types |
-| `ScopeDisposedError` (`@nxgt/di`) | `DI_SCOPE_DISPOSED` | a `resolve` after the request's route had answered: a streamed body, a promise left running |
-| `ContainerDisposedError` (`@nxgt/di`) | `DI_CONTAINER_DISPOSED` | the Container was disposed of while an app still serves from it |
-| `DisposeError` (`@nxgt/di`) | `DI_DISPOSE_FAILED` | a `dispose` threw; handed to `onDisposeError`, never answered |
+| `ScopeDisposedError` (`@softistx/di`) | `DI_SCOPE_DISPOSED` | a `resolve` after the request's route had answered: a streamed body, a promise left running |
+| `ContainerDisposedError` (`@softistx/di`) | `DI_CONTAINER_DISPOSED` | the Container was disposed of while an app still serves from it |
+| `DisposeError` (`@softistx/di`) | `DI_DISPOSE_FAILED` | a `dispose` threw; handed to `onDisposeError`, never answered |
 
 ## Documentation
 

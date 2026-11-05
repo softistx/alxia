@@ -9,7 +9,7 @@ import {
 	bindRateLimit,
 	defineRateLimit,
 	type RateLimitDefinition,
-} from '@nxgt/redis';
+} from '@softistx/redis';
 import { isWiredLimit, nameUnder, type RedisTarget } from './handle';
 
 export interface RedisStoreOptions {
@@ -21,7 +21,7 @@ export interface RedisStoreOptions {
 }
 
 /**
- * An `@alxia/rate-limit` store in Redis, with `@nxgt/redis`'s GCRA:
+ * An `@alxia/rate-limit` store in Redis, with `@softistx/redis`'s GCRA:
  * every process sharing the Redis counts together, timed by the Redis
  * server's clock, and a refused request counts nothing.
  *
@@ -29,7 +29,7 @@ export interface RedisStoreOptions {
  * app.use(rateLimit({ limit: 100, windowMs: 60_000, store: redisStore(redis.client, { name: 'api' }) }));
  * ```
  *
- * Given an `@nxgt/redis` handle instead of a client, every key is under the
+ * Given an `@softistx/redis` handle instead of a client, every key is under the
  * handle's `prefix`: `redisStore(handle, { name: 'api' })` counts under
  * `<prefix>:api:…`.
  */
@@ -38,11 +38,11 @@ export function redisStore(
 	options: RedisStoreOptions,
 ): RateLimitStore;
 /**
- * The store of a rate limit bound by `@nxgt/redis` (0.7 and later), wired by
+ * The store of a rate limit bound by `@softistx/redis` (0.7 and later), wired by
  * `defineRedis` or by hand: the definition — its `limit`, `per` and `burst` —
  * is the one place. The store declares its `limit` and `per` as its `policy`,
  * so `rateLimit({ store })` takes `limit` and `windowMs` from it and the
- * numbers are written once. The keys are those `@nxgt/redis` writes,
+ * numbers are written once. The keys are those `@softistx/redis` writes,
  * `<prefix>:<name>:<key>`, so every consumer of the handle counts together,
  * alxia's routes included.
  *
@@ -60,7 +60,7 @@ export function redisStore(limit: BoundRateLimit<string>): PolicyStore;
 /**
  * A bound rate limit with its definition beside it.
  *
- * @deprecated The bound limit carries its definition since `@nxgt/redis`
+ * @deprecated The bound limit carries its definition since `@softistx/redis`
  * 0.7: `redisStore(handle.limits.api)` alone is the same store. Given both,
  * the definition's `limit` and `per` must equal the bound limit's, or this
  * throws.

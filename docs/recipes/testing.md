@@ -211,7 +211,7 @@ import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { alxia } from '@alxia/core';
 import { rateLimit } from '@alxia/rate-limit';
 import { redisStore } from '@alxia/redis';
-import { defineCache, defineRedis, openRedis } from '@nxgt/redis';
+import { defineCache, defineRedis, openRedis } from '@softistx/redis';
 import { z } from 'zod';
 
 const sessions = defineCache({ name: 'session', key: (id: string) => id, ttl: 60, schema: z.object({ id: z.string() }) });

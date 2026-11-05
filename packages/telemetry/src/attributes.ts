@@ -1,5 +1,5 @@
 import type { OperationSummary } from '@alxia/core';
-import type { Attributes } from '@nxgt/telemetry';
+import type { Attributes } from '@softistx/telemetry';
 
 /**
  * The semantic conventions a server span carries, by name: the ones a

@@ -6,7 +6,7 @@ import {
 	defineRateLimit,
 	defineRedis,
 	openRedis,
-} from '@nxgt/redis';
+} from '@softistx/redis';
 import { useRedis } from '../test/server';
 import { redisStore } from './store';
 

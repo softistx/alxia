@@ -134,9 +134,9 @@ error TS2353: Object literal may only specify known properties, and 'version' do
 ```
 
 The same for `exporters`, `sampler`, `environment`, or any other
-`@nxgt/telemetry` option.
+`@softistx/telemetry` option.
 
-**When:** `@nxgt/telemetry` options next to `instance`.
+**When:** `@softistx/telemetry` options next to `instance`.
 
 **Why:** an adopted telemetry is already built; the middleware cannot change
 its exporters or its resource.
@@ -186,7 +186,7 @@ Followed by the exporter's error, such as
 **When:** an exporter throws or rejects: a collector that is down, a wrong
 endpoint, a refused key.
 
-**Why:** `@nxgt/telemetry` reports a failed export through
+**Why:** `@softistx/telemetry` reports a failed export through
 `onExportError`, which is `console.error` by default. The request it came
 from was answered long before: an export never costs a request.
 
@@ -229,7 +229,7 @@ app.listen(3000); // on SIGTERM: the requests drain, then onStop closes the tele
 **When:** a span is exported for the request, but a `log.info` inside it
 is missing, or arrives without `span`.
 
-**Why:** the logger comes from another copy of `@nxgt/telemetry` than the
+**Why:** the logger comes from another copy of `@softistx/telemetry` than the
 one `@alxia/telemetry` uses: the request's span is held by one copy, and
 the other cannot see it. It is a peer for that reason, and a second copy
 appears when a package depends on a version the app's range does not
@@ -239,7 +239,7 @@ satisfy.
 it, and check:
 
 ```sh
-bun pm ls --all | grep @nxgt/telemetry@
+bun pm ls --all | grep @softistx/telemetry@
 ```
 
 ### A log written outside a request never arrives

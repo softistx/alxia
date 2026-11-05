@@ -1,4 +1,4 @@
-import type { SpanScope } from '@nxgt/telemetry';
+import type { SpanScope } from '@softistx/telemetry';
 import { HTTP_STATUS, serverFailed } from './attributes';
 import { type Outcome, settled, watched } from './body';
 

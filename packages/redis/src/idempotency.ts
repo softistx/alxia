@@ -12,7 +12,7 @@ import {
 	bindIdempotency,
 	defineIdempotency,
 	GuardError,
-} from '@nxgt/redis';
+} from '@softistx/redis';
 import { isWiredIdempotency, nameUnder, type RedisTarget } from './handle';
 import {
 	fingerprintOf,
@@ -28,7 +28,7 @@ export interface IdempotencyOptions {
 	readonly name: string;
 	/** Seconds a finished response is kept and replayed. A day by default. */
 	readonly ttl?: number;
-	/** Milliseconds a running request holds its key unless renewed. `@nxgt/redis`'s 10 s by default. */
+	/** Milliseconds a running request holds its key unless renewed. `@softistx/redis`'s 10 s by default. */
 	readonly lease?: number;
 	/** Milliseconds a repeat waits for the first to finish before a 409. None by default. */
 	readonly wait?: number;
@@ -93,7 +93,7 @@ export type WiredIdempotencyOptions = Omit<
 const KEY = /^[\x21-\x7e]{1,255}$/;
 
 /**
- * Idempotent routes, as a middleware, with `@nxgt/redis`: a `POST` or
+ * Idempotent routes, as a middleware, with `@softistx/redis`: a `POST` or
  * `PATCH` carrying an `Idempotency-Key` runs once per key, and every repeat
  * gets the first response back, marked `Idempotent-Replayed: true` — across
  * every process sharing the Redis. Routes declared after it are guarded; a
@@ -110,11 +110,11 @@ const KEY = /^[\x21-\x7e]{1,255}$/;
  * app.use(idempotency(redis.client, { name: 'payments' })).post('/payments', ...);
  * ```
  *
- * Given an `@nxgt/redis` handle instead of a client, the keys are under the
+ * Given an `@softistx/redis` handle instead of a client, the keys are under the
  * handle's `prefix`: `idempotency(handle, { name: 'payments' })`.
  *
  * Given an idempotency wired by `defineRedis`, the definition — name, `ttl`,
- * `lease` — is the one place, and the keys are those `@nxgt/redis` writes,
+ * `lease` — is the one place, and the keys are those `@softistx/redis` writes,
  * `<prefix>:<name>:<route>:<scope>:<key>`:
  *
  * ```ts

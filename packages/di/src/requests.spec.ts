@@ -5,7 +5,7 @@
  */
 import { describe, expect, test } from 'bun:test';
 import { alxia, validate } from '@alxia/core';
-import { container, token } from '@nxgt/di';
+import { container, token } from '@softistx/di';
 import { di } from './di';
 
 const Id = token<number>()('id');

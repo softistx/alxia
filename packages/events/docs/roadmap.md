@@ -7,7 +7,7 @@ direction, not a commitment.
 
 - **The first release.** The envelope, `emit` in the caller's transaction, the
   `_outbox` and `_inbox` collections with their TTLs as a kernel module, the
-  leader-locked relay onto `@nxgt/redis` queues, workers, `drain` for runs
+  leader-locked relay onto `@softistx/redis` queues, workers, `drain` for runs
   without Redis, dead-letter listing and the boot checks on `emits` and
   subscribers. It runs unchanged on the `perOrganization` and `single` stores.
 

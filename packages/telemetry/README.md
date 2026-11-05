@@ -1,24 +1,24 @@
 # @alxia/telemetry
 
 Traces and logs for [alxia](https://www.npmjs.com/package/@alxia/core), on
-[`@nxgt/telemetry`](https://www.npmjs.com/package/@nxgt/telemetry): no
+[`@softistx/telemetry`](https://www.npmjs.com/package/@softistx/telemetry): no
 OpenTelemetry SDK, no dependency. One server span per request, around
 everything the request runs, named for its route — and every log written
 inside it carrying its trace id.
 
 ```sh
-bun add @alxia/telemetry @nxgt/telemetry @alxia/core
+bun add @alxia/telemetry @softistx/telemetry @alxia/core
 bun add -d typescript
 ```
 
-`@nxgt/telemetry` is a peer: the app's own copy, shared with its loggers.
+`@softistx/telemetry` is a peer: the app's own copy, shared with its loggers.
 
 ## Usage
 
 ```ts
 import { alxia } from '@alxia/core';
 import { telemetry } from '@alxia/telemetry';
-import { consoleExporter, createLogger } from '@nxgt/telemetry';
+import { consoleExporter, createLogger } from '@softistx/telemetry';
 
 const tracing = telemetry({
 	service: 'checkout',
@@ -94,7 +94,7 @@ errors. No span lasts as long as the socket.
 
 ## Options
 
-The usual `@nxgt/telemetry` options and a `service`, or an existing
+The usual `@softistx/telemetry` options and a `service`, or an existing
 telemetry as `instance` — adopted, never closed. And:
 
 | option | default | |
@@ -112,7 +112,7 @@ A `traced` or `spanName` that throws costs its answer, never the request.
 | `telemetry(options)` | the middleware, given to `app.use`, with the telemetry it writes to as `.telemetry`; what is after it reads `span` and `telemetry` |
 | `TelemetryContext` | what it adds to the context: `span` and `telemetry` |
 | `TelemetryMiddleware` | what `telemetry()` returns: a middleware adding `TelemetryContext`, with `.telemetry` |
-| `TelemetryPluginOptions` | its options: `service` and `@nxgt/telemetry`'s options, or an `instance`; `traced`, `spanName`, `traceResponse` |
+| `TelemetryPluginOptions` | its options: `service` and `@softistx/telemetry`'s options, or an `instance`; `traced`, `spanName`, `traceResponse` |
 | `HTTP_METHOD`, `URL_PATH`, `URL_SCHEME`, `HTTP_ROUTE`, `HTTP_STATUS`, `SERVER_ADDRESS`, `SERVER_PORT`, `CLIENT_ADDRESS`, `GRAPHQL_NAME`, `GRAPHQL_TYPE` | the attribute names a server span carries: `http.request.method`, `url.path`, `url.scheme`, `http.route`, `http.response.status_code`, `server.address`, `server.port`, `client.address`, and behind `@alxia/graphql` `graphql.operation.name`, `graphql.operation.type` |
 
 ## Documentation

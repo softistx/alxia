@@ -6,7 +6,7 @@ import {
 	type Signal,
 	type SpanRecord,
 	uninstallTelemetry,
-} from '@nxgt/telemetry';
+} from '@softistx/telemetry';
 import { SERVER_ADDRESS, SERVER_PORT, URL_SCHEME } from './attributes';
 import { telemetry } from './telemetry';
 

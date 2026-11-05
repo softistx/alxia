@@ -1,6 +1,6 @@
 import { expectTypeOf } from 'bun:test';
 import { defineModule } from '@alxia/modules';
-import type { Mongo } from '@nxgt/mongo';
+import type { Mongo } from '@softistx/mongo';
 import type { TenantStore } from '../../src';
 
 const base = defineModule({

@@ -1,11 +1,11 @@
-import type { PingResult } from '@nxgt/redis';
+import type { PingResult } from '@softistx/redis';
 import type { RedisTarget } from './handle';
 import { isHandle } from './handle';
 
 export interface RedisCheckOptions {
 	/**
 	 * Milliseconds a handle's ping waits for each instance, as
-	 * `health({ timeout })` names its own: `@nxgt/redis`'s 2 s by default.
+	 * `health({ timeout })` names its own: `@softistx/redis`'s 2 s by default.
 	 */
 	readonly timeout?: number;
 }

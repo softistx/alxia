@@ -1,6 +1,6 @@
 import { describe, expect, mock, spyOn, test } from 'bun:test';
 import { alxia } from '@alxia/core';
-import { container, token } from '@nxgt/di';
+import { container, token } from '@softistx/di';
 import {
 	Config,
 	Greeting,

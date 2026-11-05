@@ -119,7 +119,7 @@ cache({ ttl: 60, store: redisCacheStore(connection.client, { name: 'shop' }) });
 ```
 
 The memory store keeps the most recently read responses of one process. The
-Redis store, on `@nxgt/redis`, shares them — and their invalidation —
+Redis store, on `@softistx/redis`, shares them — and their invalidation —
 across every process. A store of your own implements `CacheStore`: `get`,
 `set`, `delete`, `deleteTag` — and remembers each response's `tags`, which
 `invalidate` relies on too.

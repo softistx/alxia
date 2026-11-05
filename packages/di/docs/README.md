@@ -2,7 +2,7 @@
 
 The [package README](../README.md) is the short version. This folder is the
 long one. The Container, Tokens, lifetimes and Slots themselves are
-[`@nxgt/di`'s documentation](https://github.com/softistx/nxgt-di/tree/develop/packages/di/docs).
+[`@softistx/di`'s documentation](https://github.com/softistx/nxgt-di/tree/develop/packages/di/docs).
 
 | Page | Read it when |
 | --- | --- |

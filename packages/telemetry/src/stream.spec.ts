@@ -6,7 +6,7 @@ import {
 	type Signal,
 	type SpanRecord,
 	uninstallTelemetry,
-} from '@nxgt/telemetry';
+} from '@softistx/telemetry';
 import { z } from 'zod';
 import { telemetry } from './telemetry';
 

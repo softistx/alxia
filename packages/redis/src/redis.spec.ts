@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, test } from 'bun:test';
 import { alxia } from '@alxia/core';
-import { defineCache } from '@nxgt/redis';
+import { defineCache } from '@softistx/redis';
 import { z } from 'zod';
 import { useRedis } from '../test/server';
 import { redis } from './context';

@@ -38,7 +38,7 @@ or an `archived` tenant.
 ## `tenancy.errors.slug-taken`
 
 A `TenancyError`, status 409, from `provision`. Another organisation has the
-slug. The registry's `create` may reject with `@nxgt/mongo`'s `ConflictError`,
+slug. The registry's `create` may reject with `@softistx/mongo`'s `ConflictError`,
 which `provision` turns into this; give `organizations.slug` a unique index.
 
 ## `not an organization id`

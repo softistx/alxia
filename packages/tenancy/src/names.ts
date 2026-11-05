@@ -1,4 +1,4 @@
-import { isObjectId } from '@nxgt/mongo';
+import { isObjectId } from '@softistx/mongo';
 import type { ObjectId } from 'mongodb';
 
 const TENANT_ID = /^[0-9a-f]{24}$/;

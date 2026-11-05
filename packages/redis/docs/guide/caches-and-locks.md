@@ -6,7 +6,7 @@ lock in the context of every route declared after it.
 ```ts
 import { alxia } from '@alxia/core';
 import { redis } from '@alxia/redis';
-import { connectRedis, defineCache } from '@nxgt/redis';
+import { connectRedis, defineCache } from '@softistx/redis';
 import { z } from 'zod';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
@@ -32,7 +32,7 @@ function redis<const Caches extends Record<string, AnyCache> = Record<never, nev
 type AnyCache = CacheDefinition<any, z.ZodType>; // any cache definition
 
 interface RedisContextOptions<Caches extends Record<string, AnyCache>> {
-	/** `@nxgt/redis` cache definitions, by the name routes read them under. */
+	/** `@softistx/redis` cache definitions, by the name routes read them under. */
 	readonly caches?: Caches;
 }
 
@@ -51,8 +51,8 @@ interface RedisContext<Caches extends Record<string, AnyCache>> {
 | In the context | What it is |
 | --- | --- |
 | `redis` | Bun's `RedisClient`, untouched: every command Bun has |
-| `caches.<name>` | the `@nxgt/redis` `BoundCache` of that definition, typed by its schema |
-| `lock(key, work, options?)` | `@nxgt/redis`'s `withLock`: `work` under a lock every process respects |
+| `caches.<name>` | the `@softistx/redis` `BoundCache` of that definition, typed by its schema |
+| `lock(key, work, options?)` | `@softistx/redis`'s `withLock`: `work` under a lock every process respects |
 
 The caches are bound when `redis(…)` is called, not per request.
 
@@ -73,7 +73,7 @@ export function withCaches<const Caches extends Record<string, AnyCache>>(client
 
 ## Caches
 
-A cache is described with `defineCache` from `@nxgt/redis` — a `name`, a
+A cache is described with `defineCache` from `@softistx/redis` — a `name`, a
 `key` function, a `ttl` in **seconds**, and a zod `schema` — and read under
 the name you give it in `caches`:
 
@@ -90,7 +90,7 @@ A realistic case, a profile read through the cache and forgotten on write:
 ```ts
 import { alxia, validate } from '@alxia/core';
 import { redis } from '@alxia/redis';
-import { connectRedis, defineCache } from '@nxgt/redis';
+import { connectRedis, defineCache } from '@softistx/redis';
 import { z } from 'zod';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
@@ -114,7 +114,7 @@ const app = alxia()
 
 `remember` holds no lock: two requests missing at once both call `load`.
 Wrap it in `lock` where loading is expensive or must happen once. The
-caches' errors, their schemas and their traps are `@nxgt/redis`'s: see its
+caches' errors, their schemas and their traps are `@softistx/redis`'s: see its
 documentation.
 
 ## Locks
@@ -135,7 +135,7 @@ it to answer something better:
 ```ts
 import { alxia } from '@alxia/core';
 import { redis } from '@alxia/redis';
-import { connectRedis, RedisError } from '@nxgt/redis';
+import { connectRedis, RedisError } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
 
@@ -171,7 +171,7 @@ beside another holder: size `ttl` above the slowest run you accept.
 ```ts
 import { alxia } from '@alxia/core';
 import { redis } from '@alxia/redis';
-import { connectRedis } from '@nxgt/redis';
+import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
 
@@ -193,7 +193,7 @@ on one route, declared in either order:
 import { cache } from '@alxia/cache';
 import { alxia } from '@alxia/core';
 import { redis } from '@alxia/redis';
-import { connectRedis, defineCache } from '@nxgt/redis';
+import { connectRedis, defineCache } from '@softistx/redis';
 import { z } from 'zod';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
@@ -213,12 +213,12 @@ Code written for the earlier name — `ctx.cache.users` — no longer compiles;
 [Troubleshooting](../troubleshooting.md#property-cache-does-not-exist-on-type---rediscontext-) has the
 message and the rename.
 
-## From an `@nxgt/redis` handle
+## From an `@softistx/redis` handle
 
 `redis(handle)` takes the handle `openRedis(defineRedis({ …, caches }))` gives
 instead of a client and a `caches` option: the context's `caches` are the
 handle's `cache` scope, the `lock` is under its `prefix`, and the handle is
-closed when the app stops. See [Connecting](connecting.md#with-an-nxgtredis-handle).
+closed when the app stops. See [Connecting](connecting.md#with-an-softistxredis-handle).
 
 ```ts
 const handle = await openRedis(defineRedis({ uri: Bun.env['REDIS_URL']!, prefix: 'shop', caches: { users } }));
@@ -231,5 +231,5 @@ alxia()
 
 - [Connecting](connecting.md) — the client, and closing it.
 - [Testing](testing.md) — a route with a cache, in a spec.
-- [`@nxgt/redis`](https://www.npmjs.com/package/@nxgt/redis) — caches,
+- [`@softistx/redis`](https://www.npmjs.com/package/@softistx/redis) — caches,
   locks and pub/sub in full.

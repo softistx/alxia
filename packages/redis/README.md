@@ -1,7 +1,7 @@
 # @alxia/redis
 
 Redis for [alxia](https://www.npmjs.com/package/@alxia/core), on
-[`@nxgt/redis`](https://www.npmjs.com/package/@nxgt/redis) —
+[`@softistx/redis`](https://www.npmjs.com/package/@softistx/redis) —
 Bun's own Redis client, no driver, no dependency:
 
 - `redisStore`: a rate-limit store every process shares;
@@ -10,15 +10,15 @@ Bun's own Redis client, no driver, no dependency:
 - `redis`: the client, typed caches and a lock in the context;
 - `redisCheck`: a readiness check for core's `health()`.
 
-Each takes Bun's `RedisClient`, or an [`@nxgt/redis`](https://www.npmjs.com/package/@nxgt/redis) handle: see [With @nxgt/redis](#with-nxgtredis).
+Each takes Bun's `RedisClient`, or an [`@softistx/redis`](https://www.npmjs.com/package/@softistx/redis) handle: see [With @softistx/redis](#with-softistxredis).
 
 ```sh
-bun add @alxia/redis @nxgt/redis zod @alxia/core
+bun add @alxia/redis @softistx/redis zod @alxia/core
 bun add -d typescript
 ```
 
 They are peers, with `@alxia/rate-limit` for `redisStore` and `@alxia/cache`
-for `redisCacheStore`. The peer `@nxgt/redis` is `^0.9.0`: bump from 0.7 or 0.8. `redisStore` reads the rate from the bound limit's `definition`. **Bun 1.4 or
+for `redisCacheStore`. The peer `@softistx/redis` is `^0.9.0`: bump from 0.7 or 0.8. `redisStore` reads the rate from the bound limit's `definition`. **Bun 1.4 or
 later**: Bun's `RedisClient` is what the nxgt packages run on.
 
 ## A shared rate limit
@@ -27,7 +27,7 @@ later**: Bun's `RedisClient` is what the nxgt packages run on.
 import { alxia } from '@alxia/core';
 import { rateLimit } from '@alxia/rate-limit';
 import { redisStore } from '@alxia/redis';
-import { connectRedis } from '@nxgt/redis';
+import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
 
@@ -48,7 +48,7 @@ one more every `windowMs / limit`.
 import { cache } from '@alxia/cache';
 import { alxia } from '@alxia/core';
 import { redisCacheStore } from '@alxia/redis';
-import { connectRedis } from '@nxgt/redis';
+import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
 const products = cache({ ttl: 60, store: redisCacheStore(connection.client, { name: 'shop' }), tags: () => ['products'] });
@@ -62,7 +62,7 @@ const app = alxia()
 	.get('/products', ({ reply }) => reply(200, [{ id: '1', name: 'Kettle' }]));
 ```
 
-Responses are `@nxgt/redis` cache records, checked by their schema when
+Responses are `@softistx/redis` cache records, checked by their schema when
 read: one that no longer reads as a response is a miss. A tag is a Redis
 set of the keys it names. A Redis that does not answer costs the cache, not
 the response: the route runs, and the error is logged.
@@ -72,7 +72,7 @@ the response: the route runs, and the error is logged.
 ```ts
 import { alxia, validate } from '@alxia/core';
 import { idempotency } from '@alxia/redis';
-import { connectRedis } from '@nxgt/redis';
+import { connectRedis } from '@softistx/redis';
 import { z } from 'zod';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
@@ -124,7 +124,7 @@ declaration order: the guard first, then `idempotency`).
 ```ts
 import { alxia } from '@alxia/core';
 import { redis } from '@alxia/redis';
-import { connectRedis, defineCache } from '@nxgt/redis';
+import { connectRedis, defineCache } from '@softistx/redis';
 import { z } from 'zod';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
@@ -142,13 +142,13 @@ const app = alxia()
 	});
 ```
 
-`caches.<name>` is `@nxgt/redis`'s bound cache; `redis` the client itself,
+`caches.<name>` is `@softistx/redis`'s bound cache; `redis` the client itself,
 for everything else. It sits beside `@alxia/cache`'s `ctx.cache` — the
 response cache's `{ tag, skip }` — without touching it, in either order.
 
-## With @nxgt/redis
+## With @softistx/redis
 
-Open the Redis once with `@nxgt/redis`'s `openRedis(defineRedis({ … }))` and
+Open the Redis once with `@softistx/redis`'s `openRedis(defineRedis({ … }))` and
 hand the handle to every export that takes a client: one `prefix` is in front
 of every key of the deployment, and the handle closes with the app.
 
@@ -156,7 +156,7 @@ of every key of the deployment, and the handle closes with the app.
 import { alxia, health } from '@alxia/core';
 import { redis, redisCheck, redisStore } from '@alxia/redis';
 import { rateLimit } from '@alxia/rate-limit';
-import { defineCache, defineRedis, openRedis } from '@nxgt/redis';
+import { defineCache, defineRedis, openRedis } from '@softistx/redis';
 import { z } from 'zod';
 
 const users = defineCache({ name: 'user', key: (id: string) => id, ttl: 300, schema: z.object({ id: z.string(), name: z.string() }) });
@@ -182,14 +182,14 @@ The bare `RedisClient` forms are unchanged and add no prefix.
 
 ### Defined once, in `defineRedis`
 
-With `@nxgt/redis` 0.7 the rate limit and the idempotency are wired by
+With `@softistx/redis` 0.7 the rate limit and the idempotency are wired by
 `defineRedis` too (`limits`, `idempotency`), and `redisStore` and `idempotency`
 take the wired entry, so the definition lives in one place and its types flow
 through:
 
 ```ts
 import { idempotency, idempotencyResult, redisStore } from '@alxia/redis';
-import { defineIdempotency, defineRateLimit, defineRedis, openRedis } from '@nxgt/redis';
+import { defineIdempotency, defineRateLimit, defineRedis, openRedis } from '@softistx/redis';
 
 const api = defineRateLimit({ name: 'api', key: (ip: string) => ip, limit: 100, per: 60_000 });
 const orders = defineIdempotency({ name: 'orders', key: (id: string) => id, ttl: 86_400, schema: idempotencyResult });
@@ -201,7 +201,7 @@ alxia()
 	.post('/orders', ({ reply }) => reply(201, { id: crypto.randomUUID() }));
 ```
 
-The keys are those `@nxgt/redis` writes, `<prefix>:<name>:<key>`, so another
+The keys are those `@softistx/redis` writes, `<prefix>:<name>:<key>`, so another
 consumer calling `wired.limits.api.consume(address)` shares the count. The
 rate, `ttl` and `lease` are the definition's. The bound limit carries its
 `definition`, so `redisStore(wired.limits.api)` declares its `limit` and `per`
@@ -223,14 +223,14 @@ The package's specs run against `$REDIS_URL`, or a `redis-server` on
 | export | |
 | --- | --- |
 | `redisStore(client \| handle, { name })`, `RedisStoreOptions` | an `@alxia/rate-limit` store |
-| `redisStore(handle.limits.api)` | the same for a rate limit wired by `defineRedis` (`@nxgt/redis` 0.7) or bound by hand, returning a `PolicyStore` (from `@alxia/rate-limit`): the definition holds the name and the rate, the store declares its `limit` and `per` (read from `definition`) as its `policy`, and `rateLimit({ store })` needs no `limit` nor `windowMs`; the keys are `<prefix>:<name>:<key>` |
+| `redisStore(handle.limits.api)` | the same for a rate limit wired by `defineRedis` (`@softistx/redis` 0.7) or bound by hand, returning a `PolicyStore` (from `@alxia/rate-limit`): the definition holds the name and the rate, the store declares its `limit` and `per` (read from `definition`) as its `policy`, and `rateLimit({ store })` needs no `limit` nor `windowMs`; the keys are `<prefix>:<name>:<key>` |
 | `redisStore(handle.limits.api, api)` | deprecated: the same, given the definition beside the limit; its `limit` and `per` must equal the limit's, or it throws |
 | `redisCacheStore(client \| handle, { name })`, `RedisCacheStoreOptions` | an `@alxia/cache` store |
 | `idempotency(client \| handle, options)` | the middleware, given to `app.use` |
 | `idempotency(handle.idempotency.orders, options?)`, `WiredIdempotency`, `WiredIdempotencyOptions` | the same for an idempotency wired by `defineRedis`: its definition holds the `name`, `ttl` and `lease`, so the options take none of them |
 | `idempotencyResult`, `IdempotencyResult` | the `schema` a wired idempotency given to `idempotency()` must have: the response it keeps |
 | `redis(client, { caches? })`, `RedisContextOptions` | a plugin, given to `app.plugin`: `redis`, `caches`, `lock` in the context |
-| `redis(handle, { close? })`, `RedisHandleOptions`, `RedisHandleContext` | the same from an `@nxgt/redis` handle: its typed caches, a prefixed `lock`, `prefix`; closes the handle in `onStop` unless `close: false` |
+| `redis(handle, { close? })`, `RedisHandleOptions`, `RedisHandleContext` | the same from an `@softistx/redis` handle: its typed caches, a prefixed `lock`, `prefix`; closes the handle in `onStop` unless `close: false` |
 | `redisCheck(client \| handle, { timeout? })`, `RedisCheckOptions` | a check for core's `health({ checks })`: down when a Redis instance does not answer a `PING`; `timeout` bounds a handle's ping, a client's is bounded by `health({ timeout })` |
 | `RedisTarget` | a client or a handle: what the factories above take |
 | `IdempotencyOptions`, `IdempotencyErrorBody`, `RedisContext`, `BoundCaches` | its types |

@@ -2,7 +2,7 @@
 
 One entry for each error you can hit, headed by the message you will search
 for. Runtime errors carry a stable `code`: match on the `code` or the class,
-never on the message. The errors of `@nxgt/di` itself, such as
+never on the message. The errors of `@softistx/di` itself, such as
 `Token 'db' is not provided` on `scope.resolve`, are in
 [its troubleshooting page](https://github.com/softistx/nxgt-di/blob/develop/packages/di/docs/troubleshooting.md).
 
@@ -82,7 +82,7 @@ outside the group the `di` was given to.
 
 ### `expose('orders') ran on a request with no Scope: give its di() middleware to use() before it`
 
-`ScopeNotMountedError`, code `DI_SCOPE_NOT_MOUNTED`. It extends `@nxgt/di`'s
+`ScopeNotMountedError`, code `DI_SCOPE_NOT_MOUNTED`. It extends `@softistx/di`'s
 `DiError`; `token` is `undefined`, and `keys` lists the keys of the map.
 
 **When:** an `expose` ran with no Scope on its context. The types refuse
@@ -93,7 +93,7 @@ that, so it is reached through a cast, or a middleware that replaced
 
 ### `Cannot resolve Token 'orders': the Scope has been disposed`
 
-`ScopeDisposedError`, from `@nxgt/di`, code `DI_SCOPE_DISPOSED`.
+`ScopeDisposedError`, from `@softistx/di`, code `DI_SCOPE_DISPOSED`.
 
 **When:** something resolved from the Scope after its route had answered:
 usually a streamed body, or a promise left running after the route.
@@ -103,7 +103,7 @@ usually a streamed body, or a promise left running after the route.
 
 ### `Cannot create a Scope: the Container has been disposed`
 
-`ContainerDisposedError`, from `@nxgt/di`, code `DI_CONTAINER_DISPOSED`, on
+`ContainerDisposedError`, from `@softistx/di`, code `DI_CONTAINER_DISPOSED`, on
 a request's first `resolve`.
 
 **When:** the Container was disposed of while an app still serves from it:
@@ -117,7 +117,7 @@ again. See [Lifecycle](guide/lifecycle.md#forks).
 ### `@alxia/di: disposing the Scope of GET /orders failed`
 
 Logged by the default `onDisposeError`, followed by the error, often a
-`DisposeError` (`DI_DISPOSE_FAILED`) from `@nxgt/di` holding each failure.
+`DisposeError` (`DI_DISPOSE_FAILED`) from `@softistx/di` holding each failure.
 
 **When:** a scoped value's `dispose` threw. The response was sent unchanged.
 
