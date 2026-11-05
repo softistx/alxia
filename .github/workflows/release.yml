@@ -24,7 +24,7 @@ permissions:
 jobs:
   release:
     name: Release
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     # Under a minute and a half up to 2026-09-27; then verify:artifacts moved
     # into this job (installs every package as a consumer, private @softistx
     # peers included) and run 42059767550 (2026-11-05) was cut at 10 minutes
