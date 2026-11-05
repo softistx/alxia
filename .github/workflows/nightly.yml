@@ -51,24 +51,15 @@ jobs:
     name: Newest peers
     runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     timeout-minutes: 12
-    services:
-      redis:
-        image: redis:7.4
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 2s
-          --health-timeout 2s
-          --health-retries 10
     env:
       # Reads the private @softistx/* packages (bunfig.toml), in every install
       # and in verify:artifacts.
       GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
-      REDIS_URL: redis://localhost:6379
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+      - name: Start Redis
+        uses: ./.github/actions/redis
       - name: Setup
         uses: ./.github/actions/setup
         with:
@@ -85,6 +76,9 @@ jobs:
         run: bun run test
       - name: Verify the built artifacts load
         run: bun run verify:artifacts
+      - name: Stop Redis
+        if: ${{ always() }}
+        run: docker rm -f "${REDIS_CONTAINER:-none}" || true
 
   floor-peers:
     # The lock runs the top of each @nxgt/* peer range; this job its floor, the
@@ -93,24 +87,15 @@ jobs:
     name: Floor peers
     runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     timeout-minutes: 12
-    services:
-      redis:
-        image: redis:7.4
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 2s
-          --health-timeout 2s
-          --health-retries 10
     env:
       # Reads the private @softistx/* packages (bunfig.toml), in every install
       # and in verify:artifacts.
       GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
-      REDIS_URL: redis://localhost:6379
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+      - name: Start Redis
+        uses: ./.github/actions/redis
       - name: Setup
         uses: ./.github/actions/setup
         with:
@@ -125,6 +110,9 @@ jobs:
         run: bun run test
       - name: Verify the built artifacts load
         run: bun run verify:artifacts
+      - name: Stop Redis
+        if: ${{ always() }}
+        run: docker rm -f "${REDIS_CONTAINER:-none}" || true
 
   newest-majors:
     # "Newest peers" proves the peer ranges as written. This one tries what
