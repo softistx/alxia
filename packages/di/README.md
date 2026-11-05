@@ -12,6 +12,14 @@ bun add @alxia/di @softistx/di @alxia/core
 bun add -d typescript
 ```
 
+`@softistx/di` is private, on GitHub Packages. Map the scope in your
+`bunfig.toml` and export a token that reads packages (`read:packages`):
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+```
+
 The peers are `@alxia/core` (`^0.14.0`: `deps.lifecycle` reads the server `onStop` is given), `@softistx/di` (`^0.2.0`) and `typescript`
 (`^6.0.3 || ^7.0.0`): the Container is the app's own, built with its copy of
 `@softistx/di`. Your `tsconfig.json` needs:

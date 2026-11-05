@@ -12,6 +12,14 @@ bun add @alxia/events @alxia/modules @alxia/tenancy @softistx/mongo @softistx/re
 bun add -d typescript
 ```
 
+`@softistx/mongo` and `@softistx/redis` are private, on GitHub Packages. Map the scope in your
+`bunfig.toml` and export a token that reads packages (`read:packages`):
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+```
+
 MongoDB must run as a **replica set** (transactions need one). See
 [troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/events/docs/troubleshooting.md#transaction-numbers-are-only-allowed-on-a-replica-set-member-or-mongos).
 

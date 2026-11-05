@@ -17,6 +17,14 @@ bun add @alxia/redis @softistx/redis zod @alxia/core
 bun add -d typescript
 ```
 
+`@softistx/redis` is private, on GitHub Packages. Map the scope in your
+`bunfig.toml` and export a token that reads packages (`read:packages`):
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+```
+
 They are peers, with `@alxia/rate-limit` for `redisStore` and `@alxia/cache`
 for `redisCacheStore`. The peer `@softistx/redis` is `^0.9.0`: bump from 0.7 or 0.8. `redisStore` reads the rate from the bound limit's `definition`. **Bun 1.4 or
 later**: Bun's `RedisClient` is what the nxgt packages run on.

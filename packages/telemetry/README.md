@@ -11,6 +11,14 @@ bun add @alxia/telemetry @softistx/telemetry @alxia/core
 bun add -d typescript
 ```
 
+`@softistx/telemetry` is private, on GitHub Packages. Map the scope in your
+`bunfig.toml` and export a token that reads packages (`read:packages`):
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+```
+
 `@softistx/telemetry` is a peer: the app's own copy, shared with its loggers.
 
 ## Usage
