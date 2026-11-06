@@ -1,5 +1,11 @@
 # @alxia/react-router
 
+## 0.49.0
+
+### Minor Changes
+
+- [#582](https://github.com/softistx/alxia/pull/582) [`6a8d7c6`](https://github.com/softistx/alxia/commit/6a8d7c610efc7a2e9b0bc8146e73886e5a63f56b) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `socialRoutes()` can link a provider to a signed-in account. A new optional `linkStart(provider, { request, context, returnTo })` and a `link` loader (`/auth/:provider/link`) start a link flow that records its kind in the flow cookie (`r2.l.<path>.<flow>`; cookies from `start` still read as sign-ins). The one callback serves both flows and `complete` now receives `kind: 'signIn' | 'link'`. A new `{ kind: 'linked', returnTo? }` outcome opens no session and lands on the outcome's `returnTo`, else the kept one when not `/`, else `paths.linked`, with `?social=linked` (`socialParam`); a link `error` follows the same rule with `?error=<code>`, not `/sign-in`. A caller with no session is refused by the app's own `linkStart`.
+
 ## 0.48.0
 
 ### Minor Changes
