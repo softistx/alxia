@@ -101,7 +101,8 @@ Nothing planned.
 - **Link a provider with `socialRoutes()`.** An optional `linkStart` and a
   `link` loader start a link flow for a signed-in user; the one callback
   serves both flows and `complete` is told the `kind`. A `linked` outcome lands
-  on `returnTo`, the kept `?next` or `paths.linked` with `?social=linked`. See
+  on the outcome's `returnTo`, else the kept one when not `/`, else
+  `paths.linked`, with `?social=linked`. See
   [Linking a provider](guide/session.md#linking-a-provider).
 - **`socialRoutes()` keeps `returnTo`.** The checked `?next` rides in the flow
   cookie and reaches `complete` as `returnTo`; a session or second factor with

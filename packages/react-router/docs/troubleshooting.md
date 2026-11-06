@@ -596,8 +596,8 @@ socialRoutes({ flowCookie: { secure: true, seconds: 600 } /* … */ });
 
 ### `404 Not Found` from `/auth/:provider`, its link or its callback
 
-The `:provider` of the URL is not in `providers`, or `link` was mounted without a `linkStart`. `start`, `link` and `callback` throw
-the 404 before reading the cookie or calling the API.
+The `:provider` of the URL is not in `providers`, or `link` was mounted
+without a `linkStart`. `start`, `link` and `callback` throw the 404 before reading the cookie or calling the API.
 
 ```ts
 socialRoutes({ providers: ['google', 'github'] /* … */ });

@@ -1165,7 +1165,7 @@ A signed-in user can attach another provider to the account. Give
 `socialRoutes()` a `linkStart`, the link twin of `start`, and mount its `link`
 loader under the same `paths.base` (the flow cookie's `Path`):
 
-```ts no-check
+```ts
 // app/social.server.ts, added to the socialRoutes({ … }) options
 linkStart: async (provider, { request, context, returnTo }) => {
 	const viewer = await viewerOf(request, context);

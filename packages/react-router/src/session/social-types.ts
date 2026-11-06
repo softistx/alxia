@@ -117,7 +117,7 @@ export interface SocialRoutesOptions<C = unknown, P extends string = string> {
 		/** The prefix of the two routes, and the flow cookie's `Path`. `/auth` by default. */
 		readonly base?: string | undefined;
 	};
-	/** The error code's query parameter on the sign-in page. `'error'` by default. */
+	/** The error code's query parameter on the sign-in page, and on the link landing for a link flow's error. `'error'` by default. */
 	readonly errorParam?: string | undefined;
 	/** The state parameter of a `linked` landing (`?social=linked`). `'social'` by default. */
 	readonly socialParam?: string | undefined;
