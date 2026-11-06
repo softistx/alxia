@@ -603,6 +603,22 @@ the 404 before reading the cookie or calling the API.
 socialRoutes({ providers: ['google', 'github'] /* … */ });
 ```
 
+### A provider link lands on the account page with `?error=invalid_session`
+
+**When:** `complete` answers `session` (or `secondFactor`) for a link flow.
+
+**Why:** the callback knows the flow is a link (`kind: 'link'`) and only a `linked` or `error` outcome fits it.
+
+**Fix:** branch on `kind` in `complete` and answer `{ kind: 'linked' }` for a link.
+
+```ts no-check
+complete: (input, { kind }) => kind === 'link' ? api.link(input) : api.signIn(input),
+```
+
+### `link` answers `404 Not Found`
+
+`social.link` is a 404 for an unknown provider and when `linkStart` is not given to `socialRoutes()`.
+
 ### `TypeError: reactRouter(): client is …, which is not a directory. …`
 
 ```text

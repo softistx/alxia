@@ -8,7 +8,7 @@ import {
 	readCookie,
 	serializeCookie,
 } from './serialize';
-import { packFlow, unpackFlow } from './social-flow';
+import { type FlowKind, packFlow, unpackFlow } from './social-flow';
 
 /** What a social sign-in route handler is called with: the loader's arguments, as far as the helper reads them. */
 export interface SocialArgs<C = unknown> {
@@ -45,7 +45,26 @@ export type SocialOutcome =
 			readonly expiresAt?: string | Date | null | undefined;
 			readonly returnTo?: string | null | undefined;
 	  }
+	| {
+			/**
+			 * A link flow's success: the provider is attached to the signed-in
+			 * account and no session is opened. Lands on `returnTo` (checked), else
+			 * the kept one, else `paths.linked`, with `?social=linked`.
+			 */
+			readonly kind: 'linked';
+			readonly returnTo?: string | null | undefined;
+	  }
 	| { readonly kind: 'error'; readonly code: string };
+
+/** Which flow a callback belongs to. */
+export type SocialFlowKind = FlowKind;
+
+/** What `linkStart` is called with, and `start` too. */
+export interface SocialStartContext<C = unknown> {
+	readonly request: Request;
+	readonly context: C | undefined;
+	readonly returnTo: string;
+}
 
 /** The cookie that keeps the flow token between the start and the callback. */
 export interface SocialFlowCookie {
@@ -62,14 +81,13 @@ export interface SocialRoutesOptions<C = unknown, P extends string = string> {
 	readonly providers: readonly P[];
 	readonly flowCookie: SocialFlowCookie;
 	/** The app's call to `socialSignInStart`. `returnTo` is the request's `?next`, already checked. */
-	start(
-		provider: P,
-		ctx: {
-			readonly request: Request;
-			readonly context: C | undefined;
-			readonly returnTo: string;
-		},
-	): Promise<SocialStart>;
+	start(provider: P, ctx: SocialStartContext<C>): Promise<SocialStart>;
+	/**
+	 * The app's call that starts linking a provider to the signed-in account.
+	 * Optional: without it `link` is a 404. It is the app's to refuse a caller
+	 * with no session (throw a redirect or a `Response`): nothing is kept then.
+	 */
+	linkStart?(provider: P, ctx: SocialStartContext<C>): Promise<SocialStart>;
 	/** The app's call to `socialSignInComplete`. */
 	complete(
 		input: SocialCompleteInput<P>,
@@ -83,6 +101,8 @@ export interface SocialRoutesOptions<C = unknown, P extends string = string> {
 			 * lands on it.
 			 */
 			readonly returnTo: string;
+			/** Which flow the cookie started: `'link'` from `link`, `'signIn'` from `start` or a cookie written before links existed. */
+			readonly kind: SocialFlowKind;
 		},
 	): Promise<SocialOutcome>;
 	/**
@@ -97,11 +117,15 @@ export interface SocialRoutesOptions<C = unknown, P extends string = string> {
 		readonly secondFactor?: string | undefined;
 		/** Where an error goes. `/sign-in` by default. */
 		readonly signIn?: string | undefined;
+		/** Where a link flow lands with no `returnTo` of its own, and where a link error lands when set. `/` by default (a link error then lands on the kept `returnTo`). */
+		readonly linked?: string | undefined;
 		/** The prefix of the two routes, and the flow cookie's `Path`. `/auth` by default. */
 		readonly base?: string | undefined;
 	};
 	/** The error code's query parameter on the sign-in page. `'error'` by default. */
 	readonly errorParam?: string | undefined;
+	/** The state parameter of a `linked` landing (`?social=linked`). `'social'` by default. */
+	readonly linkedParam?: string | undefined;
 	/** The code sent to the sign-in page when the flow cookie is missing. `'flow_missing'` by default. */
 	readonly missingFlowCode?: string | undefined;
 }
@@ -109,7 +133,9 @@ export interface SocialRoutesOptions<C = unknown, P extends string = string> {
 export interface SocialRoutes<C = unknown> {
 	/** The loader of `/auth/:provider`. */
 	start(args: SocialArgs<C>): Promise<Response>;
-	/** The loader of `/auth/:provider/callback`. */
+	/** The loader of `/auth/:provider/link`; a 404 when `linkStart` is not given. */
+	link(args: SocialArgs<C>): Promise<Response>;
+	/** The loader of `/auth/:provider/callback`, for both flows. */
 	callback(args: SocialArgs<C>): Promise<Response>;
 	/** The flow cookie's name as sent. */
 	readonly flowCookieName: string;
@@ -159,6 +185,8 @@ function landOutcome(
 ): Response {
 	const { cookies, clear, failed, invalid } = ctx;
 	if (outcome.kind === 'error') return failed(outcome.code);
+	// A `linked` outcome belongs to a link flow; in a sign-in it opens nothing.
+	if (outcome.kind === 'linked') return failed(invalid);
 	if (outcome.kind === 'session') {
 		// A session with no token or no readable, future end would be set and dead at once.
 		if (
@@ -218,6 +246,10 @@ export function socialRoutes<C = unknown, P extends string = string>(
 	const { name, seconds, secure } = flowCookieOf(options.flowCookie);
 	const errorParam = options.errorParam ?? 'error';
 	const missing = options.missingFlowCode ?? 'flow_missing';
+	const linkedPath = options.paths?.linked
+		? sitePath(options.paths.linked, { label: 'socialRoutes(): paths.linked' })
+		: undefined;
+	const linkedParam = options.linkedParam ?? 'social';
 	const providers = new Set<string>(options.providers);
 	const clear = () =>
 		serializeCookie(name, '', { maxAge: 0, path: base, secure });
@@ -225,6 +257,17 @@ export function socialRoutes<C = unknown, P extends string = string>(
 		const url = new URLSearchParams({ [errorParam]: code });
 		return found(`${signIn}?${url}`, [clear()]);
 	};
+	/** A path with a query parameter added, keeping the query it has. */
+	const withParam = (path: string, key: string, value: string) => {
+		const url = new URL(path, 'http://site.invalid');
+		url.searchParams.set(key, value);
+		return `${url.pathname}${url.search}${url.hash}`;
+	};
+	/** Where a link flow lands: the kept returnTo, else paths.linked, else `/`. */
+	const linkLanding = (kept: string) =>
+		kept !== '/' ? kept : (linkedPath ?? '/');
+	const linkFailed = (kept: string, code: string) =>
+		found(withParam(linkedPath ?? kept, errorParam, code), [clear()]);
 	const land: LandContext = {
 		cookies: options.cookies,
 		secondFactor,
@@ -240,35 +283,51 @@ export function socialRoutes<C = unknown, P extends string = string>(
 		return provider as P;
 	};
 
+	/** Starts either flow: checks the provider and `?next`, calls the app, keeps the flow cookie. */
+	const begin = async (
+		args: SocialArgs<C>,
+		kind: FlowKind,
+		call: NonNullable<SocialRoutesOptions<C, P>['start']>,
+	) => {
+		const provider = providerOf(args);
+		const returnTo = safeNext(
+			new URL(args.request.url).searchParams.get('next'),
+		);
+		const started = await call(provider, {
+			request: args.request,
+			context: args.context,
+			returnTo,
+		});
+		const keep = serializeCookie(name, packFlow(started.flow, returnTo, kind), {
+			maxAge: seconds,
+			path: base,
+			secure,
+		});
+		return found(started.url, [keep]);
+	};
+	const linkStart = options.linkStart;
+
 	return {
 		flowCookieName: name,
-		async start(args) {
-			const provider = providerOf(args);
-			const returnTo = safeNext(
-				new URL(args.request.url).searchParams.get('next'),
-			);
-			const started = await options.start(provider, {
-				request: args.request,
-				context: args.context,
-				returnTo,
-			});
-			const keep = serializeCookie(name, packFlow(started.flow, returnTo), {
-				maxAge: seconds,
-				path: base,
-				secure,
-			});
-			return found(started.url, [keep]);
+		start: (args) => begin(args, 'signIn', options.start),
+		async link(args) {
+			if (!linkStart) throw new Response('Not Found', { status: 404 });
+			return begin(args, 'link', linkStart);
 		},
 		async callback(args) {
 			const provider = providerOf(args);
 			const raw = readCookie(args.request, name);
 			if (raw === null) return failed(missing);
-			const { flow, returnTo } = unpackFlow(raw);
+			const { flow, returnTo, kind } = unpackFlow(raw);
 			const outcome = await options.complete(
 				{ provider, callbackUrl: args.request.url, flow },
-				{ request: args.request, context: args.context, returnTo },
+				{ request: args.request, context: args.context, returnTo, kind },
 			);
-			return landOutcome(land, outcome, returnTo);
+			if (kind === 'signIn') return landOutcome(land, outcome, returnTo);
+			if (outcome.kind === 'error') return linkFailed(returnTo, outcome.code);
+			if (outcome.kind !== 'linked') return linkFailed(returnTo, land.invalid);
+			const to = safeNext(outcome.returnTo || linkLanding(returnTo));
+			return found(withParam(to, linkedParam, 'linked'), [clear()]);
 		},
 	};
 }

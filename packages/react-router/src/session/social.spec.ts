@@ -417,3 +417,202 @@ describe('socialRoutes().callback reads a hand-built flow cookie', () => {
 		expect(returned).toEqual([returnTo]);
 	});
 });
+
+describe('socialRoutes() links a provider to a signed-in account', () => {
+	const cb = '/auth/google/callback?code=c&state=s1';
+	const linkSetup = (
+		outcome: SocialOutcome,
+		overrides: Partial<SocialRoutesOptions<{ id: number }>> = {},
+	) => {
+		const kinds: unknown[] = [];
+		const flows: string[] = [];
+		const linkCalls: unknown[] = [];
+		const made = setup(outcome, {
+			linkStart: async (provider, ctx) => {
+				linkCalls.push([provider, ctx.returnTo, ctx.context]);
+				return { url: `https://idp.test/${provider}?state=l1`, flow: 'flow 2' };
+			},
+			complete: async (input, ctx) => {
+				flows.push(input.flow);
+				kinds.push([ctx.kind, ctx.returnTo]);
+				return outcome;
+			},
+			...overrides,
+		});
+		return { ...made, kinds, flows, linkCalls };
+	};
+	const cookieOf = (r: Response) => setCookies(r)[0]?.split(';')[0] ?? '';
+
+	test('link start keeps the kind in the flow cookie with the same attributes', async () => {
+		const { social, linkCalls } = linkSetup({ kind: 'linked' });
+		const response = await social.link(
+			args('/auth/google/link?next=/account', 'google'),
+		);
+		expect(response.headers.get('location')).toBe(
+			'https://idp.test/google?state=l1',
+		);
+		expect(setCookies(response)).toEqual([
+			'social_flow=r2.l.L2FjY291bnQ.flow%202; Max-Age=600; Path=/auth; HttpOnly; SameSite=Lax',
+		]);
+		expect(linkCalls).toEqual([['google', '/account', { id: 7 }]]);
+	});
+
+	test('start, callback, linked: lands on returnTo with the state param; complete sees the kind', async () => {
+		const { social, kinds } = linkSetup({ kind: 'linked' });
+		const started = await social.link(
+			args('/auth/google/link?next=/account', 'google'),
+		);
+		const response = await social.callback(
+			args(cb, 'google', cookieOf(started)),
+		);
+		expect(response.headers.get('location')).toBe('/account?social=linked');
+		expect(setCookies(response)).toHaveLength(1);
+		expect(setCookies(response)[0]).toStartWith('social_flow=; Max-Age=0');
+		expect(kinds).toEqual([['link', '/account']]);
+	});
+
+	test('the outcome returnTo wins, is checked, and keeps its own query', async () => {
+		const own = linkSetup({ kind: 'linked', returnTo: '/own?tab=2' });
+		const a = await own.social.callback(
+			args(cb, 'google', cookieOf(await own.social.link(args('/x', 'google')))),
+		);
+		expect(a.headers.get('location')).toBe('/own?tab=2&social=linked');
+		const evil = linkSetup({ kind: 'linked', returnTo: '//evil.test' });
+		const b = await evil.social.callback(
+			args(
+				cb,
+				'google',
+				cookieOf(await evil.social.link(args('/x', 'google'))),
+			),
+		);
+		expect(b.headers.get('location')).toBe('/?social=linked');
+	});
+
+	test('no returnTo: the configured link landing and parameter', async () => {
+		const { social } = linkSetup(
+			{ kind: 'linked' },
+			{ paths: { linked: '/account' }, linkedParam: 'linked' },
+		);
+		const started = await social.link(args('/auth/google/link', 'google'));
+		const response = await social.callback(
+			args(cb, 'google', cookieOf(started)),
+		);
+		expect(response.headers.get('location')).toBe('/account?linked=linked');
+	});
+
+	test('a link error lands on the link landing, not on the sign-in page', async () => {
+		const { social } = linkSetup(
+			{ kind: 'error', code: 'ALREADY_LINKED' },
+			{ paths: { linked: '/account' } },
+		);
+		const started = await social.link(args('/auth/google/link', 'google'));
+		const response = await social.callback(
+			args(cb, 'google', cookieOf(started)),
+		);
+		expect(response.headers.get('location')).toBe(
+			'/account?error=ALREADY_LINKED',
+		);
+		expect(setCookies(response)[0]).toStartWith('social_flow=; Max-Age=0');
+	});
+
+	test('a link error without paths.linked lands on the kept returnTo', async () => {
+		const { social } = linkSetup({ kind: 'error', code: 'X' });
+		const started = await social.link(
+			args('/auth/google/link?next=/account', 'google'),
+		);
+		const response = await social.callback(
+			args(cb, 'google', cookieOf(started)),
+		);
+		expect(response.headers.get('location')).toBe('/account?error=X');
+	});
+
+	test('an old cookie is still a sign-in, and a sign-in error still goes to /sign-in', async () => {
+		const { social, kinds } = linkSetup({ kind: 'error', code: 'E' });
+		const response = await social.callback(
+			args(cb, 'google', 'social_flow=flow%201'),
+		);
+		expect(kinds).toEqual([['signIn', '/']]);
+		expect(response.headers.get('location')).toBe('/sign-in?error=E');
+		const r1 = await social.callback(
+			args(
+				cb,
+				'google',
+				`social_flow=r1.${Buffer.from('/a').toString('base64url')}.f`,
+			),
+		);
+		expect(kinds[1]).toEqual(['signIn', '/a']);
+		expect(r1.status).toBe(302);
+	});
+
+	test('a malformed kind is a sign-in with the value whole as the flow', async () => {
+		const path = Buffer.from('/account').toString('base64url');
+		for (const value of [
+			`r2.x.${path}.f`,
+			`r2.l`,
+			`r2.l.${path}`,
+			`r2..${path}.f`,
+		]) {
+			const { social, kinds, flows } = linkSetup({ kind: 'error', code: 'E' });
+			const response = await social.callback(
+				args(cb, 'google', `social_flow=${value}`),
+			);
+			expect(kinds).toEqual([['signIn', '/']]);
+			expect(flows).toEqual([value]);
+			expect(response.headers.get('location')).toBe('/sign-in?error=E');
+		}
+	});
+
+	test('a linked outcome in a sign-in flow is an error on the sign-in page', async () => {
+		const { social } = linkSetup({ kind: 'linked' });
+		const response = await social.callback(
+			args(cb, 'google', 'social_flow=flow%201'),
+		);
+		expect(response.headers.get('location')).toBe(
+			'/sign-in?error=invalid_session',
+		);
+	});
+
+	test('a session outcome in a link flow is an error on the link landing', async () => {
+		const { social } = linkSetup({
+			kind: 'session',
+			token: 't',
+			expiresAt: new Date(Date.now() + 1000),
+		});
+		const started = await social.link(
+			args('/auth/google/link?next=/a', 'google'),
+		);
+		const response = await social.callback(
+			args(cb, 'google', cookieOf(started)),
+		);
+		expect(response.headers.get('location')).toBe('/a?error=invalid_session');
+		expect(setCookies(response)).toHaveLength(1);
+	});
+
+	test('link is a 404 for an unknown provider, and refuses when linkStart is not given', async () => {
+		const { social, linkCalls } = linkSetup({ kind: 'linked' });
+		const thrown = await social.link(args('/x', 'facebook')).catch((e) => e);
+		expect(thrown.status).toBe(404);
+		expect(linkCalls).toEqual([]);
+		const { social: plain } = setup();
+		const none = await plain.link(args('/x', 'google')).catch((e) => e);
+		expect(none.status).toBe(404);
+	});
+
+	test('a linkStart that throws a redirect (no session) propagates and sets no cookie', async () => {
+		const redirect = new Response(null, {
+			status: 302,
+			headers: { location: '/sign-in' },
+		});
+		const { social } = linkSetup(
+			{ kind: 'linked' },
+			{
+				linkStart: async () => {
+					throw redirect;
+				},
+			},
+		);
+		expect(await social.link(args('/x', 'google')).catch((e) => e)).toBe(
+			redirect,
+		);
+	});
+});

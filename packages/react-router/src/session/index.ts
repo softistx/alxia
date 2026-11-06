@@ -59,10 +59,12 @@ export {
 	type SocialArgs,
 	type SocialCompleteInput,
 	type SocialFlowCookie,
+	type SocialFlowKind,
 	type SocialOutcome,
 	type SocialRoutes,
 	type SocialRoutesOptions,
 	type SocialStart,
+	type SocialStartContext,
 	socialRoutes,
 } from './social';
 export { stepUpSteps } from './step-up';
