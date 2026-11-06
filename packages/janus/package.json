@@ -45,13 +45,13 @@
 		"@alxia/i18n": "workspace:^",
 		"@alxia/language": "workspace:^",
 		"@softistx/i18n": "^3.2.0",
-		"@softistx/janus": "^0.40.0",
+		"@softistx/janus": "^0.41.0",
 		"@types/bun": "^1.4.4",
 		"zod": "^4.6.5"
 	},
 	"peerDependencies": {
 		"@alxia/core": "workspace:^",
-		"@softistx/janus": ">=0.38.1 <0.41.0",
+		"@softistx/janus": ">=0.38.1 <0.42.0",
 		"typescript": "^6.0.3 || ^7.0.0"
 	}
 }
