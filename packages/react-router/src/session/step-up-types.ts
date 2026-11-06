@@ -45,8 +45,9 @@ export interface StepUpStepsOptions<L extends string, C = undefined> {
 	 */
 	spent(language: L): string;
 	/**
-	 * What an app or recovery code with no try left adds to its message: the
-	 * account is locked, wait (asking again would fail too).
+	 * @deprecated No longer read. A code with no try left is a spent challenge
+	 * (`expired`), and a timed wait is `throttled` with `retryAfter`; `locked`
+	 * is always `false`.
 	 */
 	readonly locked?: ((language: L) => string) | undefined;
 	/**
@@ -116,9 +117,9 @@ export interface StepUpSteps<L extends string> {
 	/**
 	 * Confirms the step-up with the code (`confirmStepUp`). A refusal says
 	 * why: `invalid` with the tries left, `expired` (ask again), `throttled`
-	 * (a 429: wait `retryAfter`, the challenge and its tries stay), or `failed`;
-	 * with no try left, a mailed code (`via: 'email'`, or not given) is
-	 * `expired` and an app or recovery code is `locked`.
+	 * (a 429, or `extensions.reason === 'throttled'`: wait `retryAfter`, the
+	 * challenge and its tries stay), or `failed`; with no try left and no
+	 * `reason` the challenge is spent: `expired`, whatever `via`.
 	 */
 	confirm(
 		run: () => Promise<unknown>,

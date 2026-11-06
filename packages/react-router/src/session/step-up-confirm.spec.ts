@@ -88,26 +88,56 @@ describe('confirm', () => {
 		expect((await confirm(wrong(0))).data['error']).toBe('expired');
 	});
 
-	test('0 tries left on an app or recovery code is locked, with the wait', async () => {
+	test('0 tries left with no reason on an app or recovery code is a spent challenge, never a lockout', async () => {
 		const result = await confirm(wrong(0), 'secondFactor');
 		expect(result.data).toEqual({
 			ok: false,
 			intent: 'confirm-step-up',
-			error: 'invalid',
+			error: 'expired',
 			attemptsLeft: 0,
-			locked: true,
-			message: 'Wrong code wait (en)',
+			locked: false,
+			message: 'ask again (en)',
 		});
 	});
 
-	test('locked without a `locked` wording is still locked, with the message alone', async () => {
-		const result = await steps({}, ['locked'])
-			.confirm(() => Promise.reject(wrong(0)), {
-				...stepCall(),
-				via: 'secondFactor',
-			})
-			.then(body);
-		expect(result.data).toMatchObject({ locked: true, message: 'Wrong code' });
+	test("reason 'throttled' with attemptsLeft 0 is throttled, with retryAfter, on any factor", async () => {
+		for (const via of ['email', 'secondFactor', undefined] as const) {
+			const result = await confirm(
+				refusal(
+					'CODE_INVALID',
+					'Wrong code',
+					{
+						attemptsLeft: 0,
+						reason: 'throttled',
+						retryAfter: 540,
+						http: { status: 400 },
+					},
+					400,
+				),
+				via,
+			);
+			expect(result.data).toEqual({
+				ok: false,
+				intent: 'confirm-step-up',
+				error: 'throttled',
+				locked: false,
+				message: 'Wrong code',
+				retryAfter: 540,
+			});
+			expect(result.init.status).toBe(400);
+		}
+	});
+
+	test("reason 'throttled' in params counts too, without retryAfter when none", async () => {
+		const result = await confirm(
+			refusal('CODE_INVALID', 'Wrong code', {
+				attemptsLeft: 0,
+				params: { reason: 'throttled' },
+			}),
+			'secondFactor',
+		);
+		expect(result.data['error']).toBe('throttled');
+		expect(result.data).not.toHaveProperty('retryAfter');
 	});
 
 	test.each([

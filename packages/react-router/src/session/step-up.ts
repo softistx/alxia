@@ -12,7 +12,6 @@ import type {
 	StepUpConfirmAnswer,
 	StepUpError,
 	StepUpRequestAnswer,
-	StepUpVia,
 } from './model';
 import { codeRefusal } from './step';
 import { STEP_UP_OVER, STEP_UP_REQUIRED } from './step-up-codes';
@@ -75,16 +74,15 @@ function worded<L extends string, C>(
 	);
 }
 
-/** A code the API refused. With none left, a mailed one is over and an app's is locked. */
+/** A code the API refused. With none left the challenge is spent, whatever the factor: ask for a new one. A timed wait is `reason: 'throttled'`, read before this. */
 function refusedCode<L extends string, C>(
 	context: StepUpContext<L, C>,
 	error: ApiErrorLike,
-	via: StepUpVia | undefined,
 	language: L,
 ): Omit<Refused, 'ok' | 'intent'> {
 	const { steps } = context;
 	const attemptsLeft = attemptsLeftOf(error);
-	if (attemptsLeft === 0 && via !== 'secondFactor') {
+	if (attemptsLeft === 0) {
 		return {
 			error: 'expired',
 			attemptsLeft,
@@ -92,28 +90,34 @@ function refusedCode<L extends string, C>(
 			message: steps.spent(language),
 		};
 	}
-	const locked = attemptsLeft === 0;
 	const message =
-		codeRefusal(
-			context,
-			error,
-			language,
-			locked ? steps.locked?.(language) : undefined,
-		) ?? steps.signIn.errors.apiErrorMessage(error, language);
+		codeRefusal(context, error, language, undefined) ??
+		steps.signIn.errors.apiErrorMessage(error, language);
 	return {
 		error: 'invalid',
 		...(attemptsLeft === undefined ? {} : { attemptsLeft }),
-		locked,
+		locked: false,
 		message,
 	};
 }
 
-/** The mail throttle's code, or any 429: a rate limit asks to wait, whatever its code. */
+/** The API's `extensions.reason` of the first error (also in its `params`): `'throttled'` is a timed wait. */
+function reasonOf(error: ApiErrorLike): unknown {
+	const extensions = error.errors[0]?.extensions;
+	return extensions?.['reason'] ?? extensions?.params?.['reason'];
+}
+
+/** A 429, or a refusal whose `reason` is `'throttled'`: a rate limit asks to wait, whatever its code. */
+function isTimedWait(error: ApiErrorLike): boolean {
+	return error.status === 429 || reasonOf(error) === 'throttled';
+}
+
+/** The mail throttle's code, or a timed wait. */
 function isThrottle<L extends string, C>(
 	context: StepUpContext<L, C>,
 	error: ApiErrorLike,
 ): boolean {
-	return error.status === 429 || error.code === context.mailThrottled;
+	return error.code === context.mailThrottled || isTimedWait(error);
 }
 
 async function requestStep<L extends string, C>(
@@ -149,7 +153,7 @@ async function requestStep<L extends string, C>(
 async function confirmStep<L extends string, C>(
 	context: StepUpContext<L, C>,
 	run: () => Promise<unknown>,
-	{ request, language, via }: Parameters<StepUpSteps<L>['confirm']>[1],
+	{ request, language }: Parameters<StepUpSteps<L>['confirm']>[1],
 ): Promise<StepUpConfirmAnswer | StepUpStayed<StepUpConfirmAnswer>> {
 	samesitePost(context.steps.signIn.json, request);
 	const intent = 'confirm-step-up';
@@ -169,7 +173,7 @@ async function confirmStep<L extends string, C>(
 		const failed = (message: string) =>
 			stay({ error: 'failed' satisfies StepUpError, locked: false, message });
 		if (!isApiErrorLike(error)) return failed(refusal.message);
-		if (error.status === 429) {
+		if (isTimedWait(error)) {
 			const retryAfter = retryAfterOf(error);
 			return stay({
 				error: 'throttled',
@@ -179,7 +183,7 @@ async function confirmStep<L extends string, C>(
 			});
 		}
 		if (error.code === context.invalidCode) {
-			return stay(refusedCode(context, error, via, language));
+			return stay(refusedCode(context, error, language));
 		}
 		if (error.code && context.challengeOver.includes(error.code)) {
 			return stay({

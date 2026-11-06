@@ -74,13 +74,13 @@ function requested(
 	};
 }
 
-/** A refused code. At 0 tries left a mailed code is over (ask again), an app or recovery code is locked (wait). */
+/** A refused code. At 0 tries left the challenge is spent, whatever the factor: ask again. A timed wait arrives as `throttled`. */
 function refused(
 	state: StepUpState,
 	answer: Extract<StepUpConfirmAnswer, { ok: false }>,
 ): StepUpState {
 	const none = answer.attemptsLeft === 0;
-	const over = answer.error === 'expired' || (none && state.via === 'email');
+	const over = answer.error === 'expired' || none;
 	if (over) {
 		return {
 			phase: 'idle',
@@ -111,7 +111,7 @@ function refused(
 		message: answer.message,
 		retryAfter: undefined,
 		attemptsLeft: answer.attemptsLeft,
-		locked: answer.locked || none,
+		locked: answer.locked,
 		pending: false,
 		resent: false,
 	};
@@ -122,8 +122,8 @@ function refused(
  * last error but keeps a challenge held, so a refused "Resend code" leaves
  * the code form up; a refusal keeps its `message` (and a throttle its
  * `retryAfter`) until the next step; a granted request replaces the challenge; a code accepted
- * spends it; an expired or spent one leaves "ask again"; at 0 tries left a
- * mailed code is `expired` and an app or recovery code is `locked`.
+ * spends it; an expired or spent one leaves "ask again"; at 0 tries left the
+ * challenge is `expired` for any factor, and a throttle keeps the challenge.
  */
 export function stepUpReducer(
 	state: StepUpState,

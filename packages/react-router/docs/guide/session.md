@@ -942,8 +942,8 @@ This is the table of `@softistx/janus-graphql`'s `confirmStepUp`, with what
 | --- | --- | --- |
 | accepted | 200 | `{ ok: true }`: send the refused mutation again |
 | `CODE_INVALID`, `attemptsLeft: 3` | 401 | `error: 'invalid'`, `attemptsLeft: 3`, `locked: false`: ask for the code again |
-| `CODE_INVALID`, `attemptsLeft: 0`, `via: 'email'` | 401 | `error: 'expired'`, `locked: false`: ask for a new code |
-| `CODE_INVALID`, `attemptsLeft: 0`, `via: 'secondFactor'` (an app or a recovery code) | 401 | `error: 'invalid'`, `attemptsLeft: 0`, `locked: true`, `message` ends with `locked`'s words: wait, a new code would fail the same way |
+| `CODE_INVALID`, `attemptsLeft: 0`, no `reason`, any `via` | 401 | `error: 'expired'`, `attemptsLeft: 0`, `locked: false`: the challenge is spent, ask for a new code |
+| `CODE_INVALID`, `reason: 'throttled'` (`attemptsLeft` is 0 or not), `retryAfter` | 400 or 401 | `error: 'throttled'`, `locked: false`, `retryAfter` in seconds: the shared window is spent, wait before sending a code again |
 | `TOKEN_SPENT`, `TOKEN_EXPIRED`, `TOKEN_UNKNOWN`, `TOKEN_STALE` | 400 | `error: 'expired'`: ask for a new code |
 | `SECOND_FACTOR_ACTIVE`, `SECOND_FACTOR_NOT_ENROLLED` | 409 | `error: 'expired'`: start over, the way to confirm changed |
 | `USER_INACTIVE`, anything else | 403 or other | `error: 'failed'`, in `wording`'s words or `errors`' |
@@ -972,11 +972,27 @@ stepUpSteps({
 });
 ```
 
-With no try left, an app's code is the account's shared lockout (janus counts
-the codes of a step-up, of a factor's regeneration and of its disabling
-together): a new challenge would be refused too, so `confirm` says `locked`
-and the form says to wait. A mailed code at that point is over, and asking
-again works. With no `via`, `confirm` reads a mailed code.
+`confirm` reads two signals apart. A refusal with `extensions.reason ===
+'throttled'` (also read in `params`) or a 429 is `error: 'throttled'`: the
+auth server's per-user window for authenticator codes is spent (it is shared by
+the step-up and the recovery-code regeneration), `retryAfter` says how many
+seconds to wait, and `attemptsLeft` is left out. `attemptsLeft: 0` with no
+`reason` is a challenge that used up its own tries, whatever the factor:
+`error: 'expired'`, ask for a new one. `attemptsLeft === 0` on its own is
+never a timed lockout, so `locked` is always `false`.
+
+```ts
+const answer = await stepUp.confirm(run, { request, language });
+// { ok: false, error: 'throttled', retryAfter: 540, locked: false, message }
+// -> "Try again in 9 minutes"; the challenge and its tries stay.
+// { ok: false, error: 'expired', attemptsLeft: 0, locked: false, message }
+// -> offer a new code.
+```
+
+**Changed in 0.51:** an app or recovery code with `attemptsLeft: 0` used to
+answer `invalid` with `locked: true`; it now answers `expired` with
+`locked: false`. `locked` stays in the types, always `false`, and the `locked`
+wording and the `via` option of `confirm` are no longer read.
 
 `stepUp.isStepUpRequired(error)` is true for the API's `STEP_UP_REQUIRED`
 refusal of a sensitive mutation, so an action can answer the page with the
@@ -1050,9 +1066,10 @@ stepUpProps(state);
 // the challenge and its tries stay, and `VerificationCode` makes Resend wait without locking.
 ```
 
-With no try left, a mailed code is over (`error: 'expired'`: ask for a new
-one), and an app or a recovery code is `locked`: asking again would fail
-too, so the form says to wait.
+With no try left the challenge is over (`error: 'expired'`: ask for a new
+one), for a mailed, an app or a recovery code. A code refused with
+`reason: 'throttled'` is `error: 'throttled'` with `retryAfter`: the
+challenge stays, the form says to wait.
 
 ## Social sign-in
 

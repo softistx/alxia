@@ -154,15 +154,12 @@ describe('stepUpReducer', () => {
 			expect(state.challenge).toBeUndefined();
 		});
 
-		test('an app or recovery code is locked: wait', () => {
+		test('an app or recovery code is spent too: ask again, never a lockout', () => {
 			const state = run(issued('secondFactor'), refused({ attemptsLeft: 0 }));
-			expect(state.phase).toBe('code');
-			expect(state).toMatchObject({
-				error: 'invalid',
-				attemptsLeft: 0,
-				locked: true,
-				challenge: 'c1',
-			});
+			expect(state.phase).toBe('idle');
+			expect(state.error).toBe('expired');
+			expect(state.locked).toBe(false);
+			expect(state.challenge).toBeUndefined();
 		});
 
 		test('the server saying locked is locked, with tries left or not', () => {
