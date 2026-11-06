@@ -45,7 +45,19 @@ export type SocialOutcome =
 			readonly kind: 'linked';
 			readonly returnTo?: string | null | undefined;
 	  }
-	| { readonly kind: 'error'; readonly code: string };
+	| {
+			/**
+			 * A refusal. Lands with `?error=<code>`; `params` (for example the API's
+			 * `{ minutes: 5, retryAfter: 300 }` for a throttled callback) are added
+			 * beside it as query parameters so the page can word a wait. A key equal
+			 * to `errorParam` is ignored; `undefined` values are left out.
+			 */
+			readonly kind: 'error';
+			readonly code: string;
+			readonly params?:
+				| Readonly<Record<string, string | number | boolean | undefined>>
+				| undefined;
+	  };
 
 /** Which flow a callback belongs to. */
 export type SocialFlowKind = FlowKind;
