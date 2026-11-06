@@ -603,6 +603,18 @@ without a `linkStart`. `start`, `link` and `callback` throw the 404 before readi
 socialRoutes({ providers: ['google', 'github'] /* … */ });
 ```
 
+### A provider link lands back with `?error=social_cross_site`
+
+**When:** the link URL (`/auth/:provider/link`) is opened by a request whose `Sec-Fetch-Site` is `cross-site` or `same-site`: a link or redirect on another site, or on a sibling subdomain.
+
+**Why:** the session cookie is `SameSite=Lax`, so such a navigation carries it, and a page must not start a link for a visitor. `link` refuses it before `linkStart` runs and sets no cookie. A request with `same-origin`, `none` (a typed URL, a bookmark) or no header goes on.
+
+**Fix:** start the link from your own page, with a `<Link>` or a `<Form method="get">` that navigates inside the app (`same-origin`). To show another message, read the code from `errorParam`; `crossSiteCode` renames it.
+
+```ts
+socialRoutes({ /* … */ crossSiteCode: 'link_refused' });
+```
+
 ### A provider link lands back with `?error=invalid_session`
 
 **When:** `complete` answers `session` or `secondFactor` for a link flow.

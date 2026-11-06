@@ -1140,7 +1140,7 @@ export const loader = social.callback;
   `state` comes back as an error outcome. A `complete` that throws (the API is
   unreachable) is not caught: the route's error boundary answers, and the flow
   cookie is left to expire after its 600 s.
-- `paths: { base, signIn, secondFactor, linked }`, `errorParam`, `socialParam` and `missingFlowCode`
+- `paths: { base, signIn, secondFactor, linked }`, `errorParam`, `socialParam`, `missingFlowCode` and `crossSiteCode`
   change the defaults (`signIn` is `/sign-in` and `secondFactor` is
   `/sign-in/second-factor`); each path must be a path of this site (a
   `TypeError` otherwise). `flowCookie.name` must be an RFC 6265 token with no
@@ -1209,6 +1209,17 @@ export const loader = social.link;
   `invalid_session` code (`invalidSessionCode`); no cookie is written for them.
 - An expired or missing flow cookie during a link has no kind to read: it
   lands on `/sign-in?error=flow_missing`, as for a sign-in.
+- **`link` refuses a request from another site.** The session cookie is
+  `SameSite=Lax`, so a cross-site top-level navigation to the link URL would
+  carry it. `link` reads `Sec-Fetch-Site` first (after the provider check, before
+  `linkStart`): `same-origin` and `none` (a typed URL or a bookmark) go on, a
+  missing header goes on too (an old browser sends none), and `cross-site` and
+  `same-site` (a sibling subdomain is another origin) are refused. The refusal
+  calls nothing, writes no cookie and lands where a link error lands (the kept
+  `?next` when not `/`, else `paths.linked`) with `?error=social_cross_site`
+  (`crossSiteCode` renames it). `start` is not guarded: it signs nobody in
+  without the provider's own consent and changes nothing for an existing
+  account.
 - **The session check is the app's.** `linkStart` runs for anyone who opens the
   URL. The API's link start refuses a guest or a stale proof (a fresh proof is
   required to link), so catch that in `linkStart` and throw the sign-in or

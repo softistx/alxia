@@ -12,6 +12,7 @@ import {
 	type LandContext,
 	landLink,
 	landOutcome,
+	linkRefused,
 	signInFailed,
 } from './social-land';
 import type {
@@ -103,6 +104,19 @@ export function socialRoutes<C = unknown, P extends string = string>(
 			new URL(args.request.url).searchParams.get('next'),
 		);
 		const { request, context } = args;
+		// A top-level GET from another site carries the Lax session cookie: the
+		// link, which changes an account, is not started for it. A missing header
+		// (an old browser) goes on.
+		if (kind === 'link') {
+			const site = request.headers.get('sec-fetch-site');
+			if (site !== null && site !== 'same-origin' && site !== 'none') {
+				return linkRefused(
+					land,
+					returnTo,
+					options.crossSiteCode ?? 'social_cross_site',
+				);
+			}
+		}
 		const started = await call(provider as P, { request, context, returnTo });
 		const keep = serializeCookie(name, packFlow(started.flow, returnTo, kind), {
 			maxAge: seconds,
