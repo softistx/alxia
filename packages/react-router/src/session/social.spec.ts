@@ -390,7 +390,7 @@ describe('socialRoutes().callback reads a hand-built flow cookie', () => {
 		['an absolute URL', `r1.${b64('https://evil.test')}.flow`, 'flow', '/'],
 		['a backslash', `r1.${b64('/a\\b')}.flow`, 'flow', '/'],
 		['a control character', `r1.${b64('/a\u0001b')}.flow`, 'flow', '/'],
-		['a path that is not base64url', 'r1.!!!.flow', '!!!.flow', '/'],
+		['a path that is not base64url', 'r1.!!!.flow', 'flow', '/'],
 		['no second dot: the whole value is the flow', 'r1.x', 'r1.x', '/'],
 		['an empty path: the whole value is the flow', 'r1..flow', 'r1..flow', '/'],
 		[

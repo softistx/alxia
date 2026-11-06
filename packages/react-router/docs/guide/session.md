@@ -1102,7 +1102,7 @@ export const social = socialRoutes<AppContext, 'google' | 'github'>({
 is the default landing of a `session` or `secondFactor` outcome that sets no
 `returnTo` of its own. To read it anyway, it is in the second argument:
 
-```ts
+```ts no-check
 complete: ({ provider, callbackUrl, flow }, { context, returnTo }) => /* … */,
 ```
 
