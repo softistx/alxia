@@ -779,11 +779,10 @@ export const stepUp = stepUpSteps({
 	// for a same-site JSON post only) and its attemptsLeft.
 	signIn,
 	spent: (language) => t('step-up.spent', {}, language), // "Ask for a new code."
-	locked: (language) => t('step-up.locked', {}, language), // "Wait a few minutes."
 });
 ```
 
-`spent` is the text for a challenge that ended because the tries ran out. A
+The `locked` option is `@deprecated` and ignored (a refusal is never a timed lockout, see "Changed in 0.51" below). `spent` is the text for a challenge that ended because the tries ran out. A
 challenge that is gone (unknown, expired, stale: `codes.challengeOver`) is
 worded by `wording(error, language)` when you pass it and it returns a string
 (the API's own words, say); when it returns `undefined`, or is not given, that
@@ -839,11 +838,10 @@ export async function action({ context, request }: Route.ActionArgs) {
 			{ request, language },
 		);
 	}
-	const via = input.via === 'email' || input.via === 'secondFactor' ? input.via : undefined;
 	return stepUp.confirm(
 		() =>
 			execute(ConfirmStepUpMutation, { challenge: input.challenge, code: input.code }, caller),
-		{ request, language, via },
+		{ request, language },
 	);
 }
 ```
@@ -852,7 +850,7 @@ To serve the step-up to every page from one resource route, `route(run, {
 request, language })` is that whole action: it reads the same-site JSON body
 and runs `run.request()` for `{ intent: 'request-step-up' }` or
 `run.confirm({ challenge, code })` for `{ intent: 'confirm-step-up',
-challenge, code, via? }`. Any other intent is a 400.
+challenge, code }` (a `via` in the body is ignored). Any other intent is a 400.
 
 ```ts
 // app/routes/step-up.tsx: any page posts the step-up intents here
@@ -887,11 +885,11 @@ expired code stays a refusal for the dialog, and a second-factor-required
 answer is a refusal, never a redirect of the fetcher. Your caller must
 therefore not redirect on 401 or second-factor-required itself.
 
-This replaces the `stepUpSteps({ signIn, spent, locked })` definition above
+This replaces the `stepUpSteps({ signIn, spent })` definition above
 and applies to the `stepUp.route(...)` call of the resource route:
 
 ```ts
-export const stepUp = stepUpSteps({ signIn, spent, locked, onSignedOut: 'sign-in' });
+export const stepUp = stepUpSteps({ signIn, spent, onSignedOut: 'sign-in' });
 
 // app/routes/step-up.tsx: a signed-out user is redirected, never answered
 export const action = ({ request }: Route.ActionArgs) =>
@@ -900,10 +898,10 @@ export const action = ({ request }: Route.ActionArgs) =>
 
 `request(run, { request, language })` answers `{ ok: true,
 intent: 'request-step-up', challenge, via }`. `confirm(run, { request,
-language, via? })` answers `{ ok: true, intent: 'confirm-step-up' }`. Both
+language })` answers `{ ok: true, intent: 'confirm-step-up' }`. Both
 first run the same guard as `signInStep`: a form posted before hydration goes
 back to its page, and a JSON post from another site is a 403, before `run`
-is called. `via` may be `undefined`. A refusal stays on the page, with the
+is called. A refusal stays on the page, with the
 API's status, as `data(...)`:
 
 ```ts no-check
@@ -923,8 +921,8 @@ mail held back) with `message`, the refusal worded for the page. The reducer
 keeps both: `state.message` until the next step, and `state.retryAfter` for a
 throttle whose seconds the API gave.
 
-The `via` of `confirm` is the one `request` answered, which the page holds
-(the reducer's state has it). The `run` function of `confirm` takes nothing:
+The `via` option of `confirm` is `@deprecated` and ignored: the answer no
+longer depends on the factor. The `run` function of `confirm` takes nothing:
 bind the challenge and the code in it, as above, and keep the step's `intent`
 out of the API's variables.
 
@@ -1054,14 +1052,14 @@ state = stepUpReducer(state, {
 	answer: {
 		ok: false,
 		intent: 'confirm-step-up',
-		error: 'invalid',
+		error: 'expired',
 		attemptsLeft: 0,
 		locked: false,
 	},
 });
 
 stepUpProps(state);
-// { via: 'secondFactor', attemptsLeft: 0, locked: true, error: 'invalid', pending: false, resent: false }
+// { via: 'secondFactor', attemptsLeft: 0, locked: false, error: 'expired', pending: false, resent: false }
 // A throttled request or code (a 429) adds `error: 'throttled'` and `retryAfter` (seconds) when the API said how long:
 // the challenge and its tries stay, and `VerificationCode` makes Resend wait without locking.
 ```

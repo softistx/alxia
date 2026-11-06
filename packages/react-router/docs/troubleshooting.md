@@ -3159,6 +3159,24 @@ shortest idle timeout on the path, turn response buffering off for the
 route (nginx `proxy_buffering off`; the route already sends `X-Accel-Buffering: no`), and do not compress the
 route's responses.
 
+### The step-up confirm answers `throttled` with `retryAfter`
+
+**When:** a code is refused with `extensions.reason: 'throttled'` (or a 429),
+sometimes with `attemptsLeft: 0`.
+
+**Why:** the shared window of code attempts is spent. It is not a lockout of
+this challenge: its tries stay. Since 0.51, `attemptsLeft: 0` with no `reason`
+is a spent challenge (`error: 'expired'`), never a lockout, and `locked` is
+always `false`: a locked screen never shows anymore.
+
+**Fix:** word `error: 'throttled'` from `retryAfter` (seconds) and let the
+user send the code again after it; do not treat `attemptsLeft: 0` as a lockout.
+
+```ts
+if (answer.error === 'throttled') showWait(answer.retryAfter); // seconds
+else if (answer.error === 'expired') askForNewCode();
+```
+
 ### The step-up dialog stays on "confirming" after the code was accepted
 
 **Why:** `useStepUpReplay` keeps the dialog open, confirming, until the answer
