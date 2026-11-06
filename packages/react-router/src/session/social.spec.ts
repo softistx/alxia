@@ -666,6 +666,42 @@ describe('socialRoutes().link refuses a request from another site', () => {
 		expect(response.headers.get('location')).toBe('/settings?error=nope');
 	});
 
+	test('an unknown value is refused', async () => {
+		linkCalls.length = 0;
+		const response = await make().link(from('bogus'));
+		expect(response.headers.get('location')).toBe(
+			'/account?error=social_cross_site',
+		);
+		expect(linkCalls).toEqual([]);
+	});
+
+	test('a refusal sends no Set-Cookie even with a flow cookie on the request', async () => {
+		const response = await make().link({
+			request: new Request('http://app.test/auth/google/link', {
+				headers: {
+					'sec-fetch-site': 'cross-site',
+					cookie: 'social_flow=flow%201',
+				},
+			}),
+			params: { provider: 'google' },
+			context: { id: 7 },
+		});
+		expect(setCookies(response)).toEqual([]);
+	});
+
+	test('an off-site ?next lands on paths.linked, not off the site', async () => {
+		const response = await make().link(
+			from('cross-site', '/auth/google/link?next=//evil.test'),
+		);
+		expect(response.headers.get('location')).toBe(
+			'/account?error=social_cross_site',
+		);
+		const bare = await make({ paths: {} }).link(
+			from('cross-site', '/auth/google/link?next=//evil.test'),
+		);
+		expect(bare.headers.get('location')).toBe('/?error=social_cross_site');
+	});
+
 	test.each([
 		['same-origin', 'same-origin'],
 		['none', 'none'],

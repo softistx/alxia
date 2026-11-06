@@ -1,3 +1,4 @@
+import { isCrossSite } from '../errors/cross-site';
 import { safeNext } from './model/safe-next';
 import { sitePath } from './model/site-path';
 import { readCookie, serializeCookie } from './serialize';
@@ -105,17 +106,15 @@ export function socialRoutes<C = unknown, P extends string = string>(
 		);
 		const { request, context } = args;
 		// A top-level GET from another site carries the Lax session cookie: the
-		// link, which changes an account, is not started for it. A missing header
-		// (an old browser) goes on.
-		if (kind === 'link') {
-			const site = request.headers.get('sec-fetch-site');
-			if (site !== null && site !== 'same-origin' && site !== 'none') {
-				return linkRefused(
-					land,
-					returnTo,
-					options.crossSiteCode ?? 'social_cross_site',
-				);
-			}
+		// link, which changes an account, is not started for it. `isCrossSite`
+		// refuses any `Sec-Fetch-Site` but `same-origin` and `none`. A missing or
+		// empty header counts as absent: the guard cannot tell, the link goes on.
+		if (kind === 'link' && isCrossSite(request)) {
+			return linkRefused(
+				land,
+				returnTo,
+				options.crossSiteCode ?? 'social_cross_site',
+			);
 		}
 		const started = await call(provider as P, { request, context, returnTo });
 		const keep = serializeCookie(name, packFlow(started.flow, returnTo, kind), {

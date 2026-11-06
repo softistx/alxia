@@ -605,11 +605,11 @@ socialRoutes({ providers: ['google', 'github'] /* … */ });
 
 ### A provider link lands back with `?error=social_cross_site`
 
-**When:** the link URL (`/auth/:provider/link`) is opened by a request whose `Sec-Fetch-Site` is `cross-site` or `same-site`: a link or redirect on another site, or on a sibling subdomain.
+**When:** the link URL (`/auth/:provider/link`) is opened by a request whose `Sec-Fetch-Site` is any value but `same-origin` and `none` (`cross-site`, `same-site`…): a link or redirect on another site, or on a sibling subdomain.
 
-**Why:** the session cookie is `SameSite=Lax`, so such a navigation carries it, and a page must not start a link for a visitor. `link` refuses it before `linkStart` runs and sets no cookie. A request with `same-origin`, `none` (a typed URL, a bookmark) or no header goes on.
+**Why:** the session cookie is `SameSite=Lax`, so such a navigation carries it, and a page must not start a link for a visitor. `link` refuses it before `linkStart` runs and sets no cookie. A request with `same-origin` or `none` (a typed URL, a bookmark) goes on. With no header (Safari before 16.4, old browsers) the guard cannot tell, so the link goes on and only the `SameSite=Lax` cookie protects it: a missing header never raises this error.
 
-**Fix:** start the link from your own page, with a `<Link>` or a `<Form method="get">` that navigates inside the app (`same-origin`). To show another message, read the code from `errorParam`; `crossSiteCode` renames it.
+**Fix:** start the link from your own page, with a `<Link>` or a `<Form method="get">` that navigates inside the app (`same-origin`). To show another message, read the code from `errorParam` on the link landing (`?error=social_cross_site`, see [Linking a provider](guide/session.md#linking-a-provider)); `crossSiteCode` renames it.
 
 ```ts
 socialRoutes({ /* … */ crossSiteCode: 'link_refused' });
