@@ -1,5 +1,11 @@
 # @alxia/react-router
 
+## 0.50.0
+
+### Minor Changes
+
+- [#586](https://github.com/softistx/alxia/pull/586) [`ff7143e`](https://github.com/softistx/alxia/commit/ff7143eb328ab085470a3d9a96ec5d94cbea4037) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `socialRoutes().link` refuses a request whose `Sec-Fetch-Site` is any value but `same-origin` and `none` (`cross-site`, `same-site`…), so a page on another site cannot start a provider link for a signed-in visitor through the `SameSite=Lax` session cookie. The refusal does not call `linkStart`, sets no cookie, and lands on the link landing (the kept `?next`, else `paths.linked`, `/` by default) with `?error=social_cross_site`; a new optional `crossSiteCode` renames the code. With no header (Safari before 16.4, old browsers) the guard cannot tell, so the link goes on and only the `SameSite=Lax` cookie protects it. `start` is unchanged. Fixes [#585](https://github.com/softistx/alxia/issues/585).
+
 ## 0.49.0
 
 ### Minor Changes
