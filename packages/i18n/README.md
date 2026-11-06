@@ -10,6 +10,14 @@ bun add @alxia/i18n @alxia/language @softistx/i18n@^3.2 @alxia/core
 bun add -d typescript
 ```
 
+`@softistx/i18n` is private, on GitHub Packages. Give Bun the scope and a token
+with `read:packages` on the softistx organisation, in `bunfig.toml`:
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com", token = "$GITHUB_TOKEN" }
+```
+
 ## Usage
 
 ```ts
@@ -157,6 +165,12 @@ language sources: its `getLanguage()` and `translate` — and every nxgt
 package that translates through them, an error's message — speak the alxia
 request's language too, for a language `@softistx/i18n` has a catalogue for
 (`en`, `fr`, and what `registerCatalogue()` adds).
+
+Upgrading from 0.4.x to 0.5.0: the peer moved from `@nxgt/i18n` to
+`@softistx/i18n` `^3.2.0`. Replace one by the other in `package.json` and in
+imports, bump every package that peers it together, and remove `@nxgt/i18n`:
+two copies do not share catalogue state
+([troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/i18n/docs/troubleshooting.md#two-copies-of-the-i18n-core-after-the-move-to-softistxi18n)).
 
 Upgrading from `@softistx/i18n` 2: bump it to `^3` in every package of the app; a
 2.x copy does not share 3.x's catalogue state

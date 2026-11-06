@@ -4,6 +4,11 @@ Each entry is headed by the text you see: the error `createI18n()` throws,
 an error from `tsc`, a line in the log, or — for a trap that prints
 nothing — what the response does that you did not expect.
 
+**Install**
+
+- [`401 Unauthorized` or `404 Not Found` installing `@softistx/i18n`](#401-unauthorized-or-404-not-found-installing-softistxi18n)
+- [Two copies of the i18n core after the move to `@softistx/i18n`](#two-copies-of-the-i18n-core-after-the-move-to-softistxi18n)
+
 **At start-up**
 
 - [`TypeError: setResources(): there is no catalogue for the fallback "en"`](#typeerror-setresources-there-is-no-catalogue-for-the-fallback-en)
@@ -37,6 +42,42 @@ nothing — what the response does that you did not expect.
 - [A catalogue registered with `@softistx/i18n` is not seen by `translate`](#a-catalogue-registered-with-softistxi18n-is-not-seen-by-translate)
 - [`getLanguage()` answers `en` although the fallback is `fr`](#getlanguage-answers-en-although-the-fallback-is-fr)
 - [A cache serves one language to every visitor](#a-cache-serves-one-language-to-every-visitor)
+
+## Install
+
+### `401 Unauthorized` or `404 Not Found` installing `@softistx/i18n`
+
+**When:** `bun add @softistx/i18n` or `bun install`, on a request to
+`npm.pkg.github.com`.
+
+**Why:** `@softistx/i18n` is private, on GitHub Packages, not on npmjs. Without
+a scope entry Bun asks npmjs (404); without a token, or with one that cannot
+read the package, GitHub refuses (401).
+
+**Fix:** map the scope in `bunfig.toml` and export a token with `read:packages`
+on the softistx organisation:
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com", token = "$GITHUB_TOKEN" }
+```
+
+### Two copies of the i18n core after the move to `@softistx/i18n`
+
+**When:** after upgrading to 0.5.0, `registerCatalogue()` messages or a
+language it added are missing from `translate`, with no error.
+
+**Why:** the peer moved from `@nxgt/i18n` to `@softistx/i18n`. A leftover
+`@nxgt/i18n`, asked for by another package, is a second copy with its own
+catalogue state.
+
+**Fix:** replace `@nxgt/i18n` by `@softistx/i18n` `^3.2.0` everywhere, then check
+that only one remains:
+
+```sh
+bun remove @nxgt/i18n
+bun pm ls | grep i18n
+```
 
 ## At start-up
 
