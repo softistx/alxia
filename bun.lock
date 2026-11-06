@@ -245,13 +245,13 @@
         "@alxia/i18n": "workspace:^",
         "@alxia/language": "workspace:^",
         "@softistx/i18n": "^3.2.0",
-        "@softistx/janus": "^0.39.0",
+        "@softistx/janus": "^0.40.0",
         "@types/bun": "^1.4.4",
         "zod": "^4.6.5",
       },
       "peerDependencies": {
         "@alxia/core": "workspace:^",
-        "@softistx/janus": ">=0.38.1 <0.40.0",
+        "@softistx/janus": ">=0.38.1 <0.41.0",
         "typescript": "^6.0.3 || ^7.0.0",
       },
     },
@@ -356,7 +356,7 @@
         "@alxia/openapi": "workspace:^",
         "@nxgt/graphql-client": "^0.6.0",
         "@react-router/dev": "^8.5.0",
-        "@softistx/janus": "^0.39.0",
+        "@softistx/janus": "^0.40.0",
         "@types/bun": "^1.4.4",
         "@types/react": "^19.3.0",
         "@types/react-dom": "^19.3.0",
@@ -982,7 +982,7 @@
 
     "@softistx/i18n": ["@softistx/i18n@3.2.0", "https://npm.pkg.github.com/download/@softistx/i18n/3.2.0/4ff3ef8ccca00d6e653b6c4d8fc090967bb3239d", { "dependencies": { "@formatjs/icu-messageformat-parser": "^3.5.20", "intl-messageformat": "^12.1.2", "lodash": "^4.18.1" }, "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-A3EIW8MEd2gOJH3tisUGVBBAEOn/IxPrLCXRPOFCjG+h8cR7nePB61xVqJ9K0aJTP1W9WqDijiV4lhvSnoaSNg=="],
 
-    "@softistx/janus": ["@softistx/janus@0.39.0", "https://npm.pkg.github.com/download/@softistx/janus/0.39.0/1e2ae9eef9fbd2f360248eababf51fdc21c65292", { "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-gen+G+fOI57Swku5ZPJI0vJPSlP2xXquEF+HTEjwD6o2+b00oUmCT0Qpwq4P4CBAhY6kDYs06O7hUW8zjZxIYA=="],
+    "@softistx/janus": ["@softistx/janus@0.40.0", "https://npm.pkg.github.com/download/@softistx/janus/0.40.0/a46aa54b132860c144a5fe162f034a3c42af1538", { "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-ViJES1FQXWWBvGMDpK0k3UCJuRkrbdQMwkNRSWvM1jrHdMS45Ms2eN15ZuU/k+1/37ew8953fwQ1kyV3fmbIPQ=="],
 
     "@softistx/mongo": ["@softistx/mongo@0.27.0", "https://npm.pkg.github.com/download/@softistx/mongo/0.27.0/f4039b7167bc2d13fdb571500623af4828e8b0a5", { "peerDependencies": { "mongodb": ">=7.0.0 <8", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" } }, "sha512-HqJ6Ed//rLZ6Rbz6NsMgx2OmrmPl6WYYxSWBpQhCGndAtu7Jz6Cq0PMK48vbHP77mm9nVCU9Ee4UHXPNZlFNlA=="],
 
