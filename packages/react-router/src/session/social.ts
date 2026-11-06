@@ -2,6 +2,7 @@ import { challengeCleared, type SessionCookies } from './cookies';
 import { secondFactorPath } from './model/paths';
 import { safeNext } from './model/safe-next';
 import { sitePath } from './model/site-path';
+import { packFlow, unpackFlow } from './social-flow';
 import {
 	isCookieName,
 	millisOf,
@@ -114,31 +115,6 @@ export interface SocialRoutes<C = unknown> {
 	readonly flowCookieName: string;
 }
 
-/** Marks a flow cookie value that carries the return path: `r1.<base64url path>.<flow>`. */
-const RETURN_MARK = 'r1.';
-
-/** The flow cookie's value: the bare flow token, or the flow token behind its return path when that is not `/`. */
-function packFlow(flow: string, returnTo: string): string {
-	if (returnTo === '/') return flow;
-	const path = Buffer.from(returnTo, 'utf8').toString('base64url');
-	return `${RETURN_MARK}${path}.${flow}`;
-}
-
-/** Reads `packFlow` back; a cookie written before the return path existed is the flow token whole. The path is checked again. */
-function unpackFlow(value: string): { flow: string; returnTo: string } {
-	if (value.startsWith(RETURN_MARK)) {
-		const end = value.indexOf('.', RETURN_MARK.length);
-		if (end > RETURN_MARK.length) {
-			const path = Buffer.from(
-				value.slice(RETURN_MARK.length, end),
-				'base64url',
-			).toString('utf8');
-			return { flow: value.slice(end + 1), returnTo: safeNext(path) };
-		}
-	}
-	return { flow: value, returnTo: '/' };
-}
-
 const found = (location: string, cookies: readonly string[]): Response => {
 	const headers = new Headers({ location });
 	for (const cookie of cookies) headers.append('set-cookie', cookie);
@@ -211,9 +187,9 @@ function landOutcome(
  * cookie (`HttpOnly`, `SameSite=Lax`, short-lived), `callback` hands the full
  * callback URL and that cookie to the app's `complete`, clears the cookie on
  * every outcome it lands (a `complete` that throws leaves it to expire) and
- * lands the outcome (on the `?next` `start` checked, unless the outcome has its
- * own `returnTo`, which rides in the flow cookie): a session, the second-factor page or the sign-in page
- * with an error code. The GraphQL calls stay the app's.
+ * lands the outcome (on the `?next` `start` checked, kept in the flow cookie,
+ * unless the outcome has its own `returnTo`): a session, the second-factor
+ * page or the sign-in page with an error code. The GraphQL calls stay the app's.
  *
  * @example
  * export const social = socialRoutes({

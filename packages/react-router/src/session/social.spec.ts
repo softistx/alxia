@@ -59,12 +59,18 @@ describe('socialRoutes().start', () => {
 		expect(response.headers.get('location')).toBe(
 			'https://idp.test/google?state=s1',
 		);
-		expect(setCookies(response)).toHaveLength(1);
-		expect(setCookies(response)[0]).toStartWith('social_flow=');
-		expect(setCookies(response)[0]).toEndWith(
-			'; Max-Age=600; Path=/auth; HttpOnly; SameSite=Lax',
-		);
+		expect(setCookies(response)).toEqual([
+			'social_flow=r1.L29yZGVycw.flow%201; Max-Age=600; Path=/auth; HttpOnly; SameSite=Lax',
+		]);
 		expect(calls).toEqual([['start', 'google', '/orders', { id: 7 }]]);
+	});
+
+	test('a next of / keeps the bare token in the cookie', async () => {
+		const { social } = setup();
+		const response = await social.start(args('/auth/google?next=/', 'google'));
+		expect(setCookies(response)).toEqual([
+			'social_flow=flow%201; Max-Age=600; Path=/auth; HttpOnly; SameSite=Lax',
+		]);
 	});
 
 	test('an unsafe next becomes /, and secure prefixes the cookie', async () => {
@@ -371,5 +377,43 @@ describe('socialRoutes() keeps the returnTo between start and callback', () => {
 		expect(response.headers.get('location')).toBe('/');
 		expect(returned).toEqual(['/']);
 		expect((calls[0] as unknown[][])[1]).toMatchObject({ flow: 'flow 1' });
+	});
+});
+
+describe('socialRoutes().callback reads a hand-built flow cookie', () => {
+	const cb = '/auth/google/callback?code=c&state=s1';
+	const b64 = (text: string | Uint8Array) =>
+		Buffer.from(text).toString('base64url');
+	const rows: [string, string, string, string][] = [
+		['a safe path', `r1.${b64('/items')}.flow`, 'flow', '/items'],
+		['a protocol-relative path', `r1.${b64('//evil.test')}.flow`, 'flow', '/'],
+		['an absolute URL', `r1.${b64('https://evil.test')}.flow`, 'flow', '/'],
+		['a backslash', `r1.${b64('/a\\b')}.flow`, 'flow', '/'],
+		['a control character', `r1.${b64('/a\u0001b')}.flow`, 'flow', '/'],
+		['a path that is not base64url', 'r1.!!!.flow', '!!!.flow', '/'],
+		['no second dot: the whole value is the flow', 'r1.x', 'r1.x', '/'],
+		['an empty path: the whole value is the flow', 'r1..flow', 'r1..flow', '/'],
+		[
+			'invalid UTF-8 bytes',
+			`r1.${b64(new Uint8Array([0xff, 0xfe]))}.flow`,
+			'flow',
+			'/',
+		],
+		[
+			'dots in the flow are the flow',
+			`r1.${b64('/items')}.a.b`,
+			'a.b',
+			'/items',
+		],
+	];
+
+	test.each(rows)('%s', async (_name, cookie, flow, returnTo) => {
+		const { social, calls, returned } = setup();
+		const response = await social.callback(
+			args(cb, 'google', `social_flow=${cookie}`),
+		);
+		expect(response.status).toBe(302);
+		expect((calls[0] as unknown[][])[1]).toMatchObject({ flow });
+		expect(returned).toEqual([returnTo]);
 	});
 });

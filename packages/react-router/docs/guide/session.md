@@ -1098,6 +1098,14 @@ export const social = socialRoutes<AppContext, 'google' | 'github'>({
 });
 ```
 
+`complete` needs no code to keep the visitor's `?next`: the path `start` kept
+is the default landing of a `session` or `secondFactor` outcome that sets no
+`returnTo` of its own. To read it anyway, it is in the second argument:
+
+```ts
+complete: ({ provider, callbackUrl, flow }, { context, returnTo }) => /* … */,
+```
+
 ```ts
 // app/routes/auth.$provider.tsx
 export const loader = social.start;
@@ -1119,9 +1127,10 @@ export const loader = social.callback;
   answers one of: `{ kind: 'session', token, expiresAt, returnTo? }` (the
   session cookie is written and any challenge cookie cleared, then a redirect
   to `returnTo`, checked; with none of its own, the kept `returnTo`),
-  `{ kind: 'secondFactor', challenge, expiresAt?,
-  returnTo? }` (the challenge cookie is written, then a redirect to
-  `/sign-in/second-factor?next=…`, with the kept `returnTo` when the outcome has none; `?next` is left out when `returnTo` is `/`)
+  `{ kind: 'secondFactor', challenge, expiresAt?, returnTo? }` (the challenge
+  cookie is written, then a redirect to `/sign-in/second-factor?next=…`, with
+  the kept `returnTo` when the outcome has none; `?next` is left out when
+  `returnTo` is `/`)
   or `{ kind: 'error', code }` (a redirect to `/sign-in?error=<code>`).
   A session with no token or an end that is missing, unreadable or past, a
   second factor with an empty challenge, and a second factor when `cookies`
