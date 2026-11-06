@@ -36,9 +36,28 @@ const clear = (ctx: LandContext) =>
 		secure: ctx.secure,
 	});
 
+type ErrorParams = Extract<SocialOutcome, { kind: 'error' }>['params'];
+
+/** An error outcome's params as string pairs: `undefined` values and the error and social parameters' own names are left out. */
+function paramsOf(ctx: LandContext, params: ErrorParams): [string, string][] {
+	return Object.entries(params ?? {})
+		.filter(
+			([key, value]) =>
+				key !== ctx.errorParam &&
+				key !== ctx.socialParam &&
+				value !== undefined,
+		)
+		.map(([key, value]) => [key, String(value)]);
+}
+
 /** The sign-in page with an error code; the flow cookie is cleared. */
-export function signInFailed(ctx: LandContext, code: string): Response {
+export function signInFailed(
+	ctx: LandContext,
+	code: string,
+	params?: ErrorParams,
+): Response {
 	const url = new URLSearchParams({ [ctx.errorParam]: code });
+	for (const [key, value] of paramsOf(ctx, params)) url.set(key, value);
 	return found(`${ctx.signIn}?${url}`, [clear(ctx)]);
 }
 
@@ -56,7 +75,9 @@ export function landOutcome(
 	kept: string,
 ): Response {
 	const { cookies, invalid } = ctx;
-	if (outcome.kind === 'error') return signInFailed(ctx, outcome.code);
+	if (outcome.kind === 'error') {
+		return signInFailed(ctx, outcome.code, outcome.params);
+	}
 	// A `linked` outcome belongs to a link flow; in a sign-in it opens nothing.
 	if (outcome.kind === 'linked') return signInFailed(ctx, invalid);
 	if (outcome.kind === 'session') {
@@ -93,11 +114,14 @@ export function landLink(
 	outcome: SocialOutcome,
 	kept: string,
 ): Response {
-	const failed = (code: string) =>
-		found(safeNext(withParam(linkLanding(ctx, kept), ctx.errorParam, code)), [
-			clear(ctx),
-		]);
-	if (outcome.kind === 'error') return failed(outcome.code);
+	const failed = (code: string, params?: ErrorParams) => {
+		let to = withParam(linkLanding(ctx, kept), ctx.errorParam, code);
+		for (const [key, value] of paramsOf(ctx, params)) {
+			to = withParam(to, key, value);
+		}
+		return found(safeNext(to), [clear(ctx)]);
+	};
+	if (outcome.kind === 'error') return failed(outcome.code, outcome.params);
 	if (outcome.kind !== 'linked') return failed(ctx.invalid);
 	const to = safeNext(outcome.returnTo || linkLanding(ctx, kept));
 	return found(safeNext(withParam(to, ctx.socialParam, 'linked')), [

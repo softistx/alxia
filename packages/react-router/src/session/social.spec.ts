@@ -167,6 +167,18 @@ describe('socialRoutes().callback', () => {
 		expect(setCookies(response)[0]).toStartWith('social_flow=; Max-Age=0');
 	});
 
+	test('an error outcome carries its params next to the code', async () => {
+		const { social } = setup({
+			kind: 'error',
+			code: 'auth.errors.too-many-attempts',
+			params: { minutes: 5, retryAfter: 300, skipped: undefined, error: 'x' },
+		});
+		const response = await social.callback(args(cb, 'google', withFlow));
+		expect(response.headers.get('location')).toBe(
+			'/sign-in?error=auth.errors.too-many-attempts&minutes=5&retryAfter=300',
+		);
+	});
+
 	test('no flow cookie: flow_missing, and the API is not called', async () => {
 		const { social, calls } = setup();
 		const response = await social.callback(args(cb, 'google'));
@@ -569,6 +581,23 @@ describe('socialRoutes() links a provider to a signed-in account', () => {
 		);
 		expect(response.headers.get('location')).toBe(
 			'/sign-in?error=invalid_session',
+		);
+	});
+
+	test('an error outcome of a link flow carries its params on the link landing', async () => {
+		const { social } = linkSetup({
+			kind: 'error',
+			code: 'too-many',
+			params: { minutes: 5, social: 'x' },
+		});
+		const started = await social.link(
+			args('/auth/google/link?next=/a', 'google'),
+		);
+		const response = await social.callback(
+			args(cb, 'google', cookieOf(started)),
+		);
+		expect(response.headers.get('location')).toBe(
+			'/a?error=too-many&minutes=5',
 		);
 	});
 

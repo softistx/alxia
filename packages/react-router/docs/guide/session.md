@@ -1146,11 +1146,22 @@ export const loader = social.callback;
   cookie is written, then a redirect to `/sign-in/second-factor?next=…`, with
   the kept `returnTo` when the outcome has none; `?next` is left out when
   `returnTo` is `/`)
-  or `{ kind: 'error', code }` (a redirect to `/sign-in?error=<code>`).
+  or `{ kind: 'error', code, params? }` (a redirect to `/sign-in?error=<code>`;
+  `params`, such as the wait of a throttled callback, are added as query
+  parameters: `params: { minutes: 5, retryAfter: 300 }` lands on
+  `/sign-in?error=<code>&minutes=5&retryAfter=300`, so the page can word the
+  wait; `undefined` values and a key equal to `errorParam` or `socialParam` are left out).
   A session with no token or an end that is missing, unreadable or past, a
   second factor with an empty challenge, and a second factor when `cookies`
   has no challenge helpers, are each an error outcome with the code
   `invalid_session` (`invalidSessionCode` changes it).
+
+  ```ts
+  // complete: the API answered 429 with a wait of 5 minutes
+  return { kind: 'error', code: 'auth.errors.too-many-attempts', params: { minutes: 5, retryAfter: 300 } };
+  // landing: /sign-in?error=auth.errors.too-many-attempts&minutes=5&retryAfter=300
+  const minutes = Number(new URL(request.url).searchParams.get('minutes'));
+  ```
 - The state check is the API's: a flow token that does not match the callback's
   `state` comes back as an error outcome. A `complete` that throws (the API is
   unreachable) is not caught: the route's error boundary answers, and the flow
@@ -1219,7 +1230,8 @@ export const loader = social.link;
   query and fragment are kept).
 - An `error` outcome of a link flow follows the same rule (the kept
   `returnTo` when not `/`, else `paths.linked`) with `?error=<code>`
-  (`errorParam`), not the sign-in page. A `session` or `secondFactor` outcome in
+  (`errorParam`), not the sign-in page, and carries the outcome's `params` the
+  same way (`?error=<code>&minutes=5`). A `session` or `secondFactor` outcome in
   a link flow, and a `linked` outcome in a sign-in flow, are errors with the
   `invalid_session` code (`invalidSessionCode`); no cookie is written for them.
 - An expired or missing flow cookie during a link has no kind to read: it
