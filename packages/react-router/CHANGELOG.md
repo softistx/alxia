@@ -1,5 +1,11 @@
 # @alxia/react-router
 
+## 0.47.0
+
+### Minor Changes
+
+- [#573](https://github.com/softistx/alxia/pull/573) [`3fdd644`](https://github.com/softistx/alxia/commit/3fdd64418bc2a9c2c2893dedf4c61da13b8b5137) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `socialRoutes` to `@alxia/react-router/session`: the `start` and `callback` loaders of a social sign-in for a BFF, over the app's own `socialSignInStart` and `socialSignInComplete` calls, with an HttpOnly flow cookie and the session, second-factor or error landing.
+
 ## 0.46.0
 
 ### Minor Changes
