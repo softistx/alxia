@@ -588,7 +588,7 @@ describe('socialRoutes() links a provider to a signed-in account', () => {
 		const { social } = linkSetup({
 			kind: 'error',
 			code: 'too-many',
-			params: { minutes: 5 },
+			params: { minutes: 5, social: 'x' },
 		});
 		const started = await social.link(
 			args('/auth/google/link?next=/a', 'google'),

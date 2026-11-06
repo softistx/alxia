@@ -1155,6 +1155,13 @@ export const loader = social.callback;
   second factor with an empty challenge, and a second factor when `cookies`
   has no challenge helpers, are each an error outcome with the code
   `invalid_session` (`invalidSessionCode` changes it).
+
+  ```ts
+  // complete: the API answered 429 with a wait of 5 minutes
+  return { kind: 'error', code: 'auth.errors.too-many-attempts', params: { minutes: 5, retryAfter: 300 } };
+  // landing: /sign-in?error=auth.errors.too-many-attempts&minutes=5&retryAfter=300
+  const minutes = Number(new URL(request.url).searchParams.get('minutes'));
+  ```
 - The state check is the API's: a flow token that does not match the callback's
   `state` comes back as an error outcome. A `complete` that throws (the API is
   unreachable) is not caught: the route's error boundary answers, and the flow
