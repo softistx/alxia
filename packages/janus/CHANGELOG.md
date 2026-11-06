@@ -1,5 +1,13 @@
 # @alxia/janus
 
+## 0.4.2
+
+### Patch Changes
+
+- [#596](https://github.com/softistx/alxia/pull/596) [`29d576b`](https://github.com/softistx/alxia/commit/29d576b00ad7fe0be22e87ecc7460b7624970e2b) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `deviceOf` now parses the device cookie like `@softistx/janus` core's `deviceFromCookieHeader`: one pair of surrounding double quotes is dropped, then percent escapes are decoded (a malformed escape keeps the raw value), so a quoted or escaped value is still a known device instead of a new one on every sign-in.
+
+- [#595](https://github.com/softistx/alxia/pull/595) [`9422c19`](https://github.com/softistx/alxia/commit/9422c191a8118e3ef9cca0ef9ad8597d932b3eb3) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Accepts `@softistx/janus` 0.41: the peer range is now `>=0.38.1 <0.42.0`, and the package is built against 0.41.0.
+
 ## 0.4.1
 
 ### Patch Changes
