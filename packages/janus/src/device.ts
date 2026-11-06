@@ -22,7 +22,14 @@ export function deviceOf(
 ): string | null {
 	const cookies = new Bun.CookieMap(ctx.request.headers.get('cookie') ?? '');
 	const value = cookies.get(options.name ?? DEVICE_COOKIE);
-	return value === null || value === '' ? null : value;
+	if (value === null) return null;
+	// Core drops one pair of surrounding double quotes, so a proxy that quotes
+	// the value does not make a known device look new.
+	const token =
+		value.length >= 2 && value.startsWith('"') && value.endsWith('"')
+			? value.slice(1, -1)
+			: value;
+	return token === '' ? null : token;
 }
 
 /** Sets the device cookie, or sets it again so it lasts another `maxAge`. */
