@@ -123,6 +123,8 @@ export interface SocialRoutesOptions<C = unknown, P extends string = string> {
 	readonly socialParam?: string | undefined;
 	/** The code sent to the sign-in page when the flow cookie is missing. `'flow_missing'` by default. */
 	readonly missingFlowCode?: string | undefined;
+	/** The code on the link landing when `link` refuses a request whose `Sec-Fetch-Site` is any value but `same-origin` and `none` (`cross-site`, `same-site`…). It lands on the kept `?next`, else `paths.linked`, `/` by default. With no header the guard cannot tell and the link goes on. `'social_cross_site'` by default. */
+	readonly crossSiteCode?: string | undefined;
 }
 
 export interface SocialRoutes<C = unknown> {

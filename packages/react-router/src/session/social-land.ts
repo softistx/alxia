@@ -104,3 +104,15 @@ export function landLink(
 		clear(ctx),
 	]);
 }
+
+/** Where `link` sends a request from another site: the link landing with the error code. No cookie is set or cleared, so an attacker cannot end a flow in progress. */
+export function linkRefused(
+	ctx: LandContext,
+	kept: string,
+	code: string,
+): Response {
+	return found(
+		safeNext(withParam(linkLanding(ctx, kept), ctx.errorParam, code)),
+		[],
+	);
+}

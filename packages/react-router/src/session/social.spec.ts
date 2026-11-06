@@ -617,6 +617,121 @@ describe('socialRoutes() links a provider to a signed-in account', () => {
 	});
 });
 
+describe('socialRoutes().link refuses a request from another site', () => {
+	const linkCalls: unknown[] = [];
+	const make = (overrides: Partial<SocialRoutesOptions<{ id: number }>> = {}) =>
+		setup(
+			{ kind: 'linked' },
+			{
+				linkStart: async (provider, ctx) => {
+					linkCalls.push([provider, ctx.returnTo]);
+					return { url: `https://idp.test/${provider}?state=l1`, flow: 'f' };
+				},
+				paths: { linked: '/account' },
+				...overrides,
+			},
+		).social;
+	const from = (site: string | undefined, path = '/auth/google/link') => ({
+		request: new Request(`http://app.test${path}`, {
+			headers: site === undefined ? {} : { 'sec-fetch-site': site },
+		}),
+		params: { provider: 'google' },
+		context: { id: 7 },
+	});
+
+	test('cross-site: lands on the link landing with the code, calls nothing, sets no cookie', async () => {
+		linkCalls.length = 0;
+		const response = await make().link(from('cross-site'));
+		expect(response.status).toBe(302);
+		expect(response.headers.get('location')).toBe(
+			'/account?error=social_cross_site',
+		);
+		expect(setCookies(response)).toEqual([]);
+		expect(linkCalls).toEqual([]);
+	});
+
+	test('same-site (a sibling subdomain) is refused too', async () => {
+		linkCalls.length = 0;
+		const response = await make().link(from('same-site'));
+		expect(response.headers.get('location')).toBe(
+			'/account?error=social_cross_site',
+		);
+		expect(linkCalls).toEqual([]);
+	});
+
+	test('the refusal lands on the kept ?next when not /, and crossSiteCode renames the code', async () => {
+		const response = await make({ crossSiteCode: 'nope' }).link(
+			from('cross-site', '/auth/google/link?next=/settings'),
+		);
+		expect(response.headers.get('location')).toBe('/settings?error=nope');
+	});
+
+	test('an unknown value is refused', async () => {
+		linkCalls.length = 0;
+		const response = await make().link(from('bogus'));
+		expect(response.headers.get('location')).toBe(
+			'/account?error=social_cross_site',
+		);
+		expect(linkCalls).toEqual([]);
+	});
+
+	test('a refusal sends no Set-Cookie even with a flow cookie on the request', async () => {
+		const response = await make().link({
+			request: new Request('http://app.test/auth/google/link', {
+				headers: {
+					'sec-fetch-site': 'cross-site',
+					cookie: 'social_flow=flow%201',
+				},
+			}),
+			params: { provider: 'google' },
+			context: { id: 7 },
+		});
+		expect(setCookies(response)).toEqual([]);
+	});
+
+	test('an off-site ?next lands on paths.linked, not off the site', async () => {
+		const response = await make().link(
+			from('cross-site', '/auth/google/link?next=//evil.test'),
+		);
+		expect(response.headers.get('location')).toBe(
+			'/account?error=social_cross_site',
+		);
+		const bare = await make({ paths: {} }).link(
+			from('cross-site', '/auth/google/link?next=//evil.test'),
+		);
+		expect(bare.headers.get('location')).toBe('/?error=social_cross_site');
+	});
+
+	test.each([
+		['same-origin', 'same-origin'],
+		['none', 'none'],
+		['a missing header', undefined],
+	])('%s starts the link', async (_name, site) => {
+		linkCalls.length = 0;
+		const response = await make().link(from(site));
+		expect(response.headers.get('location')).toBe(
+			'https://idp.test/google?state=l1',
+		);
+		expect(linkCalls).toEqual([['google', '/']]);
+	});
+
+	test('start (sign-in) is not guarded', async () => {
+		const response = await setup().social.start(
+			from('cross-site', '/auth/google'),
+		);
+		expect(response.headers.get('location')).toBe(
+			'https://idp.test/google?state=s1',
+		);
+	});
+
+	test('an unknown provider is still a 404 before the check', async () => {
+		const thrown = await make()
+			.link({ ...from('cross-site'), params: { provider: 'x' } })
+			.catch((e) => e);
+		expect(thrown.status).toBe(404);
+	});
+});
+
 describe('socialRoutes() link and sign-in rules, pinned', () => {
 	const cb = '/auth/google/callback?code=c&state=s1';
 	const b64 = (text: string) => Buffer.from(text).toString('base64url');
