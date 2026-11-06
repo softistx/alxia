@@ -1,5 +1,13 @@
 # @alxia/react-router
 
+## 0.51.0
+
+### Minor Changes
+
+- [#593](https://github.com/softistx/alxia/pull/593) [`adabd9e`](https://github.com/softistx/alxia/commit/adabd9e4709ba4b78631ad6549e4f321ced4feda) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `socialRoutes`: an `error` outcome of `complete` accepts optional `params` (for example `{ minutes: 5, retryAfter: 300 }` from a throttled callback). They are added to the landing redirect beside the error code (`/sign-in?error=<code>&minutes=5&retryAfter=300`, link flows included), so the page can word a wait. Additive: `{ kind: 'error', code }` is unchanged. Fixes [#592](https://github.com/softistx/alxia/issues/592).
+
+- [#591](https://github.com/softistx/alxia/pull/591) [`14e2b98`](https://github.com/softistx/alxia/commit/14e2b986850d12eaf4922be457f58825f7919c3c) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The step-up reads a throttled code refusal. `stepUpSteps().confirm` (and `route`) answers `error: 'throttled'` with `retryAfter` (seconds) for a refusal whose `extensions.reason` is `'throttled'` (also read in `params`), beside the existing 429 path, and leaves `attemptsLeft` out of it. **Breaking (0.x minor):** `attemptsLeft: 0` with no `reason` is a spent challenge for every factor, answered `error: 'expired'` (ask for a new code); an app or recovery code with no try left used to answer `invalid` with `locked: true`. `locked` stays in `StepUpConfirmAnswer`, `StepUpState` and `StepUpProps` but is always `false`; the `locked` wording of `stepUpSteps` and the `via` option of `confirm` are no longer read (`@deprecated`). `attemptsLeft === 0` alone is never a timed lockout. `request` also answers `throttled` with `retryAfter` for `extensions.reason === 'throttled'`, beside a 429 and `MAIL_THROTTLED`. Fixes [#589](https://github.com/softistx/alxia/issues/589).
+
 ## 0.50.0
 
 ### Minor Changes
