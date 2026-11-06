@@ -1,4 +1,4 @@
-import { createTranslator, type TranslationContext } from '@nxgt/i18n';
+import { createTranslator, type TranslationContext } from '@softistx/i18n';
 import { holder, unique } from './lookup';
 import type { Catalogues, Translate } from './types';
 
@@ -22,7 +22,7 @@ export interface Frame {
 
 /**
  * A translator over no catalogue: it answers the key, formatted as ICU as
- * `@nxgt/i18n` does. `@nxgt/i18n` 3 looks a missing key up in its own global
+ * `@softistx/i18n` does. `@softistx/i18n` 3 looks a missing key up in its own global
  * fallback language (`getFallbackLanguage()`, `'en'` unless set), which is not
  * this package's `fallback`; a key no language of the chain holds therefore
  * never reaches the catalogues' translator.
@@ -58,7 +58,7 @@ export function chainOf(
 /**
  * `t` for the frame `of` answers (none: outside a request, the `live`
  * catalogues): its snapshot's catalogues, its chain. The language that holds
- * the key is found here, in the chain's order, and handed to `@nxgt/i18n`,
+ * the key is found here, in the chain's order, and handed to `@softistx/i18n`,
  * whose own fallback lookup therefore never runs. Until the chain is used —
  * no `fallbacks`, no step — only the request's language is tried, and a key it
  * lacks answers itself.

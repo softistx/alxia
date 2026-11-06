@@ -4,6 +4,11 @@ Each entry is headed by the text you see: the error `createI18n()` throws,
 an error from `tsc`, a line in the log, or — for a trap that prints
 nothing — what the response does that you did not expect.
 
+**Install**
+
+- [`401 Unauthorized` or `404 Not Found` installing `@softistx/i18n`](#401-unauthorized-or-404-not-found-installing-softistxi18n)
+- [Two copies of the i18n core after the move to `@softistx/i18n`](#two-copies-of-the-i18n-core-after-the-move-to-softistxi18n)
+
 **At start-up**
 
 - [`TypeError: setResources(): there is no catalogue for the fallback "en"`](#typeerror-setresources-there-is-no-catalogue-for-the-fallback-en)
@@ -33,10 +38,46 @@ nothing — what the response does that you did not expect.
 **Language**
 
 - [`i18n.t()` answers in the fallback before the language is read](#i18nt-answers-in-the-fallback-before-the-language-is-read)
-- [`@nxgt/i18n`'s `translate` answers in English on a German request](#nxgti18ns-translate-answers-in-english-on-a-german-request)
-- [A catalogue registered with `@nxgt/i18n` is not seen by `translate`](#a-catalogue-registered-with-nxgti18n-is-not-seen-by-translate)
+- [`@softistx/i18n`'s `translate` answers in English on a German request](#softistxi18ns-translate-answers-in-english-on-a-german-request)
+- [A catalogue registered with `@softistx/i18n` is not seen by `translate`](#a-catalogue-registered-with-softistxi18n-is-not-seen-by-translate)
 - [`getLanguage()` answers `en` although the fallback is `fr`](#getlanguage-answers-en-although-the-fallback-is-fr)
 - [A cache serves one language to every visitor](#a-cache-serves-one-language-to-every-visitor)
+
+## Install
+
+### `401 Unauthorized` or `404 Not Found` installing `@softistx/i18n`
+
+**When:** `bun add @softistx/i18n` or `bun install`, on a request to
+`npm.pkg.github.com`.
+
+**Why:** `@softistx/i18n` is private, on GitHub Packages, not on npmjs. Without
+a scope entry Bun asks npmjs (404); without a token, or with one that cannot
+read the package, GitHub refuses (401).
+
+**Fix:** map the scope in `bunfig.toml` and export a token with `read:packages`
+on the softistx organisation:
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com", token = "$GITHUB_TOKEN" }
+```
+
+### Two copies of the i18n core after the move to `@softistx/i18n`
+
+**When:** after upgrading to 0.5.0, `registerCatalogue()` messages or a
+language it added are missing from `translate`, with no error.
+
+**Why:** the peer moved from `@nxgt/i18n` to `@softistx/i18n`. A leftover
+`@nxgt/i18n`, asked for by another package, is a second copy with its own
+catalogue state.
+
+**Fix:** replace `@nxgt/i18n` by `@softistx/i18n` `^3.2.0` everywhere, then check
+that only one remains:
+
+```sh
+bun remove @nxgt/i18n
+bun pm ls | grep i18n
+```
 
 ## At start-up
 
@@ -126,7 +167,7 @@ function translatedWith<const C extends Catalogues, const Fallback extends keyof
 }
 ```
 
-**Why:** `KeyOf` was `@nxgt/i18n`'s `Path`, which recurses without a bound.
+**Why:** `KeyOf` was `@softistx/i18n`'s `Path`, which recurses without a bound.
 With `C` a type parameter, the keys stay deferred, and some checks then
 unfold them forever. A tsconfig whose `types` leaves out `bun` is one
 setting that triggers them.
@@ -394,18 +435,18 @@ where a message should be, in some languages and not in others.
 
 **Why:** a key the request's catalogue lacks answers **itself**, not the
 fallback's message. Either that catalogue is partial — a language added
-before every message was translated — or it lacks `@nxgt/i18n`'s shared
+before every message was translated — or it lacks `@softistx/i18n`'s shared
 keys, which exist only in English and French.
 
 **Fix:** give `t()` a [chain](guide.md#the-fallback-chain) —
 `fallbacks: () => ['en']` — so that a missing key answers the next
 language's message; or fill a partial catalogue from the fallback's, nested
 ([Guide](guide.md#messages) shows a `fill` helper), and give a language
-`@nxgt/i18n` lacks the English shared keys:
+`@softistx/i18n` lacks the English shared keys:
 
 ```ts
 import { createI18n } from '@alxia/i18n';
-import { resources as shared } from '@nxgt/i18n';
+import { resources as shared } from '@softistx/i18n';
 
 const en = { ...shared.en, home: { title: 'Welcome' } };
 const de = { ...shared.en, home: { title: 'Willkommen' } }; // shared messages in English
@@ -463,7 +504,7 @@ a cache serves the old response ([cache](#a-cache-serves-one-language-to-every-v
 ### `i18n.t()` answers in the fallback before the language is read
 
 **When:** a request is in French, but `i18n.t()`, `i18n.language()` or
-`@nxgt/i18n`'s `translate` answers in the fallback's language in a
+`@softistx/i18n`'s `translate` answers in the fallback's language in a
 middleware declared before `.use(i18n)`, or in a route declared before it.
 
 **Why:** the middleware reads the request's language when the request
@@ -488,18 +529,18 @@ alxia()
 	);
 ```
 
-### `@nxgt/i18n`'s `translate` answers in English on a German request
+### `@softistx/i18n`'s `translate` answers in English on a German request
 
-**When:** your catalogues add a language — `de` — and `@nxgt/i18n`'s
+**When:** your catalogues add a language — `de` — and `@softistx/i18n`'s
 `getLanguage()` answers `'en'` on a request in it, and its `translate` and
 the packages that translate through it answer in English.
 
-**Why:** `@nxgt/i18n` only speaks the languages it has a catalogue for: `en`
+**Why:** `@softistx/i18n` only speaks the languages it has a catalogue for: `en`
 and `fr`, and what `registerCatalogue()` added. It skips a source that
 answers another, and falls back to its own fallback language, `'en'` unless
 `setFallbackLanguage()` changed it.
 
-**Fix:** register the language with `@nxgt/i18n` (`registerCatalogue('de',
+**Fix:** register the language with `@softistx/i18n` (`registerCatalogue('de',
 catalogue)`, deep-merged over what it has), or translate what the response
 shows with `t`, whose catalogues are yours:
 
@@ -513,35 +554,35 @@ alxia()
 	.get('/', ({ t, reply }) => reply(404, { error: t('errors.not-found') })); // ?lang=de → 'Nicht gefunden.'
 ```
 
-### A catalogue registered with `@nxgt/i18n` is not seen by `translate`
+### A catalogue registered with `@softistx/i18n` is not seen by `translate`
 
 **When:** after upgrading, `registerCatalogue()` messages or a language it
 added are missing from `translate`, with no error.
 
-**Why:** `@nxgt/i18n` 3 keeps its catalogue state under its own key
-(`@nxgt/i18n/catalogues@3`); a 2.x copy installed beside it, by a package that
+**Why:** `@softistx/i18n` 3 keeps its catalogue state under its own key
+(`@softistx/i18n/catalogues@3`); a 2.x copy installed beside it, by a package that
 still asks for `^2`, registers into a different state.
 
-**Fix:** one copy, on 3: `bun pm ls @nxgt/i18n`, then bump every package that
+**Fix:** one copy, on 3: `bun pm ls @softistx/i18n`, then bump every package that
 depends on it to `^3.0.0`.
 
 ### `getLanguage()` answers `en` although the fallback is `fr`
 
 **When:** outside a request — at start-up, in a timer, a queue consumer —
 or in a middleware [before the language is read](#i18nt-answers-in-the-fallback-before-the-language-is-read),
-`@nxgt/i18n`'s `getLanguage()` answers `'en'` while `i18n.language()`
+`@softistx/i18n`'s `getLanguage()` answers `'en'` while `i18n.language()`
 answers `'fr'`.
 
-**Why:** with no request to read, `@nxgt/i18n` falls back to its own
+**Why:** with no request to read, `@softistx/i18n` falls back to its own
 fallback, `'en'`. Your `fallback` is `createI18n()`'s, and only
 `i18n.t()` and `i18n.language()` use it.
 
 **Fix:** call `i18n.t()` rather than `translate` where there is no request,
-pass `translate` the language, or set `@nxgt/i18n`'s fallback to yours
+pass `translate` the language, or set `@softistx/i18n`'s fallback to yours
 (`setFallbackLanguage('fr')`, which needs a catalogue for `fr`):
 
 ```ts
-import { translate } from '@nxgt/i18n';
+import { translate } from '@softistx/i18n';
 
 translate('errors.not-found', undefined, 'fr');
 ```

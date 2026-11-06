@@ -97,7 +97,7 @@ Adapters to the [nxgt](https://github.com/softistx) suite:
 | --- | --- |
 | [`@alxia/telemetry`](packages/telemetry) | traces and logs on `@softistx/telemetry`: a server span per request, named for its route |
 | [`@alxia/redis`](packages/redis) | on `@softistx/redis`: shared rate-limit and response-cache stores, idempotent routes, typed caches and locks |
-| [`@alxia/i18n`](packages/i18n) | translations on `@nxgt/i18n`: `t()` in the request's language, typed keys, ICU |
+| [`@alxia/i18n`](packages/i18n) | translations on `@softistx/i18n`: `t()` in the request's language, typed keys, ICU |
 | [`@alxia/janus`](packages/janus) | identities, sessions and permissions on `@softistx/janus`: the user typed, the cookie renewed, refusals typed |
 
 Not one package declares a dependency: what one needs at runtime — `zod`,

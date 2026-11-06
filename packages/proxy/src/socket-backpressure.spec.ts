@@ -33,7 +33,9 @@ describe('proxy.ws, with a client slower than the upstream', () => {
 		(socket as Pausable).pause();
 		await Bun.sleep(500);
 		// 64 MiB to flood; the socket buffers of both legs, the cap and a frame are all it may fill.
-		expect(state.sent).toBeLessThan(12 * MiB);
+		// The kernel sizes those buffers: 12 MiB held on GitHub-hosted runners, the vps runner reached
+		// 14.6 MiB. 24 MiB still proves the flood stopped well short of its 64.
+		expect(state.sent).toBeLessThan(24 * MiB);
 		expect(closed.code).toBeUndefined();
 		expect(state.closed).toEqual([]);
 		socket.close();

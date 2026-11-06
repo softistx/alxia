@@ -11,7 +11,7 @@ Nothing in progress.
 
 ## Next
 
-- **Hot reload of the catalogues.** `@nxgt/i18n` gets a `CatalogueSource`,
+- **Hot reload of the catalogues.** `@softistx/i18n` gets a `CatalogueSource`,
   `load()` for the catalogues and `version()` for a cheap version string,
   and a watcher that polls `version()` and calls `onChange` when it moves;
   `@alxia/i18n` then feeds the result to `setResources()`, so an app picks
@@ -26,18 +26,24 @@ Nothing scheduled yet.
 ## Not planned
 
 - **A runtime dependency.** `@alxia/i18n` declares no dependency, only
-  peers — `@alxia/core`, `@alxia/language`, `@nxgt/i18n` and `typescript`:
+  peers — `@alxia/core`, `@alxia/language`, `@softistx/i18n` and `typescript`:
   it is built on their public APIs and Node's `AsyncLocalStorage`.
 
 ## Shipped
 
+### 0.5.0
+
+- **On `@softistx/i18n` `^3.2.0`.** The peer moved from `@nxgt/i18n`, which gets
+  no new version, to the private `@softistx` scope on GitHub Packages: replace
+  one by the other and add the `bunfig.toml` scope entry shown in the README.
+
 ### 0.4.0
 
-- **On `@nxgt/i18n` 3 (breaking: bump it to `^3.0.0` everywhere).** The peer range is `^3.0.0`. `t()` walks the chain
-  alone and hands `@nxgt/i18n` the language that holds the key, so its new
+- **On `@softistx/i18n` 3 (breaking: bump it to `^3.0.0` everywhere).** The peer range is `^3.0.0`. `t()` walks the chain
+  alone and hands `@softistx/i18n` the language that holds the key, so its new
   global fallback lookup (`setFallbackLanguage()`) never answers in place of
   the chain, and a key no language holds still answers itself. A language is
-  any string; `@nxgt/i18n` speaks a language added with `registerCatalogue()`.
+  any string; `@softistx/i18n` speaks a language added with `registerCatalogue()`.
 - **A key-level fallback chain.** The `fallbacks` option, `i18n.fallBackTo()`
   for one request and `i18n.chain()`: `t()` tries the request's language, the
   request's steps, `fallbacks(language)`, then `fallback`, and answers the key
@@ -64,12 +70,12 @@ Nothing scheduled yet.
   inferred from `resources` and `fallback`.
 - **Keys typed by your catalogue.** `t` takes the dotted keys of the
   fallback's catalogue, from a literal or a JSON file, and refuses a typo.
-- **ICU messages.** Plurals, selects and numbers, formatted by `@nxgt/i18n`
+- **ICU messages.** Plurals, selects and numbers, formatted by `@softistx/i18n`
   in the request's language; a missing key answers itself, a message that
   cannot be formatted is logged and answered as it is.
 - **`t()` anywhere a request runs.** The plugin's own `t()` and
   `language()` follow the request through every `await` — a service, a
   model — and answer in the fallback outside one.
-- **`@nxgt/i18n` speaks it too.** The request's language is registered as
-  one of `@nxgt/i18n`'s sources, so its `getLanguage()` and `translate`
+- **`@softistx/i18n` speaks it too.** The request's language is registered as
+  one of `@softistx/i18n`'s sources, so its `getLanguage()` and `translate`
   follow the alxia request.

@@ -1,7 +1,7 @@
 /**
  * [Apollo Sandbox](https://www.apollographql.com/docs/graphos/platform/sandbox),
  * embedded: the page a browser gets at the endpoint when the IDE is
- * `apollo-sandbox`. `@nxgt/shared-graphql`'s `renderSandbox`, kept twice: the
+ * `apollo-sandbox`. `@softistx/shared-graphql`'s `renderSandbox`, kept twice: the
  * Sandbox asks the address the page was opened at, as there since
  * nxgt-core#171, but here the page resolves the path itself, so a TLS proxy
  * in front changes nothing.

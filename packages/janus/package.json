@@ -44,7 +44,7 @@
 		"@alxia/core": "workspace:^",
 		"@alxia/i18n": "workspace:^",
 		"@alxia/language": "workspace:^",
-		"@nxgt/i18n": "^3.1.0",
+		"@softistx/i18n": "^3.2.0",
 		"@softistx/janus": "^0.38.1",
 		"@types/bun": "^1.4.4",
 		"zod": "^4.6.5"

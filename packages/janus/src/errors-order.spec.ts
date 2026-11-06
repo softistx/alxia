@@ -6,7 +6,7 @@
 import { describe, expect, test } from 'bun:test';
 import { alxia } from '@alxia/core';
 import { createI18n } from '@alxia/i18n';
-import { resources } from '@nxgt/i18n';
+import { resources } from '@softistx/i18n';
 import { authOf } from '../test/app';
 import { janusErrors } from './errors';
 import { session } from './session';
