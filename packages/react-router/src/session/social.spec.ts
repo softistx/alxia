@@ -21,6 +21,7 @@ function setup(
 	overrides: Partial<SocialRoutesOptions<{ id: number }>> = {},
 ) {
 	const calls: unknown[] = [];
+	const returned: unknown[] = [];
 	const social = socialRoutes<{ id: number }>({
 		providers: ['google', 'github'],
 		flowCookie: { secure: false },
@@ -30,12 +31,13 @@ function setup(
 		},
 		complete: async (input, ctx) => {
 			calls.push(['complete', input, ctx.context]);
+			returned.push(ctx.returnTo);
 			return outcome;
 		},
 		cookies,
 		...overrides,
 	});
-	return { social, calls };
+	return { social, calls, returned };
 }
 
 const args = (path: string, provider: string | undefined, cookie?: string) => ({
@@ -57,9 +59,11 @@ describe('socialRoutes().start', () => {
 		expect(response.headers.get('location')).toBe(
 			'https://idp.test/google?state=s1',
 		);
-		expect(setCookies(response)).toEqual([
-			'social_flow=flow%201; Max-Age=600; Path=/auth; HttpOnly; SameSite=Lax',
-		]);
+		expect(setCookies(response)).toHaveLength(1);
+		expect(setCookies(response)[0]).toStartWith('social_flow=');
+		expect(setCookies(response)[0]).toEndWith(
+			'; Max-Age=600; Path=/auth; HttpOnly; SameSite=Lax',
+		);
 		expect(calls).toEqual([['start', 'google', '/orders', { id: 7 }]]);
 	});
 
@@ -301,5 +305,71 @@ describe('socialRoutes() review cases', () => {
 				/socialRoutes\(\): flowCookie/,
 			);
 		}
+	});
+});
+
+describe('socialRoutes() keeps the returnTo between start and callback', () => {
+	const cb = '/auth/google/callback?code=c&state=s1';
+	/** The Cookie header a browser sends back after `start`. */
+	const cookieAfterStart = async (
+		social: ReturnType<typeof setup>['social'],
+		next: string,
+	) => {
+		const started = await social.start(
+			args(`/auth/google?next=${encodeURIComponent(next)}`, 'google'),
+		);
+		return setCookies(started)[0]?.split(';')[0] ?? '';
+	};
+
+	test('a session lands on the next the visitor started with, in the one flow cookie', async () => {
+		const { social, calls, returned } = setup();
+		const started = await social.start(
+			args('/auth/google?next=/items', 'google'),
+		);
+		expect(setCookies(started)).toHaveLength(1);
+		const cookie = setCookies(started)[0]?.split(';')[0] ?? '';
+		const response = await social.callback(args(cb, 'google', cookie));
+		expect(response.headers.get('location')).toBe('/items');
+		expect(returned).toEqual(['/items']);
+		expect((calls[1] as unknown[][])[1]).toMatchObject({ flow: 'flow 1' });
+	});
+
+	test('a hostile next stays refused: the default is where it lands', async () => {
+		const { social, returned } = setup();
+		const cookie = await cookieAfterStart(social, '//evil.test');
+		const response = await social.callback(args(cb, 'google', cookie));
+		expect(response.headers.get('location')).toBe('/');
+		expect(returned).toEqual(['/']);
+	});
+
+	test('a second factor carries it', async () => {
+		const { social } = setup({ kind: 'secondFactor', challenge: 'chal' });
+		const cookie = await cookieAfterStart(social, '/items');
+		const response = await social.callback(args(cb, 'google', cookie));
+		expect(response.headers.get('location')).toBe(
+			'/sign-in/second-factor?next=%2Fitems',
+		);
+	});
+
+	test('the outcome’s own returnTo wins', async () => {
+		const { social } = setup({
+			kind: 'session',
+			token: 't',
+			expiresAt: new Date(Date.now() + 1000),
+			returnTo: '/own',
+		});
+		const cookie = await cookieAfterStart(social, '/items');
+		const response = await social.callback(args(cb, 'google', cookie));
+		expect(response.headers.get('location')).toBe('/own');
+	});
+
+	test('a flow cookie written before this field is still read', async () => {
+		const { social, calls, returned } = setup();
+		const response = await social.callback(
+			args(cb, 'google', 'social_flow=flow%201'),
+		);
+		expect(response.headers.get('location')).toBe('/');
+		expect(returned).toEqual(['/']);
+		expect((calls[0] as unknown[][])[1]).toMatchObject({ flow: 'flow 1' });
 	});
 });

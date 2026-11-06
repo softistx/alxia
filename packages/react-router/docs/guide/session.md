@@ -1109,15 +1109,19 @@ export const loader = social.callback;
   the request's `?next` (checked with `safeNext`, `/` otherwise) as
   `returnTo`, keeps the `flow` token in an `HttpOnly; SameSite=Lax` cookie
   (`social_flow`, `__Secure-` when `secure`, `Path=/auth`, 600 s) and redirects
-  to `url`.
+  to `url`. When that `returnTo` is not `/`, it is kept with the token in the
+  same flow cookie (no second cookie), so the callback can use it.
 - `callback` reads that cookie (none: the sign-in page with
   `?error=flow_missing`, and the API is not called), gives `complete` the full
-  callback URL, and clears the cookie on every outcome it lands. `complete`
+  callback URL and the kept `returnTo` (`complete(input, { request, context,
+  returnTo })`; `/` when there was none or the cookie was written by an older
+  version), and clears the cookie on every outcome it lands. `complete`
   answers one of: `{ kind: 'session', token, expiresAt, returnTo? }` (the
   session cookie is written and any challenge cookie cleared, then a redirect
-  to `returnTo`, checked), `{ kind: 'secondFactor', challenge, expiresAt?,
+  to `returnTo`, checked; with none of its own, the kept `returnTo`),
+  `{ kind: 'secondFactor', challenge, expiresAt?,
   returnTo? }` (the challenge cookie is written, then a redirect to
-  `/sign-in/second-factor?next=…`; `?next` is left out when `returnTo` is `/`)
+  `/sign-in/second-factor?next=…`, with the kept `returnTo` when the outcome has none; `?next` is left out when `returnTo` is `/`)
   or `{ kind: 'error', code }` (a redirect to `/sign-in?error=<code>`).
   A session with no token or an end that is missing, unreadable or past, a
   second factor with an empty challenge, and a second factor when `cookies`
