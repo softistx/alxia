@@ -8,6 +8,7 @@ import {
 	readCookie,
 	serializeCookie,
 } from './serialize';
+import { packFlow, unpackFlow } from './social-flow';
 
 /** What a social sign-in route handler is called with: the loader's arguments, as far as the helper reads them. */
 export interface SocialArgs<C = unknown> {
@@ -72,7 +73,17 @@ export interface SocialRoutesOptions<C = unknown, P extends string = string> {
 	/** The app's call to `socialSignInComplete`. */
 	complete(
 		input: SocialCompleteInput<P>,
-		ctx: { readonly request: Request; readonly context: C | undefined },
+		ctx: {
+			readonly request: Request;
+			readonly context: C | undefined;
+			/**
+			 * The `returnTo` `start` was given (the checked `?next`), kept in the
+			 * flow cookie; `/` when there was none or the cookie predates it. A
+			 * `session` or `secondFactor` outcome with no `returnTo` of its own
+			 * lands on it.
+			 */
+			readonly returnTo: string;
+		},
 	): Promise<SocialOutcome>;
 	/**
 	 * The app's `sessionCookies(…)`, as `signInFlow` takes them. A second
@@ -141,7 +152,11 @@ interface LandContext {
 }
 
 /** Where a `complete` outcome leads; the flow cookie is cleared on each. */
-function landOutcome(ctx: LandContext, outcome: SocialOutcome): Response {
+function landOutcome(
+	ctx: LandContext,
+	outcome: SocialOutcome,
+	kept: string,
+): Response {
 	const { cookies, clear, failed, invalid } = ctx;
 	if (outcome.kind === 'error') return failed(outcome.code);
 	if (outcome.kind === 'session') {
@@ -153,17 +168,17 @@ function landOutcome(ctx: LandContext, outcome: SocialOutcome): Response {
 		) {
 			return failed(invalid);
 		}
-		return found(safeNext(outcome.returnTo), [
+		return found(safeNext(outcome.returnTo || kept), [
 			clear(),
 			cookies.commit(outcome.token, outcome.expiresAt),
 			...challengeCleared(cookies),
 		]);
 	}
 	if (!outcome.challenge || !cookies.commitChallenge) return failed(invalid);
-	return found(secondFactorPath(safeNext(outcome.returnTo), ctx.secondFactor), [
-		clear(),
-		cookies.commitChallenge(outcome.challenge, outcome.expiresAt),
-	]);
+	return found(
+		secondFactorPath(safeNext(outcome.returnTo || kept), ctx.secondFactor),
+		[clear(), cookies.commitChallenge(outcome.challenge, outcome.expiresAt)],
+	);
 }
 
 /**
@@ -172,8 +187,9 @@ function landOutcome(ctx: LandContext, outcome: SocialOutcome): Response {
  * cookie (`HttpOnly`, `SameSite=Lax`, short-lived), `callback` hands the full
  * callback URL and that cookie to the app's `complete`, clears the cookie on
  * every outcome it lands (a `complete` that throws leaves it to expire) and
- * lands the outcome: a session, the second-factor page or the sign-in page
- * with an error code. The GraphQL calls stay the app's.
+ * lands the outcome (on the `?next` `start` checked, kept in the flow cookie,
+ * unless the outcome has its own `returnTo`): a session, the second-factor
+ * page or the sign-in page with an error code. The GraphQL calls stay the app's.
  *
  * @example
  * export const social = socialRoutes({
@@ -236,7 +252,7 @@ export function socialRoutes<C = unknown, P extends string = string>(
 				context: args.context,
 				returnTo,
 			});
-			const keep = serializeCookie(name, started.flow, {
+			const keep = serializeCookie(name, packFlow(started.flow, returnTo), {
 				maxAge: seconds,
 				path: base,
 				secure,
@@ -245,13 +261,14 @@ export function socialRoutes<C = unknown, P extends string = string>(
 		},
 		async callback(args) {
 			const provider = providerOf(args);
-			const flow = readCookie(args.request, name);
-			if (flow === null) return failed(missing);
+			const raw = readCookie(args.request, name);
+			if (raw === null) return failed(missing);
+			const { flow, returnTo } = unpackFlow(raw);
 			const outcome = await options.complete(
 				{ provider, callbackUrl: args.request.url, flow },
-				{ request: args.request, context: args.context },
+				{ request: args.request, context: args.context, returnTo },
 			);
-			return landOutcome(land, outcome);
+			return landOutcome(land, outcome, returnTo);
 		},
 	};
 }
