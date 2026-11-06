@@ -1,274 +1,138 @@
-import { challengeCleared, type SessionCookies } from './cookies';
-import { secondFactorPath } from './model/paths';
 import { safeNext } from './model/safe-next';
 import { sitePath } from './model/site-path';
+import { readCookie, serializeCookie } from './serialize';
 import {
-	isCookieName,
-	millisOf,
-	readCookie,
-	serializeCookie,
-} from './serialize';
-import { packFlow, unpackFlow } from './social-flow';
+	type FlowKind,
+	flowCookieOf,
+	packFlow,
+	unpackFlow,
+} from './social-flow';
+import {
+	found,
+	type LandContext,
+	landLink,
+	landOutcome,
+	signInFailed,
+} from './social-land';
+import type {
+	SocialArgs,
+	SocialRoutes,
+	SocialRoutesOptions,
+} from './social-types';
 
-/** What a social sign-in route handler is called with: the loader's arguments, as far as the helper reads them. */
-export interface SocialArgs<C = unknown> {
-	readonly request: Request;
-	readonly params: { readonly provider?: string | undefined };
-	readonly context?: C | undefined;
-}
+export type {
+	SocialArgs,
+	SocialCompleteInput,
+	SocialFlowCookie,
+	SocialFlowKind,
+	SocialOutcome,
+	SocialRoutes,
+	SocialRoutesOptions,
+	SocialStart,
+	SocialStartContext,
+} from './social-types';
 
-/** What the API's `socialSignInStart` answered: where the provider's page is, and the flow token to keep until it calls back. */
-export interface SocialStart {
-	readonly url: string;
-	readonly flow: string;
-}
-
-/** What `complete` is given: the whole callback URL (the provider's `code` and `state` are in its query), and the flow token kept at the start. */
-export interface SocialCompleteInput<P extends string = string> {
-	readonly provider: P;
-	readonly callbackUrl: string;
-	readonly flow: string;
-}
-
-/** What the API's `socialSignInComplete` came to. */
-export type SocialOutcome =
-	| {
-			readonly kind: 'session';
-			readonly token: string;
-			readonly expiresAt: string | Date;
-			/** A path of this site to land on; anything else is `/`. */
-			readonly returnTo?: string | null | undefined;
-	  }
-	| {
-			readonly kind: 'secondFactor';
-			readonly challenge: string;
-			readonly expiresAt?: string | Date | null | undefined;
-			readonly returnTo?: string | null | undefined;
-	  }
-	| { readonly kind: 'error'; readonly code: string };
-
-/** The cookie that keeps the flow token between the start and the callback. */
-export interface SocialFlowCookie {
-	/** Base name; `__Secure-` is added when `secure`. `'social_flow'` by default. */
-	readonly name?: string | undefined;
-	/** Seconds the flow may take. 600 by default. */
-	readonly seconds?: number | undefined;
-	/** The app is served over HTTPS. Required, never read from the environment. */
-	readonly secure: boolean;
-}
-
-export interface SocialRoutesOptions<C = unknown, P extends string = string> {
-	/** The providers the routes answer; any other `:provider` is a 404. */
-	readonly providers: readonly P[];
-	readonly flowCookie: SocialFlowCookie;
-	/** The app's call to `socialSignInStart`. `returnTo` is the request's `?next`, already checked. */
-	start(
-		provider: P,
-		ctx: {
-			readonly request: Request;
-			readonly context: C | undefined;
-			readonly returnTo: string;
-		},
-	): Promise<SocialStart>;
-	/** The app's call to `socialSignInComplete`. */
-	complete(
-		input: SocialCompleteInput<P>,
-		ctx: {
-			readonly request: Request;
-			readonly context: C | undefined;
-			/**
-			 * The `returnTo` `start` was given (the checked `?next`), kept in the
-			 * flow cookie; `/` when there was none or the cookie predates it. A
-			 * `session` or `secondFactor` outcome with no `returnTo` of its own
-			 * lands on it.
-			 */
-			readonly returnTo: string;
-		},
-	): Promise<SocialOutcome>;
-	/**
-	 * The app's `sessionCookies(…)`, as `signInFlow` takes them. A second
-	 * factor needs its challenge helpers; without them it is an error outcome.
-	 */
-	readonly cookies: SessionCookies<boolean>;
-	/** The code sent to the sign-in page for a session with no token or a missing, unreadable or past end, or a second factor the app cannot keep. `'invalid_session'` by default. */
-	readonly invalidSessionCode?: string | undefined;
-	readonly paths?: {
-		/** Where a second factor goes on. `/sign-in/second-factor` by default. */
-		readonly secondFactor?: string | undefined;
-		/** Where an error goes. `/sign-in` by default. */
-		readonly signIn?: string | undefined;
-		/** The prefix of the two routes, and the flow cookie's `Path`. `/auth` by default. */
-		readonly base?: string | undefined;
-	};
-	/** The error code's query parameter on the sign-in page. `'error'` by default. */
-	readonly errorParam?: string | undefined;
-	/** The code sent to the sign-in page when the flow cookie is missing. `'flow_missing'` by default. */
-	readonly missingFlowCode?: string | undefined;
-}
-
-export interface SocialRoutes<C = unknown> {
-	/** The loader of `/auth/:provider`. */
-	start(args: SocialArgs<C>): Promise<Response>;
-	/** The loader of `/auth/:provider/callback`. */
-	callback(args: SocialArgs<C>): Promise<Response>;
-	/** The flow cookie's name as sent. */
-	readonly flowCookieName: string;
-}
-
-const found = (location: string, cookies: readonly string[]): Response => {
-	const headers = new Headers({ location });
-	for (const cookie of cookies) headers.append('set-cookie', cookie);
-	return new Response(null, { status: 302, headers });
-};
-
-/** The flow cookie's checked name (prefixed when secure), lifetime and flag. */
-function flowCookieOf(flowCookie: SocialFlowCookie): {
-	readonly name: string;
-	readonly seconds: number;
-	readonly secure: boolean;
-} {
-	const { secure, seconds = 600 } = flowCookie;
-	const baseName = flowCookie.name ?? 'social_flow';
-	if (!isCookieName(baseName) || /^__(?:Host|Secure)-/.test(baseName)) {
-		throw new TypeError(
-			`socialRoutes(): flowCookie.name ${JSON.stringify(baseName)} must be an RFC 6265 cookie name with no __Secure- or __Host- prefix (the package adds __Secure- when secure is true).`,
-		);
-	}
-	if (!Number.isFinite(seconds) || seconds <= 0) {
-		throw new TypeError(
-			`socialRoutes(): flowCookie.seconds must be a finite number above 0; got ${seconds}.`,
-		);
-	}
-	return { name: `${secure ? '__Secure-' : ''}${baseName}`, seconds, secure };
-}
-
-/** What `landOutcome` reads: data and the two closures that build a response. */
-interface LandContext {
-	readonly cookies: SessionCookies<boolean>;
-	readonly secondFactor: string;
-	readonly clear: () => string;
-	readonly failed: (code: string) => Response;
-	readonly invalid: string;
-}
-
-/** Where a `complete` outcome leads; the flow cookie is cleared on each. */
-function landOutcome(
-	ctx: LandContext,
-	outcome: SocialOutcome,
-	kept: string,
-): Response {
-	const { cookies, clear, failed, invalid } = ctx;
-	if (outcome.kind === 'error') return failed(outcome.code);
-	if (outcome.kind === 'session') {
-		// A session with no token or no readable, future end would be set and dead at once.
-		if (
-			!outcome.token ||
-			!outcome.expiresAt ||
-			millisOf(outcome.expiresAt) <= Date.now()
-		) {
-			return failed(invalid);
-		}
-		return found(safeNext(outcome.returnTo || kept), [
-			clear(),
-			cookies.commit(outcome.token, outcome.expiresAt),
-			...challengeCleared(cookies),
-		]);
-	}
-	if (!outcome.challenge || !cookies.commitChallenge) return failed(invalid);
-	return found(
-		secondFactorPath(safeNext(outcome.returnTo || kept), ctx.secondFactor),
-		[clear(), cookies.commitChallenge(outcome.challenge, outcome.expiresAt)],
-	);
-}
+const notFound = () => new Response('Not Found', { status: 404 });
 
 /**
- * The two routes of a social sign-in for a BFF that keeps the API's session
+ * The routes of a social sign-in for a BFF that keeps the API's session
  * token in its own cookie: `start` redirects to the provider with a flow
  * cookie (`HttpOnly`, `SameSite=Lax`, short-lived), `callback` hands the full
  * callback URL and that cookie to the app's `complete`, clears the cookie on
  * every outcome it lands (a `complete` that throws leaves it to expire) and
- * lands the outcome (on the `?next` `start` checked, kept in the flow cookie,
- * unless the outcome has its own `returnTo`): a session, the second-factor
- * page or the sign-in page with an error code. The GraphQL calls stay the app's.
+ * lands the outcome (on the outcome's own `returnTo`, else the `?next` `start`
+ * checked and kept in the flow cookie): a session, the second-factor page or
+ * the sign-in page with an error code. The GraphQL calls stay the app's.
+ *
+ * With `linkStart`, `link` starts the same flow for a signed-in user to attach
+ * a provider: `complete` is told the `kind`, and a `linked` outcome (or an
+ * error) lands on the outcome's `returnTo`, else the kept one when not `/`,
+ * else `paths.linked`, with `?social=linked` (or `?error=<code>`).
  *
  * @example
  * export const social = socialRoutes({
  * 	providers: ['google', 'github'],
  * 	flowCookie: { secure: !import.meta.env.DEV },
  * 	start: (provider, { returnTo }) => api.socialSignInStart({ provider, returnTo }),
- * 	complete: (input) => api.socialSignInComplete(input),
+ * 	linkStart: (provider, { returnTo }) => api.socialLinkStart({ provider, returnTo }),
+ * 	complete: (input, { kind }) => kind === 'link' ? api.socialLink(input) : api.socialSignInComplete(input),
  * 	cookies,
  * });
  * // routes/auth.$provider.tsx:          export const loader = social.start;
+ * // routes/auth.$provider.link.tsx:     export const loader = social.link;
  * // routes/auth.$provider.callback.tsx: export const loader = social.callback;
  */
 export function socialRoutes<C = unknown, P extends string = string>(
 	options: SocialRoutesOptions<C, P>,
 ): SocialRoutes<C> {
-	const base = sitePath(options.paths?.base ?? '/auth', {
-		label: 'socialRoutes(): paths.base',
-	});
-	const secondFactor = sitePath(
-		options.paths?.secondFactor ?? '/sign-in/second-factor',
-		{ label: 'socialRoutes(): paths.secondFactor' },
-	);
-	const signIn = sitePath(options.paths?.signIn ?? '/sign-in', {
-		label: 'socialRoutes(): paths.signIn',
-	});
+	const path = (key: 'secondFactor' | 'signIn' | 'base', fallback: string) =>
+		sitePath(options.paths?.[key] ?? fallback, {
+			label: `socialRoutes(): paths.${key}`,
+		});
+	const base = path('base', '/auth');
 	const { name, seconds, secure } = flowCookieOf(options.flowCookie);
-	const errorParam = options.errorParam ?? 'error';
-	const missing = options.missingFlowCode ?? 'flow_missing';
-	const providers = new Set<string>(options.providers);
-	const clear = () =>
-		serializeCookie(name, '', { maxAge: 0, path: base, secure });
-	const failed = (code: string) => {
-		const url = new URLSearchParams({ [errorParam]: code });
-		return found(`${signIn}?${url}`, [clear()]);
-	};
 	const land: LandContext = {
 		cookies: options.cookies,
-		secondFactor,
-		clear,
-		failed,
+		secondFactor: path('secondFactor', '/sign-in/second-factor'),
+		signIn: path('signIn', '/sign-in'),
+		linked: options.paths?.linked
+			? sitePath(options.paths.linked, {
+					label: 'socialRoutes(): paths.linked',
+				})
+			: undefined,
+		errorParam: options.errorParam ?? 'error',
+		socialParam: options.socialParam ?? 'social',
 		invalid: options.invalidSessionCode ?? 'invalid_session',
+		name,
+		base,
+		secure,
 	};
-	const providerOf = (args: SocialArgs<C>): P => {
+	const providers = new Set<string>(options.providers);
+
+	/** Starts either flow: checks the provider and `?next`, calls the app, keeps the flow cookie. */
+	const begin = async (
+		args: SocialArgs<C>,
+		kind: FlowKind,
+		call: SocialRoutesOptions<C, P>['start'] | undefined,
+	) => {
 		const provider = args.params.provider;
-		if (provider === undefined || !providers.has(provider)) {
-			throw new Response('Not Found', { status: 404 });
+		if (provider === undefined || !providers.has(provider) || !call) {
+			throw notFound();
 		}
-		return provider as P;
+		const returnTo = safeNext(
+			new URL(args.request.url).searchParams.get('next'),
+		);
+		const { request, context } = args;
+		const started = await call(provider as P, { request, context, returnTo });
+		const keep = serializeCookie(name, packFlow(started.flow, returnTo, kind), {
+			maxAge: seconds,
+			path: base,
+			secure,
+		});
+		return found(started.url, [keep]);
 	};
 
 	return {
 		flowCookieName: name,
-		async start(args) {
-			const provider = providerOf(args);
-			const returnTo = safeNext(
-				new URL(args.request.url).searchParams.get('next'),
-			);
-			const started = await options.start(provider, {
-				request: args.request,
-				context: args.context,
-				returnTo,
-			});
-			const keep = serializeCookie(name, packFlow(started.flow, returnTo), {
-				maxAge: seconds,
-				path: base,
-				secure,
-			});
-			return found(started.url, [keep]);
-		},
+		start: (args) => begin(args, 'signIn', options.start),
+		link: (args) => begin(args, 'link', options.linkStart),
 		async callback(args) {
-			const provider = providerOf(args);
+			const provider = args.params.provider;
+			if (provider === undefined || !providers.has(provider)) throw notFound();
 			const raw = readCookie(args.request, name);
-			if (raw === null) return failed(missing);
-			const { flow, returnTo } = unpackFlow(raw);
+			if (raw === null) {
+				return signInFailed(land, options.missingFlowCode ?? 'flow_missing');
+			}
+			const { flow, returnTo, kind } = unpackFlow(raw);
 			const outcome = await options.complete(
-				{ provider, callbackUrl: args.request.url, flow },
-				{ request: args.request, context: args.context, returnTo },
+				{ provider: provider as P, callbackUrl: args.request.url, flow },
+				{ request: args.request, context: args.context, returnTo, kind },
 			);
-			return landOutcome(land, outcome, returnTo);
+			return (kind === 'link' ? landLink : landOutcome)(
+				land,
+				outcome,
+				returnTo,
+			);
 		},
 	};
 }

@@ -1140,7 +1140,7 @@ export const loader = social.callback;
   `state` comes back as an error outcome. A `complete` that throws (the API is
   unreachable) is not caught: the route's error boundary answers, and the flow
   cookie is left to expire after its 600 s.
-- `paths: { base, signIn, secondFactor }`, `errorParam` and `missingFlowCode`
+- `paths: { base, signIn, secondFactor, linked }`, `errorParam`, `socialParam` and `missingFlowCode`
   change the defaults (`signIn` is `/sign-in` and `secondFactor` is
   `/sign-in/second-factor`); each path must be a path of this site (a
   `TypeError` otherwise). `flowCookie.name` must be an RFC 6265 token with no
@@ -1158,6 +1158,67 @@ export const loader = social.callback;
 - A social sign-in over a browser that already holds a session writes the new
   cookie but does not revoke the old API session: it ends when it expires.
   Revoke it in `complete` (the request's cookie is on `request`) if that matters.
+
+### Linking a provider
+
+A signed-in user can attach another provider to the account. Give
+`socialRoutes()` a `linkStart`, the link twin of `start`, and mount its `link`
+loader under the same `paths.base` (the flow cookie's `Path`):
+
+```ts
+// app/social.server.ts, added to the socialRoutes({ … }) options
+linkStart: async (provider, { request, context, returnTo }) => {
+	const viewer = await viewerOf(request, context);
+	// The app refuses a caller with no session: throw a redirect (or a Response).
+	if (!viewer) throw redirect(`/sign-in?next=${encodeURIComponent(returnTo)}`);
+	return apiOf(context).socialLinkStart({ provider, returnTo });
+},
+complete: async ({ provider, callbackUrl, flow }, { context, kind }) => {
+	const api = apiOf(context);
+	if (kind === 'link') {
+		const r = await api.socialLinkComplete({ provider, callbackUrl, flow });
+		return r.ok ? { kind: 'linked' } : { kind: 'error', code: r.code };
+	}
+	return api.socialSignInComplete({ provider, callbackUrl, flow });
+},
+paths: { linked: '/account' },
+```
+
+```ts no-check
+// app/routes/auth.$provider.link.tsx
+export const loader = social.link;
+```
+
+- `link` is served like `start` (`/auth/:provider/link?next=/account`): same
+  404 for an unknown provider, same checked `?next`, same flow cookie
+  attributes. It is a 404 when `linkStart` is not given. The cookie records the
+  kind as `r2.l.<base64url path>.<flow>`; a cookie from `start` (`r1.…` or the
+  bare token) stays a sign-in, and a malformed `r2` value is read as a sign-in
+  whose flow token is the value whole.
+- The same `callback` serves both flows; `complete` is told the `kind`
+  (`'signIn'` or `'link'`) beside `returnTo`.
+- `{ kind: 'linked', returnTo? }` opens no session and clears the flow cookie.
+  It lands on the outcome's `returnTo`, else the kept one when it is not `/`,
+  else `paths.linked` (`/` by default), checked by `safeNext`, with
+  `?social=linked` added (`socialParam` renames the parameter; an existing
+  query and fragment are kept).
+- An `error` outcome of a link flow follows the same rule (the kept
+  `returnTo` when not `/`, else `paths.linked`) with `?error=<code>`
+  (`errorParam`), not the sign-in page. A `session` or `secondFactor` outcome in
+  a link flow, and a `linked` outcome in a sign-in flow, are errors with the
+  `invalid_session` code (`invalidSessionCode`); no cookie is written for them.
+- An expired or missing flow cookie during a link has no kind to read: it
+  lands on `/sign-in?error=flow_missing`, as for a sign-in.
+- **The session check is the app's.** `linkStart` runs for anyone who opens the
+  URL. The API's link start refuses a guest or a stale proof (a fresh proof is
+  required to link), so catch that in `linkStart` and throw the sign-in or
+  step-up redirect.
+- **`kind` comes from a cookie the visitor can edit.** It only picks the
+  landing; the API must bind the flow to its kind and its user, as the flow
+  token of a janus `social.link` does.
+- Start a link from a confirming button (a form `POST` to a route that
+  redirects to `link`) rather than a bare link, so a page cannot start it for a
+  visitor by an image or a redirect.
 
 ## Pages a mail's link opens
 
