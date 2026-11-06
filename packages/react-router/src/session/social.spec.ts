@@ -491,7 +491,7 @@ describe('socialRoutes() links a provider to a signed-in account', () => {
 	test('no returnTo: the configured link landing and parameter', async () => {
 		const { social } = linkSetup(
 			{ kind: 'linked' },
-			{ paths: { linked: '/account' }, linkedParam: 'linked' },
+			{ paths: { linked: '/account' }, socialParam: 'linked' },
 		);
 		const started = await social.link(args('/auth/google/link', 'google'));
 		const response = await social.callback(
@@ -614,5 +614,110 @@ describe('socialRoutes() links a provider to a signed-in account', () => {
 		expect(await social.link(args('/x', 'google')).catch((e) => e)).toBe(
 			redirect,
 		);
+	});
+});
+
+describe('socialRoutes() link and sign-in rules, pinned', () => {
+	const cb = '/auth/google/callback?code=c&state=s1';
+	const b64 = (text: string) => Buffer.from(text).toString('base64url');
+	const run = async (
+		outcome: SocialOutcome,
+		cookie: string,
+		overrides: Partial<SocialRoutesOptions<{ id: number }>> = {},
+	) => {
+		const seen: unknown[] = [];
+		const { social } = setup(outcome, {
+			complete: async (_i, ctx) => {
+				seen.push(ctx.kind);
+				return outcome;
+			},
+			linkStart: async () => ({ url: 'https://idp.test/x', flow: 'f' }),
+			...overrides,
+		});
+		const response = await social.callback(
+			args(cb, 'google', `social_flow=${cookie}`),
+		);
+		return { response, seen };
+	};
+	const location = (r: Response) => r.headers.get('location');
+
+	test('a linked outcome with a challenge in a sign-in flow sets no challenge cookie', async () => {
+		const { response } = await run(
+			{ kind: 'linked', challenge: 'c' } as unknown as SocialOutcome,
+			'flow%201',
+		);
+		expect(location(response)).toBe('/sign-in?error=invalid_session');
+		expect(setCookies(response)).toHaveLength(1);
+		expect(setCookies(response).join()).not.toContain('app_challenge');
+	});
+
+	test('success: the outcome returnTo, else the kept ?next, else paths.linked', async () => {
+		const paths = { linked: '/account' };
+		const kept = `r2.l.${b64('/kept')}.f`;
+		const bare = `r2.l.${b64('/')}.f`;
+		const a = await run({ kind: 'linked', returnTo: '/own' }, kept, { paths });
+		const b = await run({ kind: 'linked' }, kept, { paths });
+		const c = await run({ kind: 'linked' }, bare, { paths });
+		expect(location(a.response)).toBe('/own?social=linked');
+		expect(location(b.response)).toBe('/kept?social=linked');
+		expect(location(c.response)).toBe('/account?social=linked');
+	});
+
+	test('error: the kept ?next, else paths.linked', async () => {
+		const paths = { linked: '/account' };
+		const a = await run(
+			{ kind: 'error', code: 'E' },
+			`r2.l.${b64('/kept')}.f`,
+			{ paths },
+		);
+		const b = await run({ kind: 'error', code: 'E' }, `r2.l.${b64('/')}.f`, {
+			paths,
+		});
+		expect(location(a.response)).toBe('/kept?error=E');
+		expect(location(b.response)).toBe('/account?error=E');
+	});
+
+	test('a well-formed link cookie with an unsafe path lands on /, success and error', async () => {
+		const cookie = `r2.l.${b64('//evil')}.f`;
+		const ok = await run({ kind: 'linked' }, cookie);
+		const bad = await run({ kind: 'error', code: 'E' }, cookie);
+		expect(location(ok.response)).toBe('/?social=linked');
+		expect(location(bad.response)).toBe('/?error=E');
+	});
+
+	test('a kept returnTo with a query and a fragment composes with the parameter', async () => {
+		const cookie = `r2.l.${b64('/account?tab=2#keys')}.f`;
+		const ok = await run({ kind: 'linked' }, cookie);
+		const bad = await run({ kind: 'error', code: 'E' }, cookie);
+		expect(location(ok.response)).toBe('/account?tab=2&social=linked#keys');
+		expect(location(bad.response)).toBe('/account?tab=2&error=E#keys');
+	});
+
+	test('a second factor in a link flow lands on the link landing with invalid_session, no challenge cookie', async () => {
+		const { response } = await run(
+			{ kind: 'secondFactor', challenge: 'c' },
+			`r2.l.${b64('/a')}.f`,
+		);
+		expect(location(response)).toBe('/a?error=invalid_session');
+		expect(setCookies(response)).toHaveLength(1);
+	});
+
+	test('a custom invalidSessionCode applies in a link flow', async () => {
+		const { response } = await run(
+			{ kind: 'secondFactor', challenge: 'c' },
+			`r2.l.${b64('/a')}.f`,
+			{ invalidSessionCode: 'bad' },
+		);
+		expect(location(response)).toBe('/a?error=bad');
+	});
+
+	test('the cookie of a link with no next is r2.l.Lw.<flow>', async () => {
+		const { social } = setup(undefined, {
+			linkStart: async () => ({ url: 'https://idp.test/x', flow: 'flow 1' }),
+		});
+		const response = await social.link(args('/auth/google/link', 'google'));
+		expect(setCookies(response)).toEqual([
+			'social_flow=r2.l.Lw.flow%201; Max-Age=600; Path=/auth; HttpOnly; SameSite=Lax',
+		]);
 	});
 });

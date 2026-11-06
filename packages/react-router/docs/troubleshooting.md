@@ -594,18 +594,18 @@ sign-in may take at the provider; the default is 600.
 socialRoutes({ flowCookie: { secure: true, seconds: 600 } /* … */ });
 ```
 
-### `404 Not Found` from `/auth/:provider` or its callback
+### `404 Not Found` from `/auth/:provider`, its link or its callback
 
-The `:provider` of the URL is not in `providers`. `start` and `callback` throw
+The `:provider` of the URL is not in `providers`, or `link` was mounted without a `linkStart`. `start`, `link` and `callback` throw
 the 404 before reading the cookie or calling the API.
 
 ```ts
 socialRoutes({ providers: ['google', 'github'] /* … */ });
 ```
 
-### A provider link lands on the account page with `?error=invalid_session`
+### A provider link lands back with `?error=invalid_session`
 
-**When:** `complete` answers `session` (or `secondFactor`) for a link flow.
+**When:** `complete` answers `session` or `secondFactor` for a link flow.
 
 **Why:** the callback knows the flow is a link (`kind: 'link'`) and only a `linked` or `error` outcome fits it.
 
@@ -614,10 +614,6 @@ socialRoutes({ providers: ['google', 'github'] /* … */ });
 ```ts no-check
 complete: (input, { kind }) => kind === 'link' ? api.link(input) : api.signIn(input),
 ```
-
-### `link` answers `404 Not Found`
-
-`social.link` is a 404 for an unknown provider and when `linkStart` is not given to `socialRoutes()`.
 
 ### `TypeError: reactRouter(): client is …, which is not a directory. …`
 

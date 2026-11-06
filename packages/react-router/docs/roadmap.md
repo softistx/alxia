@@ -98,6 +98,15 @@ Nothing planned.
 
 ### Unreleased
 
+- **Link a provider with `socialRoutes()`.** An optional `linkStart` and a
+  `link` loader start a link flow for a signed-in user; the one callback
+  serves both flows and `complete` is told the `kind`. A `linked` outcome lands
+  on `returnTo`, the kept `?next` or `paths.linked` with `?social=linked`. See
+  [Linking a provider](guide/session.md#linking-a-provider).
+- **`socialRoutes()` keeps `returnTo`.** The checked `?next` rides in the flow
+  cookie and reaches `complete` as `returnTo`; a session or second factor with
+  none of its own lands on it. See [Social
+  sign-in](guide/session.md#social-sign-in).
 - **`useRevalidateOnFocus` on `/fetcher`.** The route's loaders are read again
   once when the user comes back to the page after being away for at least
   `minHiddenMs` (30 s by default), with no timer. See [Fresh data on

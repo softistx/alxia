@@ -12,7 +12,7 @@ export interface LandContext {
 	/** `paths.linked`, when the app set one. */
 	readonly linked: string | undefined;
 	readonly errorParam: string;
-	readonly linkedParam: string;
+	readonly socialParam: string;
 	readonly invalid: string;
 	readonly name: string;
 	readonly base: string;
@@ -83,6 +83,10 @@ export function landOutcome(
 	);
 }
 
+/** Where a link flow lands without a `returnTo` of its own: the kept one when not `/`, else `paths.linked`, else `/`. */
+const linkLanding = (ctx: LandContext, kept: string) =>
+	kept !== '/' ? kept : (ctx.linked ?? '/');
+
 /** Where a link `complete` outcome leads; the flow cookie is cleared on each, and no session is opened. */
 export function landLink(
 	ctx: LandContext,
@@ -90,11 +94,13 @@ export function landLink(
 	kept: string,
 ): Response {
 	const failed = (code: string) =>
-		found(withParam(ctx.linked ?? kept, ctx.errorParam, code), [clear(ctx)]);
+		found(safeNext(withParam(linkLanding(ctx, kept), ctx.errorParam, code)), [
+			clear(ctx),
+		]);
 	if (outcome.kind === 'error') return failed(outcome.code);
 	if (outcome.kind !== 'linked') return failed(ctx.invalid);
-	const to = safeNext(
-		outcome.returnTo || (kept !== '/' ? kept : (ctx.linked ?? '/')),
-	);
-	return found(withParam(to, ctx.linkedParam, 'linked'), [clear(ctx)]);
+	const to = safeNext(outcome.returnTo || linkLanding(ctx, kept));
+	return found(safeNext(withParam(to, ctx.socialParam, 'linked')), [
+		clear(ctx),
+	]);
 }

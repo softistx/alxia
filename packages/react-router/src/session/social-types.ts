@@ -40,7 +40,7 @@ export type SocialOutcome =
 			/**
 			 * A link flow's success: the provider is attached to the signed-in
 			 * account and no session is opened. Lands on `returnTo` (checked), else
-			 * the kept one, else `paths.linked`, with `?social=linked`.
+			 * the kept one when not `/`, else `paths.linked`, with `?social=linked`.
 			 */
 			readonly kind: 'linked';
 			readonly returnTo?: string | null | undefined;
@@ -75,8 +75,12 @@ export interface SocialRoutesOptions<C = unknown, P extends string = string> {
 	start(provider: P, ctx: SocialStartContext<C>): Promise<SocialStart>;
 	/**
 	 * The app's call that starts linking a provider to the signed-in account.
-	 * Optional: without it `link` is a 404. It is the app's to refuse a caller
-	 * with no session (throw a redirect or a `Response`): nothing is kept then.
+	 * Optional: without it `link` is a 404. It runs for anyone who opens the
+	 * URL, so it is the app's to refuse a guest or a stale proof (the API's link
+	 * start does too, and may ask a fresh one): catch that here and throw the
+	 * sign-in or step-up redirect; nothing is kept then. The flow kind rides in a
+	 * cookie the visitor can edit and only picks the landing: the API must bind
+	 * the flow to its kind and its user.
 	 */
 	linkStart?(provider: P, ctx: SocialStartContext<C>): Promise<SocialStart>;
 	/** The app's call to `socialSignInComplete`. */
@@ -108,7 +112,7 @@ export interface SocialRoutesOptions<C = unknown, P extends string = string> {
 		readonly secondFactor?: string | undefined;
 		/** Where an error goes. `/sign-in` by default. */
 		readonly signIn?: string | undefined;
-		/** Where a link flow lands with no `returnTo` of its own, and where a link error lands when set. `/` by default (a link error then lands on the kept `returnTo`). */
+		/** Where a link flow lands (a `linked` outcome or an error): the outcome's `returnTo`, else the kept one when not `/`, else `paths.linked`, else `/`. */
 		readonly linked?: string | undefined;
 		/** The prefix of the two routes, and the flow cookie's `Path`. `/auth` by default. */
 		readonly base?: string | undefined;
@@ -116,7 +120,7 @@ export interface SocialRoutesOptions<C = unknown, P extends string = string> {
 	/** The error code's query parameter on the sign-in page. `'error'` by default. */
 	readonly errorParam?: string | undefined;
 	/** The state parameter of a `linked` landing (`?social=linked`). `'social'` by default. */
-	readonly linkedParam?: string | undefined;
+	readonly socialParam?: string | undefined;
 	/** The code sent to the sign-in page when the flow cookie is missing. `'flow_missing'` by default. */
 	readonly missingFlowCode?: string | undefined;
 }

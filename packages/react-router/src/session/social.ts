@@ -35,24 +35,31 @@ export type {
 const notFound = () => new Response('Not Found', { status: 404 });
 
 /**
- * The two routes of a social sign-in for a BFF that keeps the API's session
+ * The routes of a social sign-in for a BFF that keeps the API's session
  * token in its own cookie: `start` redirects to the provider with a flow
  * cookie (`HttpOnly`, `SameSite=Lax`, short-lived), `callback` hands the full
  * callback URL and that cookie to the app's `complete`, clears the cookie on
  * every outcome it lands (a `complete` that throws leaves it to expire) and
- * lands the outcome (on the `?next` `start` checked, kept in the flow cookie,
- * unless the outcome has its own `returnTo`): a session, the second-factor
- * page or the sign-in page with an error code. The GraphQL calls stay the app's.
+ * lands the outcome (on the outcome's own `returnTo`, else the `?next` `start`
+ * checked and kept in the flow cookie): a session, the second-factor page or
+ * the sign-in page with an error code. The GraphQL calls stay the app's.
+ *
+ * With `linkStart`, `link` starts the same flow for a signed-in user to attach
+ * a provider: `complete` is told the `kind`, and a `linked` outcome (or an
+ * error) lands on the outcome's `returnTo`, else the kept one when not `/`,
+ * else `paths.linked`, with `?social=linked` (or `?error=<code>`).
  *
  * @example
  * export const social = socialRoutes({
  * 	providers: ['google', 'github'],
  * 	flowCookie: { secure: !import.meta.env.DEV },
  * 	start: (provider, { returnTo }) => api.socialSignInStart({ provider, returnTo }),
- * 	complete: (input) => api.socialSignInComplete(input),
+ * 	linkStart: (provider, { returnTo }) => api.socialLinkStart({ provider, returnTo }),
+ * 	complete: (input, { kind }) => kind === 'link' ? api.socialLink(input) : api.socialSignInComplete(input),
  * 	cookies,
  * });
  * // routes/auth.$provider.tsx:          export const loader = social.start;
+ * // routes/auth.$provider.link.tsx:     export const loader = social.link;
  * // routes/auth.$provider.callback.tsx: export const loader = social.callback;
  */
 export function socialRoutes<C = unknown, P extends string = string>(
@@ -74,7 +81,7 @@ export function socialRoutes<C = unknown, P extends string = string>(
 				})
 			: undefined,
 		errorParam: options.errorParam ?? 'error',
-		linkedParam: options.linkedParam ?? 'social',
+		socialParam: options.socialParam ?? 'social',
 		invalid: options.invalidSessionCode ?? 'invalid_session',
 		name,
 		base,

@@ -1140,7 +1140,7 @@ export const loader = social.callback;
   `state` comes back as an error outcome. A `complete` that throws (the API is
   unreachable) is not caught: the route's error boundary answers, and the flow
   cookie is left to expire after its 600 s.
-- `paths: { base, signIn, secondFactor, linked }`, `errorParam`, `linkedParam` and `missingFlowCode`
+- `paths: { base, signIn, secondFactor, linked }`, `errorParam`, `socialParam` and `missingFlowCode`
   change the defaults (`signIn` is `/sign-in` and `secondFactor` is
   `/sign-in/second-factor`); each path must be a path of this site (a
   `TypeError` otherwise). `flowCookie.name` must be an RFC 6265 token with no
@@ -1165,7 +1165,7 @@ A signed-in user can attach another provider to the account. Give
 `socialRoutes()` a `linkStart`, the link twin of `start`, and mount its `link`
 loader under the same `paths.base` (the flow cookie's `Path`):
 
-```ts
+```ts no-check
 // app/social.server.ts, added to the socialRoutes({ … }) options
 linkStart: async (provider, { request, context, returnTo }) => {
 	const viewer = await viewerOf(request, context);
@@ -1198,15 +1198,27 @@ export const loader = social.link;
 - The same `callback` serves both flows; `complete` is told the `kind`
   (`'signIn'` or `'link'`) beside `returnTo`.
 - `{ kind: 'linked', returnTo? }` opens no session and clears the flow cookie.
-  It lands on its own `returnTo`, else the kept one, else `paths.linked`
-  (`/` by default), checked by `safeNext`, with `?social=linked` added
-  (`linkedParam` renames the parameter; an existing query is kept).
-- An `error` outcome of a link flow lands on `paths.linked` (the kept
-  `returnTo` when it is not set) with `?error=<code>` (`errorParam`), not on the
-  sign-in page. A `session` or `secondFactor` outcome in a link flow, and a
-  `linked` outcome in a sign-in flow, are errors with the `invalid_session` code.
+  It lands on the outcome's `returnTo`, else the kept one when it is not `/`,
+  else `paths.linked` (`/` by default), checked by `safeNext`, with
+  `?social=linked` added (`socialParam` renames the parameter; an existing
+  query and fragment are kept).
+- An `error` outcome of a link flow follows the same rule (the kept
+  `returnTo` when not `/`, else `paths.linked`) with `?error=<code>`
+  (`errorParam`), not the sign-in page. A `session` or `secondFactor` outcome in
+  a link flow, and a `linked` outcome in a sign-in flow, are errors with the
+  `invalid_session` code (`invalidSessionCode`); no cookie is written for them.
+- An expired or missing flow cookie during a link has no kind to read: it
+  lands on `/sign-in?error=flow_missing`, as for a sign-in.
 - **The session check is the app's.** `linkStart` runs for anyone who opens the
-  URL; refuse a caller with no session there, or the API will, at the callback.
+  URL. The API's link start refuses a guest or a stale proof (a fresh proof is
+  required to link), so catch that in `linkStart` and throw the sign-in or
+  step-up redirect.
+- **`kind` comes from a cookie the visitor can edit.** It only picks the
+  landing; the API must bind the flow to its kind and its user, as the flow
+  token of a janus `social.link` does.
+- Start a link from a confirming button (a form `POST` to a route that
+  redirects to `link`) rather than a bare link, so a page cannot start it for a
+  visitor by an image or a redirect.
 
 ## Pages a mail's link opens
 
