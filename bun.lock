@@ -239,7 +239,7 @@
     },
     "packages/janus": {
       "name": "@alxia/janus",
-      "version": "0.4.1",
+      "version": "0.4.2",
       "devDependencies": {
         "@alxia/core": "workspace:^",
         "@alxia/i18n": "workspace:^",
