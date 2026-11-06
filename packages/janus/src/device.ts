@@ -20,9 +20,26 @@ export function deviceOf(
 	ctx: { readonly request: Request },
 	options: Pick<DeviceCookieOptions, 'name'> = {},
 ): string | null {
-	const cookies = new Bun.CookieMap(ctx.request.headers.get('cookie') ?? '');
-	const value = cookies.get(options.name ?? DEVICE_COOKIE);
-	return value === null || value === '' ? null : value;
+	const name = options.name ?? DEVICE_COOKIE;
+	// Parsed like core's `deviceFromCookieHeader`: the raw pair, one matched
+	// pair of double quotes dropped, then percent escapes decoded (a malformed
+	// escape leaves the value as it came).
+	for (const part of (ctx.request.headers.get('cookie') ?? '').split(';')) {
+		const pair = part.trim();
+		const eq = pair.indexOf('=');
+		if (eq === -1 || pair.slice(0, eq).trim() !== name) continue;
+		let value = pair.slice(eq + 1).trim();
+		if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) {
+			value = value.slice(1, -1);
+		}
+		try {
+			value = decodeURIComponent(value);
+		} catch {
+			// keep the raw value
+		}
+		return value === '' ? null : value;
+	}
+	return null;
 }
 
 /** Sets the device cookie, or sets it again so it lasts another `maxAge`. */
