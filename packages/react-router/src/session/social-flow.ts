@@ -1,4 +1,6 @@
 import { safeNext } from './model/safe-next';
+import { isCookieName } from './serialize';
+import type { SocialFlowCookie } from './social-types';
 
 /** Marks a flow cookie value that carries the return path: `r1.<base64url path>.<flow>`. */
 export const RETURN_MARK = 'r1.';
@@ -48,4 +50,25 @@ export function unpackFlow(value: string): {
 		if (signIn) return { ...signIn, kind: 'signIn' };
 	}
 	return { flow: value, returnTo: '/', kind: 'signIn' };
+}
+
+/** The flow cookie's checked name (prefixed when secure), lifetime and flag. */
+export function flowCookieOf(flowCookie: SocialFlowCookie): {
+	readonly name: string;
+	readonly seconds: number;
+	readonly secure: boolean;
+} {
+	const { secure, seconds = 600 } = flowCookie;
+	const baseName = flowCookie.name ?? 'social_flow';
+	if (!isCookieName(baseName) || /^__(?:Host|Secure)-/.test(baseName)) {
+		throw new TypeError(
+			`socialRoutes(): flowCookie.name ${JSON.stringify(baseName)} must be an RFC 6265 cookie name with no __Secure- or __Host- prefix (the package adds __Secure- when secure is true).`,
+		);
+	}
+	if (!Number.isFinite(seconds) || seconds <= 0) {
+		throw new TypeError(
+			`socialRoutes(): flowCookie.seconds must be a finite number above 0; got ${seconds}.`,
+		);
+	}
+	return { name: `${secure ? '__Secure-' : ''}${baseName}`, seconds, secure };
 }
