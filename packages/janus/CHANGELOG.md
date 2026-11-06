@@ -1,5 +1,11 @@
 # @alxia/janus
 
+## 0.4.1
+
+### Patch Changes
+
+- [#590](https://github.com/softistx/alxia/pull/590) [`6816d33`](https://github.com/softistx/alxia/commit/6816d33e2c1ff7413dafbb2ba182d9b440ec9635) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Accepts `@softistx/janus` 0.40: the peer range is now `>=0.38.1 <0.41.0`, and the package is built against 0.40.0.
+
 ## 0.4.0
 
 ### Minor Changes
