@@ -154,15 +154,12 @@ describe('stepUpReducer', () => {
 			expect(state.challenge).toBeUndefined();
 		});
 
-		test('an app or recovery code is locked: wait', () => {
+		test('an app or recovery code is spent too: ask again, never a lockout', () => {
 			const state = run(issued('secondFactor'), refused({ attemptsLeft: 0 }));
-			expect(state.phase).toBe('code');
-			expect(state).toMatchObject({
-				error: 'invalid',
-				attemptsLeft: 0,
-				locked: true,
-				challenge: 'c1',
-			});
+			expect(state.phase).toBe('idle');
+			expect(state.error).toBe('expired');
+			expect(state.locked).toBe(false);
+			expect(state.challenge).toBeUndefined();
 		});
 
 		test('the server saying locked is locked, with tries left or not', () => {
@@ -182,6 +179,20 @@ describe('stepUpReducer', () => {
 		const copy = structuredClone(before);
 		stepUpReducer(before, refused({ attemptsLeft: 0 }));
 		expect(before).toEqual(copy);
+	});
+
+	test('a throttled answer with attemptsLeft 0 keeps the challenge', () => {
+		const state = run(
+			issued('secondFactor'),
+			refused({ error: 'throttled', attemptsLeft: 0, retryAfter: 20 }),
+		);
+		expect(state).toMatchObject({
+			phase: 'code',
+			challenge: 'c1',
+			error: 'throttled',
+			retryAfter: 20,
+			locked: false,
+		});
 	});
 
 	test('a throttled code keeps the challenge, the tries and the form, and holds retryAfter', () => {

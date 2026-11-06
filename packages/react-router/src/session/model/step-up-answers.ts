@@ -22,14 +22,15 @@ export type StepUpRequestAnswer =
 			readonly error: StepUpError;
 			/** The refusal worded for the page, in its language. */
 			readonly message?: string | undefined;
-			/** The seconds to wait before asking again (a whole number from 0), when `error` is `throttled` and the API says. */
+			/** The seconds to wait before asking again (a whole number from 0), when `error` is `throttled` (a 429, or `reason: 'throttled'`) and the API says. */
 			readonly retryAfter?: number | undefined;
 	  };
 
 /**
  * What the server answers to a code. `attemptsLeft` is the tries a refused
- * code leaves; `locked` says the account's lockout is on, so asking again
- * would fail too.
+ * code leaves (left out when `throttled`); `locked` is always `false` since
+ * a timed wait is `error: 'throttled'` with `retryAfter`, and 0 tries left is
+ * `expired`.
  */
 export type StepUpConfirmAnswer =
 	| { readonly ok: true; readonly intent: 'confirm-step-up' }
@@ -38,9 +39,10 @@ export type StepUpConfirmAnswer =
 			readonly intent: 'confirm-step-up';
 			readonly error: StepUpError;
 			readonly attemptsLeft?: number | undefined;
+			/** @deprecated No longer read: always `false`. */
 			readonly locked: boolean;
 			/** The refusal worded for the page, in its language. */
 			readonly message?: string | undefined;
-			/** The seconds to wait before trying again (a whole number from 0), when `error` is `throttled` and the API says. */
+			/** The seconds to wait before trying again (a whole number from 0), when `error` is `throttled` (a 429, or `reason: 'throttled'`) and the API says. */
 			readonly retryAfter?: number | undefined;
 	  };

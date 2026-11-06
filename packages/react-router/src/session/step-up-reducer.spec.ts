@@ -95,14 +95,13 @@ describe('the step-up answers through stepUpReducer and stepUpProps', () => {
 		});
 	});
 
-	test('0 tries left on an app or recovery code: locked, the form stays', async () => {
+	test('0 tries left on an app or recovery code: the challenge is spent, ask again', async () => {
 		const state = await refuse(await held('secondFactor'), 0);
-		expect(state.phase).toBe('code');
+		expect(state.phase).toBe('idle');
 		expect(stepUpProps(state)).toMatchObject({
 			via: 'secondFactor',
-			attemptsLeft: 0,
-			error: 'invalid',
-			locked: true,
+			error: 'expired',
+			locked: false,
 		});
 	});
 

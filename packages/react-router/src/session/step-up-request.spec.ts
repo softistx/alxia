@@ -96,6 +96,19 @@ describe('request', () => {
 			expect(result.init.status).toBe(429);
 		});
 
+		test('a reason of throttled under another code is throttled with retryAfter', async () => {
+			const result = await limited(
+				'CODE_ANY',
+				{ reason: 'throttled', retryAfter: 45 },
+				400,
+			);
+			expect(result.data).toMatchObject({
+				error: 'throttled',
+				retryAfter: 45,
+			});
+			expect(result.init.status).toBe(400);
+		});
+
 		test('a 429 with no code or no seconds is throttled without retryAfter', async () => {
 			const result = await limited(undefined, {});
 			expect(result.data['error']).toBe('throttled');

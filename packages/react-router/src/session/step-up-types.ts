@@ -45,8 +45,9 @@ export interface StepUpStepsOptions<L extends string, C = undefined> {
 	 */
 	spent(language: L): string;
 	/**
-	 * What an app or recovery code with no try left adds to its message: the
-	 * account is locked, wait (asking again would fail too).
+	 * @deprecated No longer read. A code with no try left is a spent challenge
+	 * (`expired`), and a timed wait is `throttled` with `retryAfter`; `locked`
+	 * is always `false`.
 	 */
 	readonly locked?: ((language: L) => string) | undefined;
 	/**
@@ -116,19 +117,22 @@ export interface StepUpSteps<L extends string> {
 	/**
 	 * Confirms the step-up with the code (`confirmStepUp`). A refusal says
 	 * why: `invalid` with the tries left, `expired` (ask again), `throttled`
-	 * (a 429: wait `retryAfter`, the challenge and its tries stay), or `failed`;
-	 * with no try left, a mailed code (`via: 'email'`, or not given) is
-	 * `expired` and an app or recovery code is `locked`.
+	 * (a 429, or `extensions.reason === 'throttled'`: wait `retryAfter`, the
+	 * challenge and its tries stay), or `failed`; with no try left and no
+	 * `reason` the challenge is spent: `expired`, whatever `via`.
 	 */
 	confirm(
 		run: () => Promise<unknown>,
-		options: StepUpCall<L> & { readonly via?: StepUpVia | undefined },
+		options: StepUpCall<L> & {
+			/** @deprecated No longer read: the answer does not depend on the factor. */
+			readonly via?: StepUpVia | undefined;
+		},
 	): Promise<StepUpConfirmAnswer | StepUpStayed<StepUpConfirmAnswer>>;
 	/**
 	 * The whole action of a resource route that serves the step-up to any
 	 * page: reads the same-site JSON body, runs `request` for
 	 * `{ intent: 'request-step-up' }` and `confirm` for
-	 * `{ intent: 'confirm-step-up', challenge, code, via? }`, and answers what
+	 * `{ intent: 'confirm-step-up', challenge, code }` (a `via` in the body is ignored), and answers what
 	 * those steps answer. Any other intent, or a confirm with no challenge or
 	 * code, is a 400. With `onSignedOut: 'sign-in'` a signed-out user is
 	 * redirected to sign-in (thrown) instead of answered.
