@@ -38,10 +38,15 @@ const clear = (ctx: LandContext) =>
 
 type ErrorParams = Extract<SocialOutcome, { kind: 'error' }>['params'];
 
-/** An error outcome's params as string pairs: `undefined` values and the error parameter's own name are left out. */
+/** An error outcome's params as string pairs: `undefined` values and the error and social parameters' own names are left out. */
 function paramsOf(ctx: LandContext, params: ErrorParams): [string, string][] {
 	return Object.entries(params ?? {})
-		.filter(([key, value]) => key !== ctx.errorParam && value !== undefined)
+		.filter(
+			([key, value]) =>
+				key !== ctx.errorParam &&
+				key !== ctx.socialParam &&
+				value !== undefined,
+		)
 		.map(([key, value]) => [key, String(value)]);
 }
 

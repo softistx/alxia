@@ -50,7 +50,7 @@ export type SocialOutcome =
 			 * A refusal. Lands with `?error=<code>`; `params` (for example the API's
 			 * `{ minutes: 5, retryAfter: 300 }` for a throttled callback) are added
 			 * beside it as query parameters so the page can word a wait. A key equal
-			 * to `errorParam` is ignored; `undefined` values are left out.
+			 * to `errorParam` or `socialParam` is ignored; `undefined` values are left out.
 			 */
 			readonly kind: 'error';
 			readonly code: string;

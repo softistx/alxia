@@ -1150,7 +1150,7 @@ export const loader = social.callback;
   `params`, such as the wait of a throttled callback, are added as query
   parameters: `params: { minutes: 5, retryAfter: 300 }` lands on
   `/sign-in?error=<code>&minutes=5&retryAfter=300`, so the page can word the
-  wait; `undefined` values and a key equal to `errorParam` are left out).
+  wait; `undefined` values and a key equal to `errorParam` or `socialParam` are left out).
   A session with no token or an end that is missing, unreadable or past, a
   second factor with an empty challenge, and a second factor when `cookies`
   has no challenge helpers, are each an error outcome with the code
