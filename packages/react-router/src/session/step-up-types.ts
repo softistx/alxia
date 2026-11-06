@@ -123,13 +123,16 @@ export interface StepUpSteps<L extends string> {
 	 */
 	confirm(
 		run: () => Promise<unknown>,
-		options: StepUpCall<L> & { readonly via?: StepUpVia | undefined },
+		options: StepUpCall<L> & {
+			/** @deprecated No longer read: the answer does not depend on the factor. */
+			readonly via?: StepUpVia | undefined;
+		},
 	): Promise<StepUpConfirmAnswer | StepUpStayed<StepUpConfirmAnswer>>;
 	/**
 	 * The whole action of a resource route that serves the step-up to any
 	 * page: reads the same-site JSON body, runs `request` for
 	 * `{ intent: 'request-step-up' }` and `confirm` for
-	 * `{ intent: 'confirm-step-up', challenge, code, via? }`, and answers what
+	 * `{ intent: 'confirm-step-up', challenge, code }` (a `via` in the body is ignored), and answers what
 	 * those steps answer. Any other intent, or a confirm with no challenge or
 	 * code, is a 400. With `onSignedOut: 'sign-in'` a signed-out user is
 	 * redirected to sign-in (thrown) instead of answered.

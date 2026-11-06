@@ -181,6 +181,20 @@ describe('stepUpReducer', () => {
 		expect(before).toEqual(copy);
 	});
 
+	test('a throttled answer with attemptsLeft 0 keeps the challenge', () => {
+		const state = run(
+			issued('secondFactor'),
+			refused({ error: 'throttled', attemptsLeft: 0, retryAfter: 20 }),
+		);
+		expect(state).toMatchObject({
+			phase: 'code',
+			challenge: 'c1',
+			error: 'throttled',
+			retryAfter: 20,
+			locked: false,
+		});
+	});
+
 	test('a throttled code keeps the challenge, the tries and the form, and holds retryAfter', () => {
 		const state = run(
 			issued('secondFactor'),

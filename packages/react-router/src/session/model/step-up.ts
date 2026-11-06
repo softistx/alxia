@@ -21,7 +21,7 @@ export interface StepUpState {
 	readonly challenge?: string | undefined;
 	/** The tries the last refused code left. */
 	readonly attemptsLeft?: number | undefined;
-	/** No try left on an app or recovery code: wait, asking again would fail too. */
+	/** @deprecated No longer read: always `false`. */
 	readonly locked: boolean;
 	readonly error?: StepUpError | undefined;
 	/** The last refusal worded for the page, until the next step or the release. */
@@ -80,7 +80,8 @@ function refused(
 	answer: Extract<StepUpConfirmAnswer, { ok: false }>,
 ): StepUpState {
 	const none = answer.attemptsLeft === 0;
-	const over = answer.error === 'expired' || none;
+	const over =
+		answer.error !== 'throttled' && (answer.error === 'expired' || none);
 	if (over) {
 		return {
 			phase: 'idle',

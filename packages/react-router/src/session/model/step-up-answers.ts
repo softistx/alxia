@@ -39,6 +39,7 @@ export type StepUpConfirmAnswer =
 			readonly intent: 'confirm-step-up';
 			readonly error: StepUpError;
 			readonly attemptsLeft?: number | undefined;
+			/** @deprecated No longer read: always `false`. */
 			readonly locked: boolean;
 			/** The refusal worded for the page, in its language. */
 			readonly message?: string | undefined;

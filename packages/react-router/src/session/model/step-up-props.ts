@@ -10,6 +10,7 @@ import type { StepUpError } from './step-up-answers';
 export interface StepUpProps {
 	readonly via?: StepUpVia;
 	readonly attemptsLeft?: number;
+	/** @deprecated No longer read: always `false`. */
 	readonly locked: boolean;
 	readonly error?: StepUpError;
 	/** The seconds to wait when `error` is `throttled` and the API said how long. */
