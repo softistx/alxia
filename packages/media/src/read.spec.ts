@@ -128,7 +128,7 @@ describe('auth and 404s', () => {
 
 	test('a key that is not a key never reaches the bucket nor the check', async () => {
 		const seen: string[] = [];
-		const spied = mediaApp(media.bucket, { denied: seen });
+		const spied = mediaApp(media.bucket, {}, { denied: seen });
 		for (const bad of [
 			'nope',
 			'..%2F..%2Fsecret',
@@ -143,7 +143,7 @@ describe('auth and 404s', () => {
 
 	test('authorizeRead is given the key', async () => {
 		const seen: string[] = [];
-		const spied = mediaApp(media.bucket, { denied: seen });
+		const spied = mediaApp(media.bucket, {}, { denied: seen });
 		await spied.request(`/media/files/${key}`, as('reader'));
 		expect(seen).toEqual([key]);
 	});

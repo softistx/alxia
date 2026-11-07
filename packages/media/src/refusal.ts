@@ -21,6 +21,7 @@ export type MediaRefusalCode =
 	| 'empty_body'
 	| 'size_mismatch'
 	| 'interrupted'
+	| 'stalled'
 	| 'range_not_satisfiable'
 	| 'throttled'
 	| 'unavailable';
@@ -34,6 +35,7 @@ export const MEDIA_REFUSAL_STATUS = {
 	empty_body: 400,
 	size_mismatch: 400,
 	interrupted: 400,
+	stalled: 408,
 	range_not_satisfiable: 416,
 	throttled: 429,
 	unavailable: 503,

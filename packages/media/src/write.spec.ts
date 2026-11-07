@@ -141,10 +141,65 @@ describe('PUT', () => {
 	});
 });
 
+describe('a client that stalls', () => {
+	/** Sends a few bytes, then nothing. */
+	const trickle = (first: Uint8Array) =>
+		new ReadableStream<Uint8Array>({
+			start(controller) {
+				controller.enqueue(first);
+			},
+			pull: () => new Promise(() => undefined),
+		});
+	const quick = () => mediaApp(media.bucket, { writeTimeoutMs: 150 });
+
+	test('a chunked body that stops mid-way is refused 408 stalled, and nothing is stored', async () => {
+		const res = await put(trickle(png(100)), {}, quick());
+		expect(res.status).toBe(408);
+		expect(await res.json()).toEqual({ error: 'stalled' });
+		expect(await mediaListing()).toEqual([]);
+	});
+
+	test('a declared body that stops before its first 16 bytes is refused too', async () => {
+		const res = await put(
+			trickle(png().slice(0, 4)),
+			{ 'content-length': '500' },
+			quick(),
+		);
+		expect(res.status).toBe(408);
+		expect(await res.json()).toEqual({ error: 'stalled' });
+	});
+
+	test('a declared body that stops once it streams into the bucket is refused 408, and nothing is stored', async () => {
+		const res = await put(
+			trickle(png(100)),
+			{ 'content-length': '500' },
+			quick(),
+		);
+		expect(res.status).toBe(408);
+		expect(await res.json()).toEqual({ error: 'stalled' });
+		expect(await mediaListing()).toEqual([]);
+	});
+
+	test('a slow body that keeps moving is never cut', async () => {
+		const bytes = png(60);
+		const slow = new ReadableStream<Uint8Array>({
+			async pull(controller) {
+				for (let i = 0; i < bytes.length; i += 20) {
+					await new Promise((resolve) => setTimeout(resolve, 80));
+					controller.enqueue(bytes.slice(i, i + 20));
+				}
+				controller.close();
+			},
+		});
+		const res = await put(slow, {}, quick());
+		expect(res.status).toBe(200);
+	});
+});
+
 describe('refusals', () => {
 	test('403 for a caller who may not write; nothing is stored, nothing is counted', async () => {
 		const throttled: string[] = [];
-		const spied = mediaApp(media.bucket, { throttled });
+		const spied = mediaApp(media.bucket, {}, { throttled });
 		const res = await put(png(), { 'x-viewer': 'reader' }, spied);
 		expect(res.status).toBe(403);
 		expect(await res.json()).toEqual({ error: 'forbidden' });
@@ -155,7 +210,7 @@ describe('refusals', () => {
 	test('the throttle runs after the permission and before the body is taken', async () => {
 		const throttled: string[] = [];
 		const bodyUsed: boolean[] = [];
-		const spied = mediaApp(media.bucket, { throttled, bodyUsed });
+		const spied = mediaApp(media.bucket, {}, { throttled, bodyUsed });
 		const res = await put(png(), { 'x-viewer': 'busy' }, spied);
 		expect(res.status).toBe(429);
 		expect(throttled).toEqual(['busy']);
@@ -171,7 +226,7 @@ describe('refusals', () => {
 
 	test('the throttle comes before the type check', async () => {
 		const throttled: string[] = [];
-		const spied = mediaApp(media.bucket, { throttled });
+		const spied = mediaApp(media.bucket, {}, { throttled });
 		const res = await put(png(), { 'content-type': 'text/html' }, spied);
 		expect(res.status).toBe(415);
 		expect(throttled).toEqual(['writer']);

@@ -1,6 +1,8 @@
 /** `PUT` and `DELETE`: a body streamed into the bucket under a fresh key. */
 
 import type { AnyReply } from '@alxia/core';
+import { S3Error } from '@softistx/s3';
+import { collected, joined, readHead, resumed } from './body';
 import type { MediaBucket } from './bucket';
 import { isMediaKey, mediaObjectKey, newMediaKey } from './key';
 import { essenceOf, type MediaContext, type MediaKind } from './kind';
@@ -14,78 +16,29 @@ export interface MediaUpload {
 	readonly size: number;
 }
 
-/** The bytes of `chunks` as one array. */
-function joined(chunks: readonly Uint8Array[], length: number): Uint8Array {
-	const out = new Uint8Array(length);
-	let at = 0;
-	for (const chunk of chunks) {
-		out.set(chunk, at);
-		at += chunk.length;
-	}
-	return out;
-}
-
-/** Reads chunks until `bytes` are held, or the body ends. */
-async function readHead(
-	reader: ReadableStreamDefaultReader<Uint8Array>,
-	bytes: number,
-) {
-	const chunks: Uint8Array[] = [];
-	let length = 0;
-	let done = false;
-	while (length < bytes && !done) {
-		const step = await reader.read();
-		if (step.done) done = true;
-		else if (step.value.length > 0) {
-			chunks.push(step.value);
-			length += step.value.length;
+/**
+ * Streams a body into the bucket. The bucket's idle deadline covers the
+ * client too, since it waits on the body: a `TIMEOUT` that fell while the
+ * body waited on the client is the client's stall, refused `stalled`.
+ */
+async function store(
+	bucket: MediaBucket,
+	params: { readonly key: string },
+	source: ReturnType<typeof resumed>,
+	options: { type: string; size: number; timeoutMs: number },
+): Promise<void> {
+	try {
+		await bucket.put(params, source.body, options);
+	} catch (error) {
+		if (
+			source.stalled() &&
+			error instanceof S3Error &&
+			error.code === 'TIMEOUT'
+		) {
+			throw new MediaRefusal('stalled', {}, { cause: error });
 		}
+		throw error;
 	}
-	return { chunks, length, done };
-}
-
-/** The chunks already read, then the rest of the body, as one stream. */
-function resumed(
-	chunks: readonly Uint8Array[],
-	reader: ReadableStreamDefaultReader<Uint8Array>,
-): ReadableStream<Uint8Array> {
-	let next = 0;
-	return new ReadableStream<Uint8Array>({
-		async pull(controller) {
-			const held = chunks[next];
-			if (held !== undefined) {
-				next += 1;
-				controller.enqueue(held);
-				return;
-			}
-			const step = await reader.read();
-			if (step.done) controller.close();
-			else controller.enqueue(step.value);
-		},
-		cancel: (reason) => reader.cancel(reason),
-	});
-}
-
-/** Reads the rest of a body of unknown length, up to `limit` bytes in all. */
-async function collected(
-	held: readonly Uint8Array[],
-	heldLength: number,
-	reader: ReadableStreamDefaultReader<Uint8Array>,
-	limit: number,
-) {
-	const chunks = [...held];
-	let length = heldLength;
-	for (;;) {
-		const step = await reader.read();
-		if (step.done) break;
-		length += step.value.length;
-		if (length > limit) {
-			await reader.cancel().catch(() => undefined);
-			throw new MediaRefusal('too_large', { limit });
-		}
-		chunks.push(step.value);
-	}
-	return joined(chunks, length);
 }
 
 /**
@@ -95,7 +48,9 @@ async function collected(
  * limit, the first bytes are the type's. A body that declares its length
  * streams straight into the bucket; one that does not is held in memory up
  * to the kind's `maxBytes` (and refused past it), because the bucket needs
- * the length before the first byte.
+ * the length before the first byte. Reading the body has an idle deadline,
+ * `timeoutMs`, restarted at each chunk: a client that stalls is refused
+ * `stalled` (408), and nothing is stored.
  */
 export async function upload(
 	ctx: MediaContext<object>,
@@ -132,7 +87,7 @@ export async function upload(
 	if (request.body === null) throw new MediaRefusal('empty_body');
 	const reader = request.body.getReader();
 	try {
-		const head = await readHead(reader, SNIFF_BYTES);
+		const head = await readHead(reader, SNIFF_BYTES, timeoutMs);
 		if (head.length === 0) throw new MediaRefusal('empty_body');
 		if (kind.sniff && !sniffs(type, joined(head.chunks, head.length))) {
 			throw new MediaRefusal('unsupported_type', { accept: kind.accept });
@@ -140,21 +95,33 @@ export async function upload(
 		const key = newMediaKey();
 		const params = { key: mediaObjectKey(kind.name, key) };
 		if (declared !== undefined) {
-			await bucket.put(params, resumed(head.chunks, reader), {
+			await store(bucket, params, resumed(head.chunks, reader), {
 				type,
 				size: declared,
 				timeoutMs,
 			});
 			return { key, contentType: type, size: declared };
 		}
-		const bytes = head.done
-			? joined(head.chunks, head.length)
-			: await collected(head.chunks, head.length, reader, kind.maxBytes);
-		if (bytes.length > kind.maxBytes) {
+		// The chunks go out as a stream of their own length: no joined copy,
+		// so the peak is about `maxBytes`, once.
+		const all = head.done
+			? { chunks: head.chunks, length: head.length }
+			: await collected(
+					head.chunks,
+					head.length,
+					reader,
+					kind.maxBytes,
+					timeoutMs,
+				);
+		if (all.length > kind.maxBytes) {
 			throw new MediaRefusal('too_large', { limit: kind.maxBytes });
 		}
-		await bucket.put(params, bytes, { type, timeoutMs });
-		return { key, contentType: type, size: bytes.length };
+		await store(bucket, params, resumed(all.chunks), {
+			type,
+			size: all.length,
+			timeoutMs,
+		});
+		return { key, contentType: type, size: all.length };
 	} catch (error) {
 		await reader.cancel().catch(() => undefined);
 		throw error;

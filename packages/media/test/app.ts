@@ -1,6 +1,11 @@
 /** An app over the media routes, with a viewer taken from a header. */
 import { alxia } from '@alxia/core';
-import { defineMediaKind, type MediaBucket, mediaRoutes } from '../src';
+import {
+	defineMediaKind,
+	type MediaBucket,
+	type MediaRoutesOptions,
+	mediaRoutes,
+} from '../src';
 
 export interface Viewer {
 	readonly viewer: string | null;
@@ -10,6 +15,7 @@ export const KiB = 1024;
 
 export function mediaApp(
 	bucket: MediaBucket,
+	options: Partial<MediaRoutesOptions> = {},
 	spies: { throttled?: string[]; denied?: string[]; bodyUsed?: boolean[] } = {},
 ) {
 	const files = defineMediaKind<Viewer>({
@@ -39,5 +45,5 @@ export function mediaApp(
 	});
 	return alxia()
 		.derive(({ request }) => ({ viewer: request.headers.get('x-viewer') }))
-		.plugin(mediaRoutes([files, avatars], { bucket }));
+		.plugin(mediaRoutes([files, avatars], { bucket, ...options }));
 }
