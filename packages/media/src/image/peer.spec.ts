@@ -15,6 +15,16 @@ describe('the image peer', () => {
 		);
 	});
 
+	test('a missing import of the peer itself is thrown as it is', async () => {
+		const inner = Object.assign(
+			new Error("Cannot find package 'some-dependency'"),
+			{ code: 'ERR_MODULE_NOT_FOUND' },
+		);
+		await expect(
+			importPeer('@softistx/image', () => Promise.reject(inner)),
+		).rejects.toBe(inner);
+	});
+
 	test('any other failure is thrown as it is', async () => {
 		const failure = new Error('broken');
 		await expect(

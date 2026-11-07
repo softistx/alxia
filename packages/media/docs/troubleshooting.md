@@ -153,9 +153,8 @@ middleware or `derive` that gives it. See
 
 A kind was given `renditions` and no `sizes`. Each rendition is stored and
 served under a size, so list them: `sizes: ['text']`. `withImageRendition`
-gives both. Its `sizes` **replaces** the kind's: a `sizes` written before the
-spread is dropped, one written after it replaces the image sizes. Write no
-`sizes` of your own beside it.
+gives both. A `sizes` written after the spread overrides the image's, which
+leaves its renditions unmatched, so write none beside it.
 
 ### `TypeError: defineMediaKind(…): renditions lists no content type`
 

@@ -28,7 +28,13 @@ console.log(JSON.stringify(withImageRendition({ sizes: [64] }).sizes));`,
 		const text = await Bun.file(join(out, 'dist/app.js')).text();
 		expect(text).toContain('defineImageSet');
 		expect(text).not.toMatch(/(import|require)\(["']@softistx\/image["']\)/);
-		const run = Bun.spawnSync(['bun', join(out, 'dist/app.js')], { cwd: out });
-		expect(run.stdout.toString().trim()).toBe('["64"]');
+		const run = Bun.spawnSync([process.execPath, join(out, 'dist/app.js')], {
+			cwd: out,
+			timeout: 15_000,
+		});
+		expect(
+			{ exitCode: run.exitCode, stdout: run.stdout.toString().trim() },
+			run.stderr.toString(),
+		).toEqual({ exitCode: 0, stdout: '["64"]' });
 	});
 });

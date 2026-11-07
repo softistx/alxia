@@ -250,6 +250,9 @@ The subpath imports the peer by a literal specifier when it is imported, so
 an app that bundles its server (`bun build`) carries `@softistx/image` in the
 bundle, and an app without it fails at startup, not at the first upload.
 
+`@alxia/media/image` is import-only: it loads the peer with a top-level
+`await`, so `require('@alxia/media/image')` throws. Use `import`.
+
 ```ts
 import { defineMediaKind } from '@alxia/media';
 import { withImageRendition } from '@alxia/media/image';
@@ -298,8 +301,7 @@ or a printer that draws only PNG and JPEG; `format: 'webp'` a smaller WebP for
 a page. The resize goes through WebP: `@softistx/image` makes WebP only, so a
 PNG is the WebP square re-encoded by `Bun.Image`, made at `quality: 100`, and
 the loss is slight but not none. This step is temporary: once
-`@softistx/image` makes PNG itself (nxgt-data#359), the PNG is made
-directly. Colour is not converted to sRGB.
+`@softistx/image` encodes PNG itself, the PNG is made directly. Colour is not converted to sRGB.
 
 By default nothing is enlarged: a picture whose short side is under
 `minSide` (the largest size by default) is refused `422 unprocessable` with

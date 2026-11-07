@@ -1,9 +1,12 @@
 /** The optional peer of `@alxia/media/image`, loaded when the subpath is imported. */
 
-const notFound = (error: unknown) =>
+/** Whether `error` says `specifier` itself is missing, not one of its imports. */
+const notFound = (error: unknown, specifier: string) =>
 	error instanceof Error &&
 	'code' in error &&
-	(error.code === 'MODULE_NOT_FOUND' || error.code === 'ERR_MODULE_NOT_FOUND');
+	(error.code === 'MODULE_NOT_FOUND' ||
+		error.code === 'ERR_MODULE_NOT_FOUND') &&
+	error.message.includes(specifier);
 
 /**
  * What `load` gives, or, when the package it imports is not installed, an
@@ -17,7 +20,7 @@ export async function importPeer<T>(
 	try {
 		return await load();
 	} catch (error) {
-		if (!notFound(error)) throw error;
+		if (!notFound(error, specifier)) throw error;
 		throw new Error(
 			`@alxia/media/image needs ${specifier}, an optional peer that is not installed: bun add ${specifier}`,
 			{ cause: error },
