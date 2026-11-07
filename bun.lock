@@ -350,6 +350,9 @@
       "bin": {
         "alxia-react-router": "./dist/cli/index.js",
       },
+      "dependencies": {
+        "@alxia/proxy": "workspace:^",
+      },
       "devDependencies": {
         "@alxia/compress": "workspace:^",
         "@alxia/core": "workspace:^",
