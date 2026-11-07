@@ -350,13 +350,11 @@
       "bin": {
         "alxia-react-router": "./dist/cli/index.js",
       },
-      "dependencies": {
-        "@alxia/proxy": "workspace:^",
-      },
       "devDependencies": {
         "@alxia/compress": "workspace:^",
         "@alxia/core": "workspace:^",
         "@alxia/openapi": "workspace:^",
+        "@alxia/proxy": "workspace:^",
         "@nxgt/graphql-client": "^0.6.0",
         "@react-router/dev": "^8.5.0",
         "@softistx/janus": "^0.41.0",
@@ -381,6 +379,7 @@
       },
       "peerDependencies": {
         "@alxia/core": "workspace:^",
+        "@alxia/proxy": "workspace:^",
         "isbot": "^5.0.0",
         "react": "^19.0.0",
         "react-dom": "^19.0.0",
@@ -395,6 +394,7 @@
         "workbox-strategies": "^7.0.0",
       },
       "optionalPeers": [
+        "@alxia/proxy",
         "isbot",
         "react",
         "react-dom",
