@@ -1,5 +1,13 @@
 # @alxia/react-router
 
+## 0.52.0
+
+### Minor Changes
+
+- [#605](https://github.com/softistx/alxia/pull/605) [`344c304`](https://github.com/softistx/alxia/commit/344c304ac06c8166860df4cfd98fe7b211314429) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `sessionCookies` gains `present(request)`: whether the request carries the session cookie at all, readable or not. A guest page that skips `requireViewer` can now clear a malformed session cookie with `destroy()`, where `read` and `token` return `null` for both an absent cookie and an unreadable one.
+
+- [#608](https://github.com/softistx/alxia/pull/608) [`c6e16b5`](https://github.com/softistx/alxia/commit/c6e16b53582e4e8d5d1e7976afeaa041e9559a5c) Thanks [@SteveGT96](https://github.com/SteveGT96)! - New subpath `@alxia/react-router/mcp`: `mcpRelay({ api, secret: { header, value }, timeout? })`, a `beforeAll` plugin that serves an API's MCP and OAuth endpoints (`/mcp`, `/oauth/{authorize,token,register,revoke}` and the two `/.well-known` metadata documents) on the app's own origin. The client's Authorization, Origin, method and body go through, its Cookie never does, no session Bearer is added, `X-Forwarded-For` is overwritten with the client address and the shared secret header is set. Bodies are limited to 256 KiB on `/mcp` and 64 KiB on `/oauth/*`. The response keeps its status, streamed body, `WWW-Authenticate` and `Retry-After`, drops `Set-Cookie` and gains a restrictive CSP and `nosniff`. The app installs `@alxia/proxy`, an optional peer of the package that only this subpath imports: `bun add @alxia/proxy`.
+
 ## 0.51.0
 
 ### Minor Changes
