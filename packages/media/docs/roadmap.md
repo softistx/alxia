@@ -12,7 +12,8 @@ package's `CHANGELOG.md` once the first one is published.
   document that draws only PNG and JPEG) or WebP, made at upload and served
   by the same routes, each size with its own `ETag`. A kind's `renditions`
   option lets an app make renditions of its own. `@softistx/image` is the
-  subpath's optional peer. Built, in review; released with the package.
+  subpath's optional peer. Built, not released yet: it ships with the
+  package's first release, and more of the effort is still to come.
 
 ## Next
 

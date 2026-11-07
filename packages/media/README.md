@@ -26,7 +26,17 @@ bun add -d typescript
 `@softistx/s3` is a peer: it is the bucket (`open` for streamed reads with
 `Range`, `put` with a declared size for streamed writes). `@softistx/image`
 is an **optional** peer, needed only for `@alxia/media/image`
-(`bun add @softistx/image`); `@alxia/media` alone never loads it.
+(`bun add @softistx/image`, on **Bun 1.4.1 or later**, where `Bun.Image`
+exists); `@alxia/media` alone never loads it.
+
+`@softistx/s3` and `@softistx/image` are on GitHub Packages, not npm. Map the
+scope in your project's `bunfig.toml` and export `GITHUB_TOKEN`, a token with
+`read:packages`:
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+```
 
 ## Usage
 
@@ -103,7 +113,9 @@ they read, and `plugin` refuses an app that does not give it).
 type this package cannot sniff (without `sniff: false`), a `sizes` entry that
 is not a name, or a private kind with no `authorizeRead` (give it, or
 `public: true`). The types refuse the last one too, and `public: true`
-together with `authorizeRead`.
+together with `authorizeRead`. It throws on `renditions` too:
+`renditions needs sizes, the names of what it makes`, `renditions lists no
+content type`, and `renditions type … is not an exact content type`.
 
 A callback that **throws** is not a refusal: its error goes to the app's error
 handling (a `500` by default), as any handler's would. `authorizeWrite` and
@@ -206,6 +218,12 @@ export function describeFailure(error: unknown): string {
 ```
 
 ## Images: `@alxia/media/image`
+
+It needs Bun 1.4.1 or later (`Bun.Image`) and the optional peer
+`@softistx/image`, from GitHub Packages with the `bunfig.toml` scope above.
+Importing the subpath without the peer fails at startup with
+`@alxia/media/image needs @softistx/image, …`; a bundled server carries the
+peer in its bundle.
 
 `withImageRendition({ sizes })` gives a kind square renditions of every
 picture it takes, made **at upload**: once the original is stored,

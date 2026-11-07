@@ -7,6 +7,7 @@
 
 import type { MediaBucket } from './bucket';
 import { type MediaKey, mediaObjectKey } from './key';
+import { MediaRefusal } from './refusal';
 import type { MediaUpload } from './write';
 
 /** A file just stored, as `make` is given it. */
@@ -34,8 +35,13 @@ export interface MediaRenditions {
 	/**
 	 * Makes the renditions of a file just stored. A `MediaRefusal` it throws
 	 * answers the upload (`unprocessable`, 422, for a picture that cannot be
-	 * read); any other error is the app's (a 500). Either way, the file and
-	 * whatever was stored of its renditions are removed.
+	 * read; an `unsupported_type` is given the kind's `accept`); any other
+	 * error is the app's (a 500). Either way, the file and whatever was
+	 * stored of its renditions are removed.
+	 *
+	 * It need not make every size the kind lists: a size it leaves out is
+	 * not stored, and answers 404 for that file, as a size added after the
+	 * upload does.
 	 */
 	readonly make: (file: MediaFile) => Promise<readonly MediaRendition[]>;
 }
@@ -43,8 +49,25 @@ export interface MediaRenditions {
 /** What storing the renditions of one upload needs. */
 interface Rendering {
 	readonly name: string;
+	readonly accept: readonly string[];
 	readonly sizes: readonly string[];
 	readonly renditions: MediaRenditions;
+}
+
+/** A refusal of `make` as the upload answers it: `unsupported_type` names `accept`. */
+function answered(kind: Rendering, error: unknown): unknown {
+	if (
+		error instanceof MediaRefusal &&
+		error.code === 'unsupported_type' &&
+		error.details.accept === undefined
+	) {
+		return new MediaRefusal(
+			'unsupported_type',
+			{ ...error.details, accept: kind.accept },
+			{ cause: error.cause ?? error },
+		);
+	}
+	return error;
 }
 
 async function readBack(
@@ -106,6 +129,6 @@ export async function storeRenditions(
 				bucket.delete({ key }, { timeoutMs }).catch(() => undefined),
 			),
 		);
-		throw error;
+		throw answered(kind, error);
 	}
 }

@@ -9,6 +9,7 @@ import {
 } from 'bun:test';
 import { alxia } from '@alxia/core';
 import { png, startMedia, type TestMedia } from '../test/s3';
+import type { MediaBucket } from './bucket';
 import { defineMediaKind, type MediaKindInput } from './kind';
 import { MediaRefusal } from './refusal';
 import type { MediaFile, MediaRenditions } from './rendition';
@@ -34,7 +35,11 @@ const base = {
 	authorizeRead: () => true,
 } satisfies MediaKindInput;
 
-function appWith(make: MediaRenditions['make'], sizes = ['thumb']) {
+function appWith(
+	make: MediaRenditions['make'],
+	sizes = ['thumb'],
+	bucket: MediaBucket = media.bucket,
+) {
 	const kind = defineMediaKind({
 		...base,
 		sizes,
@@ -46,7 +51,7 @@ function appWith(make: MediaRenditions['make'], sizes = ['thumb']) {
 			},
 		},
 	});
-	return alxia().plugin(mediaRoutes([kind], { bucket: media.bucket }));
+	return alxia().plugin(mediaRoutes([kind], { bucket }));
 }
 
 const put = (app: ReturnType<typeof appWith>, bytes = png(300)) =>
@@ -111,6 +116,74 @@ describe('renditions', () => {
 		expect((await put(app)).status).toBe(500);
 		const key = seen[0]?.key ?? '';
 		expect(await stored(`files/${key}`)).toBeUndefined();
+	});
+});
+
+describe('a rendition that fails half way', () => {
+	const text = (size: string) => ({
+		size,
+		contentType: 'text/plain',
+		bytes: new TextEncoder().encode(size),
+	});
+
+	/** The bucket, whose `put` number `failing` (the original is 1) rejects. */
+	const failingAt = (failing: number): MediaBucket => {
+		let puts = 0;
+		return {
+			open: (params, options) => media.bucket.open(params, options),
+			delete: (params, options) => media.bucket.delete(params, options),
+			put: (params, body, options) => {
+				puts += 1;
+				if (puts === failing) {
+					return Promise.reject(new Error('the bucket refused the put'));
+				}
+				return media.bucket.put(params, body as never, options as never);
+			},
+		};
+	};
+
+	test('a second size whose put rejects removes the file and the first size', async () => {
+		const app = appWith(
+			async () => [text('small'), text('large')],
+			['small', 'large'],
+			failingAt(3),
+		);
+		const res = await put(app);
+		expect([500, 503]).toContain(res.status);
+		const key = seen[0]?.key ?? '';
+		expect(await stored(`files/${key}`)).toBeUndefined();
+		expect(await stored(`files/${key}/small`)).toBeUndefined();
+		expect(await stored(`files/${key}/large`)).toBeUndefined();
+	});
+
+	test('a make that rejects with a plain Error is a 500, and removes the file', async () => {
+		const app = appWith(async () => {
+			throw new Error('make broke');
+		});
+		expect((await put(app)).status).toBe(500);
+		const key = seen[0]?.key ?? '';
+		expect(await stored(`files/${key}`)).toBeUndefined();
+	});
+
+	test('an unsupported_type from make names the kind’s accept', async () => {
+		const app = appWith(async () => {
+			throw new MediaRefusal('unsupported_type');
+		});
+		const res = await put(app);
+		expect(res.status).toBe(415);
+		expect(await res.json()).toEqual({
+			error: 'unsupported_type',
+			accept: ['image/png'],
+		});
+		const key = seen[0]?.key ?? '';
+		expect(await stored(`files/${key}`)).toBeUndefined();
+	});
+
+	test('a size make leaves out is not stored, and is a 404', async () => {
+		const app = appWith(async () => [text('small')], ['small', 'large']);
+		const { key } = (await (await put(app)).json()) as { key: string };
+		expect((await app.request(`/media/files/${key}/small`)).status).toBe(200);
+		expect((await app.request(`/media/files/${key}/large`)).status).toBe(404);
 	});
 });
 

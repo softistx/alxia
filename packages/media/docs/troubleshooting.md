@@ -18,7 +18,9 @@ TypeScript error.
 - [`TypeError: defineMediaKind(…): renditions needs sizes, the names of what it makes`](#typeerror-definemediakind-renditions-needs-sizes-the-names-of-what-it-makes)
 - [`TypeError: defineMediaKind(…): renditions lists no content type`](#typeerror-definemediakind-renditions-lists-no-content-type)
 - [`TypeError: defineMediaKind(…): renditions type … is not an exact content type`](#typeerror-definemediakind-renditions-type--is-not-an-exact-content-type)
+- [`@softistx/image needs Bun 1.4.1 or later, where Bun.Image exists`](#softistximage-needs-bun-141-or-later-where-bunimage-exists)
 - [`Error: @alxia/media/image needs @softistx/image, an optional peer that is not installed: bun add @softistx/image`](#error-alxiamediaimage-needs-softistximage-an-optional-peer-that-is-not-installed-bun-add-softistximage)
+- [`error: Could not resolve: "@softistx/image". Maybe you need to "bun install"?`](#error-could-not-resolve-softistximage-maybe-you-need-to-bun-install)
 - [`TypeError: withImageRendition(): format must be "png" or "webp", got …`](#typeerror-withimagerendition-format-must-be-png-or-webp-got-)
 - [`TypeError: sizes must be unique, got […]`, or another option message from `withImageRendition`](#typeerror-sizes-must-be-unique-got--or-another-option-message-from-withimagerendition)
 
@@ -151,8 +153,9 @@ middleware or `derive` that gives it. See
 
 A kind was given `renditions` and no `sizes`. Each rendition is stored and
 served under a size, so list them: `sizes: ['text']`. `withImageRendition`
-gives both; spread it last so a `sizes` written before it is not kept beside
-its own.
+gives both. Its `sizes` **replaces** the kind's: a `sizes` written before the
+spread is dropped, one written after it replaces the image sizes. Write no
+`sizes` of your own beside it.
 
 ### `TypeError: defineMediaKind(…): renditions lists no content type`
 
@@ -165,12 +168,19 @@ A `renditions.types` entry has a wildcard, parameters or upper case:
 `image/*`, `text/plain; charset=utf-8`, `Image/PNG`. Give `image/png`,
 `text/plain`.
 
+### `@softistx/image needs Bun 1.4.1 or later, where Bun.Image exists`
+
+Thrown as a `TypeError` by `@softistx/image` when `withImageRendition` is
+called on an older Bun, or on Node: the pictures are decoded and encoded by
+`Bun.Image`, which Bun 1.4.1 added. Upgrade Bun (`bun upgrade`) and run the
+server with it; in a Dockerfile, use an `oven/bun` image of 1.4.1 or later.
+
 ### `Error: @alxia/media/image needs @softistx/image, an optional peer that is not installed: bun add @softistx/image`
 
-`withImageRendition` loads `@softistx/image` when it is called, so the app
-fails where it declares the kind, not at the first upload. Install the peer
-(`@softistx/*` comes from GitHub Packages: see its README for the
-`bunfig.toml` scope and token):
+`@alxia/media/image` imports `@softistx/image` when it is itself imported, so
+the app fails at startup, not at the first upload. Install the peer. It is on
+GitHub Packages: map the `@softistx` scope in `bunfig.toml` and export
+`GITHUB_TOKEN`, a token with `read:packages`, as the README shows:
 
 ```sh
 bun add @softistx/image
@@ -178,10 +188,18 @@ bun add @softistx/image
 
 An app that imports only `@alxia/media` never needs it.
 
+### `error: Could not resolve: "@softistx/image". Maybe you need to "bun install"?`
+
+Bun's own message, from `bun build` bundling a server that imports
+`@alxia/media/image` without the peer installed: the subpath imports it by a
+literal specifier, so the bundler looks for it and puts it in the bundle.
+Install it as in the entry above and build again.
+
 ### `TypeError: withImageRendition(): format must be "png" or "webp", got …`
 
-The renditions are stored as `'png'` (the default) or `'webp'`. For a JPEG,
-use `'png'` (a PDF renderer that takes JPEG takes PNG too).
+`format` is the type each size is **stored** as: `'png'` (the default) or
+`'webp'`, nothing else. It does not limit what may be uploaded, which is the
+kind's `accept`.
 
 ### `TypeError: sizes must be unique, got […]`, or another option message from `withImageRendition`
 
@@ -332,5 +350,9 @@ header carries the size. Browsers recover by asking again from the start.
 
 Renditions are made at upload. A size added to `withImageRendition` later
 exists only for pictures uploaded after; an older key answers `404` at it,
-with the other sizes still served. Make the missing renditions once, from the
-originals, with the same `make` and the bucket, or ask for the picture again.
+with the other sizes still served. Make the missing renditions once, in a
+script over the existing keys: open the original at `mediaObjectKey(kind,
+key)`, pass its bytes to the kind's `renditions.make({ key, contentType,
+bytes })`, and `bucket.put` each rendition it returns at
+`mediaObjectKey(kind, key, rendition.size)` with its `contentType`. Or ask
+for the picture again.

@@ -232,11 +232,23 @@ accepted type serves objects stored without a type as that type.
 
 `@alxia/media/image` turns a kind into an image kind: every picture it takes
 is made into square renditions at upload, served at
-`<prefix>/<kind>/<key>/<size>`. Install its optional peer first:
+`<prefix>/<kind>/<key>/<size>`. It needs **Bun 1.4.1 or later**, where
+`Bun.Image` exists, and its optional peer `@softistx/image`. That peer is on
+GitHub Packages, not npm: map the scope in the project's `bunfig.toml` and
+export `GITHUB_TOKEN`, a token with `read:packages`, then install it:
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+```
 
 ```sh
 bun add @softistx/image
 ```
+
+The subpath imports the peer by a literal specifier when it is imported, so
+an app that bundles its server (`bun build`) carries `@softistx/image` in the
+bundle, and an app without it fails at startup, not at the first upload.
 
 ```ts
 import { defineMediaKind } from '@alxia/media';
@@ -283,13 +295,28 @@ The centred square of the picture's short side, after the JPEG's EXIF
 rotation, resized to the size, with every piece of metadata (EXIF, GPS, ICC,
 XMP) removed. `format: 'png'` (the default) stores a PNG, for a PDF renderer
 or a printer that draws only PNG and JPEG; `format: 'webp'` a smaller WebP for
-a page. The resize goes through WebP: for a PNG it is made at `quality: 100`,
-so the loss is slight but not none. Colour is not converted to sRGB.
+a page. The resize goes through WebP: `@softistx/image` makes WebP only, so a
+PNG is the WebP square re-encoded by `Bun.Image`, made at `quality: 100`, and
+the loss is slight but not none. This step is temporary: once
+`@softistx/image` makes PNG itself (nxgt-data#359), the PNG is made
+directly. Colour is not converted to sRGB.
 
-Nothing is enlarged: a picture whose short side is under `minSide` (the
-largest size by default) is refused `422 unprocessable` with
-`reason: 'dimensions'`. Pass a smaller `minSide` to accept it, and the larger
-sizes are then scaled up.
+By default nothing is enlarged: a picture whose short side is under
+`minSide` (the largest size by default) is refused `422 unprocessable` with
+`reason: 'dimensions'`. A smaller `minSide` accepts it, and then every size
+above its short side is scaled up and comes out soft.
+
+```ts
+import { withImageRendition } from '@alxia/media/image';
+
+export const thumbnails = withImageRendition({
+	sizes: [512, 128],
+	format: 'webp',
+	minSide: 128, // a 300 px picture is taken; its 512 px size is scaled up, soft
+	quality: 85, // the WebP quality, 1 to 100
+	maxPixels: 12_000_000, // refuse a picture claiming more: 422, reason 'pixels'
+});
+```
 
 ### Refusals
 

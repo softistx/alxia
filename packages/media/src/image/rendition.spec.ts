@@ -54,8 +54,18 @@ function imageApp() {
 		authorizeWrite: () => true,
 		...withImageRendition({ sizes: [64], format: 'webp' }),
 	});
+	const animations = defineMediaKind({
+		name: 'animations',
+		accept: ['image/gif', 'image/png'],
+		maxBytes: 1024 * 1024,
+		authorizeWrite: () => true,
+		authorizeRead: () => true,
+		...withImageRendition({ sizes: [16] }),
+	});
 	return alxia().plugin(
-		mediaRoutes([logos, photos], { bucket: recording(media.bucket) }),
+		mediaRoutes([logos, photos, animations], {
+			bucket: recording(media.bucket),
+		}),
 	);
 }
 
@@ -146,6 +156,15 @@ describe('an upload of an image kind', () => {
 		expect(other.status).toBe(200);
 	});
 
+	test('a size answers a Range with 206', async () => {
+		const key = await keyOf(await upload(await picture(300, 200)));
+		const whole = await bytesOf(await read(`logos/${key}/128`));
+		const part = await read(`logos/${key}/128`, { range: 'bytes=0-9' });
+		expect(part.status).toBe(206);
+		expect(part.headers.get('content-range')).toBe(`bytes 0-9/${whole.length}`);
+		expect(await bytesOf(part)).toEqual(whole.slice(0, 10));
+	});
+
 	test('DELETE removes the renditions with the file', async () => {
 		const key = await keyOf(await upload(await picture(300, 200)));
 		const res = await imageApp().request(`/media/logos/${key}`, {
@@ -174,6 +193,19 @@ describe('an image that cannot be made into its sizes', () => {
 			reason: 'decode',
 		});
 		expect(puts).toHaveLength(1);
+		await gone();
+	});
+
+	test('a format @softistx/image does not decode is 415 with the kind’s accept', async () => {
+		// The first bytes of a GIF pass the sniff; the decoder does not take it.
+		const gif = new Uint8Array(64);
+		gif.set(new TextEncoder().encode('GIF89a'));
+		const res = await upload(gif, 'image/gif', 'animations');
+		expect(res.status).toBe(415);
+		expect(await res.json()).toEqual({
+			error: 'unsupported_type',
+			accept: ['image/gif', 'image/png'],
+		});
 		await gone();
 	});
 

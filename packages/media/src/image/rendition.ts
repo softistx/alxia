@@ -1,11 +1,8 @@
 /** `withImageRendition`: the sizes of an image kind, made at upload. */
 
-import type { ImageError } from '@softistx/image';
 import { MediaRefusal } from '../refusal';
 import type { MediaRendition, MediaRenditions } from '../rendition';
-import { loadPeer } from './peer';
-
-type ImageModule = typeof import('@softistx/image');
+import { image } from './peer';
 
 /** What `withImageRendition` takes. */
 export interface ImageRenditionOptions {
@@ -44,10 +41,11 @@ function formatOf(format: unknown): 'png' | 'webp' {
 }
 
 /** An `ImageError` as the refusal it answers; anything else as it is. */
-function refusalOf(image: ImageModule, error: unknown): unknown {
+function refusalOf(error: unknown): unknown {
 	if (!(error instanceof image.ImageError)) return error;
-	const { code, reason } = error as ImageError;
-	// A type it cannot decode (a GIF, a HEIC on Linux) is not one it takes.
+	const { code, reason } = error;
+	// A type it cannot decode (a GIF, a HEIC on Linux) is not one it takes;
+	// the routes add the kind's `accept` to the refusal.
 	if (code === 'UNSUPPORTED_TYPE') {
 		return new MediaRefusal('unsupported_type', {}, { cause: error });
 	}
@@ -78,7 +76,6 @@ function refusalOf(image: ImageModule, error: unknown): unknown {
 export function withImageRendition(
 	options: ImageRenditionOptions,
 ): ImageRendition {
-	const image = loadPeer<ImageModule>('@softistx/image');
 	const format = formatOf(options.format);
 	const set = image.defineImageSet({
 		sizes: options.sizes,
@@ -94,13 +91,15 @@ export function withImageRendition(
 	const contentType = TYPES[format];
 	const make = async ({ bytes }: { bytes: Uint8Array }) => {
 		const { variants } = await set.process(bytes).catch((error: unknown) => {
-			throw refusalOf(image, error);
+			throw refusalOf(error);
 		});
 		return Promise.all(
 			variants.map(
 				async (variant): Promise<MediaRendition> => ({
 					size: String(variant.size),
 					contentType,
+					// Temporary, until nxgt-data#359: @softistx/image makes WebP
+					// only, so a PNG is the WebP square re-encoded by Bun.Image.
 					bytes:
 						format === 'webp'
 							? variant.bytes
