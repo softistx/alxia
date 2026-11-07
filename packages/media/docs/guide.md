@@ -129,6 +129,31 @@ export const avatars = defineMediaKind<{ user: { id: string } }>({
 Use your shared limiter (`@alxia/redis` for several processes) the same way:
 the callback returns `true`, `false` or the seconds to wait.
 
+A callback that **throws** (a database that is down inside `authorizeRead`,
+say) is not a refusal: the error goes to the app's error handling, a `500` by
+default, like any handler's. `authorizeWrite` and `throttle` run before a byte
+of the body is read, so a throw there stores nothing. Return `false` for a
+caller you mean to refuse.
+
+## Uploads: memory and deadlines
+
+A body that declares its `Content-Length` streams into the bucket: whatever
+its size, the server holds a chunk or two. A **chunked** body (no
+`Content-Length`) is held in memory until it ends, up to the kind's
+`maxBytes`, because the bucket needs the length before the first byte. The
+chunks are handed to the bucket as they are, never copied into one buffer, so
+one such upload costs about `maxBytes`; the worst case is `maxBytes` × the
+chunked uploads in flight at once. Size `maxBytes` with that in mind, and have
+a server in front of the API (a page server, a BFF) send `Content-Length`.
+
+`writeTimeoutMs` (60 s by default) is an **idle** deadline on the body: each
+read of the client's next chunk gets that long, and it starts over after each
+one, for a chunked body as for a declared one. A client that sends nothing for
+that long is refused `408 stalled`: the reader is cancelled and nothing is
+stored. A slow upload that keeps moving is never cut. The bucket's own waits
+(taking the bytes, answering after the last one) have the same deadline, and a
+bucket that stalls is `503 unavailable`.
+
 ## Deleting
 
 A kind with `authorizeDelete` gets `DELETE <prefix>/<kind>/<key>`. It removes
@@ -156,6 +181,27 @@ Audio and video need `Range` (Safari asks for `bytes=0-1` first); the routes
 answer `206` and `Accept-Ranges: bytes`. The path is on your own origin, so a
 CSP of `img-src 'self'` is enough.
 
+### PDFs and the `sandbox` policy
+
+Every file is sent with `Content-Security-Policy: sandbox; default-src 'none'`,
+so a file opened on its own can run nothing on your origin. Chromium's built-in
+PDF viewer may refuse to render a PDF served with `sandbox` (a blank page or a
+download, in a tab or an `<iframe>`), where Firefox and Safari show it. The
+header stays: it is what makes a stored file harmless. Check how your PDFs open
+in Chromium; when they do not, render them in the page with a PDF library
+(pdf.js) from the bytes `fetch` returns, or offer them as a download.
+
+### Caching, deletes and lost permissions
+
+A private file is sent with `Cache-Control: private, max-age=31536000,
+immutable`: the key is fresh per upload, so what is under it never changes,
+and a browser may keep it a year without asking again. The cost: a `DELETE`,
+or a reader who loses the permission, does not reach a client that already
+cached the file. That browser keeps showing it from its cache. Only clients
+that have not fetched it yet see the `404`. Treat a file as readable, for
+whoever already fetched it, until that cache entry is gone; a file that must
+stop being readable on every device at once is not one a delete can recall.
+
 ## Behind a proxy or another server
 
 When another server (a page server, say) sits between the browser and the API,
@@ -167,7 +213,9 @@ it must stream, not buffer, and pass these through:
   `Content-Length`, `Content-Range`, `ETag`, `Cache-Control`, `Accept-Ranges`.
 
 It can also refuse an upload whose declared length is over the kind's limit
-before it reaches the API.
+before it reaches the API. Have it send `Content-Length` with an upload: a
+chunked body is held in the API's memory (see
+[memory and deadlines](#uploads-memory-and-deadlines)).
 
 If an app-wide middleware sets `Cache-Control: no-store`, exempt the media
 prefix. The routes set their own `Cache-Control` per response; a refusal is
