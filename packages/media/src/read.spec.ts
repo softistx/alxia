@@ -303,6 +303,18 @@ describe('Range', () => {
 		}
 	});
 
+	test('a matching ETag beats an unsatisfiable Range: 304, not 416', async () => {
+		const first = await app.request(`/media/files/${key}`, as('reader'));
+		const etag = first.headers.get('etag') as string;
+		await first.arrayBuffer();
+		const res = await range('bytes=5000-', { 'if-none-match': etag });
+		expect(res.status).toBe(304);
+		const suffix = await range('bytes=-0', { 'if-none-match': etag });
+		expect(suffix.status).toBe(304);
+		const other = await range('bytes=5000-', { 'if-none-match': '"other"' });
+		expect(other.status).toBe(416);
+	});
+
 	test('If-Range with the ETag keeps the range; another validator serves the whole file', async () => {
 		const first = await app.request(`/media/files/${key}`, as('reader'));
 		const etag = first.headers.get('etag') as string;
