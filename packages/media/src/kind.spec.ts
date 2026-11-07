@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { defineMediaKind } from './kind';
+import { defineMediaKind, type MediaKindInput } from './kind';
 
 const ok = {
 	name: 'avatars',
@@ -60,5 +60,47 @@ describe('defineMediaKind', () => {
 		const kind = defineMediaKind({ ...ok, accept: ['text/csv'], sniff: false });
 		expect(kind.accept).toEqual(['text/csv']);
 		expect(kind.sniff).toBe(false);
+	});
+});
+
+describe('the types of a kind', () => {
+	/** Compiled, never run: the runtime checks have specs of their own above. */
+	const typed = (fn: () => unknown) => fn;
+	const { authorizeRead: _, ...unchecked } = ok;
+
+	test('a kind is public or names authorizeRead, never both, never neither', () => {
+		typed(() => {
+			defineMediaKind(ok);
+			defineMediaKind({ ...unchecked, public: true });
+			defineMediaKind({ ...ok, public: false });
+			// @ts-expect-error public: true takes no authorizeRead
+			defineMediaKind({ ...ok, public: true });
+			// @ts-expect-error a private kind names authorizeRead
+			defineMediaKind(unchecked);
+			// @ts-expect-error public: false is a private kind
+			defineMediaKind({ ...unchecked, public: false });
+			// @ts-expect-error the same rule on the input type
+			const input: MediaKindInput = unchecked;
+			return input;
+		});
+	});
+
+	test('the callbacks read what Requires names, and no more', () => {
+		typed(() => {
+			defineMediaKind<{ viewer: string }>({
+				...ok,
+				authorizeWrite: ({ viewer }) => viewer === 'w',
+			});
+			defineMediaKind<{ viewer: string }>({
+				...ok,
+				// @ts-expect-error session is not in Requires
+				authorizeWrite: ({ session }) => session === 'w',
+			});
+			defineMediaKind({
+				...ok,
+				// @ts-expect-error a check answers a boolean
+				authorizeWrite: () => 'yes',
+			});
+		});
 	});
 });

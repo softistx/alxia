@@ -196,6 +196,34 @@ describe('a client that stalls', () => {
 	});
 });
 
+describe('callbacks that throw', () => {
+	test('authorizeWrite and authorizeRead that throw are not refusals: the app answers 500, nothing is stored', async () => {
+		const { alxia } = await import('@alxia/core');
+		const { defineMediaKind, mediaRoutes } = await import('./index');
+		const kind = defineMediaKind({
+			name: 'files',
+			accept: ['image/png'],
+			maxBytes: 100,
+			authorizeWrite: () => {
+				throw new Error('write check failed');
+			},
+			authorizeRead: () => {
+				throw new Error('read check failed');
+			},
+		});
+		const broken = alxia().plugin(
+			mediaRoutes([kind], { bucket: media.bucket }),
+		);
+		const log = spyOn(console, 'error').mockImplementation(() => undefined);
+		const written = await put(png(), {}, broken as never);
+		const read = await broken.request(`/media/files/${crypto.randomUUID()}`);
+		log.mockRestore();
+		expect(written.status).toBe(500);
+		expect(read.status).toBe(500);
+		expect(await mediaListing()).toEqual([]);
+	});
+});
+
 describe('refusals', () => {
 	test('403 for a caller who may not write; nothing is stored, nothing is counted', async () => {
 		const throttled: string[] = [];
