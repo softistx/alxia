@@ -95,7 +95,7 @@ client's files and the app's middlewares. So does React Router's prerendering.
 optional peer, for `/vite`; `react` 19 is an optional peer, for `/pwa/react`, `/fetcher`, `/lists` and `/oauth/react`. The six `workbox-*`
 packages (`workbox-core`, `workbox-expiration`, `workbox-navigation-preload`,
 `workbox-precaching`, `workbox-routing`, `workbox-strategies`) are optional
-peers too, for `/pwa/worker` (the [PWA section](#installable-and-offline-pwa) has the install line). `/errors` imports `react-router`, a required peer that is already installed. The package declares no dependency.
+peers too, for `/pwa/worker` (the [PWA section](#installable-and-offline-pwa) has the install line). `@alxia/proxy` is an optional peer, for `/mcp` (`bun add @alxia/proxy`). `/errors` imports `react-router`, a required peer that is already installed. The package declares no dependency.
 
 Its `typescript` peer is 6 or 7. The template's TypeScript 5.9 typechecks,
 but `bun add` warns about it; `bun add -d typescript@^6` silences the
@@ -1127,6 +1127,10 @@ on the app's own origin, so an MCP client only ever talks to the BFF.
 `/.well-known/oauth-protected-resource/mcp` to the API. `/oauth/consent` (your
 consent route) and every other path stay the app's.
 
+The relay runs on `@alxia/proxy`, an optional peer the app installs:
+`bun add @alxia/proxy` (without it, see
+[Cannot find package '@alxia/proxy'](./docs/troubleshooting.md#error-cannot-find-package-alxiaproxy-from-alxiareact-routerdistmcpindexjs)).
+
 ```ts
 // app/server.ts
 import { createServer } from '@alxia/react-router';
@@ -1625,11 +1629,11 @@ From `@alxia/react-router/fetcher` (`react` and `react-router` are its imports; 
 | `useRevalidateOnFocus({ minHiddenMs?, enabled? }?)`, `RevalidateOnFocusOptions` | `useRevalidator` on the page's return, no timer: when the tab becomes visible or the window gains focus after being hidden or blurred for at least `minHiddenMs` (default `30_000`), revalidates the route's loaders once; skips a revalidation already in flight; `enabled: false` removes the listeners |
 | `useDebouncedFetcher(value, to, { delayMs?, minLength?, enabled?, key?, keep? }?)`, `DebouncedFetcher`, `DebouncedFetcherOptions`, `DebouncedFetcherState` | a resource route loaded for what is typed: one `fetcher.load` after `delayMs` (250) without a change and from `minLength` (1) trimmed characters; `to` is a URL or `(value) => url`; returns `{ data, stale, state, retry }`: `data` is the answer for the value as it stands, else the previous one with `stale` set; `state` is `'idle' \| 'waiting' \| 'loading' \| 'done'`; `keep(answer)` filters what may stay as the stale answer; `retry()` (stable) asks again at once |
 
-From `@alxia/react-router/mcp` (imports `@alxia/proxy`):
+From `@alxia/react-router/mcp` (needs `@alxia/proxy`, installed by the app):
 
 | export | |
 | --- | --- |
-| `mcpRelay({ api, secret: { header, value }, timeout? })`, `McpRelayOptions` | a `beforeAll` plugin relaying `/mcp`, `/oauth/{authorize,token,register,revoke}`, `/.well-known/oauth-authorization-server` and `/.well-known/oauth-protected-resource/mcp` (exact paths, any method) to `api`. Request: `Authorization`, `Origin`, method and body unchanged; `Cookie` removed; no Bearer added; `X-Forwarded-For` overwritten with `ctx.ip`; the secret header set over any client copy; body limit 256 KiB on `/mcp` and 64 KiB on `/oauth/*` (413). Response: status, streamed body, `WWW-Authenticate` and `Retry-After` kept; `Set-Cookie` removed; `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` and `X-Content-Type-Options: nosniff` set; `Location` not rewritten. `timeout` (60 000 ms) is the wait for the API's headers, then a 504 |
+| `mcpRelay({ api, secret: { header, value }, timeout? })`, `McpRelayOptions` | a `beforeAll` plugin relaying the MCP and OAuth paths to `api`; see the guide |
 
 From `@alxia/react-router/subscription` (no import, no peer):
 
