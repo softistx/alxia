@@ -325,6 +325,7 @@ is, so adopting the package does not sign anyone out.
 ### Using them
 
 ```ts
+import { data } from 'react-router';
 import { cookies } from './cookies.server';
 
 // After a sign-in: the API's token and the session's end.

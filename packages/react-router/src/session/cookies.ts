@@ -1,5 +1,6 @@
 import {
 	checkSameSite,
+	hasCookie,
 	isCookieName,
 	isCookiePath,
 	millisOf,
@@ -124,15 +125,6 @@ export interface NoChallengeCookies {
 }
 
 const PREFIX = /^__(?:Host|Secure)-/;
-
-/** Whether a `Cookie` pair named `name` is in the request, whatever its value: `readCookie`'s split, without its checks on the value. */
-function hasCookie(request: Request, name: string): boolean {
-	for (const pair of request.headers.get('cookie')?.split(';') ?? []) {
-		const index = pair.indexOf('=');
-		if (index >= 0 && pair.slice(0, index).trim() === name) return true;
-	}
-	return false;
-}
 
 function checkName(label: string, name: string): void {
 	if (!isCookieName(name)) {

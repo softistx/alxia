@@ -344,6 +344,20 @@ describe('present', () => {
 		);
 	});
 
+	test('a pair with no value sign: false', () => {
+		expect(production().present(withCookie('__Host-my-app_session'))).toBe(
+			false,
+		);
+	});
+
+	test('a duplicate pair, the first empty: true', () => {
+		expect(
+			production().present(
+				withCookie('__Host-my-app_session=; __Host-my-app_session=x'),
+			),
+		).toBe(true);
+	});
+
 	test('not secure: the base name is the session cookie', () => {
 		expect(development().present(withCookie('my-app_session=garbage'))).toBe(
 			true,
