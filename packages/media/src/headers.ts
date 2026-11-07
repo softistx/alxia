@@ -9,13 +9,22 @@ const YEAR = 31_536_000;
 /** The types a browser may show in the page itself; the others are downloaded. */
 const INLINE = new Set(['application/pdf']);
 
-/** The type a file is served as: the one stored if the kind accepts it, else the kind's only type, else bytes. */
+/**
+ * The type a file is served as: the one stored if the kind accepts it (or,
+ * for a size, if its `renditions` make it), else the kind's only type, else
+ * bytes.
+ */
 export function servedType(
 	kind: MediaKind<never>,
 	stored: string | undefined,
+	sized = false,
 ): { type: string; known: boolean } {
 	const essence = (stored ?? '').split(';')[0]?.trim().toLowerCase() ?? '';
-	if (essence !== '' && kind.accept.includes(essence)) {
+	const made = sized ? (kind.renditions?.types ?? []) : [];
+	if (
+		essence !== '' &&
+		(kind.accept.includes(essence) || made.includes(essence))
+	) {
 		return { type: essence, known: true };
 	}
 	if (kind.accept.length === 1 && kind.accept[0] !== undefined) {
@@ -32,9 +41,10 @@ export function servedType(
 export function mediaHeaders(
 	kind: MediaKind<never>,
 	opened: Pick<OpenedObject, 'eTag' | 'lastModified' | 'contentType'>,
+	sized = false,
 ): Headers {
 	const headers = new Headers();
-	const { type, known } = servedType(kind, opened.contentType);
+	const { type, known } = servedType(kind, opened.contentType, sized);
 	headers.set('content-type', type);
 	headers.set(
 		'cache-control',

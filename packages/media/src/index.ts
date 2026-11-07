@@ -21,6 +21,11 @@ export {
 	type MediaRefusalDetails,
 	type MediaRefusalStatus,
 } from './refusal';
+export type {
+	MediaFile,
+	MediaRendition,
+	MediaRenditions,
+} from './rendition';
 export { type MediaRoutesOptions, mediaRoutes } from './routes';
 export { MEDIA_SIGNATURES } from './sniff';
 export type { MediaUpload } from './write';

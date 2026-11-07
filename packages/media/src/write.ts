@@ -7,6 +7,7 @@ import type { MediaBucket } from './bucket';
 import { isMediaKey, mediaObjectKey, newMediaKey } from './key';
 import { essenceOf, type MediaContext, type MediaKind } from './kind';
 import { MediaRefusal } from './refusal';
+import { storeRenditions } from './rendition';
 import { SNIFF_BYTES, sniffs } from './sniff';
 
 /** What a successful upload answers: the key to keep, never a URL. */
@@ -42,6 +43,24 @@ async function store(
 }
 
 /**
+ * Stores the request's body as a new file of `kind`, then, for a kind with
+ * `renditions`, what it makes of it (see `storeRenditions`).
+ */
+export async function upload(
+	ctx: MediaContext<object>,
+	kind: MediaKind<object>,
+	bucket: MediaBucket,
+	timeoutMs: number,
+): Promise<MediaUpload> {
+	const stored = await storeBody(ctx, kind, bucket, timeoutMs);
+	const { renditions } = kind;
+	if (renditions !== undefined) {
+		await storeRenditions(bucket, { ...kind, renditions }, stored, timeoutMs);
+	}
+	return stored;
+}
+
+/**
  * Stores the request's body as a new file of `kind`. In order: the caller
  * may write, the kind's throttle lets it through (before a byte is read),
  * the type is one the kind accepts, the declared length is within the
@@ -52,7 +71,7 @@ async function store(
  * `timeoutMs`, restarted at each chunk: a client that stalls is refused
  * `stalled` (408), and nothing is stored.
  */
-export async function upload(
+async function storeBody(
 	ctx: MediaContext<object>,
 	kind: MediaKind<object>,
 	bucket: MediaBucket,

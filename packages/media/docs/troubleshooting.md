@@ -15,6 +15,14 @@ TypeScript error.
 - [`TypeError: mediaRoutes(): the kind … is given twice`](#typeerror-mediaroutes-the-kind--is-given-twice)
 - [`TypeError: mediaRoutes(): prefix … must start with "/"`](#typeerror-mediaroutes-prefix--must-start-with-)
 - [`the plugin reads "viewer", which this app's context does not give`](#the-plugin-reads-viewer-which-this-apps-context-does-not-give)
+- [`TypeError: defineMediaKind(…): renditions needs sizes, the names of what it makes`](#typeerror-definemediakind-renditions-needs-sizes-the-names-of-what-it-makes)
+- [`TypeError: defineMediaKind(…): renditions lists no content type`](#typeerror-definemediakind-renditions-lists-no-content-type)
+- [`TypeError: defineMediaKind(…): renditions type … is not an exact content type`](#typeerror-definemediakind-renditions-type--is-not-an-exact-content-type)
+- [`@softistx/image needs Bun 1.4.1 or later, where Bun.Image exists`](#softistximage-needs-bun-141-or-later-where-bunimage-exists)
+- [`Error: @alxia/media/image needs @softistx/image, an optional peer that is not installed: bun add @softistx/image`](#error-alxiamediaimage-needs-softistximage-an-optional-peer-that-is-not-installed-bun-add-softistximage)
+- [`error: Could not resolve: "@softistx/image". Maybe you need to "bun install"?`](#error-could-not-resolve-softistximage-maybe-you-need-to-bun-install)
+- [`TypeError: withImageRendition(): format must be "png" or "webp", got …`](#typeerror-withimagerendition-format-must-be-png-or-webp-got-)
+- [`TypeError: sizes must be unique, got […]`, or another option message from `withImageRendition`](#typeerror-sizes-must-be-unique-got--or-another-option-message-from-withimagerendition)
 
 **Uploads**
 
@@ -25,6 +33,11 @@ TypeScript error.
 - [`408 stalled`](#408-stalled)
 - [`429 throttled`](#429-throttled)
 - [`503 unavailable` after a long upload](#503-unavailable-after-a-long-upload)
+- [`422 unprocessable`](#422-unprocessable)
+- [`415 unsupported_type` for a GIF or a HEIC sent to an image kind](#415-unsupported_type-for-a-gif-or-a-heic-sent-to-an-image-kind)
+- [`TypeError: <kind>: renditions made the size …, which sizes does not list`](#typeerror-kind-renditions-made-the-size--which-sizes-does-not-list)
+- [`TypeError: <kind>: renditions made a …, which renditions.types does not list`](#typeerror-kind-renditions-made-a--which-renditionstypes-does-not-list)
+- [`Error: @alxia/media: <kind>/<key> was gone right after its upload`](#error-alxiamedia-kindkey-was-gone-right-after-its-upload)
 
 **Reads**
 
@@ -33,6 +46,7 @@ TypeScript error.
 - [The browser downloads a file instead of showing it](#the-browser-downloads-a-file-instead-of-showing-it)
 - [A file is fetched again on every page load](#a-file-is-fetched-again-on-every-page-load)
 - [`416` with `Content-Range: bytes */…`](#416-with-content-range-bytes-)
+- [`404` at a size, for a picture uploaded before the size was added](#404-at-a-size-for-a-picture-uploaded-before-the-size-was-added)
 
 ## Startup
 
@@ -135,6 +149,66 @@ nothing before `.plugin(mediaRoutes(…))` adds it. Mount the routes after the
 middleware or `derive` that gives it. See
 [core's troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/core/docs/troubleshooting.md).
 
+### `TypeError: defineMediaKind(…): renditions needs sizes, the names of what it makes`
+
+A kind was given `renditions` and no `sizes`. Each rendition is stored and
+served under a size, so list them: `sizes: ['text']`. `withImageRendition`
+gives both. A `sizes` written after the spread overrides the image's, which
+leaves its renditions unmatched, so write none beside it.
+
+### `TypeError: defineMediaKind(…): renditions lists no content type`
+
+`renditions.types` is empty. List the exact types `make` returns:
+`types: ['image/png']`.
+
+### `TypeError: defineMediaKind(…): renditions type … is not an exact content type`
+
+A `renditions.types` entry has a wildcard, parameters or upper case:
+`image/*`, `text/plain; charset=utf-8`, `Image/PNG`. Give `image/png`,
+`text/plain`.
+
+### `@softistx/image needs Bun 1.4.1 or later, where Bun.Image exists`
+
+Thrown as a `TypeError` by `@softistx/image` when `withImageRendition` is
+called on an older Bun, or on Node: the pictures are decoded and encoded by
+`Bun.Image`, which Bun 1.4.1 added. Upgrade Bun (`bun upgrade`) and run the
+server with it; in a Dockerfile, use an `oven/bun` image of 1.4.1 or later.
+
+### `Error: @alxia/media/image needs @softistx/image, an optional peer that is not installed: bun add @softistx/image`
+
+`@alxia/media/image` imports `@softistx/image` when it is itself imported, so
+the app fails at startup, not at the first upload. Install the peer. It is on
+GitHub Packages: map the `@softistx` scope in `bunfig.toml` and export
+`GITHUB_TOKEN`, a token with `read:packages`, as the README shows:
+
+```sh
+bun add @softistx/image
+```
+
+An app that imports only `@alxia/media` never needs it.
+
+### `error: Could not resolve: "@softistx/image". Maybe you need to "bun install"?`
+
+Bun's own message, from `bun build` bundling a server that imports
+`@alxia/media/image` without the peer installed: the subpath imports it by a
+literal specifier, so the bundler looks for it and puts it in the bundle.
+Install it as in the entry above and build again.
+
+### `TypeError: withImageRendition(): format must be "png" or "webp", got …`
+
+`format` is the type each size is **stored** as: `'png'` (the default) or
+`'webp'`, nothing else. It does not limit what may be uploaded, which is the
+kind's `accept`.
+
+### `TypeError: sizes must be unique, got […]`, or another option message from `withImageRendition`
+
+`withImageRendition` hands `sizes`, `minSide`, `maxPixels`, `quality` and
+`concurrency` to `@softistx/image`'s `defineImageSet`, which checks them where
+the kind is declared: `sizes must be a non-empty array of whole numbers`,
+`sizes[] must be a whole number of 1 to 4096, got …`, `quality must be a
+whole number of 1 to 100, got …`. `sizes` are pixels (`[256, 64]`), not names.
+Each message is explained in `@softistx/image`'s troubleshooting page.
+
 ## Uploads
 
 ### `415 unsupported_type` for a file that is the right type
@@ -190,6 +264,45 @@ bucket that stopped taking bytes or answering. A client that stopped sending
 is `408 stalled` instead. Check the bucket's health, and raise
 `writeTimeoutMs` if it is legitimately slow.
 
+### `422 unprocessable`
+
+The kind's `renditions` could not be made, and nothing was stored. With
+`withImageRendition`, `reason` in the body says why:
+
+- `decode`: the first bytes are a PNG, JPEG or WebP and the rest is damaged
+  or cut short. Send the whole file;
+- `dimensions`: the short side is under `minSide`, the largest size by
+  default, since nothing is enlarged. Ask for a larger picture, or pass a
+  smaller `minSide`;
+- `pixels`: the picture claims more than `maxPixels` (25 000 000 by default).
+
+A `make` of your own throws `new MediaRefusal('unprocessable', { reason })`
+with its own reasons.
+
+### `415 unsupported_type` for a GIF or a HEIC sent to an image kind
+
+The upload passed `accept` and the sniff, then `@softistx/image` could not
+decode its format: a GIF, an AVIF, or a HEIC on Linux. It decodes PNG, JPEG
+and WebP everywhere. Keep the kind's `accept` to those three.
+
+### `TypeError: <kind>: renditions made the size …, which sizes does not list`
+
+The upload answers `500`: a `make` of your own returned a size the kind does
+not list, and the file was removed. Return only the kind's `sizes`, or add the
+size to them.
+
+### `TypeError: <kind>: renditions made a …, which renditions.types does not list`
+
+The same, for the type: `make` returned a `contentType` that is not in
+`renditions.types`. Add it, so a read serves it as that type.
+
+### `Error: @alxia/media: <kind>/<key> was gone right after its upload`
+
+The upload's `500`: the file was stored, then the bucket did not have it when
+it was read back for its renditions. Something else deletes in that folder
+(a lifecycle rule, a sweep of unreferenced keys run during the upload): spare
+keys younger than a few minutes.
+
 ## Reads
 
 ### `404` for a file that exists
@@ -231,3 +344,14 @@ prefix. A browser still revalidates on a hard reload; with the `ETag` that is a
 
 The client asked for bytes past the end (`bytes=5000-` on a 1000-byte file). The
 header carries the size. Browsers recover by asking again from the start.
+
+### `404` at a size, for a picture uploaded before the size was added
+
+Renditions are made at upload. A size added to `withImageRendition` later
+exists only for pictures uploaded after; an older key answers `404` at it,
+with the other sizes still served. Make the missing renditions once, in a
+script over the existing keys: open the original at `mediaObjectKey(kind,
+key)`, pass its bytes to the kind's `renditions.make({ key, contentType,
+bytes })`, and `bucket.put` each rendition it returns at
+`mediaObjectKey(kind, key, rendition.size)` with its `contentType`. Or ask
+for the picture again.

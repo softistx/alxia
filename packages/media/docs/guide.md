@@ -228,6 +228,148 @@ existing folder and keep the existing UUIDs as keys. The object's stored
 `Content-Type` is what is served, when the kind accepts it. A kind with a single
 accepted type serves objects stored without a type as that type.
 
+## Images
+
+`@alxia/media/image` turns a kind into an image kind: every picture it takes
+is made into square renditions at upload, served at
+`<prefix>/<kind>/<key>/<size>`. It needs **Bun 1.4.1 or later**, where
+`Bun.Image` exists, and its optional peer `@softistx/image`. That peer is on
+GitHub Packages, not npm: map the scope in the project's `bunfig.toml` and
+export `GITHUB_TOKEN`, a token with `read:packages`, then install it:
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+```
+
+```sh
+bun add @softistx/image
+```
+
+The subpath imports the peer by a literal specifier when it is imported, so
+an app that bundles its server (`bun build`) carries `@softistx/image` in the
+bundle, and an app without it fails at startup, not at the first upload.
+
+`@alxia/media/image` is import-only: it loads the peer with a top-level
+`await`, so `require('@alxia/media/image')` throws. Use `import`.
+
+```ts
+import { defineMediaKind } from '@alxia/media';
+import { withImageRendition } from '@alxia/media/image';
+
+interface Viewer {
+	readonly viewer: { id: string; canUpload: boolean } | null;
+}
+
+export const avatars = defineMediaKind<Viewer>({
+	name: 'avatars',
+	accept: ['image/png', 'image/jpeg', 'image/webp'],
+	maxBytes: 5 * 1024 * 1024,
+	authorizeWrite: ({ viewer }) => viewer?.canUpload === true,
+	authorizeRead: ({ viewer }) => viewer !== null,
+	...withImageRendition({ sizes: [256, 64] }),
+});
+```
+
+`withImageRendition` gives the kind its `sizes` (`['256', '64']`) and its
+`renditions`. A page shows `/media/avatars/<key>/64` in a list and
+`/media/avatars/<key>/256` on a profile; `/media/avatars/<key>` is the picture
+as it was uploaded.
+
+### Made at upload, not on read
+
+The `PUT` stores the original, reads it back, has `@softistx/image` decode it,
+and stores each size before it answers. A `GET` of a size streams a stored
+object, exactly as the file is streamed, so:
+
+- reading costs no decoding: a page with fifty thumbnails makes the server
+  resize nothing, and nobody can make it resize by asking for sizes;
+- each size is its own object, with its own `ETag`, `304` and `Range`;
+- a picture that cannot be made into its sizes is refused to the person who
+  uploads it (`422`), not served as a `404` to everyone after.
+
+The cost is the upload's time (a decode and one resize per size) and the
+storage of each size. A size added later exists only for pictures uploaded
+after: older keys answer `404` at it until the app makes their renditions.
+
+### What a rendition is
+
+The centred square of the picture's short side, after the JPEG's EXIF
+rotation, resized to the size, with every piece of metadata (EXIF, GPS, ICC,
+XMP) removed. `format: 'png'` (the default) stores a PNG, for a PDF renderer
+or a printer that draws only PNG and JPEG; `format: 'webp'` a smaller WebP for
+a page. The resize goes through WebP: `@softistx/image` makes WebP only, so a
+PNG is the WebP square re-encoded by `Bun.Image`, made at `quality: 100`, and
+the loss is slight but not none. This step is temporary: once
+`@softistx/image` encodes PNG itself, the PNG is made directly. Colour is not converted to sRGB.
+
+By default nothing is enlarged: a picture whose short side is under
+`minSide` (the largest size by default) is refused `422 unprocessable` with
+`reason: 'dimensions'`. A smaller `minSide` accepts it, and then every size
+above its short side is scaled up and comes out soft.
+
+```ts
+import { withImageRendition } from '@alxia/media/image';
+
+export const thumbnails = withImageRendition({
+	sizes: [512, 128],
+	format: 'webp',
+	minSide: 128, // a 300 px picture is taken; its 512 px size is scaled up, soft
+	quality: 85, // the WebP quality, 1 to 100
+	maxPixels: 12_000_000, // refuse a picture claiming more: 422, reason 'pixels'
+});
+```
+
+### Refusals
+
+| what | answer |
+| --- | --- |
+| the bytes are not a picture it decodes, or are damaged | `422 unprocessable`, `reason: 'decode'` |
+| smaller than `minSide` | `422 unprocessable`, `reason: 'dimensions'` |
+| more pixels than `maxPixels` | `422 unprocessable`, `reason: 'pixels'` |
+| a GIF, an AVIF, a HEIC on Linux | `415 unsupported_type` |
+
+In every case the original and any size already stored are removed, so the
+key is never seen. Keep `accept` to `image/png`, `image/jpeg` and `image/webp`.
+
+### Memory
+
+A picture is held in memory while it is decoded: up to `maxBytes`, plus about
+four bytes per pixel. `concurrency` (2 by default) is how many decode at once
+per kind; lower `maxPixels` to bound the worst case. See `@softistx/image`'s
+own documentation for measured figures.
+
+### Renditions of your own
+
+`renditions` is a plain kind option: `{ types, make }`, where `make` is given
+the stored file (`{ key, contentType, bytes }`) and returns
+`{ size, contentType, bytes }` for sizes the kind lists, in types `types`
+lists. A `MediaRefusal` it throws answers the upload; any other error is a
+`500`. Either way the file is removed.
+
+```ts
+import { defineMediaKind, MediaRefusal } from '@alxia/media';
+
+export const transcripts = defineMediaKind({
+	name: 'transcripts',
+	accept: ['application/pdf'],
+	maxBytes: 10 * 1024 * 1024,
+	authorizeWrite: () => true,
+	authorizeRead: () => true,
+	sizes: ['text'],
+	renditions: {
+		types: ['text/plain'],
+		make: async ({ bytes }) => {
+			const text = await extractText(bytes);
+			if (text === '') throw new MediaRefusal('unprocessable', { reason: 'empty' });
+			return [{ size: 'text', contentType: 'text/plain', bytes: new TextEncoder().encode(text) }];
+		},
+	},
+});
+
+declare function extractText(pdf: Uint8Array): Promise<string>;
+```
+
 ## Testing
 
 `@softistx/s3/testing` starts SeaweedFS with no Docker. Specs then see real

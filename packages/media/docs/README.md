@@ -6,6 +6,6 @@ answers, the errors you may meet, and what is coming.
 
 | Page | Read it when |
 | --- | --- |
-| [Guide](guide.md) | adding media to an app, choosing who may read and write, uploading and serving from a browser, running behind a proxy, or testing it |
+| [Guide](guide.md) | adding media to an app, choosing who may read and write, image sizes with `@alxia/media/image`, uploading and serving from a browser, running behind a proxy, or testing it |
 | [Troubleshooting](troubleshooting.md) | something went wrong and you have the status or the message |
 | [Roadmap](roadmap.md) | wondering what is coming, and what is not planned |

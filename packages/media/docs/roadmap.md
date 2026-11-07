@@ -7,10 +7,13 @@ package's `CHANGELOG.md` once the first one is published.
 
 ## Now
 
-- **Images.** An opt-in `@alxia/media/image` subpath: an upload that is
-  decoded, resized into the kind's `sizes` and stored as WebP, and a PNG
-  rendition made on read for a document that draws only PNG and JPEG.
-  `@softistx/image` is its optional peer.
+- **Images.** An opt-in `@alxia/media/image` subpath: `withImageRendition`
+  decodes each uploaded picture and stores its sizes as PNG squares (for a
+  document that draws only PNG and JPEG) or WebP, made at upload and served
+  by the same routes, each size with its own `ETag`. A kind's `renditions`
+  option lets an app make renditions of its own. `@softistx/image` is the
+  subpath's optional peer. Built, not released yet: it ships with the
+  package's first release, and more of the effort is still to come.
 
 ## Next
 

@@ -2,6 +2,7 @@
 
 import type { BaseContext, Empty } from '@alxia/core';
 import { isMediaKindName, isMediaSize, type MediaKey } from './key';
+import type { MediaRenditions } from './rendition';
 import { canSniff } from './sniff';
 
 type MaybePromise<T> = T | Promise<T>;
@@ -48,10 +49,16 @@ interface KindBase<Requires extends object> {
 	) => MaybePromise<ThrottleDecision>;
 	/**
 	 * Named renditions stored beside the file (`<kind>/<key>/<size>`), served
-	 * by `GET <prefix>/<kind>/<key>/<size>`. The routes never make one: the
-	 * app, or `@alxia/media/image`, writes them. A size not listed is a 404.
+	 * by `GET <prefix>/<kind>/<key>/<size>`. A `GET` never makes one: the
+	 * upload does, through `renditions`, or the app writes them. A size not
+	 * listed is a 404.
 	 */
 	readonly sizes?: readonly string[];
+	/**
+	 * What each upload is made into, stored under its `sizes` before the
+	 * `PUT` answers. `withImageRendition` from `@alxia/media/image` gives one.
+	 */
+	readonly renditions?: MediaRenditions;
 	/**
 	 * Whether an upload's first bytes must be those of its declared type
 	 * (default `true`). `false` takes a type this package has no signature
@@ -90,6 +97,7 @@ export interface MediaKind<Requires extends object = Empty> {
 	readonly public: boolean;
 	readonly sniff: boolean;
 	readonly sizes: readonly string[];
+	readonly renditions: MediaRenditions | undefined;
 	readonly authorizeWrite: (
 		ctx: MediaContext<Requires>,
 	) => MaybePromise<boolean>;
@@ -111,6 +119,33 @@ export function essenceOf(type: string): string {
 }
 
 const TYPE = /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/;
+
+/** Whether `type` is an exact content type: no wildcard, no parameters, lower case. */
+const isExactType = (type: string) =>
+	TYPE.test(essenceOf(type)) && essenceOf(type) === type;
+
+function checkRenditions(
+	where: string,
+	sizes: readonly string[],
+	renditions: MediaRenditions | undefined,
+): void {
+	if (renditions === undefined) return;
+	if (sizes.length === 0) {
+		throw new TypeError(
+			`${where}: renditions needs sizes, the names of what it makes`,
+		);
+	}
+	if (renditions.types.length === 0) {
+		throw new TypeError(`${where}: renditions lists no content type`);
+	}
+	for (const type of renditions.types) {
+		if (!isExactType(type)) {
+			throw new TypeError(
+				`${where}: renditions type ${JSON.stringify(type)} is not an exact content type`,
+			);
+		}
+	}
+}
 
 /**
  * A kind of file: its name, the types and size it takes, and who may
@@ -149,7 +184,7 @@ export function defineMediaKind<Requires extends object = Empty>(
 	const sniff = input.sniff ?? true;
 	const accept = input.accept.map((type) => {
 		const essence = essenceOf(type);
-		if (!TYPE.test(essence) || essence !== type) {
+		if (!isExactType(type)) {
 			throw new TypeError(
 				`${where}: ${JSON.stringify(type)} is not an exact content type (no wildcard, no parameters)`,
 			);
@@ -169,6 +204,7 @@ export function defineMediaKind<Requires extends object = Empty>(
 			);
 		}
 	}
+	checkRenditions(where, sizes, input.renditions);
 	const isPublic = input.public === true;
 	if (!isPublic && typeof input.authorizeRead !== 'function') {
 		throw new TypeError(`${where}: give authorizeRead, or public: true`);
@@ -180,6 +216,7 @@ export function defineMediaKind<Requires extends object = Empty>(
 		public: isPublic,
 		sniff,
 		sizes: [...sizes],
+		renditions: input.renditions,
 		authorizeWrite: input.authorizeWrite,
 		authorizeRead: input.authorizeRead ?? (() => true),
 		authorizeDelete: input.authorizeDelete,
