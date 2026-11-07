@@ -304,3 +304,66 @@ describe('sameSite on the challenge cookie', () => {
 		expect(strict.destroyChallenge()).toEndWith('; SameSite=Strict');
 	});
 });
+
+describe('present', () => {
+	test('absent: false', () => {
+		expect(production().present(new Request('http://my-app.test/'))).toBe(
+			false,
+		);
+	});
+
+	test('well-formed: true', () => {
+		const cookies = production();
+		const pair = cookies.commit('t', END, NOW).split('; ')[0] as string;
+		expect(cookies.present(withCookie(pair))).toBe(true);
+	});
+
+	test('malformed value: true, though read and token are null', () => {
+		const cookies = production();
+		const request = withCookie('__Host-my-app_session=garbage');
+		expect(cookies.present(request)).toBe(true);
+		expect(cookies.read(request)).toBeNull();
+		expect(cookies.token(request)).toBeNull();
+	});
+
+	test('an empty value is still present', () => {
+		expect(production().present(withCookie('__Host-my-app_session='))).toBe(
+			true,
+		);
+	});
+
+	test('another cookie whose name starts with the session name: false', () => {
+		expect(
+			production().present(withCookie('__Host-my-app_sessionx=garbage')),
+		).toBe(false);
+	});
+
+	test('secure: the unprefixed name is not the session cookie', () => {
+		expect(production().present(withCookie('my-app_session=garbage'))).toBe(
+			false,
+		);
+	});
+
+	test('a pair with no value sign: false', () => {
+		expect(production().present(withCookie('__Host-my-app_session'))).toBe(
+			false,
+		);
+	});
+
+	test('a duplicate pair, the first empty: true', () => {
+		expect(
+			production().present(
+				withCookie('__Host-my-app_session=; __Host-my-app_session=x'),
+			),
+		).toBe(true);
+	});
+
+	test('not secure: the base name is the session cookie', () => {
+		expect(development().present(withCookie('my-app_session=garbage'))).toBe(
+			true,
+		);
+		expect(
+			development().present(withCookie('__Host-my-app_session=garbage')),
+		).toBe(false);
+	});
+});

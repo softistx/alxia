@@ -81,15 +81,22 @@ export function serializeCookie(
 	].join('; ');
 }
 
+/** The raw values of the request's cookies named `name`, in order, trimmed. */
+function* rawValues(request: Request, name: string): Generator<string> {
+	for (const pair of request.headers.get('cookie')?.split(';') ?? []) {
+		const index = pair.indexOf('=');
+		if (index >= 0 && pair.slice(0, index).trim() === name) {
+			yield pair.slice(index + 1).trim();
+		}
+	}
+}
+
 /**
  * A cookie of the request: the first one of that name that is not empty,
  * decoded; `null` when there is none, or when it is not valid percent-encoding.
  */
 export function readCookie(request: Request, name: string): string | null {
-	for (const pair of request.headers.get('cookie')?.split(';') ?? []) {
-		const index = pair.indexOf('=');
-		if (index < 0 || pair.slice(0, index).trim() !== name) continue;
-		const raw = pair.slice(index + 1).trim();
+	for (const raw of rawValues(request, name)) {
 		if (!raw) continue;
 		try {
 			return decodeURIComponent(raw);
@@ -98,6 +105,11 @@ export function readCookie(request: Request, name: string): string | null {
 		}
 	}
 	return null;
+}
+
+/** Whether the request has a cookie named `name`, whatever its value. */
+export function hasCookie(request: Request, name: string): boolean {
+	return !rawValues(request, name).next().done;
 }
 
 /** An instant as milliseconds; 0 when it is not a date. */
