@@ -15,10 +15,15 @@ import { isMediaKey } from './key';
 let media: TestMedia;
 let app: ReturnType<typeof mediaApp>;
 
+/** Whatever answers a request: the media app, or one built in a spec. */
+interface Target {
+	request(path: string, init: RequestInit): Response | Promise<Response>;
+}
+
 const put = (
 	body: BodyInit | null,
 	headers: Record<string, string> = {},
-	target = app,
+	target: Target = app,
 	path = '/media/files',
 ) =>
 	target.request(path, {
@@ -215,7 +220,7 @@ describe('callbacks that throw', () => {
 			mediaRoutes([kind], { bucket: media.bucket }),
 		);
 		const log = spyOn(console, 'error').mockImplementation(() => undefined);
-		const written = await put(png(), {}, broken as never);
+		const written = await put(png(), {}, broken);
 		const read = await broken.request(`/media/files/${crypto.randomUUID()}`);
 		log.mockRestore();
 		expect(written.status).toBe(500);
@@ -358,6 +363,33 @@ describe('refusals', () => {
 			put: () => Promise.reject(new S3Error('TIMEOUT', 'k', 'no answer')),
 		} as never);
 		const res = await put(png(), {}, down);
+		expect(res.status).toBe(503);
+		expect(await res.json()).toEqual({ error: 'unavailable' });
+	});
+
+	test('a bucket that stalls while the body is ready is 503 unavailable, not 408 stalled', async () => {
+		const { S3Error } = await import('@softistx/s3');
+		const read: number[] = [];
+		const stalling = mediaApp({
+			...media.bucket,
+			// Like the bucket's idle deadline: it takes a chunk, stops taking
+			// more, then aborts, cancelling the source, and answers TIMEOUT.
+			put: async (_params: unknown, body: ReadableStream<Uint8Array>) => {
+				const reader = body.getReader();
+				const step = await reader.read();
+				read.push(step.value?.length ?? 0);
+				await new Promise((resolve) => setTimeout(resolve, 50));
+				await reader.cancel();
+				throw new S3Error('TIMEOUT', 'k', 'nothing moved in 50ms');
+			},
+		} as never);
+		// Ten chunks, all ready: the body never waits on the client.
+		const res = await put(
+			chunked(png(1000)),
+			{ 'content-length': '1000' },
+			stalling,
+		);
+		expect(read).toEqual([100]);
 		expect(res.status).toBe(503);
 		expect(await res.json()).toEqual({ error: 'unavailable' });
 	});
