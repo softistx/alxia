@@ -47,7 +47,7 @@ number on it. Every release, with each change it made, is in
 
 ## Next
 
-Nothing planned.
+- **MCP relay** (`@alxia/react-router/mcp`): an app serves an API's MCP and OAuth endpoints on its own origin, relayed as a `beforeAll` plugin. The relay forwards the client address and a shared secret, strips cookies and session credentials, streams responses, caps body sizes and hardens the response headers.
 
 ## Later
 
