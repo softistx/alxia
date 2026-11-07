@@ -1117,6 +1117,44 @@ export const action = events.action; // POST
 See the [subscription guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/subscriptions.md)
 for the rules, the options and the errors.
 
+## An API's MCP and OAuth endpoints on the app's origin
+
+`@alxia/react-router/mcp` serves the API's MCP server and its OAuth endpoints
+on the app's own origin, so an MCP client only ever talks to the BFF.
+`mcpRelay` is a `beforeAll` plugin: it relays `/mcp`, `/oauth/authorize`,
+`/oauth/token`, `/oauth/register`, `/oauth/revoke`,
+`/.well-known/oauth-authorization-server` and
+`/.well-known/oauth-protected-resource/mcp` to the API. `/oauth/consent` (your
+consent route) and every other path stay the app's.
+
+```ts
+// app/server.ts
+import { createServer } from '@alxia/react-router';
+import { mcpRelay } from '@alxia/react-router/mcp';
+
+export default createServer({
+	beforeAll: (app) =>
+		app.plugin(
+			mcpRelay({
+				api: 'https://api.internal:3000',
+				secret: { header: 'x-app-proxy-secret', value: process.env.API_PROXY_SECRET ?? '' },
+			}),
+		),
+});
+```
+
+The client's `Authorization`, `Origin`, method and body go through unchanged;
+its Cookie never does and no session Bearer is added. `X-Forwarded-For` is
+the client address the app resolved (set `createServer({ proxy })` behind a
+trusted proxy), and the shared secret header is set on every request so the
+API can trust it. Bodies over 256 KiB on `/mcp` and 64 KiB on `/oauth/*` are a
+413. The response keeps its status, streamed body (SSE included),
+`WWW-Authenticate` and `Retry-After`; `Set-Cookie` is dropped and a
+`Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` and
+`X-Content-Type-Options: nosniff` are added.
+
+See the [MCP relay guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/mcp.md) for the rules, the options and the errors.
+
 ## A UI library's links through React Router
 
 A design system that renders its links through a component of its own (a
@@ -1587,6 +1625,12 @@ From `@alxia/react-router/fetcher` (`react` and `react-router` are its imports; 
 | `useRevalidateOnFocus({ minHiddenMs?, enabled? }?)`, `RevalidateOnFocusOptions` | `useRevalidator` on the page's return, no timer: when the tab becomes visible or the window gains focus after being hidden or blurred for at least `minHiddenMs` (default `30_000`), revalidates the route's loaders once; skips a revalidation already in flight; `enabled: false` removes the listeners |
 | `useDebouncedFetcher(value, to, { delayMs?, minLength?, enabled?, key?, keep? }?)`, `DebouncedFetcher`, `DebouncedFetcherOptions`, `DebouncedFetcherState` | a resource route loaded for what is typed: one `fetcher.load` after `delayMs` (250) without a change and from `minLength` (1) trimmed characters; `to` is a URL or `(value) => url`; returns `{ data, stale, state, retry }`: `data` is the answer for the value as it stands, else the previous one with `stale` set; `state` is `'idle' \| 'waiting' \| 'loading' \| 'done'`; `keep(answer)` filters what may stay as the stale answer; `retry()` (stable) asks again at once |
 
+From `@alxia/react-router/mcp` (imports `@alxia/proxy`):
+
+| export | |
+| --- | --- |
+| `mcpRelay({ api, secret: { header, value }, timeout? })`, `McpRelayOptions` | a `beforeAll` plugin relaying `/mcp`, `/oauth/{authorize,token,register,revoke}`, `/.well-known/oauth-authorization-server` and `/.well-known/oauth-protected-resource/mcp` (exact paths, any method) to `api`. Request: `Authorization`, `Origin`, method and body unchanged; `Cookie` removed; no Bearer added; `X-Forwarded-For` overwritten with `ctx.ip`; the secret header set over any client copy; body limit 256 KiB on `/mcp` and 64 KiB on `/oauth/*` (413). Response: status, streamed body, `WWW-Authenticate` and `Retry-After` kept; `Set-Cookie` removed; `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` and `X-Content-Type-Options: nosniff` set; `Location` not rewritten. `timeout` (60 000 ms) is the wait for the API's headers, then a 504 |
+
 From `@alxia/react-router/subscription` (no import, no peer):
 
 | export | |
@@ -1614,6 +1658,7 @@ The `alxia-react-router` bin, run with `bunx`:
 - [A fetcher's fresh answer](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/fetcher.md): `useFetcherAnswer`: a handler called once per new answer of a keyed fetcher, not for the data it held at mount; `useFetcherPromise`: one submission's answer as a Promise; `useDebouncedFetcher`: a resource route loaded for what is typed; `useVisibleInterval` and `useVisibleRevalidation`: a callback or a revalidation on an interval while the page is visible.
 - [Lists whose state is the URL](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/lists.md): `useSearchChange`, `useSameRouteLoading`, `usePagedRows`: a search that drops the cursor, a skeleton for the same page reloading, a load-more button.
 - [The consent screen of an OAuth server](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/oauth.md): `oauthConsent`, a loader and an action over the janus-oauth GraphQL, and `useConsent`: the decision, the step-up replay and the callback.
+- [MCP and OAuth through the BFF](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/mcp.md): `mcpRelay`, the paths it relays, what it strips and sets on each side, the body limits and the errors.
 - [Subscriptions for a BFF](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/subscriptions.md): exposing a GraphQL subscription to the browser through a resource route: the allow-list, the session's bearer, the headers, the heartbeat, abort and rate limits.
 - [Troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/troubleshooting.md): each message, and the traps that print none.
 - [Roadmap](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/roadmap.md): what is coming, and what is not planned.

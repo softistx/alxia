@@ -3246,3 +3246,27 @@ export const shouldRevalidate = consentShouldRevalidate;
 
 **Fix:** return the API's `approveOAuthRequest` / `denyOAuthRequest` object as is (`{ redirectTo }`), and check the client's registered redirect URI is an http(s) address.
 
+
+### An MCP or OAuth request answers 413
+
+The body is over the relay's limit: 256 KiB on `/mcp`, 64 KiB on `/oauth/*`.
+The API never saw the request.
+
+**Fix:** send less. A client cannot raise the limit; it is part of
+`mcpRelay`.
+
+### An MCP or OAuth request answers 504
+
+The API sent no response headers within `timeout` (60 000 ms by default).
+
+**Fix:** check the API is up and that `api` points at it. A tool that really
+needs longer to start answering is a reason to pass a larger `timeout` to
+`mcpRelay`.
+
+### The API sees the proxy's address for every MCP client
+
+`mcpRelay` forwards `ctx.ip` as `X-Forwarded-For`. Behind a load balancer,
+`ctx.ip` is the balancer's unless the app is told to trust it.
+
+**Fix:** `createServer({ proxy: trustProxy({ trusted: [...] }) })` from
+`@alxia/core`, listing the balancer's addresses.

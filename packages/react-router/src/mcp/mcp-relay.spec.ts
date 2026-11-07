@@ -1,0 +1,323 @@
+import { afterEach, describe, expect, test } from 'bun:test';
+import { alxia, trustProxy } from '@alxia/core';
+import { mcpRelay } from './index';
+
+const secret = { header: 'x-app-proxy-secret', value: 'k3y-0f-sixteen+chars' };
+
+interface Seen {
+	method: string;
+	path: string;
+	headers: Headers;
+	body: string;
+}
+
+let servers: Array<ReturnType<typeof Bun.serve>> = [];
+afterEach(() => {
+	for (const server of servers) server.stop(true);
+	servers = [];
+});
+
+/** A fake API recording what it got, answering with `answer`. */
+function api(answer?: (request: Request) => Response | Promise<Response>) {
+	const seen: Seen[] = [];
+	const server = Bun.serve({
+		port: 0,
+		idleTimeout: 0,
+		async fetch(request) {
+			if (answer !== undefined) return answer(request);
+			seen.push({
+				method: request.method,
+				path: new URL(request.url).pathname,
+				headers: request.headers,
+				body: await request.text(),
+			});
+			return new Response('{"ok":true}', {
+				headers: { 'content-type': 'application/json' },
+			});
+		},
+	});
+	servers.push(server);
+	return { url: `http://localhost:${server.port}`, seen };
+}
+
+const peer = (address: string) =>
+	({ requestIP: () => ({ address }) }) as unknown as Bun.Server<unknown>;
+
+/** The BFF: the relay first, then a page of its own at `/oauth/consent` and `/`. */
+function bff(url: string, options: { timeout?: number } = {}) {
+	return mcpRelay({ api: url, secret, ...options })(
+		alxia({ proxy: trustProxy({ trusted: ['10.0.0.0/8'] }) }),
+	)
+		.get('/oauth/consent', () => new Response('consent page'))
+		.get('/', () => new Response('home'));
+}
+
+const ask = (
+	app: ReturnType<typeof bff>,
+	path: string,
+	init: RequestInit = {},
+	from = '10.0.0.1',
+) => app.fetch(new Request(`http://app.example${path}`, init), peer(from));
+
+const RELAYED = [
+	['POST', '/mcp'],
+	['GET', '/.well-known/oauth-authorization-server'],
+	['GET', '/.well-known/oauth-protected-resource/mcp'],
+	['GET', '/oauth/authorize?client_id=c'],
+	['POST', '/oauth/token'],
+	['POST', '/oauth/register'],
+	['POST', '/oauth/revoke'],
+] as const;
+
+describe('the relayed paths', () => {
+	test('each goes to the API with its method, path and query', async () => {
+		const up = api();
+		const app = bff(up.url);
+		for (const [method, path] of RELAYED) {
+			const response = await ask(app, path, { method });
+			expect(response.status).toBe(200);
+		}
+		expect(up.seen.map((s) => [s.method, s.path])).toEqual(
+			RELAYED.map(([method, path]) => [method, path.split('?')[0]]),
+		);
+	});
+
+	test('/oauth/consent and every other path are the app, not the API', async () => {
+		const up = api();
+		const app = bff(up.url);
+		expect(await (await ask(app, '/oauth/consent')).text()).toBe(
+			'consent page',
+		);
+		expect(await (await ask(app, '/')).text()).toBe('home');
+		for (const path of [
+			'/mcp/',
+			'/mcp/x',
+			'/oauth',
+			'/oauth/other',
+			'/graphql',
+		]) {
+			expect((await ask(app, path)).status).toBe(404);
+		}
+		expect(up.seen).toEqual([]);
+	});
+});
+
+describe('the request', () => {
+	test('Authorization, Origin and the body go unchanged', async () => {
+		const up = api();
+		await ask(bff(up.url), '/mcp', {
+			method: 'POST',
+			headers: {
+				authorization: 'Bearer client-token',
+				origin: 'https://x.example',
+			},
+			body: '{"jsonrpc":"2.0"}',
+		});
+		const [seen] = up.seen;
+		expect(seen?.headers.get('authorization')).toBe('Bearer client-token');
+		expect(seen?.headers.get('origin')).toBe('https://x.example');
+		expect(seen?.body).toBe('{"jsonrpc":"2.0"}');
+	});
+
+	test('the Cookie is stripped and no session Bearer is added', async () => {
+		const up = api();
+		await ask(bff(up.url), '/mcp', {
+			method: 'POST',
+			headers: { cookie: 'session=signed-session-value; other=1' },
+			body: '{}',
+		});
+		const [seen] = up.seen;
+		expect(seen?.headers.get('cookie')).toBeNull();
+		expect(seen?.headers.get('authorization')).toBeNull();
+		expect(JSON.stringify([...(seen?.headers ?? [])])).not.toContain(
+			'signed-session-value',
+		);
+	});
+
+	test('X-Forwarded-For is the resolved client address, never appended to a client copy', async () => {
+		const up = api();
+		const app = bff(up.url);
+		// A trusted proxy says who the client is: that address, alone.
+		await ask(
+			app,
+			'/mcp',
+			{
+				method: 'POST',
+				headers: { 'x-forwarded-for': '203.0.113.9' },
+				body: '{}',
+			},
+			'10.0.0.1',
+		);
+		// An untrusted peer's claim is ignored: its own address, alone.
+		await ask(
+			app,
+			'/mcp',
+			{
+				method: 'POST',
+				headers: { 'x-forwarded-for': '1.2.3.4, 5.6.7.8' },
+				body: '{}',
+			},
+			'198.51.100.4',
+		);
+		expect(up.seen.map((s) => s.headers.get('x-forwarded-for'))).toEqual([
+			'203.0.113.9',
+			'198.51.100.4',
+		]);
+	});
+
+	test('Forwarded and X-Real-IP from the client are dropped', async () => {
+		const up = api();
+		await ask(bff(up.url), '/mcp', {
+			method: 'POST',
+			headers: { forwarded: 'for=1.2.3.4', 'x-real-ip': '1.2.3.4' },
+			body: '{}',
+		});
+		expect(up.seen[0]?.headers.get('forwarded')).toBeNull();
+		expect(up.seen[0]?.headers.get('x-real-ip')).toBeNull();
+	});
+
+	test('the secret header is set, over a copy the client sent', async () => {
+		const up = api();
+		await ask(bff(up.url), '/oauth/token', {
+			method: 'POST',
+			headers: { [secret.header]: 'client-chosen-value' },
+			body: 'grant_type=authorization_code',
+		});
+		expect(up.seen[0]?.headers.get(secret.header)).toBe(secret.value);
+	});
+});
+
+describe('the body limits', () => {
+	const post = (app: ReturnType<typeof bff>, path: string, size: number) =>
+		ask(app, path, { method: 'POST', body: 'x'.repeat(size) });
+
+	test('256 KiB on /mcp: the limit passes, one byte above is a 413', async () => {
+		const up = api();
+		const app = bff(up.url);
+		expect((await post(app, '/mcp', 256 * 1024)).status).toBe(200);
+		expect((await post(app, '/mcp', 256 * 1024 + 1)).status).toBe(413);
+	});
+
+	test('64 KiB on /oauth/*', async () => {
+		const up = api();
+		const app = bff(up.url);
+		for (const name of ['token', 'register', 'revoke']) {
+			expect((await post(app, `/oauth/${name}`, 64 * 1024)).status).toBe(200);
+			expect((await post(app, `/oauth/${name}`, 64 * 1024 + 1)).status).toBe(
+				413,
+			);
+		}
+	});
+});
+
+describe('the response', () => {
+	test('status, WWW-Authenticate and Retry-After pass through (401, 429)', async () => {
+		const challenge =
+			'Bearer resource_metadata="https://app.example/.well-known/oauth-protected-resource/mcp"';
+		const up = api((request) =>
+			new URL(request.url).pathname === '/mcp'
+				? new Response('{}', {
+						status: 401,
+						headers: { 'www-authenticate': challenge },
+					})
+				: new Response('{}', { status: 429, headers: { 'retry-after': '17' } }),
+		);
+		const app = bff(up.url);
+		const unauthorized = await ask(app, '/mcp', { method: 'POST', body: '{}' });
+		expect(unauthorized.status).toBe(401);
+		expect(unauthorized.headers.get('www-authenticate')).toBe(challenge);
+		const limited = await ask(app, '/oauth/token', {
+			method: 'POST',
+			body: 'x',
+		});
+		expect(limited.status).toBe(429);
+		expect(limited.headers.get('retry-after')).toBe('17');
+	});
+
+	test('a redirect keeps its Location as the API wrote it', async () => {
+		const up = api(
+			() =>
+				new Response(null, {
+					status: 302,
+					headers: { location: 'https://app.example/oauth/consent?x=1' },
+				}),
+		);
+		const response = await ask(bff(up.url), '/oauth/authorize?client_id=c');
+		expect(response.status).toBe(302);
+		expect(response.headers.get('location')).toBe(
+			'https://app.example/oauth/consent?x=1',
+		);
+	});
+
+	test('Set-Cookie is stripped; the CSP and nosniff are set, and only the relay sets them', async () => {
+		const headers = new Headers({ 'content-security-policy': 'script-src *' });
+		headers.append('set-cookie', 'a=1; Path=/');
+		headers.append('set-cookie', 'b=2; Path=/');
+		const up = api(() => new Response('{}', { headers }));
+		const app = bff(up.url);
+		const relayed = await ask(app, '/mcp', { method: 'POST', body: '{}' });
+		expect(relayed.headers.get('set-cookie')).toBeNull();
+		expect(relayed.headers.get('content-security-policy')).toBe(
+			"default-src 'none'; frame-ancestors 'none'",
+		);
+		expect(relayed.headers.get('x-content-type-options')).toBe('nosniff');
+		// The app's own page gets no page CSP from the relay.
+		const page = await ask(app, '/');
+		expect(page.headers.get('content-security-policy')).toBeNull();
+	});
+
+	test('an SSE body is streamed: the first event arrives before the last is sent', async () => {
+		let release = () => {};
+		const gate = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		const encoder = new TextEncoder();
+		const up = api(
+			() =>
+				new Response(
+					new ReadableStream({
+						async start(controller) {
+							controller.enqueue(encoder.encode('data: one\n\n'));
+							await gate;
+							controller.enqueue(encoder.encode('data: two\n\n'));
+							controller.close();
+						},
+					}),
+					{ headers: { 'content-type': 'text/event-stream' } },
+				),
+		);
+		const response = await ask(bff(up.url), '/mcp', {
+			method: 'POST',
+			body: '{}',
+		});
+		expect(response.headers.get('content-type')).toBe('text/event-stream');
+		const reader = (response.body as ReadableStream<Uint8Array>).getReader();
+		const first = await reader.read();
+		expect(new TextDecoder().decode(first.value)).toBe('data: one\n\n');
+		release();
+		const second = await reader.read();
+		expect(new TextDecoder().decode(second.value)).toBe('data: two\n\n');
+	});
+
+	test('past the timeout to the response headers, a 504', async () => {
+		const up = api(async () => {
+			await Bun.sleep(300);
+			return new Response('late');
+		});
+		const response = await ask(bff(up.url, { timeout: 50 }), '/mcp', {
+			method: 'POST',
+			body: '{}',
+		});
+		expect(response.status).toBe(504);
+	});
+});
+
+describe('the options', () => {
+	test('a timeout that is not a positive number is refused when declared', () => {
+		expect(() => bff('http://localhost:1', { timeout: 0 })).toThrow(TypeError);
+	});
+
+	test('an api that is not an http(s) URL is refused when declared', () => {
+		expect(() => mcpRelay({ api: 'ftp://x', secret })).toThrow(TypeError);
+	});
+});
