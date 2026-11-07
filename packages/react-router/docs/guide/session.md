@@ -338,6 +338,11 @@ const token = cookies.token(request);
 // Sign-out.
 headers.append('Set-Cookie', cookies.destroy());
 
+// A guest page: a session cookie that is there but unreadable is cleared.
+// `present` is true for any value, where `token` is null for a malformed one.
+if (!cookies.token(request))
+	return data(guest, cookies.present(request) ? { headers: { 'Set-Cookie': cookies.destroy() } } : undefined);
+
 // A session the API renewed: the cookie is set again only when the expiry moved.
 // An expiry that is absent or not a date changes nothing: the cookie is kept.
 const renewed = cookies.refreshed(session, viewer.sessionExpiresAt); // {} or a Set-Cookie

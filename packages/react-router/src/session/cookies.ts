@@ -65,6 +65,11 @@ export interface SessionCookiesBase {
 	read(request: Request): CookieSession | null;
 	/** The session token of the request, or `null`. */
 	token(request: Request): string | null;
+	/**
+	 * Whether the request carries the session cookie at all, readable or not: a
+	 * guest page clears an unreadable one with `destroy()`.
+	 */
+	present(request: Request): boolean;
 	/** A `Set-Cookie` value keeping `token` until `expiresAt`. */
 	commit(token: string, expiresAt: string | Date, now?: number): string;
 	/** A `Set-Cookie` value removing the session cookie. */
@@ -119,6 +124,15 @@ export interface NoChallengeCookies {
 }
 
 const PREFIX = /^__(?:Host|Secure)-/;
+
+/** Whether a `Cookie` pair named `name` is in the request, whatever its value: `readCookie`'s split, without its checks on the value. */
+function hasCookie(request: Request, name: string): boolean {
+	for (const pair of request.headers.get('cookie')?.split(';') ?? []) {
+		const index = pair.indexOf('=');
+		if (index >= 0 && pair.slice(0, index).trim() === name) return true;
+	}
+	return false;
+}
 
 function checkName(label: string, name: string): void {
 	if (!isCookieName(name)) {
@@ -223,6 +237,7 @@ export function sessionCookies(
 		names: { session },
 		read,
 		token: (request) => read(request)?.token ?? null,
+		present: (request) => hasCookie(request, session),
 		commit,
 		destroy: () => clear(session),
 		refreshed(current, expiresAt) {
