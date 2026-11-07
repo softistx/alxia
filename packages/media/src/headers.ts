@@ -1,0 +1,59 @@
+/** The headers of a served file. */
+
+import type { OpenedObject } from '@softistx/s3';
+import type { MediaKind } from './kind';
+
+/** A year: a key is fresh per upload, so what is under it never changes. */
+const YEAR = 31_536_000;
+
+/** The types a browser may show in the page itself; the others are downloaded. */
+const INLINE = new Set(['application/pdf']);
+
+/** The type a file is served as: the one stored if the kind accepts it, else the kind's only type, else bytes. */
+export function servedType(
+	kind: MediaKind<never>,
+	stored: string | undefined,
+): { type: string; known: boolean } {
+	const essence = (stored ?? '').split(';')[0]?.trim().toLowerCase() ?? '';
+	if (essence !== '' && kind.accept.includes(essence)) {
+		return { type: essence, known: true };
+	}
+	if (kind.accept.length === 1 && kind.accept[0] !== undefined) {
+		return { type: kind.accept[0], known: true };
+	}
+	return { type: 'application/octet-stream', known: false };
+}
+
+/**
+ * The headers every answer about a file carries: how long it is kept, that
+ * the browser must not guess its type, who may embed it, and a CSP that
+ * leaves a document opened directly no script and no network.
+ */
+export function mediaHeaders(
+	kind: MediaKind<never>,
+	opened: Pick<OpenedObject, 'eTag' | 'lastModified' | 'contentType'>,
+): Headers {
+	const headers = new Headers();
+	const { type, known } = servedType(kind, opened.contentType);
+	headers.set('content-type', type);
+	headers.set(
+		'cache-control',
+		kind.public
+			? `public, max-age=${YEAR}, immutable`
+			: `private, max-age=${YEAR}, immutable`,
+	);
+	headers.set('x-content-type-options', 'nosniff');
+	headers.set(
+		'cross-origin-resource-policy',
+		kind.public ? 'cross-origin' : 'same-origin',
+	);
+	headers.set('content-security-policy', "sandbox; default-src 'none'");
+	headers.set('accept-ranges', 'bytes');
+	if (!known) headers.set('content-disposition', 'attachment');
+	else if (INLINE.has(type)) headers.set('content-disposition', 'inline');
+	if (opened.eTag) headers.set('etag', opened.eTag);
+	if (opened.lastModified) {
+		headers.set('last-modified', opened.lastModified.toUTCString());
+	}
+	return headers;
+}

@@ -1,0 +1,236 @@
+# Guide
+
+## The idea
+
+A browser never talks to the bucket. It asks your server, and your server
+streams the object back:
+
+```
+browser  ->  your server (@alxia/media routes)  ->  private bucket
+```
+
+That removes a whole class of setup: no presigned URL to sign per read, no
+public hostname for storage, no CORS rule on the bucket, no `img-src` for
+another origin in your CSP. The cost is that file bytes cross your server,
+which `@alxia/media` keeps cheap by streaming them in both directions.
+
+A file is identified by its **key**, a UUID the upload answers. A record keeps
+the key, never a URL.
+
+## Mounting the routes
+
+```ts
+import { alxia } from '@alxia/core';
+import { defineMediaKind, mediaRoutes } from '@alxia/media';
+import { bindBucket, defineBucket } from '@softistx/s3';
+
+interface Session {
+	readonly session: { userId: string; roles: readonly string[] } | null;
+}
+
+const bucket = bindBucket(
+	defineBucket({ bucket: 'media', key: (p: { key: string }) => p.key }),
+	{ accessKeyId: 'id', secretAccessKey: 'secret', endpoint: 'http://s3:9000' },
+);
+
+const questionFiles = defineMediaKind<Session>({
+	name: 'question-files',
+	accept: ['image/png', 'image/jpeg', 'image/webp', 'audio/mpeg', 'application/pdf'],
+	maxBytes: 10 * 1024 * 1024,
+	authorizeWrite: ({ session }) => session?.roles.includes('editor') === true,
+	authorizeRead: ({ session }) => session !== null,
+});
+
+export const app = alxia()
+	.derive(({ request }) => ({ session: readSession(request) }))
+	.plugin(mediaRoutes([questionFiles], { bucket }));
+
+declare function readSession(request: Request): Session['session'];
+```
+
+The bucket is bound with a `key` function that returns the `key` it is given:
+the routes choose the layout (`<kind>/<key>`) and pass their own deadlines.
+
+**Authenticate before you mount.** `mediaRoutes` reads nothing about the
+caller: `authorizeRead` and `authorizeWrite` receive the context your earlier
+middlewares built. Reject credentials you do not want to serve media to (an
+API key, say) in that middleware, or in the callbacks.
+
+## Who may read
+
+`authorizeRead(ctx, key)` decides per key, so the rule can depend on the
+record that carries it:
+
+```ts
+import { defineMediaKind } from '@alxia/media';
+
+declare function isInPublishedQuiz(key: string): Promise<boolean>;
+declare function isInViewersAttempt(userId: string, key: string): Promise<boolean>;
+
+interface Viewer {
+	readonly viewer: { id: string; canEdit: boolean } | null;
+}
+
+export const questionMedia = defineMediaKind<Viewer>({
+	name: 'question-media',
+	accept: ['image/png'],
+	maxBytes: 1024 * 1024,
+	authorizeWrite: ({ viewer }) => viewer?.canEdit === true,
+	authorizeRead: async ({ viewer }, key) => {
+		if (viewer === null) return false;
+		if (viewer.canEdit) return true;
+		return (await isInPublishedQuiz(key)) || (await isInViewersAttempt(viewer.id, key));
+	},
+});
+```
+
+A refusal and a missing object both answer `404` with the same body, so a
+caller cannot tell a key that exists from one that does not. `authorizeRead`
+runs only for a key that is a well-formed UUID; anything else is a 404 before
+your code is called.
+
+A **public** kind (`public: true`) has no `authorizeRead` and is served with
+`Cache-Control: public` and `Cross-Origin-Resource-Policy: cross-origin`.
+Choose it deliberately: anyone who learns a key can read the file.
+
+## Who may write, and how often
+
+`authorizeWrite` is the permission. `throttle` is the budget, and it runs
+**after** the permission, so a caller who may not upload spends none of it, and
+**before** a byte of the body is read:
+
+```ts
+import { defineMediaKind } from '@alxia/media';
+
+const uploads = new Map<string, { count: number; resetAt: number }>();
+
+function spend(userId: string, limit: number, windowMs: number): number | true {
+	const now = Date.now();
+	const entry = uploads.get(userId);
+	if (entry === undefined || entry.resetAt <= now) {
+		uploads.set(userId, { count: 1, resetAt: now + windowMs });
+		return true;
+	}
+	entry.count += 1;
+	return entry.count <= limit ? true : Math.ceil((entry.resetAt - now) / 1000);
+}
+
+export const avatars = defineMediaKind<{ user: { id: string } }>({
+	name: 'avatars',
+	accept: ['image/png', 'image/jpeg'],
+	maxBytes: 512 * 1024,
+	authorizeWrite: () => true,
+	authorizeRead: () => true,
+	// true lets it through; a number refuses with that Retry-After
+	throttle: ({ user }) => spend(user.id, 10, 60_000),
+});
+```
+
+Use your shared limiter (`@alxia/redis` for several processes) the same way:
+the callback returns `true`, `false` or the seconds to wait.
+
+## Deleting
+
+A kind with `authorizeDelete` gets `DELETE <prefix>/<kind>/<key>`. It removes
+the file and every rendition in `sizes`, and answers `204` whether or not
+anything was there. The route does not know which records carry a key; decide
+that in `authorizeDelete` (refuse while a record still carries it), or sweep
+unreferenced keys yourself.
+
+## From a browser
+
+```ts no-check
+const response = await fetch('/media/question-files', {
+	method: 'PUT',
+	headers: { 'content-type': file.type },
+	body: file, // a File streams; its length is declared
+});
+const { key } = await response.json(); // keep the key, not a URL
+
+// later
+<img src={`/media/question-files/${key}`} alt="" />
+<audio controls src={`/media/question-files/${key}`} />
+```
+
+Audio and video need `Range` (Safari asks for `bytes=0-1` first); the routes
+answer `206` and `Accept-Ranges: bytes`. The path is on your own origin, so a
+CSP of `img-src 'self'` is enough.
+
+## Behind a proxy or another server
+
+When another server (a page server, say) sits between the browser and the API,
+it must stream, not buffer, and pass these through:
+
+- request: `Range`, `If-None-Match`, `If-Range`, `Content-Type`,
+  `Content-Length` (for an upload), the body as a stream;
+- response: the status (`200`, `206`, `304`, `416`), `Content-Type`,
+  `Content-Length`, `Content-Range`, `ETag`, `Cache-Control`, `Accept-Ranges`.
+
+It can also refuse an upload whose declared length is over the kind's limit
+before it reaches the API.
+
+If an app-wide middleware sets `Cache-Control: no-store`, exempt the media
+prefix. The routes set their own `Cache-Control` per response; a refusal is
+`no-store`.
+
+## Keys already in a bucket
+
+An object stored at `<kind>/<uuid>` is served as it is: name the kind after the
+existing folder and keep the existing UUIDs as keys. The object's stored
+`Content-Type` is what is served, when the kind accepts it. A kind with a single
+accepted type serves objects stored without a type as that type.
+
+## Testing
+
+`@softistx/s3/testing` starts SeaweedFS with no Docker. Specs then see real
+signatures, real `Range` handling and real refusals:
+
+```ts
+import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { alxia } from '@alxia/core';
+import { defineMediaKind, mediaRoutes } from '@alxia/media';
+import { bindBucket, defineBucket } from '@softistx/s3';
+import { startTestS3, type TestS3 } from '@softistx/s3/testing';
+
+let s3: TestS3;
+
+beforeAll(async () => {
+	s3 = await startTestS3();
+	await s3.createBucket('media-test');
+}, 120_000);
+afterAll(() => s3.stop());
+
+test('an upload comes back by its key', async () => {
+	const bucket = bindBucket(
+		defineBucket({ bucket: 'media-test', key: (p: { key: string }) => p.key }),
+		s3.options,
+	);
+	const notes = defineMediaKind({
+		name: 'notes',
+		accept: ['application/pdf'],
+		maxBytes: 1024,
+		authorizeWrite: () => true,
+		authorizeRead: () => true,
+	});
+	const app = alxia().plugin(mediaRoutes([notes], { bucket }));
+
+	const body = new TextEncoder().encode('%PDF-1.7 hello');
+	const put = await app.request('/media/notes', {
+		method: 'PUT',
+		body,
+		// a server sets it from the wire; an in-process Request has none
+		headers: { 'content-type': 'application/pdf', 'content-length': String(body.length) },
+	});
+	const { key } = (await put.json()) as { key: string };
+
+	const get = await app.request(`/media/notes/${key}`);
+	expect(await get.text()).toBe('%PDF-1.7 hello');
+});
+```
+
+The first run downloads the SeaweedFS binary once (give `beforeAll` a long
+timeout); cache `~/.cache/nxgt/seaweedfs` in CI.
+
+A body built in a spec has no `Content-Length` unless you set it: without it
+the upload takes the chunked path (held in memory up to `maxBytes`), not the
+streamed one.

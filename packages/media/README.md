@@ -1,0 +1,196 @@
+# @alxia/media
+
+Media through the API, for [alxia](https://www.npmjs.com/package/@alxia/core):
+the browser asks your server for a file and your server streams it from a
+**private bucket**. No presigned URL, no public bucket hostname, no CORS rule
+on the storage. You declare *kinds* of file (who may read, who may write, which
+types, how big, how often) and mount the routes once.
+
+- `defineMediaKind`: per kind, the authorization, the content types, the size
+  limit and the throttle;
+- `mediaRoutes`: `PUT` (a streamed body in, a **key** out), `GET` (Range,
+  ETag and 304), optional `DELETE`;
+- key validation, typed refusals, and the response headers a private file
+  needs.
+
+Keys are returned, never URLs: your records keep the key, and a page builds
+`/media/<kind>/<key>` on its own origin.
+
+```sh
+bun add @alxia/media @alxia/core @softistx/s3
+bun add -d typescript
+```
+
+`@softistx/s3` is a peer: it is the bucket (`open` for streamed reads with
+`Range`, `put` with a declared size for streamed writes).
+
+## Usage
+
+```ts
+import { alxia } from '@alxia/core';
+import { defineMediaKind, mediaRoutes } from '@alxia/media';
+import { bindBucket, defineBucket } from '@softistx/s3';
+
+const bucket = bindBucket(
+	defineBucket({ bucket: 'media', key: (p: { key: string }) => p.key }),
+	{ accessKeyId: 'id', secretAccessKey: 'secret', endpoint: 'http://s3:9000' },
+);
+
+interface Viewer {
+	readonly viewer: { id: string; canUpload: boolean } | null;
+}
+
+const documents = defineMediaKind<Viewer>({
+	name: 'documents',
+	accept: ['application/pdf', 'image/png', 'image/jpeg'],
+	maxBytes: 10 * 1024 * 1024,
+	authorizeWrite: ({ viewer }) => viewer?.canUpload === true,
+	authorizeRead: ({ viewer }) => viewer !== null,
+});
+
+const app = alxia()
+	.derive(({ request }) => ({ viewer: readViewer(request) })) // your authentication
+	.plugin(mediaRoutes([documents], { bucket }));
+```
+
+```ts no-check
+// PUT /media/documents   (Content-Type: application/pdf, the file as the body)
+// 200 { "key": "0f8fad5b-d9cb-469f-a165-70867728950e", "contentType": "application/pdf", "size": 48213 }
+
+// GET /media/documents/0f8fad5b-d9cb-469f-a165-70867728950e
+// 200, 206 with Range, 304 with If-None-Match, 404 for anything else
+```
+
+Mount `mediaRoutes` **after** the middlewares that authenticate: the kinds'
+callbacks read the context they add (`defineMediaKind<Viewer>` names what
+they read, and `plugin` refuses an app that does not give it).
+
+## The routes
+
+| route | does |
+| --- | --- |
+| `PUT <prefix>/<kind>` | stores the raw body under a fresh key; answers `{ key, contentType, size }` |
+| `GET <prefix>/<kind>/<key>` | streams the file: `Range`, `ETag`, `If-None-Match`, `If-Range` |
+| `GET <prefix>/<kind>/<key>/<size>` | a named rendition, for a kind that lists `sizes` |
+| `DELETE <prefix>/<kind>/<key>` | for a kind with `authorizeDelete`; `204`, also when nothing was there |
+
+`prefix` is `/media` by default. A file lives in the bucket at
+`<kind>/<key>` (`<kind>/<key>/<size>` for a rendition).
+
+## A kind
+
+| option | |
+| --- | --- |
+| `name` | a URL segment and the bucket folder: lower-case words and digits joined by hyphens |
+| `accept` | the content types an upload may have, exact (`image/png`), no wildcard |
+| `maxBytes` | the most bytes an upload may have |
+| `authorizeWrite(ctx)` | may the caller upload; `false` is a 403 |
+| `authorizeRead(ctx, key)` | may the caller read this key; `false` is a **404**, the answer for a file that is not there. Or `public: true` for a kind anyone may read |
+| `authorizeDelete(ctx, key)` | optional; declaring it mounts `DELETE`; `false` is a 403 |
+| `throttle(ctx)` | optional, called after `authorizeWrite` and before a byte is read: `true`/nothing lets it through, `false` is a 429, a number is a 429 with that `Retry-After` |
+| `sizes` | optional names of renditions stored beside the file |
+| `sniff` | `true` by default: the first bytes must be those of the declared type. `false` takes a type with no known signature |
+
+`defineMediaKind` throws where it is declared on a bad name, an empty
+`accept`, a wildcard, a limit that is not a whole number, or a type this
+package cannot sniff (without `sniff: false`).
+
+## What an upload checks, in order
+
+1. `authorizeWrite`: 403.
+2. `throttle`: 429.
+3. The `Content-Type` is in `accept`: 415.
+4. The declared `Content-Length` is within `maxBytes`: 413, before the body is read.
+5. The body is not empty: 400.
+6. The first bytes are the type's (PNG, JPEG, GIF, WebP, AVIF, PDF, MP3, Ogg, WAV, MP4, WebM): 415.
+
+A body that **declares its length** streams straight into the bucket, never
+held in memory. One that does not (chunked) is held up to `maxBytes` and
+refused 413 as soon as it outgrows it, because the bucket needs the length
+before the first byte. A body that ends short or runs long is refused and
+nothing is stored. The upload's idle deadline (`writeTimeoutMs`, 60 s) starts
+over after each chunk, so a slow upload that keeps moving is never cut.
+
+## What a read answers
+
+| request | answer |
+| --- | --- |
+| a key that is not a UUID, a refused reader, a missing object | `404` (identical) |
+| `If-None-Match` with the file's ETag (or `*`) | `304`, no body |
+| `Range: bytes=0-99`, `bytes=100-`, `bytes=-500` | `206` with `Content-Range` |
+| a range starting past the end | `416` with `Content-Range: bytes */<size>` |
+| several ranges, another unit, a malformed `Range` | `200`, the whole file |
+| `If-Range` that is not the file's ETag | `200`, the whole file |
+
+Headers on every file: `Cache-Control: private, max-age=31536000, immutable`
+(`public, …` for a public kind: the key is fresh per upload, so what is under
+it never changes), `ETag`, `Accept-Ranges: bytes`, `X-Content-Type-Options:
+nosniff`, `Cross-Origin-Resource-Policy: same-origin` (`cross-origin` for a
+public kind), `Content-Security-Policy: sandbox; default-src 'none'`, and
+`Content-Disposition: inline` for a PDF. A stored type the kind does not accept
+is served as `application/octet-stream` with `attachment`.
+
+If an earlier middleware sets `Cache-Control: no-store` on every response,
+exempt the media prefix: `no-store` would defeat the year of caching.
+
+## Refusals
+
+Every refusal has a code and a status, and the same typed `MediaRefusal`:
+
+| code | status |
+| --- | --- |
+| `not_found` | 404 |
+| `forbidden` | 403 |
+| `unsupported_type` | 415 (`accept` lists the types) |
+| `too_large` | 413 (`limit`) |
+| `empty_body`, `size_mismatch`, `interrupted` | 400 |
+| `range_not_satisfiable` | 416 |
+| `throttled` | 429 (`Retry-After`) |
+| `unavailable` | 503: the bucket did not answer |
+
+The body is `{ error: <code> }` plus the extras above, or an RFC 9457 problem
+under `alxia({ errors: 'problem' })`. Answer in your own format with the
+`refusal` option:
+
+```ts
+import { alxia } from '@alxia/core';
+import { mediaRoutes } from '@alxia/media';
+import type { MediaBucket } from '@alxia/media';
+
+declare const bucket: MediaBucket;
+
+alxia().plugin(
+	mediaRoutes([], {
+		bucket,
+		refusal: (refusal, ctx) =>
+			ctx.reply(refusal.status, { errors: [{ code: `media.${refusal.code}` }] }),
+	}),
+);
+```
+
+## Options of `mediaRoutes`
+
+| option | default | |
+| --- | --- | --- |
+| `bucket` | required | a bound `@softistx/s3` bucket whose key is the `key` it is given |
+| `prefix` | `/media` | where the routes are mounted |
+| `readTimeoutMs` | `10000` | how long the bucket may take to start answering a read |
+| `writeTimeoutMs` | `60000` | the idle deadline of an upload |
+| `refusal` | none | answers a refusal in your format; return `undefined` for the default |
+
+## Keys
+
+`newMediaKey()` makes one (a lower-case UUID), `isMediaKey(value)` checks one,
+`mediaObjectKey(kind, key, size?)` is its bucket key. A key is the only thing
+a record keeps.
+
+## Testing
+
+The package's own specs run against a real S3 API: SeaweedFS, started by
+`@softistx/s3/testing`, with no Docker. See the
+[guide](docs/guide.md#testing).
+
+## More
+
+[Guide](docs/guide.md), [troubleshooting](docs/troubleshooting.md),
+[roadmap](docs/roadmap.md).
