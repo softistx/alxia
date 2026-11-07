@@ -105,6 +105,37 @@ loads, so a shared one would serve stale records and hand one user's data
 to the next. Over WebSocket, `context` runs for each operation. See
 [Batching with DataLoader](https://github.com/softistx/alxia/blob/develop/packages/graphql/docs/guide/context.md#batching-with-dataloader-n1).
 
+## Batch loads per request
+
+A list field whose items each need a related list (`Content.media`, one query
+per content) should run one query per page. `batchLoader(context, name, load)`
+collects the keys asked for in the same tick, de-duplicates them and calls
+`load` once with them. `load` returns a `Map` from key to value; each caller
+gets its own key's value, a key left out of the map resolves to `undefined`
+(or to the `fallback` option), and a key mapped to an `Error` rejects that
+caller alone. A `load` that throws rejects every caller of the batch. The
+loader lives with the context object, so requests never share one, and
+nothing is cached between ticks.
+
+```ts
+import { batchLoader } from '@alxia/graphql';
+
+const media = (context: object) =>
+	batchLoader(
+		context,
+		'media',
+		async (contentIds: string[]) => {
+			const rows = await db.media.findMany({ contentId: { $in: contentIds } });
+			return Map.groupBy(rows, (row) => row.contentId); // Map<string, Row[]>
+		},
+		{ fallback: () => [] }, // a content without media: [] instead of undefined
+	);
+
+const mediaOf = (content: { id: string }, _args: unknown, context: object) =>
+	media(context)(content.id); // Promise<Row[]>
+// media(context).many(ids) returns the values in the order asked
+```
+
 ## One value per request
 
 A field that resolves the same value for many parents (the category of
@@ -366,6 +397,8 @@ See
 | `SandboxOptions` | its options: `title`, `initialDocument`, `initialHeaders`, `pollForSchemaUpdates`, `includeCookies` |
 | `GraphQLContext<App, UserContext?>` | what a resolver reads |
 | `oncePerRequest(request, key, load)` | `load()`'s value, computed at most once per request object and `key` (a `string`); returns `T`, a promise kept as the same promise, a throw or rejection not kept |
+| `batchLoader(request, name, load, options?)` | a loader `(key) => Promise<V \| undefined>` (`Promise<V>` with `options.fallback`) with `.many(keys)`; keys asked in one tick are de-duplicated and `load(keys)` runs once, returning a `Map<K, V \| Error>`; scoped to the `request` object and `name` |
+| `BatchLoader`, `BatchLoaderOptions` | its types |
 | `clearRequestCache(request)` | empties what `oncePerRequest` kept for that request object; the next call loads again; returns `void` |
 | `freshPerMutation(resolvers)` | the same resolvers (same type) with each function of `Mutation` wrapped to call `clearRequestCache(context)` first: each root mutation field starts empty, its sub-fields share, a query is untouched |
 | `boundedStream(source, options)` | `source` (an `AsyncIterable` or `AsyncIterator`) as an `AsyncIterableIterator<T>` for a subscription's `subscribe`: ends cleanly after `idleMs` without an event and `totalMs` in all, runs `check` every `checkEveryMs` and before an event when the last check is `checkDebounceMs` old, throws `mapError(error)` when `check` fails or the source itself throws, and calls the source's `return()` on disconnect or any end |

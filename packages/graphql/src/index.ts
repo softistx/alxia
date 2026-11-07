@@ -1,3 +1,8 @@
+export {
+	type BatchLoader,
+	type BatchLoaderOptions,
+	batchLoader,
+} from './batch-loader';
 export { type BoundedStreamOptions, boundedStream } from './bounded-stream';
 export {
 	type ExecutorCall,

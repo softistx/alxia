@@ -261,6 +261,55 @@ response, and the same user loaded twice in it is one lookup.
 The [GraphQL recipe](https://github.com/softistx/alxia/blob/develop/docs/recipes/graphql-api.md)
 builds this step by step, with a spec that counts the calls to the store: five notes, one batch.
 
+## One query per page: `batchLoader`
+
+When the related value is a list read from a store that can take many keys at
+once, and a `DataLoader` dependency is more than you need, `batchLoader(request,
+name, load, options?)` is the small version. Every key asked for in the same
+tick is collected, de-duplicated, and loaded with one call:
+
+```ts
+import { batchLoader } from '@alxia/graphql';
+
+const mediaLoader = (context: object) =>
+	batchLoader(
+		context,
+		'media',
+		async (contentIds: string[]) => {
+			const rows = await db.media.findMany({ contentId: { $in: contentIds } });
+			return Map.groupBy(rows, (row) => row.contentId);
+		},
+		{ fallback: () => [] },
+	);
+
+const resolvers = {
+	Content: {
+		media: (content: { id: string }, _args: unknown, context: object) =>
+			mediaLoader(context)(content.id),
+	},
+};
+```
+
+Points to know:
+
+- `load(keys)` gets the distinct keys, in first-asked order, and returns a
+  `Map<K, V | Error>`. Keys are compared as `Map` keys, so use strings or
+  numbers, not fresh objects.
+- Each caller gets its own key's value. A key missing from the map resolves to
+  `undefined`, typed `V | undefined`; with `{ fallback: () => [] }` it resolves
+  to the fallback and the type is `V`.
+- A key mapped to an `Error` rejects the callers of that key only (a GraphQL
+  error on that field); the others resolve. A `load` that throws or rejects
+  rejects every caller of that batch, and the next tick starts a new one.
+- `loader.many(keys)` resolves to the values in the order asked, duplicates
+  included.
+- The loader is kept with `oncePerRequest`: `request` is the resolvers'
+  context, `name` tells loaders apart, and the first `load` given for a name is
+  the one kept. It is scoped to the request, so nothing leaks between
+  requests, and it caches nothing between ticks: a field read after a
+  mutation's write sees fresh data. If the same key must be read again within
+  a request, use `DataLoader`, which caches.
+
 ## One value per request
 
 Not every shared value is a loader built in `context`. A loader for a
