@@ -79,74 +79,86 @@ export function mediaRoutes<Requires extends object = Empty>(
 		}
 		names.add(kind.name);
 	}
-	const { bucket } = options;
-	const readTimeoutMs = options.readTimeoutMs ?? 10_000;
-	const writeTimeoutMs = options.writeTimeoutMs ?? 60_000;
-
-	/** A handler whose refusals are answered, not thrown. */
-	const guarded =
-		(
-			kind: MediaKind<object>,
-			run: (ctx: MediaContext<object>) => Promise<AnyReply>,
-		): Handler =>
-		async (ctx) => {
-			try {
-				return await run(ctx);
-			} catch (error) {
-				const refusal = refusalOfFailure(error, kind as MediaKind<never>);
-				if (refusal === undefined) throw error;
-				return options.refusal?.(refusal, ctx) ?? refusalReply(ctx, refusal);
-			}
-		};
+	const context: RouteContext = {
+		prefix,
+		bucket: options.bucket,
+		readTimeoutMs: options.readTimeoutMs ?? 10_000,
+		writeTimeoutMs: options.writeTimeoutMs ?? 60_000,
+		refusal: options.refusal,
+	};
 
 	return definePlugin<Requires>()((app) => {
 		const routes = app as unknown as Declaring;
-		for (const declared of kinds) {
-			const kind = declared as unknown as MediaKind<object>;
-			const base = `${prefix}/${kind.name}`;
-			routes.put(
-				base,
-				guarded(kind, async (ctx) =>
-					ctx.reply(200, await upload(ctx, kind, bucket, writeTimeoutMs)),
-				),
-			);
-			routes.get(
-				`${base}/:key`,
-				guarded(kind, (ctx) =>
-					serve(
-						ctx,
-						kind,
-						bucket,
-						{ key: ctx.pathParams['key'], size: undefined },
-						readTimeoutMs,
-					),
-				),
-			);
-			if (kind.sizes.length > 0) {
-				routes.get(
-					`${base}/:key/:size`,
-					guarded(kind, (ctx) =>
-						serve(
-							ctx,
-							kind,
-							bucket,
-							{ key: ctx.pathParams['key'], size: ctx.pathParams['size'] },
-							readTimeoutMs,
-						),
-					),
-				);
-			}
-			if (kind.authorizeDelete !== undefined) {
-				routes.delete(
-					`${base}/:key`,
-					guarded(kind, (ctx) =>
-						remove(ctx, kind, bucket, ctx.pathParams['key'], writeTimeoutMs),
-					),
-				);
-			}
+		for (const kind of kinds) {
+			declareKind(routes, kind as unknown as MediaKind<object>, context);
 		}
 		return app;
 	});
 }
 
 markFactory(mediaRoutes, 'plugin');
+
+/** What every route of every kind shares: data only. */
+interface RouteContext {
+	readonly prefix: string;
+	readonly bucket: MediaBucket;
+	readonly readTimeoutMs: number;
+	readonly writeTimeoutMs: number;
+	readonly refusal: MediaRoutesOptions['refusal'];
+}
+
+/** A handler whose refusals are answered, not thrown. */
+function guarded(
+	context: RouteContext,
+	kind: MediaKind<object>,
+	run: (ctx: MediaContext<object>) => Promise<AnyReply>,
+): Handler {
+	return async (ctx) => {
+		try {
+			return await run(ctx);
+		} catch (error) {
+			const refusal = refusalOfFailure(error, kind as MediaKind<never>);
+			if (refusal === undefined) throw error;
+			return context.refusal?.(refusal, ctx) ?? refusalReply(ctx, refusal);
+		}
+	};
+}
+
+/** The routes of one kind. */
+function declareKind(
+	routes: Declaring,
+	kind: MediaKind<object>,
+	context: RouteContext,
+): void {
+	const { prefix, bucket, readTimeoutMs, writeTimeoutMs } = context;
+	const base = `${prefix}/${kind.name}`;
+	const read = (size: boolean) =>
+		guarded(context, kind, (ctx) =>
+			serve(
+				ctx,
+				kind,
+				bucket,
+				{
+					key: ctx.pathParams['key'],
+					size: size ? ctx.pathParams['size'] : undefined,
+				},
+				readTimeoutMs,
+			),
+		);
+	routes.put(
+		base,
+		guarded(context, kind, async (ctx) =>
+			ctx.reply(200, await upload(ctx, kind, bucket, writeTimeoutMs)),
+		),
+	);
+	routes.get(`${base}/:key`, read(false));
+	if (kind.sizes.length > 0) routes.get(`${base}/:key/:size`, read(true));
+	if (kind.authorizeDelete !== undefined) {
+		routes.delete(
+			`${base}/:key`,
+			guarded(context, kind, (ctx) =>
+				remove(ctx, kind, bucket, ctx.pathParams['key'], writeTimeoutMs),
+			),
+		);
+	}
+}
