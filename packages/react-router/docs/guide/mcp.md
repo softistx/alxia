@@ -4,8 +4,8 @@ An MCP client (an assistant's connector) talks to one origin: your app's. The
 app is a BFF, so it relays the API's MCP server and OAuth endpoints instead of
 exposing the API itself. `@alxia/react-router/mcp` is that relay.
 
-It imports `@alxia/proxy` (a dependency of the package, nothing to install) and,
-for types only, `@alxia/core`.
+It imports `@alxia/proxy`, an optional peer of the package that your app
+installs (`bun add @alxia/proxy`) and, for types only, `@alxia/core`.
 
 ## Relay the endpoints
 
