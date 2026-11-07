@@ -293,6 +293,20 @@
         "typescript": "^6.0.3 || ^7.0.0",
       },
     },
+    "packages/media": {
+      "name": "@alxia/media",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@alxia/core": "workspace:^",
+        "@softistx/s3": "^0.13.0",
+        "@types/bun": "^1.4.4",
+      },
+      "peerDependencies": {
+        "@alxia/core": "workspace:^",
+        "@softistx/s3": "^0.13.0",
+        "typescript": "^6.0.3 || ^7.0.0",
+      },
+    },
     "packages/modules": {
       "name": "@alxia/modules",
       "version": "0.4.0",
@@ -533,6 +547,8 @@
     "@alxia/language": ["@alxia/language@workspace:packages/language"],
 
     "@alxia/logger": ["@alxia/logger@workspace:packages/logger"],
+
+    "@alxia/media": ["@alxia/media@workspace:packages/media"],
 
     "@alxia/modules": ["@alxia/modules@workspace:packages/modules"],
 
@@ -987,6 +1003,8 @@
     "@softistx/mongo": ["@softistx/mongo@0.27.0", "https://npm.pkg.github.com/download/@softistx/mongo/0.27.0/f4039b7167bc2d13fdb571500623af4828e8b0a5", { "peerDependencies": { "mongodb": ">=7.0.0 <8", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" } }, "sha512-HqJ6Ed//rLZ6Rbz6NsMgx2OmrmPl6WYYxSWBpQhCGndAtu7Jz6Cq0PMK48vbHP77mm9nVCU9Ee4UHXPNZlFNlA=="],
 
     "@softistx/redis": ["@softistx/redis@0.14.0", "https://npm.pkg.github.com/download/@softistx/redis/0.14.0/522c50130dd1d21c32d02ecc9aacd3be5f01dc68", { "peerDependencies": { "redis-memory-server": ">=0.17.1 <0.18", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" } }, "sha512-LvWcSZyZ8H9e8ZiP3OTYM/rdv5G3xglrhkZu0NA4EMhVr4ZhUZBaV0f6jGq04L3ONeRJGaOXftJpJlZG85V8jA=="],
+
+    "@softistx/s3": ["@softistx/s3@0.13.0", "https://npm.pkg.github.com/download/@softistx/s3/0.13.0/67fcf5e89a28b555c5467f2e5a6d0a61c68a7b78", { "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-0U0zavWQ4R4AwPfUFXA1QNRENsjxyV4reu10mkqC1MYTk94X3CqBXcbQFO+LpZmy7K8Y6xWY1mrqw4yGtN3aNw=="],
 
     "@softistx/telemetry": ["@softistx/telemetry@0.3.0", "https://npm.pkg.github.com/download/@softistx/telemetry/0.3.0/19886f05ba2ad41d201405e592d775453dca1f56", { "peerDependencies": { "typescript": "^6.0.3" } }, "sha512-0uX+DQxx+LundZq8Gd47aqjdKCRMiT1H8d9RKosU9LBk6/pNf9v3i/9NvUUqE8bkre5N1E6pTXhWHtP/f1nOkg=="],
 
