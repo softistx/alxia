@@ -23,6 +23,8 @@ const s3Range = (range: RequestedRange | undefined) => {
 interface Serving {
 	readonly ctx: MediaContext<object>;
 	readonly kind: MediaKind<object>;
+	/** Whether a size is read, not the file: its type may be one `renditions` make. */
+	readonly sized: boolean;
 	readonly open: (
 		wanted: RequestedRange | undefined,
 	) => Promise<OpenedObject | undefined>;
@@ -31,12 +33,12 @@ interface Serving {
 
 /** A conditional request is answered from the headers alone: the body is never read. */
 async function notModified(
-	{ ctx, kind, ifNoneMatch }: Serving,
+	{ ctx, kind, sized, ifNoneMatch }: Serving,
 	found: OpenedObject,
 ): Promise<AnyReply | undefined> {
 	if (!matchesEtag(ifNoneMatch, found.eTag ?? '')) return undefined;
 	await found.stream.cancel();
-	const out = mediaHeaders(kind, found);
+	const out = mediaHeaders(kind, found, sized);
 	for (const name of ['content-type', 'accept-ranges', 'content-disposition']) {
 		out.delete(name);
 	}
@@ -96,11 +98,10 @@ async function opening(
 
 /** The file, whole (200) or a range of it (206). */
 function streamed(
-	ctx: MediaContext<object>,
-	kind: MediaKind<object>,
+	{ ctx, kind, sized }: Serving,
 	opened: OpenedObject,
 ): AnyReply {
-	const out = mediaHeaders(kind, opened);
+	const out = mediaHeaders(kind, opened, sized);
 	if (opened.contentRange !== undefined) {
 		out.set('content-range', opened.contentRange);
 		if (opened.contentLength !== undefined) {
@@ -132,6 +133,7 @@ export async function serve(
 	const serving: Serving = {
 		ctx,
 		kind,
+		sized: size !== undefined,
 		ifNoneMatch: headers.get('if-none-match'),
 		open: (wanted) =>
 			bucket.open(params, {
@@ -156,5 +158,5 @@ export async function serve(
 		if (whole === undefined) throw notFound();
 		opened = whole;
 	}
-	return streamed(ctx, kind, opened);
+	return streamed(serving, opened);
 }

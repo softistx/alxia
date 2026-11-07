@@ -24,6 +24,7 @@ export type MediaRefusalCode =
 	| 'stalled'
 	| 'range_not_satisfiable'
 	| 'throttled'
+	| 'unprocessable'
 	| 'unavailable';
 
 /** The status each code answers with. */
@@ -38,6 +39,7 @@ export const MEDIA_REFUSAL_STATUS = {
 	stalled: 408,
 	range_not_satisfiable: 416,
 	throttled: 429,
+	unprocessable: 422,
 	unavailable: 503,
 } as const satisfies Record<MediaRefusalCode, number>;
 
@@ -54,6 +56,8 @@ export interface MediaRefusalDetails {
 	readonly size?: number;
 	/** `unsupported_type`: the types the kind accepts. */
 	readonly accept?: readonly string[];
+	/** `unprocessable`: what about the file its renditions could not be made from (`decode`, `dimensions`, `pixels`). */
+	readonly reason?: string;
 }
 
 /** A request turned away. Thrown inside the routes, answered by them. */
@@ -104,6 +108,7 @@ export function refusalReply(
 			retryAfter: Math.max(1, Math.ceil(details.retryAfter)),
 		}),
 		...(details.accept !== undefined && { accept: details.accept }),
+		...(details.reason !== undefined && { reason: details.reason }),
 	};
 	if (errorFormat(ctx) === 'problem') {
 		return problem(

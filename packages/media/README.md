@@ -11,7 +11,9 @@ types, how big, how often) and mount the routes once.
 - `mediaRoutes`: `PUT` (a streamed body in, a **key** out), `GET` (Range,
   ETag and 304), optional `DELETE`;
 - key validation, typed refusals, and the response headers a private file
-  needs.
+  needs;
+- `@alxia/media/image`, opt-in: `withImageRendition` makes PNG (or WebP)
+  squares of each uploaded picture, served at `/media/<kind>/<key>/<size>`.
 
 Keys are returned, never URLs: your records keep the key, and a page builds
 `/media/<kind>/<key>` on its own origin.
@@ -22,7 +24,9 @@ bun add -d typescript
 ```
 
 `@softistx/s3` is a peer: it is the bucket (`open` for streamed reads with
-`Range`, `put` with a declared size for streamed writes).
+`Range`, `put` with a declared size for streamed writes). `@softistx/image`
+is an **optional** peer, needed only for `@alxia/media/image`
+(`bun add @softistx/image`); `@alxia/media` alone never loads it.
 
 ## Usage
 
@@ -91,6 +95,7 @@ they read, and `plugin` refuses an app that does not give it).
 | `authorizeDelete(ctx, key)` | optional; declaring it mounts `DELETE`; `false` is a 403 |
 | `throttle(ctx)` | optional, called after `authorizeWrite` and before a byte is read: `true`/nothing lets it through, `false` is a 429, a number is a 429 with that `Retry-After` |
 | `sizes` | optional names of renditions stored beside the file |
+| `renditions` | optional `{ types, make }`: what each upload is made into, stored under its `sizes` before the `PUT` answers. `withImageRendition` gives one |
 | `sniff` | `true` by default: the first bytes must be those of the declared type. `false` takes a type with no known signature |
 
 `defineMediaKind` throws where it is declared on a bad name, an empty
@@ -112,6 +117,9 @@ handling (a `500` by default), as any handler's would. `authorizeWrite` and
 4. The declared `Content-Length` is within `maxBytes`: 413, before the body is read.
 5. The body is not empty: 400.
 6. The first bytes are the type's (PNG, JPEG, GIF, WebP, AVIF, PDF, MP3, Ogg, WAV, MP4 audio (`audio/mp4`), MP4 video, WebM): 415.
+7. For a kind with `renditions`, once the file is stored: its renditions are
+   made and stored. A picture that cannot be made into them is 422 (or 415),
+   and the file is removed.
 
 A body that **declares its length** streams straight into the bucket, never
 held in memory. One that does not (chunked) is held up to `maxBytes` and
@@ -164,6 +172,7 @@ Every refusal has a code and a status, and the same typed `MediaRefusal`:
 | `stalled` | 408: the client sent nothing for `writeTimeoutMs` |
 | `range_not_satisfiable` | 416 (the size is in `Content-Range: bytes */<size>`, not in the body) |
 | `throttled` | 429 (`Retry-After`, and `retryAfter` in the body, when the throttle gave seconds) |
+| `unprocessable` | 422: the renditions could not be made (`reason` in the body: `decode`, `dimensions`, `pixels`) |
 | `unavailable` | 503: the bucket did not answer |
 
 The body is `{ error: <code> }` plus the extras above, or an RFC 9457 problem
@@ -196,6 +205,47 @@ export function describeFailure(error: unknown): string {
 }
 ```
 
+## Images: `@alxia/media/image`
+
+`withImageRendition({ sizes })` gives a kind square renditions of every
+picture it takes, made **at upload**: once the original is stored,
+`@softistx/image` decodes it (first bytes checked, EXIF rotation applied, the
+centred square of its short side, every piece of metadata stripped), resizes
+it to each size and stores it as a PNG at `<kind>/<key>/<size>`, before the
+`PUT` answers. A `GET` only streams what was stored, with the same `Range`,
+`ETag` and `304` as the file, each size its own `ETag`. The original stays as
+uploaded.
+
+```ts
+import { defineMediaKind } from '@alxia/media';
+import { withImageRendition } from '@alxia/media/image';
+
+export const logos = defineMediaKind({
+	name: 'logos',
+	accept: ['image/png', 'image/jpeg', 'image/webp'],
+	maxBytes: 2 * 1024 * 1024,
+	authorizeWrite: () => true,
+	authorizeRead: () => true,
+	...withImageRendition({ sizes: [256, 64] }),
+});
+// GET /media/logos/<key>/64: a 64 px PNG square; /media/logos/<key>/32: 404
+```
+
+| option | default | |
+| --- | --- | --- |
+| `sizes` | required | the square sides, in pixels (1 to 4096, unique); each size is named by its number |
+| `format` | `'png'` | `'png'` or `'webp'` |
+| `minSide` | the largest size | the smallest side a picture may have: nothing is enlarged |
+| `maxPixels` | `25000000` | the most pixels a picture may claim |
+| `quality` | `100` (PNG), `80` (WebP) | the WebP quality of the resize |
+| `concurrency` | `2` | how many pictures are decoded at once |
+
+A picture that cannot be decoded, or is smaller than `minSide`, is
+`422 unprocessable` (`reason`: `decode`, `dimensions`, `pixels`); a format
+`@softistx/image` does not decode (GIF, AVIF, HEIC on Linux) is
+`415 unsupported_type`. Nothing stays stored then. Keep `accept` to PNG,
+JPEG and WebP. See the [guide](docs/guide.md#images).
+
 ## Options of `mediaRoutes`
 
 | option | default | |
@@ -217,6 +267,11 @@ export function describeFailure(error: unknown): string {
 | `MediaKindInput`, `MediaKind`, `MediaContext`, `ThrottleDecision` | what `defineMediaKind` takes and gives, what the callbacks read, what `throttle` answers |
 | `MediaRoutesOptions`, `MediaBucket`, `MediaUpload` | the options of `mediaRoutes`, the bucket it takes, what a `PUT` answers |
 | `MediaRefusalCode`, `MediaRefusalDetails`, `MediaRefusalStatus` | a refusal's code, its extras, its status |
+| `MediaRenditions`, `MediaRendition`, `MediaFile` | a kind's `renditions`, one rendition it makes, the stored file it is given |
+
+| subpath | exports |
+| --- | --- |
+| `@alxia/media/image` | `withImageRendition`, and the types `ImageRenditionOptions`, `ImageRendition` (needs the optional peer `@softistx/image`) |
 
 ## Keys
 

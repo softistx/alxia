@@ -1,0 +1,111 @@
+/**
+ * Renditions made at upload: once a file of a kind with `renditions` is in
+ * the bucket, its bytes are read back and handed to `make`, and what it
+ * makes is stored under `<kind>/<key>/<size>` before the upload answers.
+ * The routes stay read-only on `GET`: a size is served as it was stored.
+ */
+
+import type { MediaBucket } from './bucket';
+import { type MediaKey, mediaObjectKey } from './key';
+import type { MediaUpload } from './write';
+
+/** A file just stored, as `make` is given it. */
+export interface MediaFile {
+	readonly key: MediaKey;
+	/** The type it was stored as, one of the kind's `accept`. */
+	readonly contentType: string;
+	readonly bytes: Uint8Array;
+}
+
+/** One rendition `make` gives: a size the kind lists, in a type `types` lists. */
+export interface MediaRendition {
+	readonly size: string;
+	readonly contentType: string;
+	readonly bytes: Uint8Array;
+}
+
+/** What a kind makes of each upload. `@alxia/media/image` gives one for pictures. */
+export interface MediaRenditions {
+	/**
+	 * The content types `make` gives, exact. A size is served as the type it
+	 * was stored as when it is one of these or of `accept`.
+	 */
+	readonly types: readonly string[];
+	/**
+	 * Makes the renditions of a file just stored. A `MediaRefusal` it throws
+	 * answers the upload (`unprocessable`, 422, for a picture that cannot be
+	 * read); any other error is the app's (a 500). Either way, the file and
+	 * whatever was stored of its renditions are removed.
+	 */
+	readonly make: (file: MediaFile) => Promise<readonly MediaRendition[]>;
+}
+
+/** What storing the renditions of one upload needs. */
+interface Rendering {
+	readonly name: string;
+	readonly sizes: readonly string[];
+	readonly renditions: MediaRenditions;
+}
+
+async function readBack(
+	bucket: MediaBucket,
+	key: string,
+	timeoutMs: number,
+): Promise<Uint8Array> {
+	const opened = await bucket.open({ key }, { timeoutMs });
+	if (opened === undefined) {
+		throw new Error(`@alxia/media: ${key} was gone right after its upload`);
+	}
+	return new Uint8Array(await new Response(opened.stream).arrayBuffer());
+}
+
+function checked(kind: Rendering, made: MediaRendition): MediaRendition {
+	if (!kind.sizes.includes(made.size)) {
+		throw new TypeError(
+			`${kind.name}: renditions made the size ${JSON.stringify(made.size)}, which sizes does not list`,
+		);
+	}
+	if (!kind.renditions.types.includes(made.contentType)) {
+		throw new TypeError(
+			`${kind.name}: renditions made a ${made.contentType}, which renditions.types does not list`,
+		);
+	}
+	return made;
+}
+
+/**
+ * Makes and stores the renditions of `upload`. On any failure, removes the
+ * file and every rendition key it started to write, then throws again.
+ */
+export async function storeRenditions(
+	bucket: MediaBucket,
+	kind: Rendering,
+	upload: MediaUpload,
+	timeoutMs: number,
+): Promise<void> {
+	const original = mediaObjectKey(kind.name, upload.key);
+	const written = [original];
+	try {
+		const bytes = await readBack(bucket, original, timeoutMs);
+		const made = await kind.renditions.make({
+			key: upload.key,
+			contentType: upload.contentType,
+			bytes,
+		});
+		for (const rendition of made.map((one) => checked(kind, one))) {
+			const key = mediaObjectKey(kind.name, upload.key, rendition.size);
+			written.push(key);
+			await bucket.put({ key }, rendition.bytes, {
+				type: rendition.contentType,
+				timeoutMs,
+			});
+		}
+	} catch (error) {
+		await Promise.all(
+			written.map((key) =>
+				bucket.delete({ key }, { timeoutMs }).catch(() => undefined),
+			),
+		);
+		throw error;
+	}
+}
