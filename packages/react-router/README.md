@@ -95,7 +95,7 @@ client's files and the app's middlewares. So does React Router's prerendering.
 optional peer, for `/vite`; `react` 19 is an optional peer, for `/pwa/react`, `/fetcher`, `/lists` and `/oauth/react`. The six `workbox-*`
 packages (`workbox-core`, `workbox-expiration`, `workbox-navigation-preload`,
 `workbox-precaching`, `workbox-routing`, `workbox-strategies`) are optional
-peers too, for `/pwa/worker` (the [PWA section](#installable-and-offline-pwa) has the install line). `/errors` imports `react-router`, a required peer that is already installed. The package declares no dependency.
+peers too, for `/pwa/worker` (the [PWA section](#installable-and-offline-pwa) has the install line). `@alxia/proxy` is an optional peer, for `/mcp` (`bun add @alxia/proxy`). `/errors` imports `react-router`, a required peer that is already installed. The package declares no dependency.
 
 Its `typescript` peer is 6 or 7. The template's TypeScript 5.9 typechecks,
 but `bun add` warns about it; `bun add -d typescript@^6` silences the
@@ -1126,6 +1126,10 @@ on the app's own origin, so an MCP client only ever talks to the BFF.
 `/.well-known/oauth-authorization-server` and
 `/.well-known/oauth-protected-resource/mcp` to the API. `/oauth/consent` (your
 consent route) and every other path stay the app's.
+
+The relay runs on `@alxia/proxy`, an optional peer the app installs:
+`bun add @alxia/proxy` (without it, see
+[Cannot find package '@alxia/proxy'](./docs/troubleshooting.md#error-cannot-find-package-alxiaproxy-from-alxiareact-routerdistmcpindexjs)).
 
 ```ts
 // app/server.ts
