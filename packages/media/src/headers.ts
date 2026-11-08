@@ -6,13 +6,16 @@ import type { MediaKind } from './kind';
 /** A year: a key is fresh per upload, so what is under it never changes. */
 const YEAR = 31_536_000;
 
+/** What a bucket reports for an object put with no type. */
+const UNTYPED = new Set(['application/octet-stream', 'binary/octet-stream']);
+
 /** The types a browser may show in the page itself; the others are downloaded. */
 const INLINE = new Set(['application/pdf']);
 
 /**
  * The type a file is served as: the one stored if the kind accepts it (or,
- * for a size, if its `renditions` make it), else the kind's only type, else
- * bytes.
+ * for a size, if its `renditions` make it), else, for an object stored without a type,
+ * the kind's only type, else bytes.
  */
 export function servedType(
 	kind: MediaKind<never>,
@@ -27,7 +30,14 @@ export function servedType(
 	) {
 		return { type: essence, known: true };
 	}
-	if (kind.accept.length === 1 && kind.accept[0] !== undefined) {
+	// Only an object stored without a type (a bucket gives none a generic
+	// binary type) takes the kind's single type; one stored as another type
+	// stays bytes to download.
+	if (
+		(essence === '' || UNTYPED.has(essence)) &&
+		kind.accept.length === 1 &&
+		kind.accept[0] !== undefined
+	) {
 		return { type: kind.accept[0], known: true };
 	}
 	return { type: 'application/octet-stream', known: false };

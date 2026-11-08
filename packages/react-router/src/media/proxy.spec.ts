@@ -174,7 +174,7 @@ describe('reading', () => {
 		async (status) => {
 			const up = upstream(
 				() =>
-					new Response('{"code":"x"}', {
+					new Response('{"error":"x"}', {
 						status,
 						headers: {
 							'content-type': 'application/json',
@@ -187,7 +187,7 @@ describe('reading', () => {
 				options(up.url),
 			);
 			expect(response.status).toBe(status);
-			expect(await response.text()).toBe('{"code":"x"}');
+			expect(await response.text()).toBe('{"error":"x"}');
 			expect(response.headers.get('cache-control')).toBe('no-store');
 		},
 	);
@@ -331,6 +331,7 @@ describe('reading', () => {
 			options(up.url),
 		);
 		expect(response.status).toBe(502);
+		expect(await response.json()).toEqual({ error: 'unavailable' });
 		expect(response.headers.get('location')).toBeNull();
 	});
 
@@ -364,7 +365,18 @@ describe('writing', () => {
 		path: string,
 		body: BodyInit | null,
 		headers: HeadersInit = {},
-	) => get(path, { method: 'PUT', body, headers });
+	) =>
+		get(path, {
+			method: 'PUT',
+			body,
+			// A server gives the request the length it read; a `Request` built here does not.
+			headers: {
+				...(typeof body === 'string' && {
+					'content-length': String(new TextEncoder().encode(body).length),
+				}),
+				...(headers as Record<string, string>),
+			},
+		});
 
 	test('streams the raw body up with its type and length, and returns the API answer', async () => {
 		const up = upstream(() =>
@@ -457,6 +469,8 @@ describe('writing', () => {
 			options(up.url),
 		);
 		expect(response.status).toBe(413);
+		// The API's own 413 is `{ error, limit }` (@alxia/media's write.spec pins it): same keys.
+		expect(await response.json()).toEqual({ error: 'too_large', limit: 100 });
 		expect(up.seen).toEqual([]);
 	});
 
@@ -480,29 +494,41 @@ describe('writing', () => {
 			options(up.url),
 		);
 		expect(response.status).toBe(400);
+		expect(await response.json()).toEqual({ error: 'size_mismatch' });
 		expect(up.seen).toEqual([]);
 	});
 
-	test('a body with no declared length goes on, for the API to cap', async () => {
-		const up = upstream(
-			() => new Response('{"code":"too_large"}', { status: 413 }),
-		);
-		const body = new ReadableStream<Uint8Array>({
-			start(controller) {
-				controller.enqueue(new TextEncoder().encode('chunked'));
-				controller.close();
-			},
-		});
+	const chunked = () =>
+		new Request('http://app.example/media/avatars', {
+			method: 'PUT',
+			body: new ReadableStream<Uint8Array>({
+				start(controller) {
+					controller.enqueue(new TextEncoder().encode('chunked'));
+					controller.close();
+				},
+			}),
+			duplex: 'half',
+			headers: { 'content-type': 'image/png' },
+		} as RequestInit);
+
+	test('a body with no declared length is a 411 length_required, and never reaches the API', async () => {
+		const up = upstream();
 		const response = await proxyMediaWrite(
-			{
-				request: new Request('http://app.example/media/avatars', {
-					method: 'PUT',
-					body,
-					duplex: 'half',
-					headers: { 'content-type': 'image/png' },
-				} as RequestInit),
-			},
+			{ request: chunked() },
 			options(up.url),
+		);
+		expect(response.status).toBe(411);
+		expect(await response.json()).toEqual({ error: 'length_required' });
+		expect(up.seen).toEqual([]);
+	});
+
+	test('allowUnsized lets it go on, for the API to cap', async () => {
+		const up = upstream(
+			() => new Response('{"error":"too_large"}', { status: 413 }),
+		);
+		const response = await proxyMediaWrite(
+			{ request: chunked() },
+			options(up.url, { allowUnsized: true }),
 		);
 		expect(response.status).toBe(413);
 		expect(up.seen[0]?.body).toBe('chunked');
@@ -513,7 +539,7 @@ describe('writing', () => {
 		async (status) => {
 			const up = upstream(
 				() =>
-					new Response('{"code":"x"}', {
+					new Response('{"error":"x"}', {
 						status,
 						headers: { 'retry-after': '7' },
 					}),
@@ -605,5 +631,302 @@ describe('writing', () => {
 			}),
 		);
 		expect(response.status).toBe(500);
+	});
+});
+
+describe('the proxy answers in the API shape', () => {
+	test('every refusal is { error: <code> } and not cached', async () => {
+		const up = upstream();
+		const cases: Array<[Response, number, string]> = [
+			[
+				await proxyMediaRead(
+					{ request: get(`/media/nope/${KEY}`) },
+					options(up.url),
+				),
+				404,
+				'not_found',
+			],
+			[
+				await proxyMediaRead(
+					{ request: get(`/media/avatars/${KEY}`, { method: 'POST' }) },
+					options(up.url),
+				),
+				405,
+				'method_not_allowed',
+			],
+			[
+				await proxyMediaRead(
+					{
+						request: get(`/media/avatars/${KEY}`, {
+							headers: { origin: 'http://evil.example' },
+						}),
+					},
+					options(up.url),
+				),
+				403,
+				'forbidden',
+			],
+			[
+				await proxyMediaWrite(
+					{ request: get('/media/avatars', { method: 'PUT', body: 'x' }) },
+					options(up.url, { getToken: () => null }),
+				),
+				401,
+				'unauthenticated',
+			],
+		];
+		for (const [response, status, code] of cases) {
+			expect(response.status).toBe(status);
+			expect(await response.json()).toEqual({ error: code });
+			expect(response.headers.get('cache-control')).toBe('no-store');
+		}
+		expect(up.seen).toEqual([]);
+	});
+
+	test('a getToken that throws is a 500 proxy_misconfigured', async () => {
+		const up = upstream();
+		const failing = {
+			getToken: () => {
+				throw new Error('boom');
+			},
+		};
+		const read = await proxyMediaRead(
+			{ request: get(`/media/avatars/${KEY}`) },
+			options(up.url, failing),
+		);
+		const write = await proxyMediaWrite(
+			{ request: get('/media/avatars', { method: 'PUT', body: 'x' }) },
+			options(up.url, failing),
+		);
+		for (const response of [read, write]) {
+			expect(response.status).toBe(500);
+			expect(((await response.json()) as { error: string }).error).toBe(
+				'proxy_misconfigured',
+			);
+		}
+		expect(up.seen).toEqual([]);
+	});
+});
+
+describe('the response headers are an allowlist', () => {
+	test('what the API adds beyond the list is dropped; the list comes through', async () => {
+		const up = upstream(
+			() =>
+				new Response('x', {
+					headers: {
+						'content-type': 'image/png',
+						etag: '"e"',
+						'cache-control': 'private',
+						vary: 'accept',
+						'content-security-policy': "sandbox; default-src 'none'",
+						'cross-origin-resource-policy': 'same-origin',
+						'x-content-type-options': 'nosniff',
+						'www-authenticate': 'Bearer',
+						'alt-svc': 'h3=":443"',
+						'access-control-allow-origin': '*',
+						'access-control-allow-credentials': 'true',
+						server: 'internal',
+						link: '<http://api.internal/>; rel=preload',
+						'content-location': 'http://api.internal/x',
+						'set-cookie': 'a=b',
+					},
+				}),
+		);
+		const response = await proxyMediaRead(
+			{ request: get(`/media/avatars/${KEY}`) },
+			options(up.url),
+		);
+		for (const name of [
+			'www-authenticate',
+			'alt-svc',
+			'access-control-allow-origin',
+			'access-control-allow-credentials',
+			'server',
+			'link',
+			'content-location',
+			'set-cookie',
+		]) {
+			expect(response.headers.get(name)).toBeNull();
+		}
+		for (const [name, value] of [
+			['content-type', 'image/png'],
+			['etag', '"e"'],
+			['cache-control', 'private'],
+			['vary', 'accept'],
+			['x-content-type-options', 'nosniff'],
+			['cross-origin-resource-policy', 'same-origin'],
+		] as const) {
+			expect(response.headers.get(name)).toBe(value);
+		}
+		expect(response.headers.get('content-security-policy')).toBe(
+			"sandbox; default-src 'none'",
+		);
+	});
+
+	test('an upstream content-encoding is removed with the length it no longer matches', async () => {
+		const fake = (): Promise<Response> =>
+			Promise.resolve(
+				new Response('decoded', {
+					headers: {
+						'content-encoding': 'gzip',
+						'content-length': '3',
+						'content-type': 'image/png',
+					},
+				}),
+			);
+		const response = await proxyMediaRead(
+			{ request: get(`/media/avatars/${KEY}`) },
+			options('http://api.example', { fetch: fake }),
+		);
+		expect(response.headers.get('content-encoding')).toBeNull();
+		expect(response.headers.get('content-length')).toBeNull();
+		expect(await response.text()).toBe('decoded');
+	});
+});
+
+describe('the header deadline', () => {
+	test('an API that sends no headers in time is a 504 unavailable, and the upstream is aborted', async () => {
+		let aborted = false;
+		const slow = (request: Request): Promise<Response> =>
+			new Promise((_, reject) => {
+				request.signal.addEventListener('abort', () => {
+					aborted = true;
+					reject(new Error('aborted'));
+				});
+			});
+		const response = await proxyMediaRead(
+			{ request: get(`/media/avatars/${KEY}`) },
+			options('http://api.example', { fetch: slow, timeout: 30 }),
+		);
+		expect(response.status).toBe(504);
+		expect(await response.json()).toEqual({ error: 'unavailable' });
+		expect(aborted).toBe(true);
+	});
+
+	test('the timer stops when the headers arrive: a body slower than the timeout still streams', async () => {
+		const up = upstream(
+			() =>
+				new Response(
+					new ReadableStream<Uint8Array>({
+						async start(controller) {
+							controller.enqueue(new TextEncoder().encode('a'));
+							await Bun.sleep(150);
+							controller.enqueue(new TextEncoder().encode('b'));
+							controller.close();
+						},
+					}),
+				),
+		);
+		const response = await proxyMediaRead(
+			{ request: get(`/media/avatars/${KEY}`) },
+			options(up.url, { timeout: 40 }),
+		);
+		expect(response.status).toBe(200);
+		expect(await response.text()).toBe('ab');
+	});
+
+	test('a request that fails before the deadline clears the timer (no late abort)', async () => {
+		const timers: Array<ReturnType<typeof setTimeout>> = [];
+		const cleared: unknown[] = [];
+		const realSet = globalThis.setTimeout;
+		const realClear = globalThis.clearTimeout;
+		globalThis.setTimeout = ((fn: () => void, ms?: number) => {
+			const id = realSet(fn, ms);
+			if (ms === 12_345) timers.push(id);
+			return id;
+		}) as unknown as typeof setTimeout;
+		globalThis.clearTimeout = ((id: ReturnType<typeof setTimeout>) => {
+			cleared.push(id);
+			realClear(id);
+		}) as unknown as typeof clearTimeout;
+		try {
+			const up = upstream();
+			await proxyMediaRead(
+				{ request: get(`/media/avatars/${KEY}`) },
+				options(up.url, { timeout: 12_345 }),
+			);
+		} finally {
+			globalThis.setTimeout = realSet;
+			globalThis.clearTimeout = realClear;
+		}
+		expect(timers.length).toBe(1);
+		expect(cleared).toContain(timers[0]);
+	});
+});
+
+describe('a client that leaves', () => {
+	test('aborting during a download aborts the upstream', async () => {
+		let upstreamAborted = false;
+		const up = upstream(
+			(request) =>
+				new Response(
+					new ReadableStream<Uint8Array>({
+						start(controller) {
+							controller.enqueue(new TextEncoder().encode('first'));
+							request.signal.addEventListener('abort', () => {
+								upstreamAborted = true;
+							});
+						},
+					}),
+				),
+		);
+		const client = new AbortController();
+		const response = await proxyMediaRead(
+			{ request: get(`/media/avatars/${KEY}`, { signal: client.signal }) },
+			options(up.url),
+		);
+		const reader = (response.body as ReadableStream<Uint8Array>).getReader();
+		await reader.read();
+		client.abort();
+		for (let i = 0; i < 50 && !upstreamAborted; i++) await Bun.sleep(10);
+		expect(upstreamAborted).toBe(true);
+	});
+
+	test('aborting during an upload aborts the upstream', async () => {
+		let upstreamAborted = false;
+		// The API is still reading the body: it has not answered, and never does.
+		const stuck = (request: Request): Promise<Response> =>
+			new Promise((_, reject) => {
+				request.signal.addEventListener('abort', () => {
+					upstreamAborted = true;
+					reject(new Error('aborted'));
+				});
+			});
+		const client = new AbortController();
+		const body = new ReadableStream<Uint8Array>({
+			start(controller) {
+				controller.enqueue(new TextEncoder().encode('part'));
+			},
+		});
+		const pending = proxyMediaWrite(
+			{
+				request: new Request('http://app.example/media/avatars', {
+					method: 'PUT',
+					body,
+					duplex: 'half',
+					signal: client.signal,
+					headers: { 'content-type': 'image/png', 'content-length': '50' },
+				} as RequestInit),
+			},
+			options('http://api.example', { fetch: stuck }),
+		);
+		await Bun.sleep(20);
+		expect(upstreamAborted).toBe(false);
+		client.abort();
+		const response = await pending;
+		expect(upstreamAborted).toBe(true);
+		expect(response.status).toBe(502);
+	});
+
+	test('an already aborted request is a 502 unavailable', async () => {
+		const up = upstream();
+		const client = new AbortController();
+		client.abort();
+		const response = await proxyMediaRead(
+			{ request: get(`/media/avatars/${KEY}`, { signal: client.signal }) },
+			options(up.url),
+		);
+		expect(response.status).toBe(502);
+		expect(await response.json()).toEqual({ error: 'unavailable' });
 	});
 });

@@ -3318,21 +3318,63 @@ needs longer to start answering is a reason to pass a larger `timeout` to
 **Fix:** `createServer({ proxy: trustProxy({ trusted: [...] }) })` from
 `@alxia/core`, listing the balancer's addresses.
 
-### A media upload answers 413 and the API saw nothing
+### `400 size_mismatch` from the media proxy
 
-The request declared a `Content-Length` over the `maxBytes` you gave for that
-kind in `kinds`.
+The `Content-Length` of the `PUT` is not a number (`-1`, `abc`). The API was not
+called. A browser's `fetch` of a `File` or `Blob` sets a valid one; a hand-made
+request or a proxy that rewrites headers may not.
 
-**Fix:** send a smaller file, or raise `maxBytes` in `kinds` together with the
-kind's own on the API.
+**Fix:** send the real byte count, or none at all if `allowUnsized` is set.
 
-### A media request answers 404 and the API saw nothing
+### `401 unauthenticated` from the media proxy
+
+`getToken` returned nothing for a `PUT` or `DELETE`. A read goes on without a
+session; a write does not. The API was not called.
+
+**Fix:** sign in; check `getToken` reads the cookie the session sets.
+
+### `403 forbidden` from the media proxy
+
+The request is cross-site: a foreign `Origin`, or a `Sec-Fetch-Site` other than
+`same-origin` or `none`. The API was not called.
+
+**Fix:** call `/media` from the app's own pages. Behind a proxy that changes
+the host, pass `origin` (the app's public origin).
+
+### `404 not_found` from the media proxy
 
 The path is not one of the media routes: the kind is not a key of `kinds`, the
 key is not a UUID, or the method does not fit the path (`PUT` takes no key,
-`DELETE` needs one).
+`DELETE` needs one). The API was not called.
 
 **Fix:** add the kind to `kinds`, and check the URL is `/media/<kind>/<key>`.
+
+### `405 method_not_allowed` from the media proxy
+
+`proxyMediaRead` takes `GET` and `HEAD`, `proxyMediaWrite` takes `PUT` and
+`DELETE`; the `Allow` header says which. Exporting both as the wrong one of
+`loader` and `action` gives this.
+
+**Fix:** `export const loader = … proxyMediaRead`, `export const action = …
+proxyMediaWrite`.
+
+### `411 length_required` from the media proxy
+
+The `PUT` has no `Content-Length`: its body is a stream (chunked), so its size
+is not known before the bytes go. The proxy refuses it before the API is
+called.
+
+**Fix:** upload a `File` or `Blob`, which declares its length. A server-side
+caller that must stream sets `allowUnsized: true`, at the price of the API
+holding the body in memory up to the kind's `maxBytes`.
+
+### `413 too_large` from the media proxy, and the API saw nothing
+
+The request declared a `Content-Length` over the `maxBytes` you gave for that
+kind in `kinds`. The body has `limit`, that `maxBytes`.
+
+**Fix:** send a smaller file, or raise `maxBytes` in `kinds` together with the
+kind's own on the API.
 
 ### A media file is fetched again on every page view
 
@@ -3341,20 +3383,29 @@ included, and replaces the API's year-long `private` cache header.
 
 **Fix:** exempt the `/media` prefix from that middleware.
 
-### A media request answers 401, 403 or 405 and the API saw nothing
+### `500 proxy_misconfigured` from the media proxy
 
-401: `getToken` returned nothing for a `PUT` or `DELETE`. 403: the request is
-cross-site (a foreign `Origin` or `Sec-Fetch-Site`). 405: `proxyMediaRead`
-takes `GET` and `HEAD`, `proxyMediaWrite` takes `PUT` and `DELETE`.
+The `headers` function threw, or returned a name or value no header can hold,
+or `getToken` threw. The API was not called.
 
-**Fix:** sign in; call `/media` from the app's own pages; export the right
-function as `loader` (reads) and `action` (writes).
+**Fix:** fix the function; check that a header value has no line break.
 
-### A media request answers 502 or 500
+### `502 unavailable` from the media proxy
 
-502 `The API is unreachable.`: `api` is wrong or the API is down. 500
-`proxy_misconfigured`: the `headers` function threw, or returned a name or
-value no header can hold.
+The API is unreachable (`api` is wrong or the API is down), the client left
+before the answer (the request was aborted), or the API answered with a
+redirect, which the proxy never relays to the browser.
 
-**Fix:** check `api`; fix the `headers` function.
+**Fix:** check `api` and, for a redirect, that `apiPrefix` is the path the API
+mounts the routes at (a redirect to a trailing slash or another host is
+usually a wrong prefix).
+
+### `504 unavailable` from the media proxy
+
+The API sent no response headers within `timeout` (60 s by default). The
+upstream request was aborted. An upload is answered only after its whole body,
+so a large file on a slow link can reach it.
+
+**Fix:** find why the API is slow; for large uploads raise `timeout` on the
+options.
 

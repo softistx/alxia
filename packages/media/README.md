@@ -168,7 +168,7 @@ exempt the media prefix: `no-store` would defeat the year of caching.
 A year of `immutable` caching has a cost: a `DELETE`, or a reader who loses
 the permission, does not reach a client that already cached the file. That
 browser keeps serving it from its cache until the entry expires or is evicted.
-See the [guide](docs/guide.md#caching-deletes-and-lost-permissions).
+See the [guide](https://github.com/softistx/alxia/blob/develop/packages/media/docs/guide.md#caching-deletes-and-lost-permissions).
 
 ## Refusals
 
@@ -186,6 +186,13 @@ Every refusal has a code and a status, and the same typed `MediaRefusal`:
 | `throttled` | 429 (`Retry-After`, and `retryAfter` in the body, when the throttle gave seconds) |
 | `unprocessable` | 422: the renditions could not be made (`reason` in the body: `decode`, `dimensions`, `pixels`) |
 | `unavailable` | 503: the bucket did not answer |
+
+`@alxia/react-router/media` answers in the same shape. Besides these, it has
+codes of its own, which only a BFF relay gives: `unauthenticated` (401),
+`forbidden` (403, a cross-site request), `method_not_allowed` (405),
+`length_required` (411), `proxy_misconfigured` (500) and `unavailable` (502 or
+504, the API did not answer). `forbidden` and `unavailable` are also API codes,
+with the status above.
 
 The body is `{ error: <code> }` plus the extras above, or an RFC 9457 problem
 under `alxia({ errors: 'problem' })`. Every refusal is sent with
@@ -262,7 +269,7 @@ A picture that cannot be decoded, or is smaller than `minSide`, is
 `422 unprocessable` (`reason`: `decode`, `dimensions`, `pixels`); a format
 `@softistx/image` does not decode (GIF, AVIF, HEIC on Linux) is
 `415 unsupported_type`. Nothing stays stored then. Keep `accept` to PNG,
-JPEG and WebP. See the [guide](docs/guide.md#images).
+JPEG and WebP. See the [guide](https://github.com/softistx/alxia/blob/develop/packages/media/docs/guide.md#images).
 
 ## Options of `mediaRoutes`
 
@@ -301,9 +308,9 @@ a record keeps.
 
 The package's own specs run against a real S3 API: SeaweedFS, started by
 `@softistx/s3/testing`, with no Docker. See the
-[guide](docs/guide.md#testing).
+[guide](https://github.com/softistx/alxia/blob/develop/packages/media/docs/guide.md#testing).
 
-## More
+## Documentation
 
-[Guide](docs/guide.md), [troubleshooting](docs/troubleshooting.md),
-[roadmap](docs/roadmap.md).
+[Guide](https://github.com/softistx/alxia/blob/develop/packages/media/docs/guide.md), [troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/media/docs/troubleshooting.md),
+[roadmap](https://github.com/softistx/alxia/blob/develop/packages/media/docs/roadmap.md).

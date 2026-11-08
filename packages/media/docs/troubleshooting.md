@@ -47,6 +47,8 @@ TypeScript error.
 - [A file is fetched again on every page load](#a-file-is-fetched-again-on-every-page-load)
 - [`416` with `Content-Range: bytes */…`](#416-with-content-range-bytes-)
 - [`404` at a size, for a picture uploaded before the size was added](#404-at-a-size-for-a-picture-uploaded-before-the-size-was-added)
+- [`403 forbidden` on a `DELETE`](#403-forbidden-on-a-delete)
+- [`404 not_found` on a `DELETE`](#404-not_found-on-a-delete)
 
 ## Startup
 
@@ -355,3 +357,22 @@ key)`, pass its bytes to the kind's `renditions.make({ key, contentType,
 bytes })`, and `bucket.put` each rendition it returns at
 `mediaObjectKey(kind, key, rendition.size)` with its `contentType`. Or ask
 for the picture again.
+
+### `403 forbidden` on a `DELETE`
+
+`authorizeDelete(ctx, key)` returned `false` for this caller and this key. A
+kind without `authorizeDelete` has no `DELETE` route at all: that is a `404`
+(see below).
+
+**Fix:** log inside `authorizeDelete(ctx, key)`; check the context it reads is
+built before `mediaRoutes` is mounted.
+
+### `404 not_found` on a `DELETE`
+
+The route is not there: the kind declares no `authorizeDelete`, so `DELETE
+<prefix>/<kind>/<key>` is not mounted for it, or the key is not a lower-case
+UUID, or the `prefix` differs from the one the routes were mounted at. A
+`DELETE` of a well-formed key whose object is already gone is not an error: it
+answers `204`.
+
+**Fix:** add `authorizeDelete` to the kind; send the key the upload answered.

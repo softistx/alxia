@@ -7,21 +7,11 @@ package's `CHANGELOG.md` once the first one is published.
 
 ## Now
 
-- **Images.** An opt-in `@alxia/media/image` subpath: `withImageRendition`
-  decodes each uploaded picture and stores its sizes as PNG squares (for a
-  document that draws only PNG and JPEG) or WebP, made at upload and served
-  by the same routes, each size with its own `ETag`. A kind's `renditions`
-  option lets an app make renditions of its own. `@softistx/image` is the
-  subpath's optional peer. Built, not released yet: it ships with the
-  package's first release, and more of the effort is still to come.
+Nothing under way: the first release is next.
 
 ## Next
 
-- **A same-site proxy for a React Router app.** `@alxia/react-router/media`:
-  the app's server forwards `/media` to the API with the viewer's session,
-  refuses a declared length over the limit before it reaches the API, and
-  passes `Range` and `If-None-Match` through, so a browser never talks to
-  the API directly.
+Nothing planned beyond the first release.
 
 ## Later
 
@@ -37,4 +27,18 @@ Nothing scheduled yet.
 
 ## Shipped
 
-Nothing released yet.
+### Unreleased
+
+Lands with the package's first release, 0.1.0.
+
+- `defineMediaKind`: a kind of file, with its authorization, content types,
+  size limit and throttle.
+- `mediaRoutes`: `PUT`, `GET` (Range, ETag, 304) and optional `DELETE` over a
+  private bucket, streamed both ways, with typed refusals.
+- `@alxia/media/image`: `withImageRendition` makes the sizes of each uploaded
+  picture at upload, served by the same routes; a kind's `renditions` option
+  lets an app make renditions of its own.
+- `@alxia/react-router/media`: the same-site proxy, so a browser never talks
+  to the API directly; the session's Bearer, the declared length checked
+  before the API is called, a header deadline, and an allowlist of the
+  response headers.
