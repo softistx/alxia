@@ -3201,8 +3201,8 @@ which leaves the URL alone (not together with `proxy`: `createServer` throws
 `createServer(): give ip or proxy, not both`):
 
 ```ts
-import { forwardedIp } from '@alxia/core';
-import { createServer } from '@alxia/react-router';
+import { forwardedIp } from '@softistx/alxia';
+import { createServer } from '@softistx/alxia-react-router';
 
 export default createServer({ ip: forwardedIp({ trusted: 2 }) });
 ```

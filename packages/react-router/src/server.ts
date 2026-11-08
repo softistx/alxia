@@ -77,7 +77,7 @@ export interface ServerOptions<Before extends AnyAlxia, App extends AnyAlxia> {
 	) => MaybePromise<void>;
 	/**
 	 * Reads the client's address, `alxia({ ip })`'s option:
-	 * `forwardedIp({ trusted })` from `@alxia/core` takes it from
+	 * `forwardedIp({ trusted })` from `@softistx/alxia` takes it from
 	 * `X-Forwarded-For`. Only `ctx.ip` changes: React Router's `request.url`
 	 * stays the connection's own URL, whatever `X-Forwarded-Host` and
 	 * `X-Forwarded-Proto` say. Give `ip` or `proxy`, not both (`createServer`

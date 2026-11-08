@@ -1,6 +1,6 @@
 # @softistx/alxia-react-router
 
-> Moved from `@alxia/react-router`: see the [migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md).
+> Moved from `@softistx/alxia-react-router`: see the [migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md).
 
 [alxia](https://www.npmjs.com/package/@softistx/alxia) as the HTTP server of a
 [React Router](https://reactrouter.com) framework app, server rendered,
@@ -563,7 +563,7 @@ edit to the server is used from the next connection. An action's
 
 ```ts
 // app/server.ts
-import { trustProxy } from '@softistx/alxia';
+import { forwardedIp, trustProxy } from '@softistx/alxia';
 import { logger } from '@softistx/alxia-logger';
 import { createServer } from '@softistx/alxia-react-router';
 import { greetingContext } from './context'; // createContext<string>('unset'), in app/context.ts
