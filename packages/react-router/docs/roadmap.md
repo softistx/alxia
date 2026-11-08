@@ -45,6 +45,14 @@ number on it. Every release, with each change it made, is in
   the grants newest first with their scopes mapped, and a revoke that answers
   revoked, already revoked or step-up. See the [OAuth guide](guide/oauth.md).
 
+- **`@alxia/react-router/media`: files relayed through the app's own address.**
+  A BFF serves and receives an API's media (images, audio, PDFs) on its own
+  origin, streamed both ways, so the page needs no separate media host and no
+  extra image source. It builds on `@alxia/media`, the package that defines
+  media kinds and mounts the API's upload and download routes with per-kind
+  access rules, byte ranges and cache validators
+  ([#598](https://github.com/softistx/alxia/issues/598)).
+
 ## Next
 
 - **MCP relay** (`@alxia/react-router/mcp`): an app serves an API's MCP and OAuth endpoints on its own origin, relayed as a `beforeAll` plugin. The relay forwards the client address and a shared secret, strips cookies and session credentials, streams responses, caps body sizes and hardens the response headers.
