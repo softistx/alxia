@@ -48,8 +48,8 @@ function bff(url: string, options: { timeout?: number } = {}) {
 	return mcpRelay({ api: url, secret, ...options })(
 		alxia({ proxy: trustProxy({ trusted: ['10.0.0.0/8'] }) }),
 	)
-		.get('/oauth/consent', () => new Response('consent page'))
-		.get('/', () => new Response('home'));
+		.get('/oauth/consent', (ctx) => ctx.reply(200, 'consent page'))
+		.get('/', (ctx) => ctx.reply(200, 'home'));
 }
 
 const ask = (
@@ -78,7 +78,7 @@ describe('the relayed paths', () => {
 			expect(response.status).toBe(200);
 		}
 		expect(up.seen.map((s) => [s.method, s.path])).toEqual(
-			RELAYED.map(([method, path]) => [method, path.split('?')[0]]),
+			RELAYED.map(([method, path]) => [method, path.replace(/\?.*/, '')]),
 		);
 	});
 
