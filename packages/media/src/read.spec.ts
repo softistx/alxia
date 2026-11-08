@@ -357,6 +357,17 @@ describe('Range', () => {
 		}
 	});
 
+	test('a matching If-None-Match beats a stale If-Range on an unsatisfiable Range: 304', async () => {
+		const first = await app.request(`/media/files/${key}`, as('reader'));
+		const etag = first.headers.get('etag') as string;
+		await first.arrayBuffer();
+		const res = await range('bytes=5000-', {
+			'if-none-match': etag,
+			'if-range': '"stale"',
+		});
+		expect(res.status).toBe(304);
+	});
+
 	test('a range on a missing or refused file is a 404', async () => {
 		const gone = await app.request(
 			`/media/files/${newMediaKey()}`,
