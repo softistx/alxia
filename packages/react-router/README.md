@@ -1159,6 +1159,38 @@ API can trust it. Bodies over 256 KiB on `/mcp` and 64 KiB on `/oauth/*` are a
 
 See the [MCP relay guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/mcp.md) for the rules, the options and the errors.
 
+### Media through the BFF
+
+`@alxia/react-router/media` serves and uploads the API's `@alxia/media` files
+on the app's own origin: the browser never calls the API or the bucket.
+`proxyMediaRead` (`GET`, `HEAD`) and `proxyMediaWrite` (`PUT`, `DELETE`) are the
+`loader` and `action` of a `/media/*` resource route. It checks the request is
+same-site, sends the session's Bearer (never the browser's cookie, Authorization
+or API key), answers a `413` for an upload that declares more than the kind's
+`maxBytes` before calling the API, streams both bodies, forwards `Range`,
+`If-None-Match` and `If-Range`, and passes the API's status and headers through.
+It imports nothing. Do not apply a `Cache-Control: no-store` middleware to `/media`.
+
+```ts
+// app/routes.ts: route('media/*', 'routes/media.ts')
+// app/routes/media.ts
+import { proxyMediaRead, proxyMediaWrite, type MediaProxyOptions } from '@alxia/react-router/media';
+import type { ActionFunctionArgs, LoaderFunctionArgs } from 'react-router';
+
+declare function sessionToken(request: Request): string | null;
+
+const options: MediaProxyOptions = {
+	api: 'https://api.internal:3000',
+	kinds: { avatars: { maxBytes: 512 * 1024 } },
+	getToken: (request) => sessionToken(request),
+};
+
+export const loader = (args: LoaderFunctionArgs) => proxyMediaRead(args, options);
+export const action = (args: ActionFunctionArgs) => proxyMediaWrite(args, options);
+```
+
+See the [media guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/media.md) for the rules, the options and the refusals.
+
 ## A UI library's links through React Router
 
 A design system that renders its links through a component of its own (a

@@ -1,0 +1,562 @@
+import { afterEach, describe, expect, test } from 'bun:test';
+import {
+	type MediaProxyOptions,
+	proxyMediaRead,
+	proxyMediaWrite,
+} from './index';
+
+const KEY = '0f8fad5b-d9cb-469f-a165-70867728950e';
+
+interface Seen {
+	method: string;
+	path: string;
+	headers: Headers;
+	body: string;
+}
+
+let servers: Array<ReturnType<typeof Bun.serve>> = [];
+afterEach(() => {
+	for (const s of servers) s.stop(true);
+	servers = [];
+});
+
+/** A fake API recording what it got, answering with `handler`. */
+function upstream(
+	handler: (request: Request) => Response | Promise<Response> = () =>
+		new Response('bytes', { headers: { 'content-type': 'image/png' } }),
+) {
+	const seen: Seen[] = [];
+	const server = Bun.serve({
+		port: 0,
+		idleTimeout: 0,
+		async fetch(request) {
+			const copy = request.clone();
+			seen.push({
+				method: request.method,
+				path: new URL(request.url).pathname,
+				headers: request.headers,
+				body: request.body === null ? '' : await copy.text(),
+			});
+			return handler(request);
+		},
+	});
+	servers.push(server);
+	return { url: `http://localhost:${server.port}`, seen };
+}
+
+const options = (
+	url: string,
+	extra: Partial<MediaProxyOptions> = {},
+): MediaProxyOptions => ({
+	api: url,
+	kinds: { avatars: { maxBytes: 100 }, 'question-files': { maxBytes: 1000 } },
+	getToken: () => 'session-token',
+	...extra,
+});
+
+const get = (path: string, init: RequestInit = {}) =>
+	new Request(`http://app.example${path}`, init);
+
+describe('reading', () => {
+	test('relays a file with the session bearer and the client headers', async () => {
+		const up = upstream();
+		const response = await proxyMediaRead(
+			{
+				request: get(`/media/avatars/${KEY}?x=1`, {
+					headers: {
+						cookie: 'sid=1',
+						'x-api-key': 'k',
+						authorization: 'Bearer evil',
+					},
+				}),
+			},
+			options(up.url, {
+				headers: { 'x-client': 'web', 'x-proxy-secret': 's' },
+			}),
+		);
+		expect(response.status).toBe(200);
+		expect(await response.text()).toBe('bytes');
+		const seen = up.seen[0];
+		expect(seen?.path).toBe(`/media/avatars/${KEY}`);
+		expect(seen?.headers.get('authorization')).toBe('Bearer session-token');
+		expect(seen?.headers.get('x-client')).toBe('web');
+		expect(seen?.headers.get('x-proxy-secret')).toBe('s');
+		expect(seen?.headers.get('cookie')).toBeNull();
+		expect(seen?.headers.get('x-api-key')).toBeNull();
+	});
+
+	test('a rendition goes to the API with its size', async () => {
+		const up = upstream();
+		await proxyMediaRead(
+			{ request: get(`/media/avatars/${KEY}/thumb`) },
+			options(up.url),
+		);
+		expect(up.seen[0]?.path).toBe(`/media/avatars/${KEY}/thumb`);
+	});
+
+	test('apiPrefix and prefix move the paths', async () => {
+		const up = upstream();
+		await proxyMediaRead(
+			{ request: get(`/files/avatars/${KEY}`) },
+			options(up.url, { prefix: '/files', apiPrefix: '/v1/media' }),
+		);
+		expect(up.seen[0]?.path).toBe(`/v1/media/avatars/${KEY}`);
+	});
+
+	test('Range, If-None-Match and If-Range go up; 206 and its headers come back', async () => {
+		const up = upstream(
+			() =>
+				new Response('by', {
+					status: 206,
+					headers: {
+						'content-range': 'bytes 0-1/5',
+						'accept-ranges': 'bytes',
+						etag: '"abc"',
+						'cache-control': 'private, max-age=31536000, immutable',
+						'x-content-type-options': 'nosniff',
+						'cross-origin-resource-policy': 'same-origin',
+						'content-security-policy': "sandbox; default-src 'none'",
+						'content-disposition': 'inline',
+					},
+				}),
+		);
+		const response = await proxyMediaRead(
+			{
+				request: get(`/media/avatars/${KEY}`, {
+					headers: {
+						range: 'bytes=0-1',
+						'if-none-match': '"abc"',
+						'if-range': '"abc"',
+					},
+				}),
+			},
+			options(up.url),
+		);
+		const sent = up.seen[0]?.headers;
+		expect(sent?.get('range')).toBe('bytes=0-1');
+		expect(sent?.get('if-none-match')).toBe('"abc"');
+		expect(sent?.get('if-range')).toBe('"abc"');
+		expect(response.status).toBe(206);
+		expect(response.headers.get('content-range')).toBe('bytes 0-1/5');
+		for (const name of [
+			'accept-ranges',
+			'etag',
+			'cache-control',
+			'x-content-type-options',
+			'cross-origin-resource-policy',
+			'content-security-policy',
+			'content-disposition',
+		]) {
+			expect(response.headers.get(name)).not.toBeNull();
+		}
+		expect(response.headers.get('cache-control')).toContain('immutable');
+		expect(await response.text()).toBe('by');
+	});
+
+	test('a 304 has no body', async () => {
+		const up = upstream(
+			() => new Response(null, { status: 304, headers: { etag: '"abc"' } }),
+		);
+		const response = await proxyMediaRead(
+			{
+				request: get(`/media/avatars/${KEY}`, {
+					headers: { 'if-none-match': '"abc"' },
+				}),
+			},
+			options(up.url),
+		);
+		expect(response.status).toBe(304);
+		expect(response.headers.get('etag')).toBe('"abc"');
+	});
+
+	test.each([404, 408, 413, 415, 416, 503])(
+		'passes a %d through',
+		async (status) => {
+			const up = upstream(
+				() =>
+					new Response('{"code":"x"}', {
+						status,
+						headers: {
+							'content-type': 'application/json',
+							'cache-control': 'no-store',
+						},
+					}),
+			);
+			const response = await proxyMediaRead(
+				{ request: get(`/media/avatars/${KEY}`) },
+				options(up.url),
+			);
+			expect(response.status).toBe(status);
+			expect(await response.text()).toBe('{"code":"x"}');
+			expect(response.headers.get('cache-control')).toBe('no-store');
+		},
+	);
+
+	test('a Set-Cookie of the API never reaches the browser', async () => {
+		const up = upstream(
+			() => new Response('x', { headers: { 'set-cookie': 'a=b' } }),
+		);
+		const response = await proxyMediaRead(
+			{ request: get(`/media/avatars/${KEY}`) },
+			options(up.url),
+		);
+		expect(response.headers.get('set-cookie')).toBeNull();
+	});
+
+	test('streams: the first chunk arrives while the API is still sending', async () => {
+		let release: () => void = () => {};
+		const gate = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		const up = upstream(
+			() =>
+				new Response(
+					new ReadableStream({
+						async start(controller) {
+							controller.enqueue(new TextEncoder().encode('first'));
+							await gate;
+							controller.enqueue(new TextEncoder().encode('second'));
+							controller.close();
+						},
+					}),
+				),
+		);
+		const response = await proxyMediaRead(
+			{ request: get(`/media/avatars/${KEY}`) },
+			options(up.url),
+		);
+		const reader = (response.body as ReadableStream<Uint8Array>).getReader();
+		const first = await reader.read();
+		expect(new TextDecoder().decode(first.value)).toBe('first');
+		release();
+		const second = await reader.read();
+		expect(new TextDecoder().decode(second.value)).toBe('second');
+	});
+
+	test('without a session the read still goes, with no Authorization', async () => {
+		const up = upstream();
+		const response = await proxyMediaRead(
+			{
+				request: get(`/media/avatars/${KEY}`, {
+					headers: { authorization: 'Bearer evil' },
+				}),
+			},
+			options(up.url, { getToken: () => null }),
+		);
+		expect(response.status).toBe(200);
+		expect(up.seen[0]?.headers.get('authorization')).toBeNull();
+	});
+
+	test('a cross-site read is a 403 and never reaches the API', async () => {
+		const up = upstream();
+		for (const headers of [
+			{ origin: 'http://evil.example' },
+			{ 'sec-fetch-site': 'cross-site' },
+		]) {
+			const response = await proxyMediaRead(
+				{ request: get(`/media/avatars/${KEY}`, { headers }) },
+				options(up.url),
+			);
+			expect(response.status).toBe(403);
+		}
+		expect(up.seen).toEqual([]);
+	});
+
+	test('the app origin option replaces the request own', async () => {
+		const up = upstream();
+		const response = await proxyMediaRead(
+			{
+				request: get(`/media/avatars/${KEY}`, {
+					headers: { origin: 'https://app.example' },
+				}),
+			},
+			options(up.url, { origin: 'https://app.example' }),
+		);
+		expect(response.status).toBe(200);
+	});
+
+	test.each([
+		['an unknown kind', `/media/nope/${KEY}`],
+		['a key that is not a UUID', '/media/avatars/..%2f..%2fgraphql'],
+		['a key-less path', '/media/avatars'],
+		['a path with a segment too many', `/media/avatars/${KEY}/thumb/more`],
+		['a size that is not a word', `/media/avatars/${KEY}/..`],
+		['another path', '/other'],
+		['a prototype name', `/media/constructor/${KEY}`],
+	])('%s is a 404 and never reaches the API', async (_name, path) => {
+		const up = upstream();
+		const response = await proxyMediaRead(
+			{ request: get(path) },
+			options(up.url),
+		);
+		expect(response.status).toBe(404);
+		expect(up.seen).toEqual([]);
+	});
+
+	test('other methods are a 405', async () => {
+		const up = upstream();
+		const response = await proxyMediaRead(
+			{ request: get(`/media/avatars/${KEY}`, { method: 'POST', body: 'x' }) },
+			options(up.url),
+		);
+		expect(response.status).toBe(405);
+		expect(up.seen).toEqual([]);
+	});
+
+	test('an unreachable API is a 502', async () => {
+		const response = await proxyMediaRead(
+			{ request: get(`/media/avatars/${KEY}`) },
+			options('http://localhost:1'),
+		);
+		expect(response.status).toBe(502);
+	});
+});
+
+describe('writing', () => {
+	const put = (
+		path: string,
+		body: BodyInit | null,
+		headers: HeadersInit = {},
+	) => get(path, { method: 'PUT', body, headers });
+
+	test('streams the raw body up with its type and length, and returns the API answer', async () => {
+		const up = upstream(() =>
+			Response.json(
+				{ key: KEY, contentType: 'image/png', size: 5 },
+				{ status: 200 },
+			),
+		);
+		const response = await proxyMediaWrite(
+			{
+				request: put('/media/avatars', 'hello', {
+					'content-type': 'image/png',
+					cookie: 'sid=1',
+					'x-api-key': 'k',
+				}),
+			},
+			options(up.url, { headers: { 'x-client': 'web' } }),
+		);
+		expect(response.status).toBe(200);
+		expect(await response.json()).toEqual({
+			key: KEY,
+			contentType: 'image/png',
+			size: 5,
+		});
+		const seen = up.seen[0];
+		expect(seen?.method).toBe('PUT');
+		expect(seen?.path).toBe('/media/avatars');
+		expect(seen?.body).toBe('hello');
+		expect(seen?.headers.get('content-type')).toBe('image/png');
+		expect(seen?.headers.get('content-length')).toBe('5');
+		expect(seen?.headers.get('authorization')).toBe('Bearer session-token');
+		expect(seen?.headers.get('x-client')).toBe('web');
+		expect(seen?.headers.get('cookie')).toBeNull();
+		expect(seen?.headers.get('x-api-key')).toBeNull();
+	});
+
+	test('the body is not buffered: the API sees the first chunk before the last is sent', async () => {
+		let firstSeen: () => void = () => {};
+		const seenFirst = new Promise<void>((resolve) => {
+			firstSeen = resolve;
+		});
+		const server = Bun.serve({
+			port: 0,
+			idleTimeout: 0,
+			async fetch(request) {
+				const reader = (request.body as ReadableStream<Uint8Array>).getReader();
+				await reader.read();
+				firstSeen();
+				while (!(await reader.read()).done);
+				return Response.json({ key: KEY, contentType: 'image/png', size: 4 });
+			},
+		});
+		servers.push(server);
+		const up = { url: `http://localhost:${server.port}` };
+		let finish: () => void = () => {};
+		const body = new ReadableStream<Uint8Array>({
+			start(controller) {
+				controller.enqueue(new TextEncoder().encode('ab'));
+				finish = () => {
+					controller.enqueue(new TextEncoder().encode('cd'));
+					controller.close();
+				};
+			},
+		});
+		const pending = proxyMediaWrite(
+			{
+				request: new Request('http://app.example/media/avatars', {
+					method: 'PUT',
+					body,
+					duplex: 'half',
+					headers: { 'content-type': 'image/png', 'content-length': '4' },
+				} as RequestInit),
+			},
+			options(up.url),
+		);
+		await seenFirst;
+		finish();
+		expect((await pending).status).toBe(200);
+	});
+
+	test('a declared length over the kind limit is a 413 before the API is called', async () => {
+		const up = upstream();
+		const response = await proxyMediaWrite(
+			{
+				request: put('/media/avatars', 'x'.repeat(101), {
+					'content-type': 'image/png',
+					'content-length': '101',
+				}),
+			},
+			options(up.url),
+		);
+		expect(response.status).toBe(413);
+		expect(up.seen).toEqual([]);
+	});
+
+	test('a length at the limit goes through', async () => {
+		const up = upstream(() => Response.json({ key: KEY }));
+		const response = await proxyMediaWrite(
+			{
+				request: put('/media/avatars', 'x'.repeat(100), {
+					'content-type': 'image/png',
+				}),
+			},
+			options(up.url),
+		);
+		expect(response.status).toBe(200);
+	});
+
+	test('a Content-Length that is not a number is a 400', async () => {
+		const up = upstream();
+		const response = await proxyMediaWrite(
+			{ request: put('/media/avatars', 'x', { 'content-length': '-1' }) },
+			options(up.url),
+		);
+		expect(response.status).toBe(400);
+		expect(up.seen).toEqual([]);
+	});
+
+	test('a body with no declared length goes on, for the API to cap', async () => {
+		const up = upstream(
+			() => new Response('{"code":"too_large"}', { status: 413 }),
+		);
+		const body = new ReadableStream<Uint8Array>({
+			start(controller) {
+				controller.enqueue(new TextEncoder().encode('chunked'));
+				controller.close();
+			},
+		});
+		const response = await proxyMediaWrite(
+			{
+				request: new Request('http://app.example/media/avatars', {
+					method: 'PUT',
+					body,
+					duplex: 'half',
+					headers: { 'content-type': 'image/png' },
+				} as RequestInit),
+			},
+			options(up.url),
+		);
+		expect(response.status).toBe(413);
+		expect(up.seen[0]?.body).toBe('chunked');
+	});
+
+	test.each([400, 403, 408, 413, 415, 422, 429, 503])(
+		'passes a %d through',
+		async (status) => {
+			const up = upstream(
+				() =>
+					new Response('{"code":"x"}', {
+						status,
+						headers: { 'retry-after': '7' },
+					}),
+			);
+			const response = await proxyMediaWrite(
+				{
+					request: put('/media/avatars', 'x', { 'content-type': 'image/png' }),
+				},
+				options(up.url),
+			);
+			expect(response.status).toBe(status);
+			expect(response.headers.get('retry-after')).toBe('7');
+		},
+	);
+
+	test('without a session it is a 401 and never reaches the API', async () => {
+		const up = upstream();
+		const response = await proxyMediaWrite(
+			{ request: put('/media/avatars', 'x') },
+			options(up.url, { getToken: () => undefined }),
+		);
+		expect(response.status).toBe(401);
+		expect(up.seen).toEqual([]);
+	});
+
+	test('a cross-site write is a 403 and never reaches the API', async () => {
+		const up = upstream();
+		const response = await proxyMediaWrite(
+			{
+				request: put('/media/avatars', 'x', { origin: 'http://evil.example' }),
+			},
+			options(up.url),
+		);
+		expect(response.status).toBe(403);
+		expect(up.seen).toEqual([]);
+	});
+
+	test('DELETE <kind>/<key> goes up with the bearer', async () => {
+		const up = upstream(() => new Response(null, { status: 204 }));
+		const response = await proxyMediaWrite(
+			{ request: get(`/media/avatars/${KEY}`, { method: 'DELETE' }) },
+			options(up.url),
+		);
+		expect(response.status).toBe(204);
+		expect(up.seen[0]?.method).toBe('DELETE');
+		expect(up.seen[0]?.path).toBe(`/media/avatars/${KEY}`);
+		expect(up.seen[0]?.headers.get('authorization')).toBe(
+			'Bearer session-token',
+		);
+	});
+
+	test.each([
+		['PUT with a key', 'PUT', `/media/avatars/${KEY}`],
+		['DELETE without a key', 'DELETE', '/media/avatars'],
+		['PUT to an unknown kind', 'PUT', '/media/nope'],
+		['DELETE of a rendition', 'DELETE', `/media/avatars/${KEY}/thumb`],
+	])('%s is a 404', async (_name, method, path) => {
+		const up = upstream();
+		const response = await proxyMediaWrite(
+			{
+				request: get(path, {
+					method,
+					...(method === 'PUT' ? { body: 'x' } : {}),
+				}),
+			},
+			options(up.url),
+		);
+		expect(response.status).toBe(404);
+		expect(up.seen).toEqual([]);
+	});
+
+	test('GET is a 405', async () => {
+		const up = upstream();
+		const response = await proxyMediaWrite(
+			{ request: get('/media/avatars') },
+			options(up.url),
+		);
+		expect(response.status).toBe(405);
+	});
+
+	test('a headers function that throws is a 500, not a leak', async () => {
+		const up = upstream();
+		const response = await proxyMediaWrite(
+			{ request: put('/media/avatars', 'x') },
+			options(up.url, {
+				headers: () => {
+					throw new Error('boom');
+				},
+			}),
+		);
+		expect(response.status).toBe(500);
+	});
+});
