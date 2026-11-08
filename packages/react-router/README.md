@@ -530,7 +530,7 @@ edit to the server is used from the next connection. An action's
 
 ```ts
 // app/server.ts
-import { trustProxy } from '@alxia/core';
+import { forwardedIp, trustProxy } from '@alxia/core';
 import { logger } from '@alxia/logger';
 import { createServer } from '@alxia/react-router';
 import { greetingContext } from './context'; // createContext<string>('unset'), in app/context.ts
