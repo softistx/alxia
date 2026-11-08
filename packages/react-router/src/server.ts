@@ -69,9 +69,22 @@ export interface ServerOptions<Before extends AnyAlxia, App extends AnyAlxia> {
 		context: RouterContextProvider,
 	) => MaybePromise<void>;
 	/**
+	 * Reads the client's address, `alxia({ ip })`'s option:
+	 * `forwardedIp({ trusted })` from `@alxia/core` takes it from
+	 * `X-Forwarded-For`. Only `ctx.ip` changes: React Router's `request.url`
+	 * stays the connection's own URL, whatever `X-Forwarded-Host` and
+	 * `X-Forwarded-Proto` say. Give `ip` or `proxy`, not both (`createServer`
+	 * throws).
+	 */
+	readonly ip?: (
+		request: Request,
+		server: Bun.Server<unknown> | undefined,
+	) => string | undefined;
+	/**
 	 * The proxies in front of the app, `trustProxy({ trusted })` from
 	 * `@alxia/core`: `alxia({ proxy })`'s option, so `ctx.ip` is the
 	 * client's and React Router's `request.url` the URL it asked for.
+	 * Give `proxy` or `ip`, not both.
 	 */
 	readonly proxy?: ProxyTrust;
 	/** Overrides the plugin's server build: rarely wanted. */
@@ -146,6 +159,10 @@ export function createServer<
 	Before extends AnyAlxia = FreshApp,
 	App extends AnyAlxia = Before,
 >(options: ServerOptions<Before, App> = {}): ReactRouterServer<App> {
+	if (options.ip !== undefined && options.proxy !== undefined)
+		throw new TypeError(
+			'createServer(): give ip or proxy, not both: proxy reads ctx.ip itself',
+		);
 	return {
 		create(wiring) {
 			const mode = options.mode ?? wiring.mode ?? 'production';
@@ -157,6 +174,7 @@ export function createServer<
 			// build is never in dev, whatever NODE_ENV says.
 			const fresh = alxia({
 				dev: mode === 'development',
+				...(options.ip === undefined ? {} : { ip: options.ip }),
 				...(options.proxy === undefined ? {} : { proxy: options.proxy }),
 			});
 			if (options.health !== undefined) declareHealth(fresh, options.health);

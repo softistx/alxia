@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { alxia, trustProxy } from '@alxia/core';
+import { alxia, forwardedIp, trustProxy } from '@alxia/core';
 import { createServer, reactRouter } from '@alxia/react-router';
 import type { ServerBuild } from 'react-router';
 import { browser, text } from '../test/fixture';
@@ -105,5 +105,42 @@ describe('behind a trusted proxy', () => {
 			from('10.0.0.1'),
 		);
 		expect(seen).toEqual(['https://example.com/']);
+	});
+});
+
+describe("createServer's ip", () => {
+	const hostile = {
+		...browser,
+		'x-forwarded-for': '203.0.113.9, 10.0.0.2',
+		'x-forwarded-proto': 'https',
+		'x-forwarded-host': 'evil.example',
+	};
+
+	test("gives ctx.ip the client's address and leaves the request URL alone", async () => {
+		const seen: string[] = [];
+		const ips: Array<string | undefined> = [];
+		const app = createServer({
+			ip: forwardedIp({ trusted: 1 }),
+			client: false,
+			getLoadContext: (ctx) => {
+				ips.push(ctx.ip);
+			},
+		}).create({ build: recording(seen) });
+		await app.fetch(
+			new Request('http://app.internal:3000/?tab=1', { headers: hostile }),
+			from('10.0.0.1'),
+		);
+		expect(ips).toEqual(['10.0.0.2']);
+		expect(seen).toEqual(['http://app.internal:3000/?tab=1']);
+	});
+
+	test('with proxy too, it throws when the server is created', () => {
+		expect(() =>
+			createServer({
+				ip: forwardedIp({ trusted: 1 }),
+				proxy: trustProxy({ trusted: ['10.0.0.0/8'] }),
+				client: false,
+			}).create({ build }),
+		).toThrow('ip or proxy, not both');
 	});
 });

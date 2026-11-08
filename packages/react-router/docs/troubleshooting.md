@@ -2577,6 +2577,19 @@ export default createServer({ proxy: trustProxy({ trusted: ['10.0.0.0/8'] }) });
 React Router then gets its request at `originalUrl(ctx)`
 ([Behind a proxy](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/serving.md#behind-a-proxy-proxy)).
 
+Wanting only the client address (rate limits, audit), not the forwarded
+scheme and host? A client-written `X-Forwarded-Host` then reaches
+`request.url` whenever the edge proxy passes it through. Give `ip` instead,
+which leaves the URL alone (not together with `proxy`: `createServer` throws
+`createServer(): give ip or proxy, not both`):
+
+```ts
+import { forwardedIp } from '@alxia/core';
+import { createServer } from '@alxia/react-router';
+
+export default createServer({ ip: forwardedIp({ trusted: 2 }) });
+```
+
 ### An unhashed file under `public/assets/` is cached for a year
 
 A file you put in `public/assets/` (a sprite, an icon) changes on a deploy,
