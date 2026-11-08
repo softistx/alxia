@@ -3,10 +3,10 @@
  * own origin, relayed to the API as a resource route. It imports nothing
  * (web APIs only), so it adds no peer.
  */
-export {
-	type MediaArgs,
-	type MediaKindLimit,
-	type MediaProxyOptions,
-	proxyMediaRead,
-	proxyMediaWrite,
-} from './proxy';
+export type {
+	MediaArgs,
+	MediaKindLimit,
+	MediaProxyOptions,
+} from './options';
+export { proxyMediaRead } from './read';
+export { proxyMediaWrite } from './write';

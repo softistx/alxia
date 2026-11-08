@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test';
+import { alxia } from '@alxia/core';
 import { defineMediaKind, type MediaKindInput } from './kind';
+import { mediaRoutes } from './routes';
 
 const ok = {
 	name: 'avatars',
@@ -101,6 +103,32 @@ describe('the types of a kind', () => {
 				// @ts-expect-error a check answers a boolean
 				authorizeWrite: () => 'yes',
 			});
+		});
+	});
+
+	test('mediaRoutes needs an app that provides what the kinds Require', () => {
+		typed(() => {
+			const bucket = {} as never;
+			const viewerKind = defineMediaKind<{ viewer: string }>(ok);
+			const withViewer = alxia().derive(() => ({ viewer: 'v' }));
+			withViewer.plugin(mediaRoutes([viewerKind], { bucket }));
+			// @ts-expect-error the app has no viewer
+			alxia().plugin(mediaRoutes([viewerKind], { bucket }));
+		});
+	});
+
+	test('kinds with different Requires in one array: TypeScript picks the first and the others must fit it', () => {
+		typed(() => {
+			const bucket = {} as never;
+			const a = defineMediaKind<{ viewer: string }>(ok);
+			const b = defineMediaKind<{ tenant: string }>(ok);
+			const both = alxia().derive(() => ({ viewer: 'v', tenant: 't' }));
+			// Requires is inferred from the array: a kind needing `tenant` does not
+			// fit an array inferred as `{ viewer }`. Mount one call per Requires.
+			// @ts-expect-error mixed Requires in one array do not compile
+			both.plugin(mediaRoutes([a, b], { bucket }));
+			both.plugin(mediaRoutes([a], { bucket }));
+			both.plugin(mediaRoutes([b], { bucket }));
 		});
 	});
 });

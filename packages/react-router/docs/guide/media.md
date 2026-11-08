@@ -1,7 +1,7 @@
 # Media through the BFF
 
 A browser never talks to the API for a file, nor to the bucket. It asks your
-app, which relays to the API's [`@alxia/media`](../../../media/docs/guide.md)
+app, which relays to the API's [`@alxia/media`](https://github.com/softistx/alxia/blob/develop/packages/media/docs/guide.md)
 routes. `@alxia/react-router/media` is that relay: one resource route,
 mounted at `/media/*`, for uploads, reads and deletes.
 
@@ -49,7 +49,9 @@ export const action = (args: ActionFunctionArgs) => proxyMediaWrite(args, option
 | `origin` | the app's own origin for the cross-site check; the request's by default |
 | `prefix` | where the route is mounted on the app, `/media` by default |
 | `apiPrefix` | where `mediaRoutes` is mounted on the API; the same as `prefix` by default |
-| `fetch` | the `fetch` used upstream |
+| `fetch` | the `fetch` used upstream; the global `fetch` by default |
+| `timeout` | milliseconds the API has to send its response's headers, `60000` by default; past it, a 504 and the upstream request is aborted. The timer stops when the headers arrive, so a long download still streams. An upload is answered after its body: raise it for large files |
+| `allowUnsized` | `false` by default: a `PUT` with no `Content-Length` is a 411. `true` lets it go on, the API capping it (and holding it in memory) |
 
 ## What it does
 
@@ -63,20 +65,40 @@ export const action = (args: ActionFunctionArgs) => proxyMediaWrite(args, option
   your `headers`. The browser's `Cookie`, `Authorization` and `X-API-Key` never
   go, and neither does any other header than the ones below.
 - **Reads.** `Range`, `If-None-Match`, `If-Range` and `Accept` go up. The
-  status (`200`, `206`, `304`, `404`, `416`, ...) and every header come back as
-  they are (`Content-Range`, `Accept-Ranges`, `ETag`, `Cache-Control`,
-  `X-Content-Type-Options`, `Cross-Origin-Resource-Policy`,
-  `Content-Security-Policy`, `Content-Disposition`), except `Set-Cookie` and
-  hop-by-hop headers. The body is streamed, never held.
+  status (`200`, `206`, `304`, `404`, `416`, ...) comes back with an allowlist
+  of the API's headers: `Content-Type`, `Content-Length`, `Content-Range`,
+  `Accept-Ranges`, `ETag`, `Last-Modified`, `Cache-Control`,
+  `Content-Disposition`, `X-Content-Type-Options`,
+  `Cross-Origin-Resource-Policy`, `Content-Security-Policy`, `Retry-After`
+  and `Vary`. Everything else (`Set-Cookie`, `WWW-Authenticate`, `Alt-Svc`,
+  `Access-Control-*`, `Server`, `Link`, `Content-Location`) stays behind. The
+  body is streamed, never held.
 - **Uploads.** `Content-Type` and `Content-Length` go up with the body, streamed
-  both ways. A declared length over the kind's `maxBytes` is a 413 before the
-  API is called. A body with no declared length is forwarded and the API caps
-  it, but it holds it in memory: send `Content-Length` (a `File` or `Blob` body
-  does). The API's answer, `{ key, contentType, size }` or a 400, 403, 408, 413,
-  415, 422, 429 or 503, comes back unchanged.
-- **Its own refusals** are JSON `{ code, message }` with `Cache-Control:
-  no-store`: 400 (bad length), 401, 403, 404, 405, 413, 500 (a `headers`
-  function that throws) and 502 (API unreachable).
+  both ways. A `PUT` with no `Content-Length` (a chunked body) is a 411
+  `length_required`, so the size is checked before a byte is sent; a `File` or
+  `Blob` body declares its length. `allowUnsized: true` lets one go on, the API
+  capping it, at the price of holding it in memory. A declared length over the
+  kind's `maxBytes` is a 413 before the API is called. The API's answer, `{ key,
+  contentType, size }` or a 400, 403, 408, 413, 415, 422, 429 or 503, comes
+  back unchanged.
+- **A deadline.** The API has `timeout` to send its headers; the same abort
+  cuts the upstream request when the client leaves.
+- **Its own refusals** have the API's shape, `{ "error": "<code>" }` plus
+  extras (`limit` on a 413), with `Cache-Control: no-store`. A client that
+  handles the API's refusals handles these. The codes are
+  [`@alxia/media`'s](https://github.com/softistx/alxia/blob/develop/packages/media/README.md#refusals)
+  where the API has one (`not_found`, `too_large`, `size_mismatch` for a
+  Content-Length that is not a number); these exist only at the proxy:
+
+  | status | code | when |
+  | --- | --- | --- |
+  | 401 | `unauthenticated` | a write without a session |
+  | 403 | `forbidden` | a cross-site request |
+  | 405 | `method_not_allowed` | the wrong method for the function (`Allow` says which) |
+  | 411 | `length_required` | a `PUT` without `Content-Length` |
+  | 500 | `proxy_misconfigured` | `headers` or `getToken` threw, or a header is invalid |
+  | 502 | `unavailable` | the API is unreachable, the request was aborted, or the API redirected |
+  | 504 | `unavailable` | the API sent no headers within `timeout` |
 
 ## From the page
 

@@ -79,6 +79,20 @@ describe('GET a file', () => {
 		expect(res.headers.get('content-disposition')).toBe('attachment');
 	});
 
+	test('a kind with a single type serves it only for an object stored without a type', async () => {
+		const html = newMediaKey();
+		await media.bucket.put({ key: `avatars/${html}` }, 'x', {
+			type: 'text/html',
+		});
+		const other = await app.request(`/media/avatars/${html}`);
+		expect(other.headers.get('content-type')).toBe('application/octet-stream');
+		expect(other.headers.get('content-disposition')).toBe('attachment');
+		const bare = newMediaKey();
+		await media.bucket.put({ key: `avatars/${bare}` }, png(10));
+		const res = await app.request(`/media/avatars/${bare}`);
+		expect(res.headers.get('content-type')).toBe('image/png');
+	});
+
 	test('a public kind is public and readable cross-origin, with no viewer', async () => {
 		const id = newMediaKey();
 		await media.bucket.put({ key: `avatars/${id}` }, png(10), {
@@ -327,6 +341,22 @@ describe('Range', () => {
 		expect((await whole.arrayBuffer()).byteLength).toBe(1000);
 	});
 
+	test('an If-Range that is not the ETag voids an unsatisfiable Range: 200, the whole file (RFC 9110 13.1.5)', async () => {
+		const first = await app.request(`/media/files/${key}`, as('reader'));
+		const etag = first.headers.get('etag') as string;
+		await first.arrayBuffer();
+		for (const value of ['bytes=5000-', 'bytes=-0']) {
+			const stale = await range(value, { 'if-range': '"stale"' });
+			expect(stale.status).toBe(200);
+			expect(stale.headers.get('content-range')).toBeNull();
+			expect((await stale.arrayBuffer()).byteLength).toBe(1000);
+			// The validator holds: the Range stands, and cannot be met.
+			const held = await range(value, { 'if-range': etag });
+			expect(held.status).toBe(416);
+			expect(held.headers.get('content-range')).toBe('bytes */1000');
+		}
+	});
+
 	test('a range on a missing or refused file is a 404', async () => {
 		const gone = await app.request(
 			`/media/files/${newMediaKey()}`,
@@ -338,6 +368,36 @@ describe('Range', () => {
 			as('blocked', { range: 'bytes=0-1' }),
 		);
 		expect(denied.status).toBe(404);
+	});
+});
+
+describe('a client that leaves', () => {
+	test('cancelling a GET mid-stream releases the bucket stream', async () => {
+		let released = false;
+		const stream = new ReadableStream<Uint8Array>({
+			pull: (controller) => controller.enqueue(new Uint8Array(1024)),
+			cancel: () => {
+				released = true;
+			},
+		});
+		const leaky = mediaApp({
+			...media.bucket,
+			open: () =>
+				Promise.resolve({
+					stream,
+					size: 10_000_000,
+					contentLength: 10_000_000,
+					eTag: '"x"',
+					contentType: 'image/png',
+				}),
+		} as never);
+		const res = await leaky.request(`/media/files/${key}`, as('reader'));
+		expect(res.status).toBe(200);
+		const reader = (res.body as ReadableStream<Uint8Array>).getReader();
+		await reader.read();
+		await reader.cancel();
+		await Bun.sleep(20);
+		expect(released).toBe(true);
 	});
 });
 

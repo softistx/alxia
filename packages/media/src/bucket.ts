@@ -2,7 +2,7 @@
 
 import { type BoundBucket, isBucketUnavailable, S3Error } from '@softistx/s3';
 import type { MediaKind } from './kind';
-import { MediaRefusal } from './refusal';
+import { isMediaRefusal, MediaRefusal } from './refusal';
 
 /**
  * The bucket the files live in: an `@softistx/s3` store bound with a key
@@ -25,7 +25,7 @@ export function refusalOfFailure(
 	error: unknown,
 	kind: MediaKind<never>,
 ): MediaRefusal | undefined {
-	if (error instanceof MediaRefusal) return error;
+	if (isMediaRefusal(error)) return error;
 	if (error instanceof S3Error) {
 		switch (error.code) {
 			case 'RANGE_NOT_SATISFIABLE':

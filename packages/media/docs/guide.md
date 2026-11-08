@@ -53,8 +53,11 @@ the routes choose the layout (`<kind>/<key>`) and pass their own deadlines.
 
 **Authenticate before you mount.** `mediaRoutes` reads nothing about the
 caller: `authorizeRead` and `authorizeWrite` receive the context your earlier
-middlewares built. Reject credentials you do not want to serve media to (an
-API key, say) in that middleware, or in the callbacks.
+middlewares built. **API keys must be refused by your own
+middleware before the routes are mounted**: the routes do not look at how the
+caller authenticated, so a key that your middleware lets through is a caller
+the callbacks will see. Do the same for any other credential you do not want
+to serve media to.
 
 ## Who may read
 
@@ -226,7 +229,9 @@ prefix. The routes set their own `Cache-Control` per response; a refusal is
 An object stored at `<kind>/<uuid>` is served as it is: name the kind after the
 existing folder and keep the existing UUIDs as keys. The object's stored
 `Content-Type` is what is served, when the kind accepts it. A kind with a single
-accepted type serves objects stored without a type as that type.
+accepted type serves objects stored without a type (or as a generic
+`application/octet-stream`, what a bucket gives an object put with none) as
+that type; an object stored as any other type it does not accept is a download.
 
 ## Images
 
@@ -369,6 +374,40 @@ export const transcripts = defineMediaKind({
 
 declare function extractText(pdf: Uint8Array): Promise<string>;
 ```
+
+## Keys and refusals in your own code
+
+The package exports what your code needs to handle keys and refusals without
+parsing a response:
+
+```ts
+import {
+	isMediaKey,
+	isMediaRefusal,
+	MEDIA_REFUSAL_STATUS,
+	newMediaKey,
+} from '@alxia/media';
+
+const key = newMediaKey(); // a lower-case UUID: what a record keeps
+isMediaKey(key); // true; a path segment that is not a key is a 404 before your code runs
+
+function statusOf(error: unknown): number | undefined {
+	// whichever copy of the package threw it
+	return isMediaRefusal(error) ? MEDIA_REFUSAL_STATUS[error.code] : undefined;
+}
+```
+
+`MEDIA_SIGNATURES` is the list of content types the `sniff` check knows, each
+with its signature test: read it to see what a kind may `accept` with `sniff`
+on (a type not in it needs `sniff: false`). `MediaKindInput` types the object
+`defineMediaKind` takes, `MediaRoutesOptions` the options of `mediaRoutes`,
+`MediaBucket` the bucket it takes (which your own tests can fake), and
+`MediaContext` what the callbacks receive.
+
+**Kinds that need different context.** `mediaRoutes([a, b], …)` infers one
+`Requires` from the array: two kinds whose `Requires` differ do not compile in
+one call. Mount one `mediaRoutes` call per `Requires` (each can use the same
+`bucket` and a different `prefix`, or the same prefix and different kinds).
 
 ## Testing
 
