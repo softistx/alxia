@@ -51,7 +51,7 @@ number on it. Every release, with each change it made, is in
   extra image source. It builds on `@alxia/media`, the package that defines
   media kinds and mounts the API's upload and download routes with per-kind
   access rules, byte ranges and cache validators
-  ([#598](https://github.com/softistx/alxia/issues/598)).
+  ([#600](https://github.com/softistx/alxia/issues/600)).
 
 ## Next
 
