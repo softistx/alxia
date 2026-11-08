@@ -1,5 +1,15 @@
 # @alxia/react-router
 
+## 0.53.0
+
+### Minor Changes
+
+- [#621](https://github.com/softistx/alxia/pull/621) [`49beb63`](https://github.com/softistx/alxia/commit/49beb633893b202b3caf778b8704ea4b94fd83bc) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `@alxia/react-router/media`: `proxyMediaRead` and `proxyMediaWrite`, the `loader` and `action` of a `/media/*` resource route that relay `@alxia/media`'s routes on the app's own origin. Same-site check, the session's Bearer, an upload's declared length checked against the kind's `maxBytes` before the API is called, both bodies streamed, `Range`, `If-None-Match` and `If-Range` forwarded, the API's status passed through with an allowlist of its headers. A refusal of the proxy's own is `{ error: <code> }`, as the API's. `timeout` (60 000 ms) is the API's deadline to send its headers (504 `unavailable`), and a `PUT` with no `Content-Length` is a 411 `length_required` unless `allowUnsized` is set.
+
+### Patch Changes
+
+- [#618](https://github.com/softistx/alxia/pull/618) [`ec42b49`](https://github.com/softistx/alxia/commit/ec42b4928b4df2a3d13e1da752059512d2785c53) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Roadmap: files relayed through the app's own address are now under way.
+
 ## 0.52.0
 
 ### Minor Changes
