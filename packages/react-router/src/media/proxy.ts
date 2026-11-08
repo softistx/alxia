@@ -149,14 +149,20 @@ async function upstreamHeaders(
 		const value = args.request.headers.get(name);
 		if (value !== null) out.set(name, value);
 	}
-	out.delete('authorization');
-	out.delete('cookie');
-	out.delete('x-api-key');
 	if (token !== undefined) out.set('authorization', `Bearer ${token}`);
 	return out;
 }
 
 function answer(upstream: Response, abort: AbortController): Response {
+	// The media routes never redirect: a 3xx would send the browser to the API's address.
+	if (
+		upstream.status >= 300 &&
+		upstream.status < 400 &&
+		upstream.status !== 304
+	) {
+		abort.abort();
+		return refuse(502, 'unavailable', 'The API answered with a redirect.');
+	}
 	const headers = new Headers();
 	for (const [name, value] of upstream.headers) {
 		if (!DROPPED.has(name)) headers.append(name, value);

@@ -303,6 +303,53 @@ describe('reading', () => {
 		expect(up.seen).toEqual([]);
 	});
 
+	test('HEAD goes up as HEAD and has no body', async () => {
+		const up = upstream(
+			() =>
+				new Response(null, { headers: { 'content-length': '5', etag: '"a"' } }),
+		);
+		const response = await proxyMediaRead(
+			{ request: get(`/media/avatars/${KEY}`, { method: 'HEAD' }) },
+			options(up.url),
+		);
+		expect(up.seen[0]?.method).toBe('HEAD');
+		expect(response.status).toBe(200);
+		expect(response.headers.get('etag')).toBe('"a"');
+		expect(await response.text()).toBe('');
+	});
+
+	test('a redirect of the API is a 502, never sent to the browser', async () => {
+		const up = upstream(
+			() =>
+				new Response(null, {
+					status: 302,
+					headers: { location: 'http://api.internal/x' },
+				}),
+		);
+		const response = await proxyMediaRead(
+			{ request: get(`/media/avatars/${KEY}`) },
+			options(up.url),
+		);
+		expect(response.status).toBe(502);
+		expect(response.headers.get('location')).toBeNull();
+	});
+
+	test('the headers option reaches the API as written, even a name the browser may not set', async () => {
+		const up = upstream();
+		await proxyMediaRead(
+			{
+				request: get(`/media/avatars/${KEY}`, {
+					headers: { 'x-api-key': 'browser' },
+				}),
+			},
+			options(up.url, {
+				headers: { 'x-api-key': 'app' },
+				getToken: () => null,
+			}),
+		);
+		expect(up.seen[0]?.headers.get('x-api-key')).toBe('app');
+	});
+
 	test('an unreachable API is a 502', async () => {
 		const response = await proxyMediaRead(
 			{ request: get(`/media/avatars/${KEY}`) },

@@ -42,10 +42,10 @@ export const action = (args: ActionFunctionArgs) => proxyMediaWrite(args, option
 
 | option | |
 | --- | --- |
-| `api` | the API's origin |
+| `api` | the API's origin (a path in it is ignored: use `apiPrefix`) |
 | `kinds` | each kind the browser may reach, with its `maxBytes`. Another kind is a 404 |
 | `getToken` | the session's token, from the request. Required for a write (401 without); a read goes on without it, since a public kind needs none |
-| `headers` | extra headers for the API (client name, proxy secret, `X-Forwarded-For`), fixed or built from the request and the route's `context` and `params`. They reach the API only |
+| `headers` | extra headers for the API (client name, proxy secret, `X-Forwarded-For`), fixed or built from the request and the route's `context` and `params`. They reach the API only, as written; `Authorization` is replaced by the session's Bearer when there is one |
 | `origin` | the app's own origin for the cross-site check; the request's by default |
 | `prefix` | where the route is mounted on the app, `/media` by default |
 | `apiPrefix` | where `mediaRoutes` is mounted on the API; the same as `prefix` by default |

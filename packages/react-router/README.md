@@ -1169,7 +1169,7 @@ same-site, sends the session's Bearer (never the browser's cookie, Authorization
 or API key), answers a `413` for an upload that declares more than the kind's
 `maxBytes` before calling the API, streams both bodies, forwards `Range`,
 `If-None-Match` and `If-Range`, and passes the API's status and headers through.
-It imports nothing. Do not apply a `Cache-Control: no-store` middleware to `/media`.
+A write needs a session (`getToken`, else 401). It imports nothing. Do not apply a `Cache-Control: no-store` middleware to `/media`.
 
 ```ts
 // app/routes.ts: route('media/*', 'routes/media.ts')
@@ -1672,6 +1672,14 @@ From `@alxia/react-router/subscription` (no import, no peer):
 | export | |
 | --- | --- |
 | `createSubscriptionProxy({ endpoint, allow, getToken, headers?, origin?, heartbeatMs?, fetch? })`, `SubscriptionProxy`, `SubscriptionProxyOptions`, `SubscriptionArgs` | a resource route's `loader` (GET) and `action` (POST) relaying GraphQL subscriptions over SSE (graphql-sse's distinct connections mode). `allow` is `{ [operationName]: document }`: the proxy sends its own document, the client's `query` and `extensions` are ignored and an unknown name is a 403. Both methods refuse a cross-site request (403) and a POST that is not JSON (415); 401 without a token; 400 for a malformed or oversize request (body 64 KiB, query string and variables 16 KiB); the bearer and `headers` upstream (`headers(request, { request, context, params })`: a function gets the route's context, which never leaves it), a heartbeat comment every `heartbeatMs` (15000), the upstream aborted with the client, a pulled relay with a 1 MiB cap per event, an upstream 429 passed on with `Retry-After` and `retryAfter`, 502 for an upstream failure |
+
+From `@alxia/react-router/media` (no import, no peer):
+
+| export | |
+| --- | --- |
+| `proxyMediaRead(args, options)` | a resource route's `loader`: `GET` and `HEAD` of a file or a rendition, relayed with the session's Bearer |
+| `proxyMediaWrite(args, options)` | a resource route's `action`: `PUT <kind>` (the raw file, streamed; 413 before the API when the declared length is over `maxBytes`) and `DELETE <kind>/<key>`; 401 without a session |
+| `MediaProxyOptions` (`api`, `kinds`, `getToken`, `headers?`, `origin?`, `prefix?`, `apiPrefix?`, `fetch?`), `MediaArgs`, `MediaKindLimit` | the options and the route's arguments |
 
 The `alxia-react-router` bin, run with `bunx`:
 

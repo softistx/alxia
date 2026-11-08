@@ -3341,3 +3341,20 @@ included, and replaces the API's year-long `private` cache header.
 
 **Fix:** exempt the `/media` prefix from that middleware.
 
+### A media request answers 401, 403 or 405 and the API saw nothing
+
+401: `getToken` returned nothing for a `PUT` or `DELETE`. 403: the request is
+cross-site (a foreign `Origin` or `Sec-Fetch-Site`). 405: `proxyMediaRead`
+takes `GET` and `HEAD`, `proxyMediaWrite` takes `PUT` and `DELETE`.
+
+**Fix:** sign in; call `/media` from the app's own pages; export the right
+function as `loader` (reads) and `action` (writes).
+
+### A media request answers 502 or 500
+
+502 `The API is unreachable.`: `api` is wrong or the API is down. 500
+`proxy_misconfigured`: the `headers` function threw, or returned a name or
+value no header can hold.
+
+**Fix:** check `api`; fix the `headers` function.
+
