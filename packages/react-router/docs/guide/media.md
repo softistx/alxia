@@ -97,7 +97,7 @@ export const action = (args: ActionFunctionArgs) => proxyMediaWrite(args, option
   | 403 | `forbidden` | a cross-site request |
   | 405 | `method_not_allowed` | the wrong method for the function (`Allow` says which) |
   | 411 | `length_required` | a `PUT` without `Content-Length` |
-  | 500 | `proxy_misconfigured` | `headers` or `getToken` threw, or a header is invalid |
+  | 500 | `proxy_misconfigured` | `headers` or `getToken` threw, a header is invalid, or `timeout` is not `Infinity` or a number from 1 to 2147483647 |
   | 502 | `unavailable` | the API is unreachable, the request was aborted, or the API redirected |
   | 504 | `unavailable` | the API sent no headers within `timeout` |
 
