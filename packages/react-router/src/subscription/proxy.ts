@@ -1,10 +1,13 @@
 import { isCrossSite } from '../errors/cross-site';
+import {
+	extraHeaders,
+	type HeaderValues,
+	usableToken,
+} from '../errors/upstream-headers';
 import { checkDocuments } from './documents';
 import { readAsked } from './read';
 import { problem, Refusal, refusalResponse, refusedUpstream } from './refusal';
 import { relay } from './relay';
-
-type HeaderValues = Record<string, string | null | undefined> | Headers;
 
 /**
  * What React Router gives the resource route's `loader` and `action`, and what
@@ -72,23 +75,16 @@ interface Config {
 	readonly upstreamFetch: (request: Request) => Promise<Response>;
 }
 
-const UNSAFE = /[\r\n\0]/;
-
 async function upstreamHeaders(
 	config: Config,
 	args: SubscriptionArgs,
 	token: string,
 ): Promise<Headers> {
-	const { headers } = config.options;
-	const extra =
-		typeof headers === 'function'
-			? await headers(args.request, args as SubscriptionArgs<never>)
-			: headers;
-	const out = new Headers();
-	for (const [name, value] of extra instanceof Headers
-		? extra.entries()
-		: Object.entries(extra ?? {}))
-		if (value !== null && value !== undefined) out.set(name, value);
+	const out = await extraHeaders(
+		config.options.headers,
+		args.request,
+		args as SubscriptionArgs<never>,
+	);
 	out.set('content-type', 'application/json');
 	out.set('accept', 'text/event-stream');
 	out.set('authorization', `Bearer ${token}`);
@@ -102,8 +98,8 @@ async function handle(
 	const { request } = args;
 	if (isCrossSite(request, config.origin()))
 		return problem(403, 'Cross-site request refused.', 'FORBIDDEN');
-	const token = await config.options.getToken(request);
-	if (!token || UNSAFE.test(token))
+	const token = usableToken(await config.options.getToken(request));
+	if (token === undefined)
 		return problem(401, 'Sign in to continue.', 'UNAUTHENTICATED');
 
 	let asked: Awaited<ReturnType<typeof readAsked>>;

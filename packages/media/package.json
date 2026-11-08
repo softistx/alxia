@@ -1,0 +1,66 @@
+{
+	"name": "@alxia/media",
+	"version": "0.0.0",
+	"description": "Media through the API for alxia: kinds with their authorization, content types, size limit and throttle, and the routes that stream a private bucket's files with Range, ETag and 304; @alxia/media/image makes the PNG or WebP sizes of a picture at upload",
+	"license": "MIT",
+	"type": "module",
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"files": [
+		"dist",
+		"docs",
+		"README.md",
+		"package.json",
+		"LICENSE"
+	],
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js",
+			"default": "./dist/index.js"
+		},
+		"./image": {
+			"types": "./dist/image/index.d.ts",
+			"import": "./dist/image/index.js",
+			"default": "./dist/image/index.js"
+		},
+		"./package.json": "./package.json"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/softistx/alxia.git",
+		"directory": "packages/media"
+	},
+	"publishConfig": {
+		"registry": "https://registry.npmjs.org",
+		"access": "public"
+	},
+	"scripts": {
+		"build": "bun run ../../build.ts",
+		"test": "bun test src",
+		"typecheck": "tsc --noEmit"
+	},
+	"alxia": {
+		"entrypoints": [
+			"src/index.ts",
+			"src/image/index.ts"
+		]
+	},
+	"devDependencies": {
+		"@alxia/core": "workspace:^",
+		"@softistx/image": "^0.3.1",
+		"@softistx/s3": "^0.13.0",
+		"@types/bun": "^1.4.4"
+	},
+	"peerDependencies": {
+		"@alxia/core": "workspace:^",
+		"@softistx/image": "^0.3.1",
+		"@softistx/s3": "^0.13.0",
+		"typescript": "^6.0.3 || ^7.0.0"
+	},
+	"peerDependenciesMeta": {
+		"@softistx/image": {
+			"optional": true
+		}
+	}
+}

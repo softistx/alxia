@@ -1,0 +1,316 @@
+# @alxia/media
+
+Media through the API, for [alxia](https://www.npmjs.com/package/@alxia/core):
+the browser asks your server for a file and your server streams it from a
+**private bucket**. No presigned URL, no public bucket hostname, no CORS rule
+on the storage. You declare *kinds* of file (who may read, who may write, which
+types, how big, how often) and mount the routes once.
+
+- `defineMediaKind`: per kind, the authorization, the content types, the size
+  limit and the throttle;
+- `mediaRoutes`: `PUT` (a streamed body in, a **key** out), `GET` (Range,
+  ETag and 304), optional `DELETE`;
+- key validation, typed refusals, and the response headers a private file
+  needs;
+- `@alxia/media/image`, opt-in: `withImageRendition` makes PNG (or WebP)
+  squares of each uploaded picture, served at `/media/<kind>/<key>/<size>`.
+
+Keys are returned, never URLs: your records keep the key, and a page builds
+`/media/<kind>/<key>` on its own origin.
+
+```sh
+bun add @alxia/media @alxia/core @softistx/s3
+bun add -d typescript
+```
+
+`@softistx/s3` is a peer: it is the bucket (`open` for streamed reads with
+`Range`, `put` with a declared size for streamed writes). `@softistx/image`
+is an **optional** peer, needed only for `@alxia/media/image`
+(`bun add @softistx/image`, on **Bun 1.4.1 or later**, where `Bun.Image`
+exists); `@alxia/media` alone never loads it.
+
+`@softistx/s3` and `@softistx/image` are on GitHub Packages, not npm. Map the
+scope in your project's `bunfig.toml` and export `GITHUB_TOKEN`, a token with
+`read:packages`:
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+```
+
+## Usage
+
+```ts
+import { alxia } from '@alxia/core';
+import { defineMediaKind, mediaRoutes } from '@alxia/media';
+import { bindBucket, defineBucket } from '@softistx/s3';
+
+const bucket = bindBucket(
+	defineBucket({ bucket: 'media', key: (p: { key: string }) => p.key }),
+	{ accessKeyId: 'id', secretAccessKey: 'secret', endpoint: 'http://s3:9000' },
+);
+
+interface Viewer {
+	readonly viewer: { id: string; canUpload: boolean } | null;
+}
+
+const documents = defineMediaKind<Viewer>({
+	name: 'documents',
+	accept: ['application/pdf', 'image/png', 'image/jpeg'],
+	maxBytes: 10 * 1024 * 1024,
+	authorizeWrite: ({ viewer }) => viewer?.canUpload === true,
+	authorizeRead: ({ viewer }) => viewer !== null,
+});
+
+const app = alxia()
+	.derive(({ request }) => ({ viewer: readViewer(request) })) // your authentication
+	.plugin(mediaRoutes([documents], { bucket }));
+
+declare function readViewer(request: Request): Viewer['viewer'];
+```
+
+```ts no-check
+// PUT /media/documents   (Content-Type: application/pdf, the file as the body)
+// 200 { "key": "0f8fad5b-d9cb-469f-a165-70867728950e", "contentType": "application/pdf", "size": 48213 }
+
+// GET /media/documents/0f8fad5b-d9cb-469f-a165-70867728950e
+// 200, 206 with Range, 304 with If-None-Match, 404 for anything else
+```
+
+Mount `mediaRoutes` **after** the middlewares that authenticate: the kinds'
+callbacks read the context they add (`defineMediaKind<Viewer>` names what
+they read, and `plugin` refuses an app that does not give it).
+
+## The routes
+
+| route | does |
+| --- | --- |
+| `PUT <prefix>/<kind>` | stores the raw body under a fresh key; answers `{ key, contentType, size }` |
+| `GET <prefix>/<kind>/<key>` | streams the file: `Range`, `ETag`, `If-None-Match`, `If-Range` |
+| `GET <prefix>/<kind>/<key>/<size>` | a named rendition, for a kind that lists `sizes` |
+| `DELETE <prefix>/<kind>/<key>` | for a kind with `authorizeDelete`: removes the file and every rendition listed in `sizes`; `204`, also when nothing was there |
+
+`prefix` is `/media` by default. A file lives in the bucket at
+`<kind>/<key>` (`<kind>/<key>/<size>` for a rendition).
+
+## A kind
+
+| option | |
+| --- | --- |
+| `name` | a URL segment and the bucket folder: lower-case words and digits joined by hyphens, starting with a letter |
+| `accept` | the content types an upload may have, exact (`image/png`), no wildcard |
+| `maxBytes` | the most bytes an upload may have: a safe integer, 1 or more |
+| `authorizeWrite(ctx)` | may the caller upload; `false` is a 403 |
+| `authorizeRead(ctx, key)` | may the caller read this key; `false` is a **404**, the answer for a file that is not there. Or `public: true` for a kind anyone may read |
+| `authorizeDelete(ctx, key)` | optional; declaring it mounts `DELETE`; `false` is a 403 |
+| `throttle(ctx)` | optional, called after `authorizeWrite` and before a byte is read: `true`/nothing lets it through, `false` is a 429, a number is a 429 with that `Retry-After` |
+| `sizes` | optional names of renditions stored beside the file |
+| `renditions` | optional `{ types, make }`: what each upload is made into, stored under its `sizes` before the `PUT` answers. `withImageRendition` gives one |
+| `sniff` | `true` by default: the first bytes must be those of the declared type. `false` takes a type with no known signature |
+
+`defineMediaKind` throws where it is declared on a bad name, an empty
+`accept`, a wildcard, a `maxBytes` that is not a safe integer of 1 or more, a
+type this package cannot sniff (without `sniff: false`), a `sizes` entry that
+is not a name, or a private kind with no `authorizeRead` (give it, or
+`public: true`). The types refuse the last one too, and `public: true`
+together with `authorizeRead`. It throws on `renditions` too:
+`renditions needs sizes, the names of what it makes`, `renditions lists no
+content type`, and `renditions type … is not an exact content type`.
+
+A callback that **throws** is not a refusal: its error goes to the app's error
+handling (a `500` by default), as any handler's would. `authorizeWrite` and
+`throttle` run before a byte of the body is read, so nothing is stored.
+
+## What an upload checks, in order
+
+1. `authorizeWrite`: 403.
+2. `throttle`: 429.
+3. The `Content-Type` is in `accept`: 415.
+4. The declared `Content-Length` is within `maxBytes`: 413, before the body is read.
+5. The body is not empty: 400.
+6. The first bytes are the type's (PNG, JPEG, GIF, WebP, AVIF, PDF, MP3, Ogg, WAV, MP4 audio (`audio/mp4`), MP4 video, WebM): 415.
+7. For a kind with `renditions`, once the file is stored: its renditions are
+   made and stored. A picture that cannot be made into them is 422 (or 415),
+   and the file is removed.
+
+A body that **declares its length** streams straight into the bucket, never
+held in memory. One that does not (chunked) is held up to `maxBytes` and
+refused 413 as soon as it outgrows it, because the bucket needs the length
+before the first byte: the memory it costs is `maxBytes` × the chunked uploads
+in flight, so a server in front should send `Content-Length`. A body that ends
+short or runs long is refused and nothing is stored. The upload's idle
+deadline (`writeTimeoutMs`, 60 s) starts over after each chunk, so a slow
+upload that keeps moving is never cut; a client that sends nothing for that
+long is refused `408 stalled`.
+
+## What a read answers
+
+| request | answer |
+| --- | --- |
+| a key that is not a UUID, a refused reader, a missing object | `404` (identical) |
+| `If-None-Match` with the file's ETag (or `*`) | `304`, no body |
+| `Range: bytes=0-99`, `bytes=100-`, `bytes=-500` | `206` with `Content-Range` |
+| a range starting past the end | `416` with `Content-Range: bytes */<size>` |
+| several ranges, another unit, a malformed `Range` | `200`, the whole file |
+| `If-Range` that is not the file's ETag | `200`, the whole file |
+
+Headers on every file: `Cache-Control: private, max-age=31536000, immutable`
+(`public, …` for a public kind: the key is fresh per upload, so what is under
+it never changes), `ETag`, `Accept-Ranges: bytes`, `X-Content-Type-Options:
+nosniff`, `Cross-Origin-Resource-Policy: same-origin` (`cross-origin` for a
+public kind), `Content-Security-Policy: sandbox; default-src 'none'`, and
+`Content-Disposition: inline` for a PDF. A stored type the kind does not accept
+is served as `application/octet-stream` with `attachment`.
+
+If an earlier middleware sets `Cache-Control: no-store` on every response,
+exempt the media prefix: `no-store` would defeat the year of caching.
+
+A year of `immutable` caching has a cost: a `DELETE`, or a reader who loses
+the permission, does not reach a client that already cached the file. That
+browser keeps serving it from its cache until the entry expires or is evicted.
+See the [guide](https://github.com/softistx/alxia/blob/develop/packages/media/docs/guide.md#caching-deletes-and-lost-permissions).
+
+## Refusals
+
+Every refusal has a code and a status, and the same typed `MediaRefusal`:
+
+| code | status |
+| --- | --- |
+| `not_found` | 404 |
+| `forbidden` | 403 |
+| `unsupported_type` | 415 (`accept` in the body lists the types) |
+| `too_large` | 413 (`limit` in the body) |
+| `empty_body`, `size_mismatch`, `interrupted` | 400 |
+| `stalled` | 408: the client sent nothing for `writeTimeoutMs` |
+| `range_not_satisfiable` | 416 (the size is in `Content-Range: bytes */<size>`, not in the body) |
+| `throttled` | 429 (`Retry-After`, and `retryAfter` in the body, when the throttle gave seconds) |
+| `unprocessable` | 422: the renditions could not be made (`reason` in the body: `decode`, `dimensions`, `pixels`) |
+| `unavailable` | 503: the bucket did not answer |
+
+`@alxia/react-router/media` answers in the same shape. Besides these, it has
+codes of its own, which only a BFF relay gives: `unauthenticated` (401),
+`forbidden` (403, a cross-site request), `method_not_allowed` (405),
+`length_required` (411), `proxy_misconfigured` (500) and `unavailable` (502 or
+504, the API did not answer). `forbidden` and `unavailable` are also API codes,
+with the status above.
+
+The body is `{ error: <code> }` plus the extras above, or an RFC 9457 problem
+under `alxia({ errors: 'problem' })`. Every refusal is sent with
+`Cache-Control: no-store`. Answer in your own format with the `refusal`
+option; `MEDIA_REFUSAL_STATUS` maps each code to its status, and
+`isMediaRefusal(error)` tells a refusal from any other error, whichever copy
+of the package threw it:
+
+```ts
+import { alxia } from '@alxia/core';
+import { isMediaRefusal, MEDIA_REFUSAL_STATUS, mediaRoutes } from '@alxia/media';
+import type { MediaBucket } from '@alxia/media';
+
+declare const bucket: MediaBucket;
+
+alxia().plugin(
+	mediaRoutes([], {
+		bucket,
+		refusal: (refusal, ctx) =>
+			// a 503 keeps the default body; the rest in the app's format
+			refusal.status === MEDIA_REFUSAL_STATUS.unavailable
+				? undefined
+				: ctx.reply(refusal.status, { errors: [{ code: `media.${refusal.code}` }] }),
+	}),
+);
+
+export function describeFailure(error: unknown): string {
+	return isMediaRefusal(error) ? `media refused: ${error.code}` : 'unexpected';
+}
+```
+
+## Images: `@alxia/media/image`
+
+It needs Bun 1.4.1 or later (`Bun.Image`) and the optional peer
+`@softistx/image`, from GitHub Packages with the `bunfig.toml` scope above.
+Importing the subpath without the peer fails at startup with
+`@alxia/media/image needs @softistx/image, …`; a bundled server carries the
+peer in its bundle.
+
+`withImageRendition({ sizes })` gives a kind square renditions of every
+picture it takes, made **at upload**: once the original is stored,
+`@softistx/image` decodes it (first bytes checked, EXIF rotation applied, the
+centred square of its short side, every piece of metadata stripped), resizes
+it to each size and stores it as a PNG at `<kind>/<key>/<size>`, before the
+`PUT` answers. A `GET` only streams what was stored, with the same `Range`,
+`ETag` and `304` as the file, each size its own `ETag`. The original stays as
+uploaded.
+
+```ts
+import { defineMediaKind } from '@alxia/media';
+import { withImageRendition } from '@alxia/media/image';
+
+export const logos = defineMediaKind({
+	name: 'logos',
+	accept: ['image/png', 'image/jpeg', 'image/webp'],
+	maxBytes: 2 * 1024 * 1024,
+	authorizeWrite: () => true,
+	authorizeRead: () => true,
+	...withImageRendition({ sizes: [256, 64] }),
+});
+// GET /media/logos/<key>/64: a 64 px PNG square; /media/logos/<key>/32: 404
+```
+
+| option | default | |
+| --- | --- | --- |
+| `sizes` | required | the square sides, in pixels (1 to 4096, unique); each size is named by its number |
+| `format` | `'png'` | `'png'` or `'webp'` |
+| `minSide` | the largest size | the smallest side a picture may have: nothing is enlarged |
+| `maxPixels` | `25000000` | the most pixels a picture may claim |
+| `quality` | `100` (PNG), `80` (WebP) | the WebP quality of the resize |
+| `concurrency` | `2` | how many pictures are decoded at once |
+
+A picture that cannot be decoded, or is smaller than `minSide`, is
+`422 unprocessable` (`reason`: `decode`, `dimensions`, `pixels`); a format
+`@softistx/image` does not decode (GIF, AVIF, HEIC on Linux) is
+`415 unsupported_type`. Nothing stays stored then. Keep `accept` to PNG,
+JPEG and WebP. See the [guide](https://github.com/softistx/alxia/blob/develop/packages/media/docs/guide.md#images).
+
+## Options of `mediaRoutes`
+
+| option | default | |
+| --- | --- | --- |
+| `bucket` | required | a bound `@softistx/s3` bucket whose key is the `key` it is given |
+| `prefix` | `/media` | where the routes are mounted |
+| `readTimeoutMs` | `10000` | how long the bucket may take to start answering a read |
+| `writeTimeoutMs` | `60000` | the idle deadline of an upload, restarted at each chunk: a client that stalls is `408 stalled` |
+| `refusal` | none | answers a refusal in your format; return `undefined` for the default |
+
+## Exports
+
+| export | |
+| --- | --- |
+| `defineMediaKind`, `mediaRoutes` | a kind, and the routes of some kinds |
+| `newMediaKey`, `isMediaKey`, `mediaObjectKey`, `isMediaKindName`, `MediaKey` | keys, and whether a string is a valid kind name |
+| `MediaRefusal`, `isMediaRefusal`, `MEDIA_REFUSAL_STATUS` | the refusal class, its guard across package copies, and the status of each code |
+| `MEDIA_SIGNATURES` | the content types this package sniffs, each with its signature check |
+| `MediaKindInput`, `MediaKind`, `MediaContext`, `ThrottleDecision` | what `defineMediaKind` takes and gives, what the callbacks read, what `throttle` answers |
+| `MediaRoutesOptions`, `MediaBucket`, `MediaUpload` | the options of `mediaRoutes`, the bucket it takes, what a `PUT` answers |
+| `MediaRefusalCode`, `MediaRefusalDetails`, `MediaRefusalStatus` | a refusal's code, its extras, its status |
+| `MediaRenditions`, `MediaRendition`, `MediaFile` | a kind's `renditions`, one rendition it makes, the stored file it is given |
+
+| subpath | exports |
+| --- | --- |
+| `@alxia/media/image` | `withImageRendition`, and the types `ImageRenditionOptions`, `ImageRendition` (needs the optional peer `@softistx/image`) |
+
+## Keys
+
+`newMediaKey()` makes one (a lower-case UUID), `isMediaKey(value)` checks one,
+`mediaObjectKey(kind, key, size?)` is its bucket key. A key is the only thing
+a record keeps.
+
+## Testing
+
+The package's own specs run against a real S3 API: SeaweedFS, started by
+`@softistx/s3/testing`, with no Docker. See the
+[guide](https://github.com/softistx/alxia/blob/develop/packages/media/docs/guide.md#testing).
+
+## Documentation
+
+[Guide](https://github.com/softistx/alxia/blob/develop/packages/media/docs/guide.md), [troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/media/docs/troubleshooting.md),
+[roadmap](https://github.com/softistx/alxia/blob/develop/packages/media/docs/roadmap.md).

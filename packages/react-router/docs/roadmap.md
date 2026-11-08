@@ -106,6 +106,12 @@ number on it. Every release, with each change it made, is in
 
 ### Unreleased
 
+- **`@alxia/react-router/media`: media through the BFF.** `proxyMediaRead`
+  and `proxyMediaWrite` are the `loader` and `action` of a `/media/*` route
+  relaying the API's `@alxia/media` routes: same-site check, the session's
+  Bearer, a 413 before the API for a declared length over the kind's limit,
+  both bodies streamed, Range and ETag passed through. See the
+  [media guide](guide/media.md).
 - **Link a provider with `socialRoutes()`.** An optional `linkStart` and a
   `link` loader start a link flow for a signed-in user; the one callback
   serves both flows and `complete` is told the `kind`. A `linked` outcome lands
