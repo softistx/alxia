@@ -1,5 +1,6 @@
 import {
 	checkSameSite,
+	hasCookie,
 	isCookieName,
 	isCookiePath,
 	millisOf,
@@ -65,6 +66,11 @@ export interface SessionCookiesBase {
 	read(request: Request): CookieSession | null;
 	/** The session token of the request, or `null`. */
 	token(request: Request): string | null;
+	/**
+	 * Whether the request carries the session cookie at all, readable or not: a
+	 * guest page clears an unreadable one with `destroy()`.
+	 */
+	present(request: Request): boolean;
 	/** A `Set-Cookie` value keeping `token` until `expiresAt`. */
 	commit(token: string, expiresAt: string | Date, now?: number): string;
 	/** A `Set-Cookie` value removing the session cookie. */
@@ -223,6 +229,7 @@ export function sessionCookies(
 		names: { session },
 		read,
 		token: (request) => read(request)?.token ?? null,
+		present: (request) => hasCookie(request, session),
 		commit,
 		destroy: () => clear(session),
 		refreshed(current, expiresAt) {

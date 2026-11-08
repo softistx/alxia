@@ -95,7 +95,7 @@ client's files and the app's middlewares. So does React Router's prerendering.
 optional peer, for `/vite`; `react` 19 is an optional peer, for `/pwa/react`, `/fetcher`, `/lists` and `/oauth/react`. The six `workbox-*`
 packages (`workbox-core`, `workbox-expiration`, `workbox-navigation-preload`,
 `workbox-precaching`, `workbox-routing`, `workbox-strategies`) are optional
-peers too, for `/pwa/worker` (the [PWA section](#installable-and-offline-pwa) has the install line). `/errors` imports `react-router`, a required peer that is already installed. The package declares no dependency.
+peers too, for `/pwa/worker` (the [PWA section](#installable-and-offline-pwa) has the install line). `@alxia/proxy` is an optional peer, for `/mcp` (`bun add @alxia/proxy`). `/errors` imports `react-router`, a required peer that is already installed. The package declares no dependency.
 
 Its `typescript` peer is 6 or 7. The template's TypeScript 5.9 typechecks,
 but `bun add` warns about it; `bun add -d typescript@^6` silences the
@@ -1117,6 +1117,48 @@ export const action = events.action; // POST
 See the [subscription guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/subscriptions.md)
 for the rules, the options and the errors.
 
+## An API's MCP and OAuth endpoints on the app's origin
+
+`@alxia/react-router/mcp` serves the API's MCP server and its OAuth endpoints
+on the app's own origin, so an MCP client only ever talks to the BFF.
+`mcpRelay` is a `beforeAll` plugin: it relays `/mcp`, `/oauth/authorize`,
+`/oauth/token`, `/oauth/register`, `/oauth/revoke`,
+`/.well-known/oauth-authorization-server` and
+`/.well-known/oauth-protected-resource/mcp` to the API. `/oauth/consent` (your
+consent route) and every other path stay the app's.
+
+The relay runs on `@alxia/proxy`, an optional peer the app installs:
+`bun add @alxia/proxy` (without it, see
+[Cannot find package '@alxia/proxy'](./docs/troubleshooting.md#error-cannot-find-package-alxiaproxy-from-alxiareact-routerdistmcpindexjs)).
+
+```ts
+// app/server.ts
+import { createServer } from '@alxia/react-router';
+import { mcpRelay } from '@alxia/react-router/mcp';
+
+export default createServer({
+	beforeAll: (app) =>
+		app.plugin(
+			mcpRelay({
+				api: 'https://api.internal:3000',
+				secret: { header: 'x-app-proxy-secret', value: process.env.API_PROXY_SECRET ?? '' },
+			}),
+		),
+});
+```
+
+The client's `Authorization`, `Origin`, method and body go through unchanged;
+its Cookie never does and no session Bearer is added. `X-Forwarded-For` is
+the client address the app resolved (set `createServer({ proxy })` behind a
+trusted proxy), and the shared secret header is set on every request so the
+API can trust it. Bodies over 256 KiB on `/mcp` and 64 KiB on `/oauth/*` are a
+413. The response keeps its status, streamed body (SSE included),
+`WWW-Authenticate` and `Retry-After`; `Set-Cookie` is dropped and a
+`Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` and
+`X-Content-Type-Options: nosniff` are added.
+
+See the [MCP relay guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/mcp.md) for the rules, the options and the errors.
+
 ## A UI library's links through React Router
 
 A design system that renders its links through a component of its own (a
@@ -1477,7 +1519,7 @@ From `@alxia/react-router/session` (`react-router` and `/errors`' files are its 
 
 | export | |
 | --- | --- |
-| `sessionCookies({ session, challenge?, secure, sameSite?, challengePath?, challengeSeconds? })`, `SessionCookies`, `SessionCookiesOptions`, `SessionCookiesWithoutChallengeOptions`, `SessionCookiesBase`, `ChallengeCookies`, `NoChallengeCookies`, `CookieSession` | the session and, when `challenge` is given, second-factor challenge cookies (without it the result is `SessionCookies<false>`, with no challenge helper on the type), `HttpOnly; SameSite=Lax` (`sameSite: 'strict' \| 'none'` changes it), `__Host-` and `__Secure-` when `secure` (required, never read from the environment): `commit(token, expiresAt)`, `read(request)`, `token(request)`, `destroy()`, `refreshed(session, expiresAt)` (a `Set-Cookie` only when the expiry moved), `commitChallenge`, `challengeOf`, `destroyChallenge` (these three: with a second factor), `signInPageHeaders(deadSession)` and `names` (the cookie names as sent, prefixes included); a cookie written by an app's own code in `<expiry ms>.<token>` is read as it is |
+| `sessionCookies({ session, challenge?, secure, sameSite?, challengePath?, challengeSeconds? })`, `SessionCookies`, `SessionCookiesOptions`, `SessionCookiesWithoutChallengeOptions`, `SessionCookiesBase`, `ChallengeCookies`, `NoChallengeCookies`, `CookieSession` | the session and, when `challenge` is given, second-factor challenge cookies (without it the result is `SessionCookies<false>`, with no challenge helper on the type), `HttpOnly; SameSite=Lax` (`sameSite: 'strict' \| 'none'` changes it), `__Host-` and `__Secure-` when `secure` (required, never read from the environment): `commit(token, expiresAt)`, `read(request)`, `token(request)`, `present(request)` (the cookie is in the request, readable or not), `destroy()`, `refreshed(session, expiresAt)` (a `Set-Cookie` only when the expiry moved), `commitChallenge`, `challengeOf`, `destroyChallenge` (these three: with a second factor), `signInPageHeaders(deadSession)` and `names` (the cookie names as sent, prefixes included); a cookie written by an app's own code in `<expiry ms>.<token>` is read as it is |
 | `signedSession({ secret, name, maxAge, secure, sameSite? })`, `SignedSession`, `SignedSessionOptions` | a stateless, tokenless session for one local operator with no Janus: an HMAC-SHA256 over `<expiresAt>.<nonce>`, `__Host-` when `secure`, `HttpOnly; Path=/`: `await commit(now?)`, `destroy()`, `await valid(request, now?)` (Web Crypto, so async; constant time, the expiry inside the signed part, `false` and never a throw on anything malformed) |
 | `serializeCookie(name, value, { maxAge, path?, secure, sameSite? })`, `readCookie(request, name)`, `secondsUntil(expiresAt, now?)`, `SerializeOptions` | the bytes `sessionCookies` writes, for the cookies of your own; a name that is not an RFC 6265 token throws a `TypeError` |
 | `signInFlow({ cookies, errors, json, revoke, attemptsLeft?, paths?, clear?, unavailable?, codes?, endedParam? })`, `SignInFlow`, `SignInFlowOptions`, `SignInFlowWithoutSecondFactorOptions`, `SignInFlowBase`, `SecondFactorSteps` | the server side of the sign-in pages; `attemptsLeft` and cookies with a `challenge` go together (giving only one is a compile error, and a `TypeError` at runtime), and without them the flow is `SignInFlow<L, C, false>`, with no `readCodeInput`, `codeStep`, `codeRefusal` or `attemptsLeft`. It also exposes what it was built with (`cookies`, `errors`, `json`, `attemptsLeft`, `unavailable(language)`, `clear()`) and `guard(request)`, the check an app's own POST step runs first: `nextParam`, `signInRedirect`, `landing`, `landReplacing` (revokes the session the browser held), `signInStep` (a same-site JSON post only; an API refusal as the form's message and status, an unreachable API as a 503), `readCodeInput`, `codeStep`, `codeRefusal` (with the tries left) (these four and `attemptsLeft`: with a second factor), `revokeSession`, `signOut` (JSON and same-origin only; it clears the challenge cookie too), `viewer` (`null` for a 401, `undefined` when unknown) and `requireViewer` (throws the sign-in redirect); `revoke(token, request, context)` gets the caller context (`C`, inferred from the annotation of `revoke`'s third parameter) that `signOut`, `revokeSession`, `landReplacing` and `signInStep` take as `context` |
@@ -1587,6 +1629,12 @@ From `@alxia/react-router/fetcher` (`react` and `react-router` are its imports; 
 | `useRevalidateOnFocus({ minHiddenMs?, enabled? }?)`, `RevalidateOnFocusOptions` | `useRevalidator` on the page's return, no timer: when the tab becomes visible or the window gains focus after being hidden or blurred for at least `minHiddenMs` (default `30_000`), revalidates the route's loaders once; skips a revalidation already in flight; `enabled: false` removes the listeners |
 | `useDebouncedFetcher(value, to, { delayMs?, minLength?, enabled?, key?, keep? }?)`, `DebouncedFetcher`, `DebouncedFetcherOptions`, `DebouncedFetcherState` | a resource route loaded for what is typed: one `fetcher.load` after `delayMs` (250) without a change and from `minLength` (1) trimmed characters; `to` is a URL or `(value) => url`; returns `{ data, stale, state, retry }`: `data` is the answer for the value as it stands, else the previous one with `stale` set; `state` is `'idle' \| 'waiting' \| 'loading' \| 'done'`; `keep(answer)` filters what may stay as the stale answer; `retry()` (stable) asks again at once |
 
+From `@alxia/react-router/mcp` (needs `@alxia/proxy`, installed by the app):
+
+| export | |
+| --- | --- |
+| `mcpRelay({ api, secret: { header, value }, timeout? })`, `McpRelayOptions` | a `beforeAll` plugin relaying the MCP and OAuth paths to `api`; see the guide |
+
 From `@alxia/react-router/subscription` (no import, no peer):
 
 | export | |
@@ -1614,6 +1662,7 @@ The `alxia-react-router` bin, run with `bunx`:
 - [A fetcher's fresh answer](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/fetcher.md): `useFetcherAnswer`: a handler called once per new answer of a keyed fetcher, not for the data it held at mount; `useFetcherPromise`: one submission's answer as a Promise; `useDebouncedFetcher`: a resource route loaded for what is typed; `useVisibleInterval` and `useVisibleRevalidation`: a callback or a revalidation on an interval while the page is visible.
 - [Lists whose state is the URL](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/lists.md): `useSearchChange`, `useSameRouteLoading`, `usePagedRows`: a search that drops the cursor, a skeleton for the same page reloading, a load-more button.
 - [The consent screen of an OAuth server](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/oauth.md): `oauthConsent`, a loader and an action over the janus-oauth GraphQL, and `useConsent`: the decision, the step-up replay and the callback.
+- [MCP and OAuth through the BFF](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/mcp.md): `mcpRelay`, the paths it relays, what it strips and sets on each side, the body limits and the errors.
 - [Subscriptions for a BFF](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/subscriptions.md): exposing a GraphQL subscription to the browser through a resource route: the allow-list, the session's bearer, the headers, the heartbeat, abort and rate limits.
 - [Troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/troubleshooting.md): each message, and the traps that print none.
 - [Roadmap](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/roadmap.md): what is coming, and what is not planned.

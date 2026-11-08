@@ -55,6 +55,13 @@ a loader, a message React Router or the browser prints, or an error from
 - [`parseBrowserManifest(): not React Router's browser manifest …`](#parsebrowsermanifest-not-react-routers-browser-manifest-)
 - [`error: Cannot find package 'react' from '…/@alxia/react-router/dist/pwa/react/index.js'`](#error-cannot-find-package-react-from-alxiareact-routerdistpwareactindexjs)
 - [`error: Cannot find package 'isbot' from '…/@alxia/react-router/dist/entry/index.js'`](#error-cannot-find-package-isbot-from-alxiareact-routerdistentryindexjs)
+- [`error: Cannot find package '@alxia/proxy' from '…/@alxia/react-router/dist/mcp/index.js'`](#error-cannot-find-package-alxiaproxy-from-alxiareact-routerdistmcpindexjs)
+- [`TypeError: proxy(): the target must be an absolute URL, http:// or https://; got "…"`](#typeerror-proxy-the-target-must-be-an-absolute-url-http-or-https-got-)
+- [`TypeError: proxy(): timeout must be a number of milliseconds above 0; got …`](#typeerror-proxy-timeout-must-be-a-number-of-milliseconds-above-0-got-)
+- [An MCP or OAuth request answers 502](#an-mcp-or-oauth-request-answers-502)
+- [An MCP or OAuth request answers 413](#an-mcp-or-oauth-request-answers-413)
+- [An MCP or OAuth request answers 504](#an-mcp-or-oauth-request-answers-504)
+- [The API sees the proxy's address for every MCP client](#the-api-sees-the-proxys-address-for-every-mcp-client)
 - [`startWorker(): no precache list. …`](#startworker-no-precache-list-)
 - [`TypeError: startWorker(): contract is required: …`](#typeerror-startworker-contract-is-required-)
 - [`error: Could not resolve: "workbox-core". Maybe you need to "bun install"?`](#error-could-not-resolve-workbox-core-maybe-you-need-to-bun-install)
@@ -1443,6 +1450,40 @@ bun add isbot react-dom
 
 Or give the `isBot` option, which replaces the check: `isbot` is then never
 imported, and only `react-dom` is needed.
+
+### `error: Cannot find package '@alxia/proxy' from '…/@alxia/react-router/dist/mcp/index.js'`
+
+**When:** the server starts with `mcpRelay` imported from `@alxia/react-router/mcp`.
+
+```text
+error: Cannot find package '@alxia/proxy' from '/app/node_modules/@alxia/react-router/dist/mcp/index.js'
+```
+
+**Why:** `/mcp` relays through `@alxia/proxy`, an optional peer of the package, so nothing installs it for you. Apps that never import `/mcp` do not need it.
+
+**Fix:** add it where the server is built and run:
+
+```sh
+bun add @alxia/proxy
+```
+
+### `TypeError: proxy(): the target must be an absolute URL, http:// or https://; got "…"`
+
+**When:** the server starts, and `mcpRelay`'s `api` is not an absolute `http://` or `https://` URL (a path, a host with no scheme, an empty string from a missing environment variable).
+
+**Why:** the relay builds its forwarders when `mcpRelay` is called, and `@alxia/proxy` refuses the target then.
+
+**Fix:** give the API's origin with its scheme:
+
+```ts
+mcpRelay({ api: 'https://api.example.com', secret })
+```
+
+### `TypeError: proxy(): timeout must be a number of milliseconds above 0; got …`
+
+**When:** the server starts, and `mcpRelay`'s `timeout` is `0`, negative, `NaN` or not a finite number.
+
+**Fix:** pass a positive number of milliseconds, or leave `timeout` out for the 60 000 ms default.
 
 ### `startWorker(): no precache list. …`
 
@@ -3246,3 +3287,33 @@ export const shouldRevalidate = consentShouldRevalidate;
 
 **Fix:** return the API's `approveOAuthRequest` / `denyOAuthRequest` object as is (`{ redirectTo }`), and check the client's registered redirect URI is an http(s) address.
 
+
+### An MCP or OAuth request answers 502
+
+The API refused the connection, reset it, or sent no valid response.
+
+**Fix:** check `api` and that the API is running and reachable from the app.
+
+### An MCP or OAuth request answers 413
+
+The body is over the relay's limit: 256 KiB on `/mcp`, 64 KiB on `/oauth/*`.
+The API never saw the request.
+
+**Fix:** send less. A client cannot raise the limit; it is part of
+`mcpRelay`.
+
+### An MCP or OAuth request answers 504
+
+The API sent no response headers within `timeout` (60 000 ms by default).
+
+**Fix:** check the API is up and that `api` points at it. A tool that really
+needs longer to start answering is a reason to pass a larger `timeout` to
+`mcpRelay`.
+
+### The API sees the proxy's address for every MCP client
+
+`mcpRelay` forwards `ctx.ip` as `X-Forwarded-For`. Behind a load balancer,
+`ctx.ip` is the balancer's unless the app is told to trust it.
+
+**Fix:** `createServer({ proxy: trustProxy({ trusted: [...] }) })` from
+`@alxia/core`, listing the balancer's addresses.
