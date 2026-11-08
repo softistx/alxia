@@ -57,7 +57,8 @@ export interface MediaProxyOptions<Context = unknown> {
 	 * default; past it, a 504 `unavailable` and the upstream request is
 	 * aborted. The timer stops when the headers arrive, so a long download
 	 * still streams. An upload is answered after its body, so raise it for
-	 * large files.
+	 * large files. `Infinity` sets no deadline; any other value that is not
+	 * above 0 and at most 2147483647 is a 500 `proxy_misconfigured`.
 	 */
 	readonly timeout?: number;
 	/**

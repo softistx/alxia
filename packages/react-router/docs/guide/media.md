@@ -50,7 +50,7 @@ export const action = (args: ActionFunctionArgs) => proxyMediaWrite(args, option
 | `prefix` | where the route is mounted on the app, `/media` by default |
 | `apiPrefix` | where `mediaRoutes` is mounted on the API; the same as `prefix` by default |
 | `fetch` | the `fetch` used upstream; the global `fetch` by default |
-| `timeout` | milliseconds the API has to send its response's headers, `60000` by default; past it, a 504 and the upstream request is aborted. The timer stops when the headers arrive, so a long download still streams. An upload is answered after its body: raise it for large files |
+| `timeout` | milliseconds the API has to send its response's headers, `60000` by default; past it, a 504 and the upstream request is aborted. `Infinity` sets no deadline; `0`, a negative number, `NaN` or more than `2147483647` is a 500 `proxy_misconfigured`. The timer stops when the headers arrive, so a long download still streams. An upload is answered after its body: raise it for large files |
 | `allowUnsized` | `false` by default: a `PUT` with no `Content-Length` is a 411. `true` lets it go on, the API capping it (and holding it in memory) |
 
 ## What it does
@@ -84,8 +84,9 @@ export const action = (args: ActionFunctionArgs) => proxyMediaWrite(args, option
 - **A deadline.** The API has `timeout` to send its headers; the same abort
   cuts the upstream request when the client leaves.
 - **Its own refusals** have the API's shape, `{ "error": "<code>" }` plus
-  extras (`limit` on a 413), with `Cache-Control: no-store`. A client that
-  handles the API's refusals handles these. The codes are
+  extras (`limit` on a 413), with `Cache-Control: no-store`. They are always
+  this JSON, even when the API answers its own refusals as `problem+json`
+  (`errorFormat`): a client that reads both reads `error` first. The codes are
   [`@alxia/media`'s](https://github.com/softistx/alxia/blob/develop/packages/media/README.md#refusals)
   where the API has one (`not_found`, `too_large`, `size_mismatch` for a
   Content-Length that is not a number); these exist only at the proxy:
@@ -96,7 +97,7 @@ export const action = (args: ActionFunctionArgs) => proxyMediaWrite(args, option
   | 403 | `forbidden` | a cross-site request |
   | 405 | `method_not_allowed` | the wrong method for the function (`Allow` says which) |
   | 411 | `length_required` | a `PUT` without `Content-Length` |
-  | 500 | `proxy_misconfigured` | `headers` or `getToken` threw, or a header is invalid |
+  | 500 | `proxy_misconfigured` | `headers` or `getToken` threw, a header is invalid, or `timeout` is not `Infinity` or a number from 1 to 2147483647 |
   | 502 | `unavailable` | the API is unreachable, the request was aborted, or the API redirected |
   | 504 | `unavailable` | the API sent no headers within `timeout` |
 

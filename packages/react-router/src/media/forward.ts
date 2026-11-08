@@ -3,6 +3,14 @@ import type { MediaProxyOptions } from './options';
 import { prefixOf, type Target } from './path';
 import { refuse } from './refusal';
 
+/** The longest delay a timer holds. */
+const MAX_TIMER = 2_147_483_647;
+
+/** Whether `timeout` is `Infinity` or a delay a timer can hold. */
+const validTimeout = (wait: number): boolean =>
+	wait === Number.POSITIVE_INFINITY ||
+	(Number.isFinite(wait) && wait > 0 && wait <= MAX_TIMER);
+
 /** Milliseconds the API has to send its response's headers. */
 const TIMEOUT = 60_000;
 
@@ -42,6 +50,12 @@ export async function forward(
 	target: Target,
 	init: Upstream,
 ): Promise<Response> {
+	if (options.timeout !== undefined && !validTimeout(options.timeout)) {
+		return refuse(500, 'proxy_misconfigured', {
+			message:
+				'The proxy timeout must be Infinity or a number of milliseconds above 0 and at most 2147483647.',
+		});
+	}
 	const abort = new AbortController();
 	if (request.signal.aborted) abort.abort();
 	else {
@@ -55,10 +69,15 @@ export async function forward(
 	);
 	const upstreamFetch = options.fetch ?? ((r: Request) => fetch(r));
 	let expired = false;
-	const timer = setTimeout(() => {
-		expired = true;
-		abort.abort();
-	}, options.timeout ?? TIMEOUT);
+	const wait = options.timeout ?? TIMEOUT;
+	// `Infinity` is no deadline; anything else must fit a timer.
+	const timer =
+		wait === Number.POSITIVE_INFINITY
+			? undefined
+			: setTimeout(() => {
+					expired = true;
+					abort.abort();
+				}, wait);
 	let upstream: Response;
 	try {
 		upstream = await upstreamFetch(
@@ -74,7 +93,7 @@ export async function forward(
 		return expired ? refuse(504, 'unavailable') : refuse(502, 'unavailable');
 	} finally {
 		// The headers are here, or the call failed: a long body still streams.
-		clearTimeout(timer);
+		if (timer !== undefined) clearTimeout(timer);
 	}
 	return answer(upstream, abort);
 }
