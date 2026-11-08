@@ -3317,3 +3317,44 @@ needs longer to start answering is a reason to pass a larger `timeout` to
 
 **Fix:** `createServer({ proxy: trustProxy({ trusted: [...] }) })` from
 `@alxia/core`, listing the balancer's addresses.
+
+### A media upload answers 413 and the API saw nothing
+
+The request declared a `Content-Length` over the `maxBytes` you gave for that
+kind in `kinds`.
+
+**Fix:** send a smaller file, or raise `maxBytes` in `kinds` together with the
+kind's own on the API.
+
+### A media request answers 404 and the API saw nothing
+
+The path is not one of the media routes: the kind is not a key of `kinds`, the
+key is not a UUID, or the method does not fit the path (`PUT` takes no key,
+`DELETE` needs one).
+
+**Fix:** add the kind to `kinds`, and check the URL is `/media/<kind>/<key>`.
+
+### A media file is fetched again on every page view
+
+A middleware sets `Cache-Control: no-store` on every response, `/media`
+included, and replaces the API's year-long `private` cache header.
+
+**Fix:** exempt the `/media` prefix from that middleware.
+
+### A media request answers 401, 403 or 405 and the API saw nothing
+
+401: `getToken` returned nothing for a `PUT` or `DELETE`. 403: the request is
+cross-site (a foreign `Origin` or `Sec-Fetch-Site`). 405: `proxyMediaRead`
+takes `GET` and `HEAD`, `proxyMediaWrite` takes `PUT` and `DELETE`.
+
+**Fix:** sign in; call `/media` from the app's own pages; export the right
+function as `loader` (reads) and `action` (writes).
+
+### A media request answers 502 or 500
+
+502 `The API is unreachable.`: `api` is wrong or the API is down. 500
+`proxy_misconfigured`: the `headers` function threw, or returned a name or
+value no header can hold.
+
+**Fix:** check `api`; fix the `headers` function.
+
