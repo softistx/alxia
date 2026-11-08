@@ -930,3 +930,43 @@ describe('a client that leaves', () => {
 		expect(await response.json()).toEqual({ error: 'unavailable' });
 	});
 });
+
+describe('the timeout option is validated', () => {
+	test('Infinity sets no timer and the body streams', async () => {
+		const up = upstream();
+		const realSet = globalThis.setTimeout;
+		let timers = 0;
+		globalThis.setTimeout = ((fn: () => void, ms?: number) => {
+			if (ms === Number.POSITIVE_INFINITY || (ms ?? 0) > 2_147_483_647)
+				timers++;
+			return realSet(fn, ms);
+		}) as unknown as typeof setTimeout;
+		try {
+			const response = await proxyMediaRead(
+				{ request: get(`/media/avatars/${KEY}`) },
+				options(up.url, { timeout: Number.POSITIVE_INFINITY }),
+			);
+			expect(response.status).toBe(200);
+			expect(await response.text()).toBe('bytes');
+		} finally {
+			globalThis.setTimeout = realSet;
+		}
+		expect(timers).toBe(0);
+	});
+
+	test.each([0, -1, Number.NaN, 2_147_483_648])(
+		'timeout %p is a 500 proxy_misconfigured and the API is not called',
+		async (timeout) => {
+			const up = upstream();
+			const response = await proxyMediaRead(
+				{ request: get(`/media/avatars/${KEY}`) },
+				options(up.url, { timeout }),
+			);
+			expect(response.status).toBe(500);
+			expect(((await response.json()) as { error: string }).error).toBe(
+				'proxy_misconfigured',
+			);
+			expect(up.seen).toEqual([]);
+		},
+	);
+});
