@@ -1,5 +1,11 @@
 # @alxia/react-router
 
+## 0.54.0
+
+### Minor Changes
+
+- [#625](https://github.com/softistx/alxia/pull/625) [`94e4b0a`](https://github.com/softistx/alxia/commit/94e4b0aa3358a298550d0a81a781caddbde2bd8b) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `@alxia/react-router/media`: opt-in hooks for an app that relays media through its BFF. `onRefusal(refusal, request)` words every answer of 400 and above (the proxy's own codes and the API's body and status), `onSuccess` shapes a write's 2xx JSON, `forwardQuery` (names, or `true`) passes the request's query string to the API on reads and writes, and `requireHeaders` refuses a write lacking a header with a 403 `header_required`. Defaults are unchanged. Fixes [#624](https://github.com/softistx/alxia/issues/624).
+
 ## 0.53.0
 
 ### Minor Changes
