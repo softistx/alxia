@@ -1,5 +1,11 @@
 # @alxia/janus
 
+## 0.4.3
+
+### Patch Changes
+
+- [#643](https://github.com/softistx/alxia/pull/643) [`99201b7`](https://github.com/softistx/alxia/commit/99201b7c573a4b6ca953fa39f949f020e56a5e00) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Accept `@softistx/janus` 0.42 and 0.43 as a peer (`>=0.38.1 <0.44.0`); built and tested against 0.43.
+
 ## 0.4.2
 
 ### Patch Changes
