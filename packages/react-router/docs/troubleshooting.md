@@ -1000,16 +1000,17 @@ fallback language although the visitor uses another.
 **Why:** a child route's error keeps the root's loader data. React Router
 keeps `loaderData` for every loader that succeeded, so
 `useRouteLoaderData('root')` still has it in `Layout` and `ErrorBoundary`.
-The data is missing in only two cases:
+The data is missing in only three cases:
 
 - the URL matches no route, which is a 404 that runs no loader at all, the
   root's included;
-- the root's own loader threw.
+- the root's own loader threw;
+- a route's middleware threw (an access gate): React Router skips every
+  loader and renders the root's error boundary.
 
 With no data, `pageLanguage(undefined)` has no language to read. In the
 browser it keeps the last language it saw and the one picked with
-`chooseLanguage`; a document the server renders as an error has seen
-neither, so the fallback shows.
+`chooseLanguage`, else reads `<html lang>`, which the server rendered.
 
 **Fix, 404:** add a splat route whose loader throws a 404, so the URL
 matches and the root loader runs:
@@ -1030,12 +1031,21 @@ export const loader = () => {
 };
 ```
 
+**Fix, middleware:** none is needed from the package's entry
+(`@alxia/react-router/entry`, or `createEntry()`): it puts `{ language }`
+from alxia's context (`@alxia/language`) in the root's data for the server
+render, and the browser reads `<html lang>`. An entry of your own does the
+same by writing `{ language: alxiaOf(loadContext).language }` into
+`routerContext.staticHandlerContext.loaderData.root` when it is missing;
+`createEntry({ rootData })` gives the root other data.
+
 **Fix, root loader:** keep the root loader to `{ language: alxia.language }`,
 with nothing fallible in it. Load fallible data in child routes, or catch it
 and return it as a field.
 
 **Fix, client:** none is needed: a failed client navigation keeps the last
-language through `pageLanguage`.
+language through `pageLanguage`, and a document the server rendered as an
+error reads `<html lang>`.
 
 ### `Error: You must render this element inside a <HydratedRouter> element`
 

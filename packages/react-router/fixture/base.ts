@@ -15,6 +15,9 @@ import type { FreshApp } from '@alxia/react-router';
 export const configure = (app: FreshApp) =>
 	app
 		.get('/api/health', ({ reply }) => reply.ok({ ok: true }))
+		.derive(({ request }) => ({
+			language: request.headers.get('x-lang') ?? 'en',
+		}))
 		.derive(({ request }) => {
 			const name = request.headers.get('x-user');
 			return { user: name === null ? null : { name } };

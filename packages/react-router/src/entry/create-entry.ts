@@ -11,6 +11,7 @@ import {
 import { DocumentNonce } from '../document';
 import { nonceOf } from '../nonce';
 import { abandon, deadline, untilDone } from './abort';
+import { fillRootData, languageData } from './root-data';
 import { wantsWholePage } from './whole-page';
 
 export interface EntryOptions {
@@ -28,6 +29,20 @@ export interface EntryOptions {
 		| undefined;
 	/** Whether a user agent is a bot, which gets the whole page. Default `isbot`, which is then needed. */
 	readonly isBot?: ((userAgent: string) => boolean) | undefined;
+	/**
+	 * The data to give the root route when its loader did not run, because a
+	 * middleware threw and React Router went straight to the root's error
+	 * boundary. Return what the root's loader returns, or `undefined` for
+	 * none. Default: `{ language }` from alxia's context, when a middleware
+	 * such as `@alxia/language` set one, so that an error page is written in
+	 * the request's language. Never replaces the data of a root loader that ran.
+	 */
+	readonly rootData?:
+		| ((
+				loadContext: RouterContextProvider,
+				request: Request,
+		  ) => Record<string, unknown> | undefined)
+		| undefined;
 	/** An error after the shell is out. Default `console.error`. */
 	readonly onError?: ((error: unknown) => void) | undefined;
 }
@@ -74,6 +89,10 @@ export function createEntry(options: EntryOptions = {}): Entry {
 				headers: responseHeaders,
 			});
 		}
+		fillRootData(
+			routerContext,
+			(options.rootData ?? languageData)(loadContext, request),
+		);
 		const nonce = nonceFor(loadContext, request);
 		const limit = deadline(timeout + 1_000);
 		let status = responseStatusCode;

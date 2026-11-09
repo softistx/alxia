@@ -493,7 +493,7 @@ export { handleRequest as default, streamTimeout } from '@alxia/react-router/ent
 ```
 
 To change `streamTimeout`, the nonce, the bot check or the error report,
-`createEntry({ streamTimeout, nonce, isBot, onError })` returns
+`createEntry({ streamTimeout, nonce, isBot, rootData, onError })` returns
 `{ handleRequest, streamTimeout }`.
 
 [More](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/document.md#the-entry)
@@ -1661,7 +1661,7 @@ From `@alxia/react-router/entry`:
 
 | export | |
 | --- | --- |
-| `createEntry({ streamTimeout?, nonce?, isBot?, onError? })`, `EntryOptions`, `Entry` | `/entry`: `{ handleRequest, streamTimeout }` (`Entry`), `entry.server.tsx` for Bun on the web stream renderer |
+| `createEntry({ streamTimeout?, nonce?, isBot?, rootData?, onError? })`, `EntryOptions`, `Entry` | `/entry`: `{ handleRequest, streamTimeout }` (`Entry`), `entry.server.tsx` for Bun on the web stream renderer |
 | `handleRequest`, `streamTimeout`, `HandleRequest` | `/entry`: the default entry (`createEntry()`), its `5_000` and the type of `handleRequest` (assignable to React Router's `ServerEntryModule['default']`) |
 
 From `@alxia/react-router/lists` (`react` and `react-router` are its only imports; every hook renders on the server):
