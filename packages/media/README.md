@@ -177,6 +177,7 @@ Every refusal has a code and a status, and the same typed `MediaRefusal`:
 
 | code | status |
 | --- | --- |
+| `unauthenticated` | 401: no viewer; answered by a guard, never by default (see below) |
 | `not_found` | 404 |
 | `forbidden` | 403 |
 | `unsupported_type` | 415 (`accept` in the body lists the types) |
@@ -196,7 +197,10 @@ beside the code. `authorizeDelete: async (ctx, key) => (await inUse(key)) ?
 { code: 'in_use', status: 409, params: { count: 3 } } : true` answers
 `409 { error: 'in_use', count: 3 }` and removes nothing. `params` cannot rename
 `error`, `type`, `status`, `title`, `detail` or `instance`. A malformed denial
-is the app's bug, a `500`. The `refusal` option sees it like any other
+is the app's bug, a `500`. For a code of this table, `status` may be left
+out: a guard that sees no viewer answers `{ code: 'unauthenticated' }` and the
+route answers `401 { error: 'unauthenticated' }` (`403` stays what `false`
+means, `404` for a read). The `refusal` option sees it like any other
 (`refusal.code`, `refusal.status`, `refusal.details.params`).
 
 `@alxia/react-router/media` answers in the same shape. Besides these, it has

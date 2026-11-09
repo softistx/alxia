@@ -165,7 +165,13 @@ anything was there. The route does not know which records carry a key; decide
 that in `authorizeDelete` (refuse while a record still carries it), or sweep
 unreferenced keys yourself.
 
-Refusing with `false` is a `403`. To tell the caller why, answer a refusal of
+Refusing with `false` is a `403` (a `404` for a read). A guard that sees no
+viewer says so with `{ code: 'unauthenticated' }`: `401 { error:
+'unauthenticated' }`, with no `status` to give, since the package knows it. An
+app that answers 401 without a viewer, then 404 for an unknown tenant, then 403
+writes `authorizeRead: ({ viewer }) => viewer ? check(viewer) : { code:
+'unauthenticated' }`. Nothing changes for a guard that answers `true` or
+`false`. To tell the caller why, answer a refusal of
 your own, with its code, status and the numbers the page words it from:
 
 ```ts

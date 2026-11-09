@@ -4,6 +4,7 @@ import { memoryBucket } from '../test/memory';
 import { png } from '../test/s3';
 import {
 	defineMediaKind,
+	MEDIA_REFUSAL_STATUS,
 	MediaRefusal,
 	type MediaRenditions,
 	type MediaRoutesOptions,
@@ -280,6 +281,43 @@ describe('authorize callbacks answering a refusal', () => {
 		expect(await res.json()).toEqual({ error: 'quota' });
 		const read = await app.request(`/media/files/${crypto.randomUUID()}`);
 		expect(read.status).toBe(410);
+	});
+
+	test('`unauthenticated` is a code of the package: a 401 with no status given', async () => {
+		const { app } = build(
+			{},
+			{
+				authorizeWrite: () => ({ code: 'unauthenticated' }),
+				authorizeRead: () => ({ code: 'unauthenticated' }),
+				authorizeDelete: () => ({ code: 'unauthenticated' }),
+			},
+		);
+		const written = await put(app);
+		expect(written.status).toBe(401);
+		expect(await written.json()).toEqual({ error: 'unauthenticated' });
+		expect(written.headers.get('cache-control')).toBe('no-store');
+		const read = await app.request(`/media/files/${crypto.randomUUID()}`);
+		expect(read.status).toBe(401);
+		const deleted = await app.request(`/media/files/${crypto.randomUUID()}`, {
+			method: 'DELETE',
+		});
+		expect(deleted.status).toBe(401);
+		expect(MEDIA_REFUSAL_STATUS.unauthenticated).toBe(401);
+	});
+
+	test('`false` still answers 403 (write, delete) and 404 (read)', async () => {
+		const { app } = build(
+			{},
+			{ authorizeWrite: () => false, authorizeRead: () => false },
+		);
+		expect((await put(app)).status).toBe(403);
+		const read = await app.request(`/media/files/${crypto.randomUUID()}`);
+		expect(read.status).toBe(404);
+	});
+
+	test('a code of your own with no status is a 500', async () => {
+		const { app } = build({}, { authorizeWrite: () => ({ code: 'quota' }) });
+		expect((await put(app)).status).toBe(500);
 	});
 
 	test('a denial with a bad status or code is a 500', async () => {

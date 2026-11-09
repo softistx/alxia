@@ -2,6 +2,8 @@
  * The typed refusals of the media routes: one code per way a request is
  * turned away, each with its status. A read refused by `authorizeRead` is
  * `not_found`, as an object that is not there is: the two are not told apart.
+ * A guard that sees no viewer answers `{ code: 'unauthenticated' }` (a 401)
+ * instead of `false`.
  */
 
 import {
@@ -16,6 +18,7 @@ import {
 
 /** Why a media request was refused. */
 export type MediaRefusalCode =
+	| 'unauthenticated'
 	| 'not_found'
 	| 'forbidden'
 	| 'unsupported_type'
@@ -32,6 +35,7 @@ export type MediaRefusalCode =
 
 /** The status each code answers with. */
 export const MEDIA_REFUSAL_STATUS = {
+	unauthenticated: 401,
 	not_found: 404,
 	forbidden: 403,
 	unsupported_type: 415,
@@ -82,8 +86,12 @@ export interface MediaRefusalDetails {
 export interface MediaDenial {
 	/** Snake case: lower-case words and digits joined by underscores. */
 	readonly code: string;
-	/** An HTTP error status, 400 to 599. */
-	readonly status: number;
+	/**
+	 * An HTTP error status, 400 to 599. Left out, it is the status of a code
+	 * the package has (`{ code: 'unauthenticated' }` is a 401); a code of
+	 * your own needs it.
+	 */
+	readonly status?: number;
 	readonly params?: Readonly<Record<string, unknown>>;
 }
 
@@ -95,6 +103,16 @@ const DENIAL_CODE = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/;
 /** Whether `value` is the denial shape (and not a boolean). */
 function isDenial(value: unknown): value is MediaDenial {
 	return typeof value === 'object' && value !== null && 'code' in value;
+}
+
+/** Whether a denial has a status 400 to 599, or none and a code with a status of its own. */
+function validStatus(denial: MediaDenial): boolean {
+	if (denial.status === undefined) return denial.code in MEDIA_REFUSAL_STATUS;
+	return (
+		Number.isInteger(denial.status) &&
+		denial.status >= 400 &&
+		denial.status <= 599
+	);
 }
 
 /**
@@ -112,16 +130,14 @@ export function refusalOfVerdict(
 		!isDenial(verdict) ||
 		typeof verdict.code !== 'string' ||
 		!DENIAL_CODE.test(verdict.code) ||
-		!Number.isInteger(verdict.status) ||
-		verdict.status < 400 ||
-		verdict.status > 599
+		!validStatus(verdict)
 	) {
 		throw new TypeError(
 			'@alxia/media: an authorize callback answers true, false or { code, status } (snake_case code, status 400 to 599)',
 		);
 	}
 	return new MediaRefusal(verdict.code, {
-		status: verdict.status,
+		...(verdict.status !== undefined && { status: verdict.status }),
 		...(verdict.params !== undefined && { params: verdict.params }),
 	});
 }
