@@ -91,7 +91,7 @@ they read, and `plugin` refuses an app that does not give it).
 | `DELETE <prefix>/<kind>/<key>` | for a kind with `authorizeDelete`: removes the file and every rendition listed in `sizes`; `204`, also when nothing was there |
 
 `prefix` is `/media` by default. A file lives in the bucket at
-`<kind>/<key>` (`<kind>/<key>/<size>` for a rendition).
+`<kind>/<key>` (`<kind>/<key>/<size>` for a rendition, `<size>.<ext>` with `keyExtension`).
 
 ## A kind
 
@@ -255,7 +255,7 @@ peer in its bundle.
 picture it takes, made **at upload**: once the original is stored,
 `@softistx/image` decodes it (first bytes checked, EXIF rotation applied, the
 centred square of its short side, every piece of metadata stripped), resizes
-it to each size and stores it as a PNG at `<kind>/<key>/<size>`, before the
+it to each size and stores it as a PNG at `<kind>/<key>/<size>` (`<size>.png` with `keyExtension`), before the
 `PUT` answers. A `GET` only streams what was stored, with the same `Range`,
 `ETag` and `304` as the file, each size its own `ETag`. The original stays as
 uploaded.
@@ -329,8 +329,9 @@ JPEG and WebP. See the [guide](https://github.com/softistx/alxia/blob/develop/pa
 
 `newMediaKey()` makes one (a lower-case UUID), `isMediaKey(value)` checks one,
 `mediaObjectKey(kind, key, size?)` is its bucket key **when no `keyPrefix` is
-set**. With one, the object lives at `<prefix>/<kind>/<key>[/<size>]`:
-`mediaPlace(kind, prefix)(key, size?)` computes it, with the prefix your
+set** (and no `keyExtension`: it never adds one). With a prefix, the object lives at `<prefix>/<kind>/<key>[/<size>]`
+(`<size>.<ext>` with `keyExtension`):
+`mediaPlace(kind, prefix, extension?)(key, size?)` computes it, with the prefix your
 hook returns for that request. A key is the only thing a record keeps.
 
 ## Testing

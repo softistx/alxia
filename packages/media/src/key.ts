@@ -32,7 +32,10 @@ export function isMediaSize(value: unknown): value is string {
 	return typeof value === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
 }
 
-/** The bucket key of a stored file: `<kind>/<key>`, or `<kind>/<key>/<size>`. */
+/**
+ * The bucket key of a stored file: `<kind>/<key>`, or `<kind>/<key>/<size>`.
+ * It never adds a `keyExtension`; `mediaPlace` does.
+ */
 export function mediaObjectKey(
 	kind: string,
 	key: MediaKey,

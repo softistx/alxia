@@ -457,7 +457,8 @@ with the other sizes still served. Make the missing renditions once, in a
 script over the existing keys: open the original at `mediaObjectKey(kind,
 key)` (with a `keyPrefix`, `mediaPlace(kind, prefix)(key)`), pass its bytes to the kind's `renditions.make({ key, contentType,
 bytes })`, and `bucket.put` each rendition it returns at
-`mediaObjectKey(kind, key, rendition.size)` (or `mediaPlace`) with its `contentType`. Or ask
+`mediaObjectKey(kind, key, rendition.size)`, or, with a prefix or a `keyExtension`,
+`mediaPlace(kind, prefix, kind.renditions?.keyExtension)(key, rendition.size)`, with its `contentType`. Or ask
 for the picture again.
 
 ### `409 in_use` (or another code of your own) on a `DELETE`

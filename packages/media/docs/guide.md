@@ -249,7 +249,8 @@ since silently changing a prefix could move an object into another tenant's
 folder. Existing objects are not moved when you add a prefix: keys written
 before it are under `<kind>/<key>` and are not found. With a prefix,
 `mediaObjectKey(kind, key)` is no longer the bucket key; use
-`mediaPlace(kind, prefix)(key, size?)` (both exported) in a migration script.
+`mediaPlace(kind, prefix, extension?)(key, size?)` (both exported; `extension` is the kind's
+`renditions.keyExtension`, which `mediaObjectKey` never adds) in a migration script.
 
 **Caching.** Keys are immutable and a public kind is served `public,
 max-age=31536000, immutable`. If the prefix comes from something that is not

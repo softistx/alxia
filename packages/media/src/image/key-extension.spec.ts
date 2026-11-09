@@ -86,6 +86,14 @@ describe('keyExtension', () => {
 		expect(place(KEY, '256')).toBe(`items/avatar/${KEY}/256.webp`);
 	});
 
+	test("format: 'webp' through withImageRendition gives a .webp key", async () => {
+		const { app, bucket } = setup(true);
+		const key = await upload(app);
+		expect([...bucket.objects.keys()].sort()).toEqual(
+			[`items/avatar/${key}`, `items/avatar/${key}/256.webp`].sort(),
+		);
+	});
+
 	test('keyExtension follows the format', async () => {
 		const png = withImageRendition({ sizes: [64], keyExtension: true });
 		expect(png.renditions.keyExtension).toBe('png');
@@ -111,5 +119,103 @@ describe('keyExtension', () => {
 				renditions,
 			}),
 		).toThrow(/keyExtension/);
+	});
+
+	test('keyExtension: WEBP and a non-string are rejected', () => {
+		for (const keyExtension of ['WEBP', 'a.b', '', 5]) {
+			expect(() =>
+				defineMediaKind({
+					name: 'avatar',
+					accept: ['image/jpeg'],
+					maxBytes: 10,
+					public: true,
+					authorizeWrite: () => true,
+					sizes: ['256'],
+					renditions: {
+						types: ['image/webp'],
+						make: async () => [],
+						keyExtension: keyExtension as never,
+					},
+				}),
+			).toThrow(/keyExtension/);
+		}
+	});
+
+	test('a failure after the first rendition leaves the bucket empty', async () => {
+		const memory = memoryBucket();
+		const bucket = {
+			...memory,
+			put: (params: { key: string }, ...rest: unknown[]) => {
+				if (params.key.endsWith('/64.webp')) throw new Error('disk full');
+				return (memory.put as (...args: unknown[]) => Promise<unknown>)(
+					params,
+					...rest,
+				);
+			},
+		} as typeof memory;
+		const kind = defineMediaKind({
+			name: 'avatar',
+			accept: ['image/jpeg'],
+			maxBytes: 1024 * 1024,
+			authorizeWrite: () => true,
+			authorizeRead: () => true,
+			sizes: ['256', '64'],
+			renditions: {
+				types: ['image/webp'],
+				keyExtension: 'webp',
+				make: async () => [
+					{ size: '256', contentType: 'image/webp', bytes: new Uint8Array(3) },
+					{ size: '64', contentType: 'image/webp', bytes: new Uint8Array(3) },
+				],
+			},
+		});
+		const app = alxia().plugin(mediaRoutes([kind], { bucket }));
+		const bytes = await picture(300, 300, 'jpeg');
+		const res = await app.request('/media/avatar', {
+			method: 'PUT',
+			body: bytes,
+			headers: {
+				'content-type': 'image/jpeg',
+				'content-length': String(bytes.length),
+			},
+		} as never);
+		expect(res.status).toBe(500);
+		expect(memory.puts.some((k) => k.endsWith('/256.webp'))).toBe(true);
+		expect([...memory.objects.keys()]).toEqual([]);
+	});
+
+	test('a custom renditions with keyExtension works end to end', async () => {
+		const bucket = memoryBucket();
+		const kind = defineMediaKind({
+			name: 'avatar',
+			accept: ['image/jpeg'],
+			maxBytes: 1024 * 1024,
+			authorizeWrite: () => true,
+			authorizeRead: () => true,
+			authorizeDelete: () => true,
+			sizes: ['256'],
+			renditions: {
+				types: ['image/webp'],
+				keyExtension: 'webp',
+				make: async () => [
+					{ size: '256', contentType: 'image/webp', bytes: new Uint8Array(3) },
+				],
+			},
+		});
+		const app = alxia().plugin(mediaRoutes([kind], { bucket }));
+		const bytes = await picture(300, 300, 'jpeg');
+		const put = await app.request('/media/avatar', {
+			method: 'PUT',
+			body: bytes,
+			headers: {
+				'content-type': 'image/jpeg',
+				'content-length': String(bytes.length),
+			},
+		} as never);
+		const { key } = (await put.json()) as { key: string };
+		expect(bucket.objects.has(`avatar/${key}/256.webp`)).toBe(true);
+		expect((await app.request(`/media/avatar/${key}/256`)).status).toBe(200);
+		await app.request(`/media/avatar/${key}`, { method: 'DELETE' });
+		expect([...bucket.objects.keys()]).toEqual([]);
 	});
 });
