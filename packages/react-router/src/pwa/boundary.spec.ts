@@ -66,6 +66,24 @@ describe('/oauth', () => {
 	});
 });
 
+describe('/subscription/react', () => {
+	test('imports react and the GraphQL client react bindings alone: no core, no node: module, no bun', async () => {
+		const imports = await importsOf(join(DIST, 'subscription/react/index.js'));
+		expect([...new Set(imports)].sort()).toEqual([
+			'@nxgt/graphql-client/react',
+			'react',
+		]);
+	});
+
+	test('shares no chunk with the main entry or the proxy', async () => {
+		const hooks = await filesOf(join(DIST, 'subscription/react/index.js'));
+		for (const other of ['index.js', 'subscription/index.js']) {
+			const files = await filesOf(join(DIST, other));
+			expect([...hooks].filter((file) => files.has(file))).toEqual([]);
+		}
+	});
+});
+
 describe('/lists', () => {
 	test('imports react and react-router alone: no core, no node: module, no bun', async () => {
 		const imports = await importsOf(join(DIST, 'lists/index.js'));
