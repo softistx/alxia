@@ -107,6 +107,7 @@ they read, and `plugin` refuses an app that does not give it).
 | `sizes` | optional names of renditions stored beside the file |
 | `renditions` | optional `{ types, make }`: what each upload is made into, stored under its `sizes` before the `PUT` answers. `withImageRendition` gives one |
 | `keepOriginal` | `true` by default. `false` stores the renditions alone: the upload is held in memory (up to `maxBytes`), made into its sizes and never written, so its EXIF/GPS never reaches the bucket; `GET <kind>/<key>` is then a 404. Needs `renditions` |
+| `cacheControl` | optional `Cache-Control` of the kind's 200, 206 and 304 answers; default `private, max-age=31536000, immutable` (`public, …` for a public kind). `'private, no-cache'` makes the browser revalidate on every use, so `authorizeRead` runs each time and the `ETag` answers a cheap `304`. Refusals stay `no-store` |
 | `sniff` | `true` by default: the first bytes must be those of the declared type, and a type with no known signature is refused at declaration. `'known'` checks the types that have a signature and takes the others in `accept` as declared (a kind mixing PDF and docx). `false` checks none |
 
 `defineMediaKind` throws where it is declared on a bad name, an empty
@@ -169,7 +170,9 @@ exempt the media prefix: `no-store` would defeat the year of caching.
 A year of `immutable` caching has a cost: a `DELETE`, or a reader who loses
 the permission, does not reach a client that already cached the file. That
 browser keeps serving it from its cache until the entry expires or is evicted.
-See the [guide](https://github.com/softistx/alxia/blob/develop/packages/media/docs/guide.md#caching-deletes-and-lost-permissions).
+For content a reader can lose access to, set `cacheControl: 'private, no-cache'`
+on the kind: the browser revalidates on every use, `authorizeRead` runs each
+time, and a `304` costs no body. See the [guide](https://github.com/softistx/alxia/blob/develop/packages/media/docs/guide.md#caching-deletes-and-lost-permissions).
 
 ## Refusals
 

@@ -78,6 +78,14 @@ interface KindBase<Requires extends object> {
 	 */
 	readonly keepOriginal?: boolean;
 	/**
+	 * The `Cache-Control` of this kind's 200, 206 and 304 answers. By default
+	 * `private, max-age=31536000, immutable` (`public, …` for a public kind).
+	 * For content a reader may lose access to, `'private, no-cache'` makes the
+	 * browser revalidate on every use: `authorizeRead` runs each time, and the
+	 * ETag lets it answer a cheap 304. Refusals stay `no-store`.
+	 */
+	readonly cacheControl?: string;
+	/**
 	 * Whether an upload's first bytes must be those of its declared type
 	 * (default `true`, which refuses a kind accepting a type with no
 	 * signature). `'known'` checks the types this package has a signature
@@ -120,6 +128,8 @@ export interface MediaKind<Requires extends object = Empty> {
 	readonly sizes: readonly string[];
 	readonly renditions: MediaRenditions | undefined;
 	readonly keepOriginal: boolean;
+	/** The kind's own `Cache-Control`, or `undefined` for the default. */
+	readonly cacheControl: string | undefined;
 	readonly authorizeWrite: (
 		ctx: MediaContext<Requires>,
 	) => MaybePromise<MediaVerdict>;
@@ -201,6 +211,16 @@ export function defineMediaKind<Requires extends object = Empty>(
 			`${where}: keepOriginal: false needs renditions, or nothing would be stored`,
 		);
 	}
+	if (
+		input.cacheControl !== undefined &&
+		(typeof input.cacheControl !== 'string' ||
+			input.cacheControl.trim() === '' ||
+			/[\r\n]/.test(input.cacheControl))
+	) {
+		throw new TypeError(
+			`${where}: cacheControl must be a non-empty Cache-Control value on one line`,
+		);
+	}
 	const isPublic = input.public === true;
 	if (!isPublic && typeof input.authorizeRead !== 'function') {
 		throw new TypeError(`${where}: give authorizeRead, or public: true`);
@@ -214,6 +234,7 @@ export function defineMediaKind<Requires extends object = Empty>(
 		sizes: [...sizes],
 		renditions: input.renditions,
 		keepOriginal: input.keepOriginal !== false,
+		cacheControl: input.cacheControl,
 		authorizeWrite: input.authorizeWrite,
 		authorizeRead: input.authorizeRead ?? (() => true),
 		authorizeDelete: input.authorizeDelete,

@@ -320,6 +320,27 @@ that have not fetched it yet see the `404`. Treat a file as readable, for
 whoever already fetched it, until that cache entry is gone; a file that must
 stop being readable on every device at once is not one a delete can recall.
 
+For per-user content a reader can lose access to (a file readable only while
+its quiz is published, or while a role holds), give the kind its own
+`cacheControl`. The browser's cache is keyed by URL, not by user, so a year
+of caching outlives the permission:
+
+```ts
+const material = defineMediaKind({
+  name: 'material',
+  accept: ['application/pdf'],
+  maxBytes: 5_000_000,
+  authorizeRead: (ctx, key) => canStillRead(ctx, key),
+  cacheControl: 'private, no-cache', // revalidate on every use
+});
+```
+
+`no-cache` lets the browser keep the file but ask before each use. The
+request reaches the route, `authorizeRead` runs first, and a client that
+sends `If-None-Match` with the file's `ETag` gets a `304` with no body (the
+header is on 200, 206 and 304 answers alike). A reader who lost access gets
+the `404`, so the stale copy is no longer shown. Refusals stay `no-store`.
+
 ## Behind a proxy or another server
 
 When another server (a page server, say) sits between the browser and the API,
