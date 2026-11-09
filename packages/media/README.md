@@ -106,11 +106,11 @@ they read, and `plugin` refuses an app that does not give it).
 | `throttle(ctx)` | optional, called after `authorizeWrite` and before a byte is read: `true`/nothing lets it through, `false` is a 429, a number is a 429 with that `Retry-After` |
 | `sizes` | optional names of renditions stored beside the file |
 | `renditions` | optional `{ types, make }`: what each upload is made into, stored under its `sizes` before the `PUT` answers. `withImageRendition` gives one |
-| `sniff` | `true` by default: the first bytes must be those of the declared type. `false` takes a type with no known signature |
+| `sniff` | `true` by default: the first bytes must be those of the declared type, and a type with no known signature is refused at declaration. `'known'` checks the types that have a signature and takes the others in `accept` as declared (a kind mixing PDF and docx). `false` checks none |
 
 `defineMediaKind` throws where it is declared on a bad name, an empty
 `accept`, a wildcard, a `maxBytes` that is not a safe integer of 1 or more, a
-type this package cannot sniff (without `sniff: false`), a `sizes` entry that
+type this package cannot sniff (without `sniff: 'known'` or `sniff: false`), a `sizes` entry that
 is not a name, or a private kind with no `authorizeRead` (give it, or
 `public: true`). The types refuse the last one too, and `public: true`
 together with `authorizeRead`. It throws on `renditions` too:
@@ -128,7 +128,7 @@ handling (a `500` by default), as any handler's would. `authorizeWrite` and
 3. The `Content-Type` is in `accept`: 415.
 4. The declared `Content-Length` is within `maxBytes`: 413, before the body is read.
 5. The body is not empty: 400.
-6. The first bytes are the type's (PNG, JPEG, GIF, WebP, AVIF, PDF, MP3, Ogg, WAV, MP4 audio (`audio/mp4`), MP4 video, WebM): 415.
+6. The first bytes are the type's (PNG, JPEG, GIF, WebP, AVIF, PDF, MP3, Ogg, WAV, MP4 audio (`audio/mp4`), MP4 video, WebM): 415. With `sniff: 'known'` a type outside this list is not checked; with `sniff: false` none is.
 7. For a kind with `renditions`, once the file is stored: its renditions are
    made and stored. A picture that cannot be made into them is 422 (or 415),
    and the file is removed.

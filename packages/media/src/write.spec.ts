@@ -7,8 +7,10 @@ import {
 	spyOn,
 	test,
 } from 'bun:test';
-import { KiB, mediaApp } from '../test/app';
+import { alxia } from '@alxia/core';
+import { KiB, mediaApp, type Viewer } from '../test/app';
 import { pdf, png, startMedia, type TestMedia } from '../test/s3';
+import { defineMediaKind, mediaRoutes } from '.';
 import type { MediaBucket } from './bucket';
 import { isMediaKey } from './key';
 
@@ -289,6 +291,43 @@ describe('refusals', () => {
 		expect(pngAsPdf.status).toBe(415);
 		const pdfAsPdf = await put(pdf(), { 'content-type': 'application/pdf' });
 		expect(pdfAsPdf.status).toBe(200);
+	});
+
+	test("sniff: 'known' checks the types it can and takes the others as declared", async () => {
+		const docx =
+			'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+		const mixed = alxia()
+			.derive(({ request }) => ({ viewer: request.headers.get('x-viewer') }))
+			.plugin(
+				mediaRoutes(
+					[
+						defineMediaKind<Viewer>({
+							name: 'files',
+							accept: ['application/pdf', docx],
+							sniff: 'known',
+							maxBytes: 4 * KiB,
+							authorizeWrite: () => true,
+							public: true,
+						}),
+					],
+					{ bucket: media.bucket },
+				),
+			);
+		const html = new TextEncoder().encode('<!doctype html><script>1</script>');
+		const pdfAsHtml = await put(
+			html,
+			{ 'content-type': 'application/pdf' },
+			mixed,
+		);
+		expect(pdfAsHtml.status).toBe(415);
+		const pdfOk = await put(
+			pdf(),
+			{ 'content-type': 'application/pdf' },
+			mixed,
+		);
+		expect(pdfOk.status).toBe(200);
+		const word = await put(png(), { 'content-type': docx }, mixed);
+		expect(word.status).toBe(200);
 	});
 
 	test('413 on a declared length over the limit, with the limit', async () => {

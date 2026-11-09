@@ -61,10 +61,12 @@ interface KindBase<Requires extends object> {
 	readonly renditions?: MediaRenditions;
 	/**
 	 * Whether an upload's first bytes must be those of its declared type
-	 * (default `true`). `false` takes a type this package has no signature
-	 * for, unverified.
+	 * (default `true`, which refuses a kind accepting a type with no
+	 * signature). `'known'` checks the types this package has a signature
+	 * for and takes the others in `accept` as declared (docx, xlsx, ...).
+	 * `false` checks none.
 	 */
-	readonly sniff?: boolean;
+	readonly sniff?: boolean | 'known';
 }
 
 /** What `defineMediaKind` takes: a private kind names who may read; a public one says so. */
@@ -95,7 +97,7 @@ export interface MediaKind<Requires extends object = Empty> {
 	readonly accept: readonly string[];
 	readonly maxBytes: number;
 	readonly public: boolean;
-	readonly sniff: boolean;
+	readonly sniff: boolean | 'known';
 	readonly sizes: readonly string[];
 	readonly renditions: MediaRenditions | undefined;
 	readonly authorizeWrite: (
@@ -151,7 +153,7 @@ function checkRenditions(
  * A kind of file: its name, the types and size it takes, and who may
  * write, read and delete it. Throws at declaration on anything that would
  * make the routes unsafe: a bad name, an empty `accept`, a type this package
- * cannot sniff (unless `sniff: false`), a limit that is not a positive
+ * cannot sniff (unless `sniff: false` or `'known'`), a limit that is not a positive
  * integer.
  *
  * ```ts
@@ -189,9 +191,9 @@ export function defineMediaKind<Requires extends object = Empty>(
 				`${where}: ${JSON.stringify(type)} is not an exact content type (no wildcard, no parameters)`,
 			);
 		}
-		if (sniff && !canSniff(essence)) {
+		if (sniff === true && !canSniff(essence)) {
 			throw new TypeError(
-				`${where}: no signature is known for ${essence}; pass sniff: false to take it unverified`,
+				`${where}: no signature is known for ${essence}; pass sniff: 'known' to check only the types that have one, or sniff: false to take it unverified`,
 			);
 		}
 		return essence;
