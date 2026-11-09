@@ -1,5 +1,15 @@
 # @alxia/react-router
 
+## 0.57.0
+
+### Minor Changes
+
+- [#649](https://github.com/softistx/alxia/pull/649) [`17aa5a1`](https://github.com/softistx/alxia/commit/17aa5a1299486c6fae1c1a6db986309e46417bf9) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `MediaUploadError` carries `retryAfter`, the seconds the refusal's `Retry-After` header asks to wait (whole seconds or an HTTP date, `undefined` when absent or invalid), so a page can word a 429 wait (softistx/alxia#647).
+
+### Patch Changes
+
+- [#638](https://github.com/softistx/alxia/pull/638) [`826fca6`](https://github.com/softistx/alxia/commit/826fca62b56a1a473514dd1eb7796f24480c0ada) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Fix the error page of a gated route losing the request's language. When a route's middleware throws, React Router skips every loader and renders the root's error boundary, so the root's `{ language }` loader data was missing and the page came out in the fallback language. `@alxia/react-router/entry` now puts `{ language }` (read from alxia's context, set by `@alxia/language`) in the root's data for the server render, never over a root loader that ran (even one that returned `null`), and `createEntry({ rootData })` gives the root other data. In the browser, `pageLanguage` reads `<html lang>` when it has seen no language yet, so the client keeps the server's language (single-page builds included). Read the root's data with `useMatches()` in `Layout`, since `useRouteLoaderData('root')` is `undefined` there.
+
 ## 0.56.0
 
 ### Minor Changes
