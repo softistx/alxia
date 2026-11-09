@@ -79,3 +79,19 @@ test('a fallback outside the languages throws', () => {
 		),
 	);
 });
+
+test('pageLanguage: in a browser with no root data yet, the language of <html lang>', () => {
+	const scope = globalThis as { document?: unknown };
+	const before = scope.document;
+	scope.document = { documentElement: { lang: 'fr' } };
+	try {
+		const { pageLanguage } = make(true);
+		// An error page rendered by the server: the root's data never reached the client.
+		expect(pageLanguage(undefined)).toBe('fr');
+		expect(make(true).pageLanguage('en')).toBe('en');
+		scope.document = { documentElement: { lang: 'de' } };
+		expect(make(true).pageLanguage(undefined)).toBe('en');
+	} finally {
+		scope.document = before;
+	}
+});

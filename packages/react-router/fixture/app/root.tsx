@@ -1,3 +1,4 @@
+import { alxiaOf } from '@alxia/react-router';
 import {
 	CspNonceMeta,
 	InlineScript,
@@ -7,18 +8,29 @@ import { type ReactNode, useEffect, useRef, ViewTransition } from 'react';
 import {
 	isRouteErrorResponse,
 	Links,
+	type LoaderFunctionArgs,
 	Meta,
 	Outlet,
 	Scripts,
 	ScrollRestoration,
 	useLocation,
+	useMatches,
 	useRouteError,
 } from 'react-router';
 
+/** The request's language, resolved by the fixture's base (`x-lang`, else `en`). */
+export function loader({ context }: LoaderFunctionArgs) {
+	return { language: alxiaOf(context).language };
+}
+
 export function Layout({ children }: { children: ReactNode }) {
 	const nonce = useNonce();
+	// `useRouteLoaderData` is undefined once the root errored: the matches still carry what the entry filled in.
+	const data = useMatches().find((m) => m.id === 'root')?.loaderData as
+		| { language?: string }
+		| undefined;
 	return (
-		<html lang="en">
+		<html lang={data?.language ?? 'en'}>
 			<head>
 				<meta charSet="utf-8" />
 				<InlineScript code="document.documentElement.dataset.booted='1'" />

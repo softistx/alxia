@@ -58,7 +58,11 @@ export function createPageLanguage<const L extends string>(
 		if (!isBrowser()) return supported ?? fallback;
 		const current = store.getSnapshot() ?? supported;
 		if (current) last = current;
-		return last ?? fallback;
+		// The root's data never reached the client (a middleware threw): the server rendered `<html lang>` from the request.
+		const rendered = languages.find(
+			(known) => known === globalThis.document?.documentElement.lang,
+		);
+		return last ?? rendered ?? fallback;
 	}
 
 	return {
