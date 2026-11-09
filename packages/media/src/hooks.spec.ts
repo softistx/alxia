@@ -320,6 +320,14 @@ describe('authorize callbacks answering a refusal', () => {
 		expect((await put(app)).status).toBe(500);
 	});
 
+	test('an inherited property name is not a code of the package: a 500', async () => {
+		const { app } = build(
+			{},
+			{ authorizeWrite: () => ({ code: 'constructor' }) },
+		);
+		expect((await put(app)).status).toBe(500);
+	});
+
 	test('a denial with a bad status or code is a 500', async () => {
 		for (const bad of [
 			{ code: 'in_use', status: 200 },

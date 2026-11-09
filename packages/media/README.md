@@ -314,7 +314,7 @@ JPEG and WebP. See the [guide](https://github.com/softistx/alxia/blob/develop/pa
 | `MEDIA_SIGNATURES` | the content types this package sniffs, each with its signature check |
 | `MediaKindInput`, `MediaKind`, `MediaContext`, `ThrottleDecision` | what `defineMediaKind` takes and gives, what the callbacks read, what `throttle` answers |
 | `MediaRoutesOptions`, `MediaBucket`, `MediaUpload`, `MediaUploaded` | the options of `mediaRoutes`, the bucket it takes, what a `PUT` answers, what the `uploaded` hook is given |
-| `MediaDenial`, `MediaVerdict` | the refusal an `authorize*` callback may answer (`{ code, status, params? }`), and `boolean \| MediaDenial` |
+| `MediaDenial`, `MediaVerdict` | the refusal an `authorize*` callback may answer (`{ code, status?, params? }`), and `boolean \| MediaDenial` |
 | `MediaRefusalCode`, `MediaRefusalDetails`, `MediaRefusalStatus` | a refusal's code, its extras, its status |
 | `MediaRenditions`, `MediaRendition`, `MediaFile` | a kind's `renditions`, one rendition it makes, the stored file it is given |
 

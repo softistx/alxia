@@ -107,7 +107,8 @@ function isDenial(value: unknown): value is MediaDenial {
 
 /** Whether a denial has a status 400 to 599, or none and a code with a status of its own. */
 function validStatus(denial: MediaDenial): boolean {
-	if (denial.status === undefined) return denial.code in MEDIA_REFUSAL_STATUS;
+	if (denial.status === undefined)
+		return Object.hasOwn(MEDIA_REFUSAL_STATUS, denial.code);
 	return (
 		Number.isInteger(denial.status) &&
 		denial.status >= 400 &&
@@ -166,8 +167,9 @@ export class MediaRefusal extends Error {
 			given <= 599;
 		this.status = valid
 			? given
-			: ((MEDIA_REFUSAL_STATUS as Record<string, number | undefined>)[code] ??
-				500);
+			: ((Object.hasOwn(MEDIA_REFUSAL_STATUS, code)
+					? (MEDIA_REFUSAL_STATUS as Record<string, number>)[code]
+					: undefined) ?? 500);
 		this.details = details;
 	}
 }
