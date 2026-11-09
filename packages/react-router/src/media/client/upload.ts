@@ -1,4 +1,4 @@
-import { MediaUploadError, reasonOf } from './error';
+import { MediaUploadError, parseRetryAfter, reasonOf } from './error';
 
 /** What the API stored, as `PUT /media/<kind>` answers it. */
 export type MediaUploadResult = {
@@ -97,7 +97,12 @@ export function uploadMedia(
 			const text = xhr.responseText;
 			if (xhr.status < 200 || xhr.status >= 300) {
 				fail(
-					new MediaUploadError(reasonOf(xhr.status), xhr.status, codeOf(text)),
+					new MediaUploadError(
+						reasonOf(xhr.status),
+						xhr.status,
+						codeOf(text),
+						parseRetryAfter(xhr.getResponseHeader('retry-after')),
+					),
 				);
 				return;
 			}
