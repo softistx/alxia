@@ -41,7 +41,10 @@ export function mediaObjectKey(
 	return size === undefined ? `${kind}/${key}` : `${kind}/${key}/${size}`;
 }
 
-/** Where the objects of one request live: `place(key)` or `place(key, size)`, a bucket key. */
+/**
+ * Where the objects of one request live: `place(key)` or `place(key, size)`, a
+ * bucket key. The original is never given an extension.
+ */
 export type MediaPlace = (key: MediaKey, size?: string) => string;
 
 const PREFIX_SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._=-]*$/;
@@ -71,9 +74,18 @@ export function checkedPrefix(value: unknown): string | undefined {
 	return value;
 }
 
-/** `mediaObjectKey` under an optional prefix (`<prefix>/<kind>/<key>[/<size>]`). */
-export function mediaPlace(kind: string, prefix?: string): MediaPlace {
+/**
+ * `mediaObjectKey` under an optional prefix (`<prefix>/<kind>/<key>[/<size>]`).
+ * With `extension` (`'webp'`), a size's key ends in it:
+ * `<prefix>/<kind>/<key>/<size>.<extension>`; the original's does not.
+ */
+export function mediaPlace(
+	kind: string,
+	prefix?: string,
+	extension?: string,
+): MediaPlace {
 	const folders = checkedPrefix(prefix);
+	const suffix = extension === undefined ? '' : `.${extension}`;
 	return (key, size) =>
-		`${folders === undefined ? '' : `${folders}/`}${mediaObjectKey(kind, key, size)}`;
+		`${folders === undefined ? '' : `${folders}/`}${mediaObjectKey(kind, key, size === undefined ? undefined : `${size}${suffix}`)}`;
 }

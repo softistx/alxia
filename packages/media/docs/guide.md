@@ -465,6 +465,37 @@ export const thumbnails = withImageRendition({
 });
 ```
 
+### Keeping the file extension on rendition keys
+
+Renditions are stored at `<kind>/<key>/<size>`, with no extension. A bucket
+that already holds `<kind>/<key>/256.webp` is adopted without copying a single
+object by turning on `keyExtension`:
+
+```ts
+import { defineMediaKind } from '@alxia/media';
+import { withImageRendition } from '@alxia/media/image';
+
+export const avatar = defineMediaKind({
+	name: 'avatar',
+	accept: ['image/jpeg', 'image/png'],
+	maxBytes: 2 * 1024 * 1024,
+	public: true,
+	authorizeWrite: () => true,
+	authorizeDelete: () => true,
+	...withImageRendition({ sizes: [256], format: 'webp', keyExtension: true }),
+});
+// PUT    stores   <prefix>/avatar/<key>/256.webp
+// GET    /media/avatar/<key>/256   reads  <prefix>/avatar/<key>/256.webp
+// DELETE removes  <prefix>/avatar/<key>/256.webp
+```
+
+The extension is the rendition's format (`webp` or `png`). The URL still ends
+in `/256`, and the original (`<kind>/<key>`, with `keepOriginal`) keeps its
+key. The option is off by default; turning it on or off later moves every
+rendition key, so objects stored the other way answer `404`. With your own
+`renditions`, set `keyExtension: 'webp'` (lower-case letters and digits, no
+dot); `mediaPlace(kind, prefix, 'webp')` builds the same keys in your code.
+
 ### Cropping at upload
 
 By default the square is the centre of the short side. `crop: 'query'` lets
