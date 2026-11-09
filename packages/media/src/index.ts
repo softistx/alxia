@@ -3,7 +3,9 @@ export {
 	isMediaKey,
 	isMediaKindName,
 	type MediaKey,
+	type MediaPlace,
 	mediaObjectKey,
+	mediaPlace,
 	newMediaKey,
 } from './key';
 export {
@@ -16,10 +18,12 @@ export {
 export {
 	isMediaRefusal,
 	MEDIA_REFUSAL_STATUS,
+	type MediaDenial,
 	MediaRefusal,
 	type MediaRefusalCode,
 	type MediaRefusalDetails,
 	type MediaRefusalStatus,
+	type MediaVerdict,
 } from './refusal';
 export type {
 	MediaFile,
@@ -28,4 +32,4 @@ export type {
 } from './rendition';
 export { type MediaRoutesOptions, mediaRoutes } from './routes';
 export { MEDIA_SIGNATURES } from './sniff';
-export type { MediaUpload } from './write';
+export type { MediaUpload, MediaUploaded } from './write';

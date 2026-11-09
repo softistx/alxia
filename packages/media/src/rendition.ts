@@ -6,7 +6,7 @@
  */
 
 import type { MediaBucket } from './bucket';
-import { type MediaKey, mediaObjectKey } from './key';
+import type { MediaKey, MediaPlace } from './key';
 import { MediaRefusal } from './refusal';
 import type { MediaUpload } from './write';
 
@@ -16,6 +16,11 @@ export interface MediaFile {
 	/** The type it was stored as, one of the kind's `accept`. */
 	readonly contentType: string;
 	readonly bytes: Uint8Array;
+	/**
+	 * The upload's request, for what the rendition depends on (a crop read
+	 * from its query, who sends it). Its body has been read.
+	 */
+	readonly request: Request;
 }
 
 /** One rendition `make` gives: a size the kind lists, in a type `types` lists. */
@@ -97,38 +102,59 @@ function checked(kind: Rendering, made: MediaRendition): MediaRendition {
 }
 
 /**
- * Makes and stores the renditions of `upload`. On any failure, removes the
+ * Makes and stores the renditions of `upload`, and gives the sizes it
+ * stored. The file is read back from the bucket, unless it was never stored
+ * (`held`, a kind with `keepOriginal: false`). On any failure, removes the
  * file and every rendition key it started to write, then throws again.
  */
 export async function storeRenditions(
 	bucket: MediaBucket,
 	kind: Rendering,
 	upload: MediaUpload,
-	timeoutMs: number,
-): Promise<void> {
-	const original = mediaObjectKey(kind.name, upload.key);
-	const written = [original];
+	options: {
+		readonly timeoutMs: number;
+		readonly place: MediaPlace;
+		readonly request: Request;
+		readonly held?: Uint8Array;
+	},
+): Promise<{ readonly sizes: string[]; readonly objects: string[] }> {
+	const { timeoutMs, place, request, held } = options;
+	const written = held === undefined ? [place(upload.key)] : [];
+	const sizes: string[] = [];
 	try {
-		const bytes = await readBack(bucket, original, timeoutMs);
+		const bytes =
+			held ?? (await readBack(bucket, place(upload.key), timeoutMs));
 		const made = await kind.renditions.make({
 			key: upload.key,
 			contentType: upload.contentType,
 			bytes,
+			request,
 		});
 		for (const rendition of made.map((one) => checked(kind, one))) {
-			const key = mediaObjectKey(kind.name, upload.key, rendition.size);
+			const key = place(upload.key, rendition.size);
 			written.push(key);
 			await bucket.put({ key }, rendition.bytes, {
 				type: rendition.contentType,
 				timeoutMs,
 			});
+			sizes.push(rendition.size);
 		}
 	} catch (error) {
-		await Promise.all(
-			written.map((key) =>
-				bucket.delete({ key }, { timeoutMs }).catch(() => undefined),
-			),
-		);
+		await removeAll(bucket, written, timeoutMs);
 		throw answered(kind, error);
 	}
+	return { sizes, objects: written };
+}
+
+/** Removes `keys`, each failure ignored: this is the cleanup of a failure already being thrown. */
+export async function removeAll(
+	bucket: MediaBucket,
+	keys: readonly string[],
+	timeoutMs: number,
+): Promise<void> {
+	await Promise.all(
+		keys.map((key) =>
+			bucket.delete({ key }, { timeoutMs }).catch(() => undefined),
+		),
+	);
 }

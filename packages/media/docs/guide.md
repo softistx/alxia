@@ -165,6 +165,121 @@ anything was there. The route does not know which records carry a key; decide
 that in `authorizeDelete` (refuse while a record still carries it), or sweep
 unreferenced keys yourself.
 
+Refusing with `false` is a `403`. To tell the caller why, answer a refusal of
+your own, with its code, status and the numbers the page words it from:
+
+```ts
+import { defineMediaKind } from '@alxia/media';
+
+declare function countReferences(key: string): Promise<number>;
+
+export const attachments = defineMediaKind({
+	name: 'attachments',
+	accept: ['application/pdf'],
+	maxBytes: 5 * 1024 * 1024,
+	authorizeWrite: () => true,
+	public: true,
+	authorizeDelete: async (_ctx, key) => {
+		const count = await countReferences(key);
+		return count === 0 || { code: 'in_use', status: 409, params: { count } };
+	},
+});
+// DELETE /media/attachments/<key> -> 409 { "error": "in_use", "count": 2 }, nothing removed
+```
+
+`authorizeWrite` and `authorizeRead` take the same answer (a quota's `402`, a
+file archived `410`). `params` is added to the body beside the code; under
+`errors: 'problem'` it becomes the problem's extension members. The `refusal`
+option receives it as `refusal.details.params`.
+
+## One folder per tenant
+
+`keyPrefix(ctx, kind)` puts every object of a request under folders of its
+own, and reads and deletes look only there:
+
+```ts
+import { alxia } from '@alxia/core';
+import { defineMediaKind, MediaRefusal, mediaRoutes } from '@alxia/media';
+import type { MediaBucket } from '@alxia/media';
+
+declare const bucket: MediaBucket;
+declare function tenantOf(request: Request): string | undefined;
+
+const files = defineMediaKind({
+	name: 'files',
+	accept: ['application/pdf'],
+	maxBytes: 1024 * 1024,
+	authorizeWrite: () => true,
+	authorizeRead: () => true,
+});
+
+export const app = alxia().plugin(
+	mediaRoutes([files], {
+		bucket,
+		keyPrefix: ({ request }, kind) => {
+			const tenant = tenantOf(request);
+			if (tenant === undefined) throw new MediaRefusal('forbidden');
+			return `tenants/${tenant}`;
+		},
+	}),
+);
+// PUT stores tenants/<id>/files/<key>; another tenant's GET of that key is a 404
+```
+
+To place a key by hand (a migration script), `mediaPlace` checks the prefix too:
+
+```ts
+import { mediaPlace } from '@alxia/media';
+
+const place = mediaPlace('files', 'tenants/acme');
+place('0b1c2d3e-0000-4000-8000-000000000000', 'thumb'); // tenants/acme/files/<key>/thumb
+```
+
+The prefix is resolved first, once per request, so a tenant that guesses
+another's key finds nothing: the key alone never names an object. Segments
+are letters, digits and `. _ = -` joined by `/`; anything else (`..`, an empty
+segment, a leading `/`) is the app's bug and throws a `TypeError`, a `500`,
+since silently changing a prefix could move an object into another tenant's
+folder. Existing objects are not moved when you add a prefix: keys written
+before it are under `<kind>/<key>` and are not found. With a prefix,
+`mediaObjectKey(kind, key)` is no longer the bucket key; use
+`mediaPlace(kind, prefix)(key, size?)` (both exported) in a migration script.
+
+**Caching.** Keys are immutable and a public kind is served `public,
+max-age=31536000, immutable`. If the prefix comes from something that is not
+in the URL (a header, the host), a shared cache (CDN, proxy) would store one
+tenant's answer and give it to another. Make such a kind private
+(`authorizeRead`, served `private`), or have the cache vary on that header
+(`Vary: X-Tenant`), or put the tenant in the URL (`prefix: '/media/<tenant>'`
+per mount). A prefix derived from the path or the session cookie needs
+nothing.
+
+Behind `@alxia/react-router/media`, `crop: 'query'` needs
+`forwardQuery: ['x', 'y', 'size']` on the proxy.
+
+## Shaping the upload's answer
+
+`uploaded(uploaded, ctx)` returns the `200` body, from the stored upload:
+
+```ts
+import { alxia } from '@alxia/core';
+import { mediaRoutes } from '@alxia/media';
+import type { MediaBucket } from '@alxia/media';
+
+declare const bucket: MediaBucket;
+
+export const app = alxia().plugin(
+	mediaRoutes([], {
+		bucket,
+		uploaded: ({ key, sizes }) => ({ key, version: 1, sizes }),
+	}),
+);
+// PUT /media/avatars -> { "key": "…", "version": 1, "sizes": ["256", "64"] }
+```
+
+`sizes` are the renditions actually stored. If the hook throws, the file and
+its renditions are removed before the error is answered.
+
 ## From a browser
 
 ```ts no-check
@@ -303,10 +418,8 @@ The centred square of the picture's short side, after the JPEG's EXIF
 rotation, resized to the size, with every piece of metadata (EXIF, GPS, ICC,
 XMP) removed. `format: 'png'` (the default) stores a PNG, for a PDF renderer
 or a printer that draws only PNG and JPEG; `format: 'webp'` a smaller WebP for
-a page. The resize goes through WebP: `@softistx/image` makes WebP only, so a
-PNG is the WebP square re-encoded by `Bun.Image`, made at `quality: 100`, and
-the loss is slight but not none. This step is temporary: once
-`@softistx/image` encodes PNG itself, the PNG is made directly. Colour is not converted to sRGB.
+a page. `@softistx/image` encodes the PNG itself (`quality` is the WebP's: giving it
+with `format: 'png'` is a `TypeError` at declaration). Colour is not converted to sRGB.
 
 By default nothing is enlarged: a picture whose short side is under
 `minSide` (the largest size by default) is refused `422 unprocessable` with
@@ -320,17 +433,72 @@ export const thumbnails = withImageRendition({
 	sizes: [512, 128],
 	format: 'webp',
 	minSide: 128, // a 300 px picture is taken; its 512 px size is scaled up, soft
-	quality: 85, // the WebP quality, 1 to 100
+	quality: 85, // the WebP quality, 1 to 100 (WebP only)
 	maxPixels: 12_000_000, // refuse a picture claiming more: 422, reason 'pixels'
 });
 ```
+
+### Cropping at upload
+
+By default the square is the centre of the short side. `crop: 'query'` lets
+the caller choose it: the upload's `?x=&y=&size=` (pixels of the picture as a
+person sees it, after EXIF rotation) are the square's corner and side. None of
+the three means the centred default. A function of the request does the same
+from anything else:
+
+```ts
+import { withImageRendition } from '@alxia/media/image';
+
+export const fromQuery = withImageRendition({ sizes: [256, 64], crop: 'query' });
+// PUT /media/avatars?x=10&y=20&size=300
+
+export const fromHeader = withImageRendition({
+	sizes: [256, 64],
+	crop: (request) => {
+		const [x, y, size] = (request.headers.get('x-crop') ?? '').split(',').map(Number);
+		return size === undefined ? undefined : { x: x ?? 0, y: y ?? 0, size };
+	},
+});
+```
+
+A crop that is missing a value, is not whole numbers of 0 or more, or does not
+fit the picture is refused `400 invalid_crop`, and nothing stays stored. Without
+`crop` a query is ignored.
+
+### Renditions only
+
+`keepOriginal: false` on the kind stores the sizes and never the upload: the
+body is held in memory (up to `maxBytes`), made into its renditions and
+dropped, so the original's EXIF and GPS data never reach the bucket.
+`GET /media/<kind>/<key>` is a `404`; only the sizes are served. Combine it
+with `withImageRendition`:
+
+```ts
+import { defineMediaKind } from '@alxia/media';
+import { withImageRendition } from '@alxia/media/image';
+
+export const avatars = defineMediaKind({
+	name: 'avatars',
+	accept: ['image/png', 'image/jpeg'],
+	maxBytes: 4 * 1024 * 1024,
+	authorizeWrite: () => true,
+	public: true,
+	keepOriginal: false,
+	...withImageRendition({ sizes: [256, 64], crop: 'query' }),
+});
+```
+
+Memory is the whole upload at once, as a picture's decode already needs;
+bound it with `maxBytes`. Without `renditions` the kind throws at
+declaration, since nothing would be stored.
 
 ### Refusals
 
 | what | answer |
 | --- | --- |
 | the bytes are not a picture it decodes, or are damaged | `422 unprocessable`, `reason: 'decode'` |
-| smaller than `minSide` | `422 unprocessable`, `reason: 'dimensions'` |
+| smaller than `minSide` | `422 unprocessable`, `reason: 'dimensions'`, `min` (the smallest side, in pixels) |
+| a `crop` that does not fit the picture | `400 invalid_crop` |
 | more pixels than `maxPixels` | `422 unprocessable`, `reason: 'pixels'` |
 | a GIF, an AVIF, a HEIC on Linux | `415 unsupported_type` |
 
@@ -347,10 +515,13 @@ own documentation for measured figures.
 ### Renditions of your own
 
 `renditions` is a plain kind option: `{ types, make }`, where `make` is given
-the stored file (`{ key, contentType, bytes }`) and returns
+the stored file (`{ key, contentType, bytes, request }`, `request` being the
+upload's: read a crop or the caller from it) and returns
 `{ size, contentType, bytes }` for sizes the kind lists, in types `types`
 lists. A `MediaRefusal` it throws answers the upload; any other error is a
-`500`. Either way the file is removed.
+`500`. Either way the file is removed. A refusal may carry `params` and `min`
+(`new MediaRefusal('unprocessable', { reason: 'dimensions', min: 256 })`),
+answered beside the code.
 
 ```ts
 import { defineMediaKind, MediaRefusal } from '@alxia/media';

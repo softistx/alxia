@@ -2,8 +2,12 @@
 
 import type { BaseContext, Empty } from '@alxia/core';
 import { isMediaKindName, isMediaSize, type MediaKey } from './key';
+import { checkRenditions, essenceOf, isExactType } from './kind-check';
+import type { MediaVerdict } from './refusal';
 import type { MediaRenditions } from './rendition';
 import { canSniff } from './sniff';
+
+export { essenceOf };
 
 type MaybePromise<T> = T | Promise<T>;
 
@@ -28,18 +32,24 @@ interface KindBase<Requires extends object> {
 	readonly accept: readonly string[];
 	/** The most bytes an upload may have. */
 	readonly maxBytes: number;
-	/** Whether the caller may upload this kind; `false` is a 403. */
+	/**
+	 * Whether the caller may upload this kind; `false` is a 403. It may
+	 * answer a `MediaDenial` instead (`{ code: 'quota', status: 402 }`).
+	 */
 	readonly authorizeWrite: (
 		ctx: MediaContext<Requires>,
-	) => MaybePromise<boolean>;
+	) => MaybePromise<MediaVerdict>;
 	/**
 	 * Whether the caller may delete a file of this kind. Declaring it mounts
 	 * `DELETE <prefix>/<kind>/<key>`; `false` is a 403. Without it, no DELETE.
+	 * It may answer a `MediaDenial` instead, a refusal of the app's own with
+	 * its status: `{ code: 'in_use', status: 409 }` when a record still
+	 * points at the file.
 	 */
 	readonly authorizeDelete?: (
 		ctx: MediaContext<Requires>,
 		key: MediaKey,
-	) => MaybePromise<boolean>;
+	) => MaybePromise<MediaVerdict>;
 	/**
 	 * Called once the upload is permitted, before a byte of the body is read:
 	 * count it against the account's limit here. See `ThrottleDecision`.
@@ -60,6 +70,14 @@ interface KindBase<Requires extends object> {
 	 */
 	readonly renditions?: MediaRenditions;
 	/**
+	 * Whether the uploaded file itself is stored (default `true`). `false`
+	 * stores the renditions alone: the body is held in memory (up to
+	 * `maxBytes`), handed to `renditions`, and never written, so its
+	 * metadata (EXIF, GPS) never reaches the bucket; `GET <kind>/<key>` is a
+	 * 404 and only the sizes are served. Needs `renditions`.
+	 */
+	readonly keepOriginal?: boolean;
+	/**
 	 * Whether an upload's first bytes must be those of its declared type
 	 * (default `true`, which refuses a kind accepting a type with no
 	 * signature). `'known'` checks the types this package has a signature
@@ -77,12 +95,13 @@ export type MediaKindInput<Requires extends object = Empty> =
 					readonly public?: false;
 					/**
 					 * Whether the caller may read the file under `key`. `false` is a
-					 * 404, the answer for a file that is not there.
+					 * 404, the answer for a file that is not there. A `MediaDenial` is
+					 * answered as it says.
 					 */
 					readonly authorizeRead: (
 						ctx: MediaContext<Requires>,
 						key: MediaKey,
-					) => MaybePromise<boolean>;
+					) => MaybePromise<MediaVerdict>;
 			  }
 			| {
 					/** Anyone may read it, with no check: served `public`, readable cross-origin. */
@@ -100,53 +119,23 @@ export interface MediaKind<Requires extends object = Empty> {
 	readonly sniff: boolean | 'known';
 	readonly sizes: readonly string[];
 	readonly renditions: MediaRenditions | undefined;
+	readonly keepOriginal: boolean;
 	readonly authorizeWrite: (
 		ctx: MediaContext<Requires>,
-	) => MaybePromise<boolean>;
+	) => MaybePromise<MediaVerdict>;
 	readonly authorizeRead: (
 		ctx: MediaContext<Requires>,
 		key: MediaKey,
-	) => MaybePromise<boolean>;
+	) => MaybePromise<MediaVerdict>;
 	readonly authorizeDelete:
-		| ((ctx: MediaContext<Requires>, key: MediaKey) => MaybePromise<boolean>)
+		| ((
+				ctx: MediaContext<Requires>,
+				key: MediaKey,
+		  ) => MaybePromise<MediaVerdict>)
 		| undefined;
 	readonly throttle:
 		| ((ctx: MediaContext<Requires>) => MaybePromise<ThrottleDecision>)
 		| undefined;
-}
-
-/** The content type of a header, as the kinds list it: no parameters, lower case. */
-export function essenceOf(type: string): string {
-	return (type.split(';')[0] ?? '').trim().toLowerCase();
-}
-
-const TYPE = /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/;
-
-/** Whether `type` is an exact content type: no wildcard, no parameters, lower case. */
-const isExactType = (type: string) =>
-	TYPE.test(essenceOf(type)) && essenceOf(type) === type;
-
-function checkRenditions(
-	where: string,
-	sizes: readonly string[],
-	renditions: MediaRenditions | undefined,
-): void {
-	if (renditions === undefined) return;
-	if (sizes.length === 0) {
-		throw new TypeError(
-			`${where}: renditions needs sizes, the names of what it makes`,
-		);
-	}
-	if (renditions.types.length === 0) {
-		throw new TypeError(`${where}: renditions lists no content type`);
-	}
-	for (const type of renditions.types) {
-		if (!isExactType(type)) {
-			throw new TypeError(
-				`${where}: renditions type ${JSON.stringify(type)} is not an exact content type`,
-			);
-		}
-	}
 }
 
 /**
@@ -207,6 +196,11 @@ export function defineMediaKind<Requires extends object = Empty>(
 		}
 	}
 	checkRenditions(where, sizes, input.renditions);
+	if (input.keepOriginal === false && input.renditions === undefined) {
+		throw new TypeError(
+			`${where}: keepOriginal: false needs renditions, or nothing would be stored`,
+		);
+	}
 	const isPublic = input.public === true;
 	if (!isPublic && typeof input.authorizeRead !== 'function') {
 		throw new TypeError(`${where}: give authorizeRead, or public: true`);
@@ -219,6 +213,7 @@ export function defineMediaKind<Requires extends object = Empty>(
 		sniff,
 		sizes: [...sizes],
 		renditions: input.renditions,
+		keepOriginal: input.keepOriginal !== false,
 		authorizeWrite: input.authorizeWrite,
 		authorizeRead: input.authorizeRead ?? (() => true),
 		authorizeDelete: input.authorizeDelete,

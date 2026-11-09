@@ -215,6 +215,7 @@ describe('an image that cannot be made into its sizes', () => {
 		expect(await res.json()).toEqual({
 			error: 'unprocessable',
 			reason: 'dimensions',
+			min: 128,
 		});
 		await gone();
 	});

@@ -18,11 +18,28 @@ export interface ImageRenditionOptions {
 	readonly minSide?: number;
 	/** The most pixels a picture may claim: 25 000 000 by default. */
 	readonly maxPixels?: number;
-	/** The WebP quality of the resize, 1 to 100: 100 for `'png'`, 80 for `'webp'` by default. */
+	/** The WebP quality of the resize, 1 to 100 (80 by default); a `TypeError` with `format: 'png'`. */
 	readonly quality?: number;
 	/** How many pictures are decoded at once, 1 to 64: 2 by default. */
 	readonly concurrency?: number;
+	/**
+	 * The square to keep, instead of the centred one of the short side, in
+	 * pixels of the picture as a person sees it (after EXIF rotation).
+	 *
+	 * - `'query'`: read from the upload's `?x=&y=&size=` (none of the three
+	 *   means the centred default; a missing or non-numeric one is refused).
+	 * - a function of the request: `{ x, y, size }`, or `undefined` for the
+	 *   default. Parse and validate the request yourself there.
+	 *
+	 * A crop that is not three whole numbers of 0 or more, or does not fit
+	 * the picture, is refused 400 `invalid_crop`. Not set (the default): the
+	 * centred square.
+	 */
+	readonly crop?: 'query' | ((request: Request) => ImageCrop | undefined);
 }
+
+/** A square to keep: its top-left corner and its side, in pixels. */
+export type ImageCrop = { x: number; y: number; size: number };
 
 /** What `withImageRendition` gives: spread it into `defineMediaKind`. */
 export interface ImageRendition {
@@ -41,15 +58,34 @@ function formatOf(format: unknown): 'png' | 'webp' {
 }
 
 /** An `ImageError` as the refusal it answers; anything else as it is. */
-function refusalOf(error: unknown): unknown {
+function refusalOf(error: unknown, min: number): unknown {
 	if (!(error instanceof image.ImageError)) return error;
 	const { code, reason } = error;
+	if (code === 'INVALID_CROP') {
+		return new MediaRefusal('invalid_crop', {}, { cause: error });
+	}
 	// A type it cannot decode (a GIF, a HEIC on Linux) is not one it takes;
 	// the routes add the kind's `accept` to the refusal.
 	if (code === 'UNSUPPORTED_TYPE') {
 		return new MediaRefusal('unsupported_type', {}, { cause: error });
 	}
-	return new MediaRefusal('unprocessable', { reason }, { cause: error });
+	return new MediaRefusal(
+		'unprocessable',
+		{ reason, ...(reason === 'dimensions' && { min }) },
+		{ cause: error },
+	);
+}
+
+/** The crop a request asks for, per the `crop` option. */
+function cropOf(
+	crop: ImageRenditionOptions['crop'],
+	request: Request,
+): ImageCrop | undefined {
+	if (crop === undefined) return undefined;
+	if (crop === 'query') {
+		return image.cropFromQuery(new URL(request.url).searchParams);
+	}
+	return crop(request);
 }
 
 /**
@@ -59,7 +95,10 @@ function refusalOf(error: unknown): unknown {
  * centred square of its short side kept, every piece of metadata stripped)
  * and resized to each of `sizes`, then stored as PNG (or WebP). A picture
  * that cannot be read, or is smaller than `minSide`, is refused 422
- * `unprocessable` and nothing stays stored. The original stays as uploaded.
+ * `unprocessable` (`min` in the answer for a picture too small) and nothing
+ * stays stored. The original stays as uploaded, unless the kind says
+ * `keepOriginal: false`. With `crop`, the square is the one the request asks
+ * for (`invalid_crop`, 400, when it does not fit).
  *
  * ```ts
  * const logos = defineMediaKind({
@@ -77,11 +116,25 @@ export function withImageRendition(
 	options: ImageRenditionOptions,
 ): ImageRendition {
 	const format = formatOf(options.format);
+	const { crop } = options;
+	if (crop !== undefined && crop !== 'query' && typeof crop !== 'function') {
+		throw new TypeError(
+			`withImageRendition(): crop must be "query" or a function of the request, got ${JSON.stringify(crop)}`,
+		);
+	}
+	if (format === 'png' && options.quality !== undefined) {
+		throw new TypeError(
+			'withImageRendition(): quality is the WebP quality; a png is not lossy, drop it or use format: "webp"',
+		);
+	}
 	const set = image.defineImageSet({
+		// `@softistx/image` encodes PNG itself; `quality` is WebP's alone.
+		...(format === 'png'
+			? { format: 'png' as const }
+			: { format: 'webp' as const, quality: options.quality ?? 80 }),
 		sizes: options.sizes,
 		// The kind's `maxBytes` already bounded the upload.
 		maxBytes: Number.MAX_SAFE_INTEGER,
-		quality: options.quality ?? (format === 'png' ? 100 : 80),
 		...(options.minSide !== undefined && { minSide: options.minSide }),
 		...(options.maxPixels !== undefined && { maxPixels: options.maxPixels }),
 		...(options.concurrency !== undefined && {
@@ -89,23 +142,27 @@ export function withImageRendition(
 		}),
 	});
 	const contentType = TYPES[format];
-	const make = async ({ bytes }: { bytes: Uint8Array }) => {
-		const { variants } = await set.process(bytes).catch((error: unknown) => {
-			throw refusalOf(error);
-		});
-		return Promise.all(
-			variants.map(
-				async (variant): Promise<MediaRendition> => ({
-					size: String(variant.size),
-					contentType,
-					// Temporary, until nxgt-data#359: @softistx/image makes WebP
-					// only, so a PNG is the WebP square re-encoded by Bun.Image.
-					bytes:
-						format === 'webp'
-							? variant.bytes
-							: await new Bun.Image(variant.bytes).png().bytes(),
-				}),
-			),
+	// The smallest side `set` takes: what refuses a picture as too small.
+	const min = options.minSide ?? Math.max(...options.sizes);
+	const make = async ({
+		bytes,
+		request,
+	}: {
+		bytes: Uint8Array;
+		request: Request;
+	}) => {
+		const box = cropOf(crop, request);
+		const { variants } = await set
+			.process(bytes, box === undefined ? undefined : { crop: box })
+			.catch((error: unknown) => {
+				throw refusalOf(error, min);
+			});
+		return variants.map(
+			(variant): MediaRendition => ({
+				size: String(variant.size),
+				contentType,
+				bytes: variant.bytes,
+			}),
 		);
 	};
 	return {

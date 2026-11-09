@@ -4,10 +4,10 @@ import type { AnyReply } from '@alxia/core';
 import { type OpenedObject, S3Error } from '@softistx/s3';
 import type { MediaBucket } from './bucket';
 import { mediaHeaders } from './headers';
-import { isMediaKey, mediaObjectKey } from './key';
+import { isMediaKey, type MediaPlace } from './key';
 import type { MediaContext, MediaKind } from './kind';
 import { matchesEtag, parseRange, type RequestedRange } from './range';
-import { MediaRefusal } from './refusal';
+import { MediaRefusal, refusalOfVerdict } from './refusal';
 
 const notFound = () => new MediaRefusal('not_found');
 
@@ -132,13 +132,20 @@ export async function serve(
 	bucket: MediaBucket,
 	raw: { key: string | undefined; size: string | undefined },
 	timeoutMs: number,
+	place: MediaPlace,
 ): Promise<AnyReply> {
 	const { key, size } = raw;
 	if (!isMediaKey(key)) throw notFound();
 	if (size !== undefined && !kind.sizes.includes(size)) throw notFound();
-	if (!kind.public && !(await kind.authorizeRead(ctx, key))) throw notFound();
+	if (!kind.public) {
+		const denied = refusalOfVerdict(
+			await kind.authorizeRead(ctx, key),
+			notFound(),
+		);
+		if (denied !== undefined) throw denied;
+	}
 
-	const params = { key: mediaObjectKey(kind.name, key, size) };
+	const params = { key: place(key, size) };
 	const headers = ctx.request.headers;
 	const range = parseRange(headers.get('range'));
 	const serving: Serving = {
