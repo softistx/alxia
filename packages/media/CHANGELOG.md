@@ -1,5 +1,11 @@
 # @alxia/media
 
+## 0.5.0
+
+### Minor Changes
+
+- [#648](https://github.com/softistx/alxia/pull/648) [`0f4ae7f`](https://github.com/softistx/alxia/commit/0f4ae7ffa004a9061bc89355639cf86569a634e4) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `withImageRendition({ keyExtension: true })` (softistx/alxia#646): the renditions are stored, read and deleted at `<prefix>/<kind>/<key>/<size>.<ext>` (`256.webp`, `256.png`), the extension being the rendition's format, so an app can adopt the package over a bucket that already keeps its renditions that way. The URL stays `/<key>/<size>` and the original's key is unchanged. Behaviour is unchanged unless it is set. `MediaRenditions` gains an optional `keyExtension` (a custom `renditions` can set `'webp'` itself); switching the option moves every rendition key, so objects stored the other way answer 404, and `mediaPlace(kind, prefix, extension)` takes the extension as a third argument.
+
 ## 0.4.0
 
 ### Minor Changes
