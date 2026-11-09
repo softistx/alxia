@@ -15,16 +15,27 @@ export function memoryBucket(): MemoryBucket {
 	return {
 		objects,
 		puts,
-		open: async ({ key }) => {
+		open: async ({ key }, options) => {
 			const found = objects.get(key);
 			if (found === undefined) return undefined;
-			const copy = found.bytes.slice();
+			const total = found.bytes.length;
+			const range = options?.range as
+				| { start?: number; end?: number; suffix?: number }
+				| undefined;
+			let [from, to] = [0, total];
+			if (range?.suffix !== undefined) from = Math.max(0, total - range.suffix);
+			else if (range !== undefined)
+				[from, to] = [range.start ?? 0, range.end ?? total];
+			const copy = found.bytes.slice(from, to);
 			return {
 				stream: new Response(copy).body,
-				size: copy.length,
+				size: total,
 				contentLength: copy.length,
 				contentType: found.type,
 				eTag: `"${key}"`,
+				...(range !== undefined && {
+					contentRange: `bytes ${from}-${to - 1}/${total}`,
+				}),
 			} as unknown as OpenedObject;
 		},
 		put: async ({ key }, body, options) => {

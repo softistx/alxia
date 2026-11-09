@@ -20,6 +20,7 @@ TypeScript error.
 - [`TypeError: defineMediaKind(…): renditions type … is not an exact content type`](#typeerror-definemediakind-renditions-type--is-not-an-exact-content-type)
 - [`TypeError: defineMediaKind(…): keepOriginal: false needs renditions, or nothing would be stored`](#typeerror-definemediakind-keeporiginal-false-needs-renditions-or-nothing-would-be-stored)
 - [`TypeError: @alxia/media: keyPrefix gave …`](#typeerror-alxiamedia-keyprefix-gave-)
+- [One tenant sees another tenant's picture through a CDN](#one-tenant-sees-another-tenants-picture-through-a-cdn)
 - [`TypeError: @alxia/media: an authorize callback answers true, false or { code, status }`](#typeerror-alxiamedia-an-authorize-callback-answers-true-false-or--code-status-)
 - [`TypeError: withImageRendition(): crop must be "query" or a function of the request`](#typeerror-withimagerendition-crop-must-be-query-or-a-function-of-the-request)
 - [`@softistx/image needs Bun 1.4.1 or later, where Bun.Image exists`](#softistximage-needs-bun-141-or-later-where-bunimage-exists)
@@ -206,6 +207,13 @@ cleaned up, since changing it could place an object in another tenant's folder.
 
 **Fix:** return `tenants/${id}` with an id you control, not user input as is;
 to refuse a request with no tenant, throw `new MediaRefusal('forbidden')`.
+
+### One tenant sees another tenant's picture through a CDN
+
+A public kind is served `public, max-age=31536000, immutable`. A `keyPrefix`
+that reads a header or the host is invisible to a shared cache, which keeps the
+first tenant's answer under the URL. **Fix:** make the kind private, add
+`Vary` on the header, or put the tenant in the URL.
 
 ### `TypeError: @alxia/media: an authorize callback answers true, false or { code, status }`
 
@@ -419,9 +427,9 @@ Renditions are made at upload. A size added to `withImageRendition` later
 exists only for pictures uploaded after; an older key answers `404` at it,
 with the other sizes still served. Make the missing renditions once, in a
 script over the existing keys: open the original at `mediaObjectKey(kind,
-key)`, pass its bytes to the kind's `renditions.make({ key, contentType,
+key)` (with a `keyPrefix`, `mediaPlace(kind, prefix)(key)`), pass its bytes to the kind's `renditions.make({ key, contentType,
 bytes })`, and `bucket.put` each rendition it returns at
-`mediaObjectKey(kind, key, rendition.size)` with its `contentType`. Or ask
+`mediaObjectKey(kind, key, rendition.size)` (or `mediaPlace`) with its `contentType`. Or ask
 for the picture again.
 
 ### `409 in_use` (or another code of your own) on a `DELETE`

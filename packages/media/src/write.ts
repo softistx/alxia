@@ -101,21 +101,13 @@ export async function upload(
 }
 
 /**
- * Stores the request's body as a new file of `kind`. In order: the caller
- * may write, the kind's throttle lets it through (before a byte is read),
- * the type is one the kind accepts, the declared length is within the
- * limit, the first bytes are the type's. A body that declares its length
- * streams straight into the bucket; one that does not is held in memory up
- * to the kind's `maxBytes` (and refused past it), because the bucket needs
- * the length before the first byte. Reading the body has an idle deadline,
- * `timeoutMs`, restarted at each chunk: a client that stalls is refused
- * `stalled` (408), and nothing is stored.
+ * The permission, throttle, type and declared length checks, in that order,
+ * before a byte of the body is read.
  */
-async function storeBody(
+async function admitted(
 	ctx: MediaContext<object>,
 	kind: MediaKind<object>,
-	{ bucket, timeoutMs, place }: Writing,
-): Promise<MediaUpload & { readonly bytes?: Uint8Array }> {
+): Promise<{ type: string; declared: number | undefined }> {
 	const denied = refusalOfVerdict(
 		await kind.authorizeWrite(ctx),
 		new MediaRefusal('forbidden'),
@@ -128,26 +120,64 @@ async function storeBody(
 			throw new MediaRefusal('throttled', { retryAfter: decision });
 		}
 	}
-
 	const { request } = ctx;
 	const type = essenceOf(request.headers.get('content-type') ?? '');
 	if (!kind.accept.includes(type)) {
 		throw new MediaRefusal('unsupported_type', { accept: kind.accept });
 	}
-
 	const header = request.headers.get('content-length');
-	let declared: number | undefined;
-	if (header !== null) {
-		if (!/^\d+$/.test(header.trim())) throw new MediaRefusal('size_mismatch');
-		declared = Number(header.trim());
-		if (declared === 0) throw new MediaRefusal('empty_body');
-		if (declared > kind.maxBytes) {
-			throw new MediaRefusal('too_large', { limit: kind.maxBytes });
-		}
+	if (header === null) return { type, declared: undefined };
+	if (!/^\d+$/.test(header.trim())) throw new MediaRefusal('size_mismatch');
+	const declared = Number(header.trim());
+	if (declared === 0) throw new MediaRefusal('empty_body');
+	if (declared > kind.maxBytes) {
+		throw new MediaRefusal('too_large', { limit: kind.maxBytes });
 	}
+	return { type, declared };
+}
 
-	if (request.body === null) throw new MediaRefusal('empty_body');
-	const reader = request.body.getReader();
+/** The whole body, held in memory: what `head` read plus the rest, refused past `maxBytes`. */
+async function held(
+	head: Awaited<ReturnType<typeof readHead>>,
+	reader: ReadableStreamDefaultReader<Uint8Array>,
+	kind: MediaKind<object>,
+	timeoutMs: number,
+): Promise<{ chunks: readonly Uint8Array[]; length: number }> {
+	const all = head.done
+		? { chunks: head.chunks, length: head.length }
+		: await collected(
+				head.chunks,
+				head.length,
+				reader,
+				kind.maxBytes,
+				timeoutMs,
+			);
+	if (all.length > kind.maxBytes) {
+		throw new MediaRefusal('too_large', { limit: kind.maxBytes });
+	}
+	return all;
+}
+
+/**
+ * Stores the request's body as a new file of `kind`. In order: the caller
+ * may write, the kind's throttle lets it through (before a byte is read),
+ * the type is one the kind accepts, the declared length is within the
+ * limit, the first bytes are the type's. A body that declares its length
+ * streams straight into the bucket; one that does not is held in memory up
+ * to the kind's `maxBytes` (and refused past it), because the bucket needs
+ * the length before the first byte; so is every body of a kind with
+ * `keepOriginal: false`, which is never stored. Reading the body has an idle
+ * deadline, `timeoutMs`, restarted at each chunk: a client that stalls is
+ * refused `stalled` (408), and nothing is stored.
+ */
+async function storeBody(
+	ctx: MediaContext<object>,
+	kind: MediaKind<object>,
+	{ bucket, timeoutMs, place }: Writing,
+): Promise<MediaUpload & { readonly bytes?: Uint8Array }> {
+	const { type, declared } = await admitted(ctx, kind);
+	if (ctx.request.body === null) throw new MediaRefusal('empty_body');
+	const reader = ctx.request.body.getReader();
 	try {
 		const head = await readHead(reader, SNIFF_BYTES, timeoutMs);
 		if (head.length === 0) throw new MediaRefusal('empty_body');
@@ -157,58 +187,32 @@ async function storeBody(
 		}
 		const key = newMediaKey();
 		const params = { key: place(key) };
+		const result = (size: number) => ({ key, contentType: type, size });
 		if (!kind.keepOriginal) {
 			// Held in memory, never written: only what is made of it is.
-			const all = head.done
-				? { chunks: head.chunks, length: head.length }
-				: await collected(
-						head.chunks,
-						head.length,
-						reader,
-						kind.maxBytes,
-						timeoutMs,
-					);
-			if (all.length > kind.maxBytes) {
-				throw new MediaRefusal('too_large', { limit: kind.maxBytes });
-			}
+			const all = await held(head, reader, kind, timeoutMs);
 			if (declared !== undefined && all.length !== declared) {
 				throw new MediaRefusal('size_mismatch');
 			}
 			return {
-				key,
-				contentType: type,
-				size: all.length,
+				...result(all.length),
 				bytes: joined(all.chunks, all.length),
 			};
 		}
+		const options = { type, timeoutMs };
 		if (declared !== undefined) {
-			await store(bucket, params, resumed(head.chunks, reader), {
-				type,
-				size: declared,
-				timeoutMs,
-			});
-			return { key, contentType: type, size: declared };
+			const source = resumed(head.chunks, reader);
+			await store(bucket, params, source, { ...options, size: declared });
+			return result(declared);
 		}
 		// The chunks go out as a stream of their own length: no joined copy,
 		// so the peak is about `maxBytes`, once.
-		const all = head.done
-			? { chunks: head.chunks, length: head.length }
-			: await collected(
-					head.chunks,
-					head.length,
-					reader,
-					kind.maxBytes,
-					timeoutMs,
-				);
-		if (all.length > kind.maxBytes) {
-			throw new MediaRefusal('too_large', { limit: kind.maxBytes });
-		}
+		const all = await held(head, reader, kind, timeoutMs);
 		await store(bucket, params, resumed(all.chunks), {
-			type,
+			...options,
 			size: all.length,
-			timeoutMs,
 		});
-		return { key, contentType: type, size: all.length };
+		return result(all.length);
 	} catch (error) {
 		await reader.cancel().catch(() => undefined);
 		throw error;

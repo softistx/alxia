@@ -232,7 +232,21 @@ are letters, digits and `. _ = -` joined by `/`; anything else (`..`, an empty
 segment, a leading `/`) is the app's bug and throws a `TypeError`, a `500`,
 since silently changing a prefix could move an object into another tenant's
 folder. Existing objects are not moved when you add a prefix: keys written
-before it are under `<kind>/<key>` and are not found.
+before it are under `<kind>/<key>` and are not found. With a prefix,
+`mediaObjectKey(kind, key)` is no longer the bucket key; use
+`mediaPlace(kind, prefix)(key, size?)` (both exported) in a migration script.
+
+**Caching.** Keys are immutable and a public kind is served `public,
+max-age=31536000, immutable`. If the prefix comes from something that is not
+in the URL (a header, the host), a shared cache (CDN, proxy) would store one
+tenant's answer and give it to another. Make such a kind private
+(`authorizeRead`, served `private`), or have the cache vary on that header
+(`Vary: X-Tenant`), or put the tenant in the URL (`prefix: '/media/<tenant>'`
+per mount). A prefix derived from the path or the session cookie needs
+nothing.
+
+Behind `@alxia/react-router/media`, `crop: 'query'` needs
+`forwardQuery: ['x', 'y', 'size']` on the proxy.
 
 ## Shaping the upload's answer
 
@@ -395,10 +409,8 @@ The centred square of the picture's short side, after the JPEG's EXIF
 rotation, resized to the size, with every piece of metadata (EXIF, GPS, ICC,
 XMP) removed. `format: 'png'` (the default) stores a PNG, for a PDF renderer
 or a printer that draws only PNG and JPEG; `format: 'webp'` a smaller WebP for
-a page. The resize goes through WebP: `@softistx/image` makes WebP only, so a
-PNG is the WebP square re-encoded by `Bun.Image`, made at `quality: 100`, and
-the loss is slight but not none. This step is temporary: once
-`@softistx/image` encodes PNG itself, the PNG is made directly. Colour is not converted to sRGB.
+a page. `@softistx/image` encodes the PNG itself (`quality` is the WebP's and
+is ignored for `'png'`). Colour is not converted to sRGB.
 
 By default nothing is enlarged: a picture whose short side is under
 `minSide` (the largest size by default) is refused `422 unprocessable` with
@@ -412,7 +424,7 @@ export const thumbnails = withImageRendition({
 	sizes: [512, 128],
 	format: 'webp',
 	minSide: 128, // a 300 px picture is taken; its 512 px size is scaled up, soft
-	quality: 85, // the WebP quality, 1 to 100
+	quality: 85, // the WebP quality, 1 to 100 (ignored for 'png')
 	maxPixels: 12_000_000, // refuse a picture claiming more: 422, reason 'pixels'
 });
 ```

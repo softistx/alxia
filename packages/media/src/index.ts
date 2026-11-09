@@ -3,7 +3,9 @@ export {
 	isMediaKey,
 	isMediaKindName,
 	type MediaKey,
+	type MediaPlace,
 	mediaObjectKey,
+	mediaPlace,
 	newMediaKey,
 } from './key';
 export {

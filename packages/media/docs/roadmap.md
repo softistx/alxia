@@ -3,15 +3,17 @@
 What `@alxia/media` gives an app, and what is coming. This page is a
 direction, not a commitment: the version something shipped in is the only
 number on it. Every release, with each change it made, will be in the
-package's `CHANGELOG.md` once the first one is published.
+package's `CHANGELOG.md`.
 
 ## Now
 
-Nothing under way: the first release is next.
+The opt-in hooks for tenant-scoped, cropped pictures (softistx/alxia#633) are
+merged for the next minor, 0.3.0; see Shipped, Unreleased.
 
 ## Next
 
-Nothing planned beyond the first release.
+Reading a stored rendition in another format (`?format=png`) for the kinds that
+declare it.
 
 ## Later
 
@@ -29,7 +31,16 @@ Nothing scheduled yet.
 
 ### Unreleased
 
-Lands with the package's first release, 0.1.0.
+Lands with 0.3.0.
+
+- Opt-in hooks for tenant-scoped, cropped pictures: `crop` on `withImageRendition`,
+  `keepOriginal: false`, `keyPrefix`, refusals of your own from the `authorize*`
+  callbacks, refusal parameters and the `uploaded` response hook.
+- `@softistx/image` peer range is `^0.5.0`; PNG renditions are encoded by it directly.
+
+### 0.2.0
+
+Published as 0.2.0.
 
 - `defineMediaKind`: a kind of file, with its authorization, content types,
   size limit and throttle.
@@ -38,9 +49,6 @@ Lands with the package's first release, 0.1.0.
 - `@alxia/media/image`: `withImageRendition` makes the sizes of each uploaded
   picture at upload, served by the same routes; a kind's `renditions` option
   lets an app make renditions of its own.
-- Opt-in hooks for tenant-scoped, cropped pictures: `crop` on `withImageRendition`,
-  `keepOriginal: false`, `keyPrefix`, refusals of your own from the `authorize*`
-  callbacks, refusal parameters and the `uploaded` response hook.
 - `@alxia/react-router/media`: the same-site proxy, so a browser never talks
   to the API directly; the session's Bearer, the declared length checked
   before the API is called, a header deadline, and an allowlist of the

@@ -30,13 +30,17 @@ const rendering = (seen: unknown[] = []): MediaRenditions => ({
 	},
 });
 
+interface Tenant {
+	tenant: string | null;
+}
+
 function build(
-	options: Partial<MediaRoutesOptions> = {},
+	options: Partial<MediaRoutesOptions<Tenant>> = {},
 	kind: Partial<Parameters<typeof defineMediaKind>[0]> = {},
 	renditions = rendering(),
 ) {
 	const bucket = memoryBucket();
-	const files = defineMediaKind<{ tenant: string | null }>({
+	const files = defineMediaKind<Tenant>({
 		name: 'files',
 		accept: ['image/png'],
 		maxBytes: 4096,
@@ -123,9 +127,10 @@ describe('keepOriginal: false', () => {
 });
 
 describe('keyPrefix', () => {
-	const keyPrefix = (ctx: { tenant?: string | null }) =>
-		ctx.tenant ? `tenants/${ctx.tenant}` : undefined;
-	const options = { keyPrefix: keyPrefix as never };
+	const options = {
+		keyPrefix: (ctx: Tenant) =>
+			ctx.tenant ? `tenants/${ctx.tenant}` : undefined,
+	};
 
 	test('writes, reads and deletes live under the request prefix', async () => {
 		const { app, bucket } = build(options);
@@ -153,12 +158,42 @@ describe('keyPrefix', () => {
 		expect(bucket.objects.size).toBe(0);
 	});
 
+	test('Range and If-None-Match work under a prefix', async () => {
+		const { app } = build(options);
+		const bytes = png(300);
+		const { key } = (await (await put(app, 'a', bytes)).json()) as {
+			key: string;
+		};
+		const ranged = await app.request(`/media/files/${key}`, {
+			headers: { 'x-tenant': 'a', range: 'bytes=0-9' },
+		});
+		expect(ranged.status).toBe(206);
+		expect(ranged.headers.get('content-range')).toBe('bytes 0-9/300');
+		expect(new Uint8Array(await ranged.arrayBuffer())).toEqual(
+			bytes.slice(0, 10),
+		);
+		const first = await app.request(`/media/files/${key}`, {
+			headers: { 'x-tenant': 'a' },
+		});
+		const etag = first.headers.get('etag') ?? '';
+		await first.arrayBuffer();
+		expect(etag).not.toBe('');
+		const again = await app.request(`/media/files/${key}`, {
+			headers: { 'x-tenant': 'a', 'if-none-match': etag },
+		});
+		expect(again.status).toBe(304);
+		const other = await app.request(`/media/files/${key}`, {
+			headers: { 'x-tenant': 'b', range: 'bytes=0-9' },
+		});
+		expect(other.status).toBe(404);
+	});
+
 	test('the hook may refuse the request', async () => {
 		const { app, bucket } = build({
-			keyPrefix: ((ctx: { tenant: string | null }) => {
+			keyPrefix: (ctx) => {
 				if (ctx.tenant === null) throw new MediaRefusal('forbidden');
 				return `t/${ctx.tenant}`;
-			}) as never,
+			},
 		});
 		const res = await app.request('/media/files', {
 			method: 'PUT',
@@ -275,6 +310,16 @@ describe('authorize callbacks answering a refusal', () => {
 	});
 });
 
+describe('MediaRefusal status', () => {
+	test('a status outside 400 to 599 is ignored', () => {
+		expect(new MediaRefusal('x_y', { status: 200 }).status).toBe(500);
+		expect(new MediaRefusal('x_y', { status: 99999 }).status).toBe(500);
+		expect(new MediaRefusal('x_y', { status: 409.5 }).status).toBe(500);
+		expect(new MediaRefusal('forbidden', { status: 200 }).status).toBe(403);
+		expect(new MediaRefusal('x_y', { status: 409 }).status).toBe(409);
+	});
+});
+
 describe('refusal params', () => {
 	test('min and params are answered beside the code', async () => {
 		const { app } = build(
@@ -338,7 +383,7 @@ describe('uploaded (the response hook)', () => {
 				version: 1,
 				sizes: up.sizes,
 				kind: up.kind,
-				tenant: (ctx as unknown as { tenant: string }).tenant,
+				tenant: ctx.tenant,
 			}),
 		});
 		const res = await put(app, 'a');
@@ -351,6 +396,20 @@ describe('uploaded (the response hook)', () => {
 			kind: 'files',
 			tenant: 'a',
 		});
+	});
+
+	test('a hook that throws on a keepOriginal: false kind removes the renditions', async () => {
+		const { app, bucket } = build(
+			{
+				uploaded: () => {
+					throw new MediaRefusal('forbidden');
+				},
+			},
+			{ keepOriginal: false },
+		);
+		expect((await put(app)).status).toBe(403);
+		expect(bucket.puts.length).toBe(1);
+		expect(bucket.objects.size).toBe(0);
 	});
 
 	test('by default the body is { key, contentType, size }', async () => {

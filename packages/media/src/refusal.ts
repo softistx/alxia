@@ -140,10 +140,18 @@ export class MediaRefusal extends Error {
 	) {
 		super(`media: ${code}`, options);
 		this.code = code;
-		this.status =
-			details.status ??
-			(MEDIA_REFUSAL_STATUS as Record<string, number | undefined>)[code] ??
-			500;
+		const given = details.status;
+		// A refusal never answers below 400 or above 599: a `status` out of
+		// range is ignored, and a code of the app's own without one is a 500.
+		const valid =
+			given !== undefined &&
+			Number.isInteger(given) &&
+			given >= 400 &&
+			given <= 599;
+		this.status = valid
+			? given
+			: ((MEDIA_REFUSAL_STATUS as Record<string, number | undefined>)[code] ??
+				500);
 		this.details = details;
 	}
 }

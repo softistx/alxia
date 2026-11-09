@@ -25,7 +25,7 @@ bun add -d typescript
 
 `@softistx/s3` is a peer: it is the bucket (`open` for streamed reads with
 `Range`, `put` with a declared size for streamed writes). `@softistx/image`
-is an **optional** peer, needed only for `@alxia/media/image`
+is an **optional** peer (`^0.5.0`), needed only for `@alxia/media/image`
 (`bun add @softistx/image`, on **Bun 1.4.1 or later**, where `Bun.Image`
 exists); `@alxia/media` alone never loads it.
 
@@ -274,9 +274,13 @@ export const logos = defineMediaKind({
 | `format` | `'png'` | `'png'` or `'webp'` |
 | `minSide` | the largest size | the smallest side a picture may have: nothing is enlarged |
 | `maxPixels` | `25000000` | the most pixels a picture may claim |
-| `quality` | `100` (PNG), `80` (WebP) | the WebP quality of the resize |
+| `quality` | `80` | the WebP quality of the resize; ignored for `'png'`, which is encoded as is |
 | `concurrency` | `2` | how many pictures are decoded at once |
 | `crop` | none | `'query'` reads the square from the upload's `?x=&y=&size=`; a function of the request returns `{ x, y, size }` (or `undefined` for the centred default). A crop that does not fit is `400 invalid_crop` |
+
+`crop: 'query'` behind `@alxia/react-router/media` needs that proxy to
+forward the query: `forwardQuery: ['x', 'y', 'size']`, or the crop never
+reaches the API and the centred default is made.
 
 A picture that cannot be decoded, or is smaller than `minSide`, is
 `422 unprocessable` (`reason`: `decode`, `dimensions` with `min`, `pixels`); a format
@@ -301,23 +305,26 @@ JPEG and WebP. See the [guide](https://github.com/softistx/alxia/blob/develop/pa
 | export | |
 | --- | --- |
 | `defineMediaKind`, `mediaRoutes` | a kind, and the routes of some kinds |
-| `newMediaKey`, `isMediaKey`, `mediaObjectKey`, `isMediaKindName`, `MediaKey` | keys, and whether a string is a valid kind name |
+| `newMediaKey`, `isMediaKey`, `mediaObjectKey`, `mediaPlace`, `isMediaKindName`, `MediaKey`, `MediaPlace` | keys, and whether a string is a valid kind name |
 | `MediaRefusal`, `isMediaRefusal`, `MEDIA_REFUSAL_STATUS` | the refusal class, its guard across package copies, and the status of each code |
 | `MEDIA_SIGNATURES` | the content types this package sniffs, each with its signature check |
 | `MediaKindInput`, `MediaKind`, `MediaContext`, `ThrottleDecision` | what `defineMediaKind` takes and gives, what the callbacks read, what `throttle` answers |
-| `MediaRoutesOptions`, `MediaBucket`, `MediaUpload` | the options of `mediaRoutes`, the bucket it takes, what a `PUT` answers |
+| `MediaRoutesOptions`, `MediaBucket`, `MediaUpload`, `MediaUploaded` | the options of `mediaRoutes`, the bucket it takes, what a `PUT` answers, what the `uploaded` hook is given |
+| `MediaDenial`, `MediaVerdict` | the refusal an `authorize*` callback may answer (`{ code, status, params? }`), and `boolean \| MediaDenial` |
 | `MediaRefusalCode`, `MediaRefusalDetails`, `MediaRefusalStatus` | a refusal's code, its extras, its status |
 | `MediaRenditions`, `MediaRendition`, `MediaFile` | a kind's `renditions`, one rendition it makes, the stored file it is given |
 
 | subpath | exports |
 | --- | --- |
-| `@alxia/media/image` | `withImageRendition`, and the types `ImageRenditionOptions`, `ImageRendition` (needs the optional peer `@softistx/image`) |
+| `@alxia/media/image` | `withImageRendition`, and the types `ImageRenditionOptions`, `ImageRendition`, `ImageCrop` (needs the optional peer `@softistx/image`) |
 
 ## Keys
 
 `newMediaKey()` makes one (a lower-case UUID), `isMediaKey(value)` checks one,
-`mediaObjectKey(kind, key, size?)` is its bucket key. A key is the only thing
-a record keeps.
+`mediaObjectKey(kind, key, size?)` is its bucket key **when no `keyPrefix` is
+set**. With one, the object lives at `<prefix>/<kind>/<key>[/<size>]`:
+`mediaPlace(kind, prefix)(key, size?)` computes it, with the prefix your
+hook returns for that request. A key is the only thing a record keeps.
 
 ## Testing
 

@@ -16,7 +16,7 @@ import { type MediaRefusal, refusalReply } from './refusal';
 import { type MediaUploaded, remove, upload } from './write';
 
 /** What `mediaRoutes` takes beside the kinds. */
-export interface MediaRoutesOptions {
+export interface MediaRoutesOptions<Requires extends object = Empty> {
 	/** The private bucket the files live in. */
 	readonly bucket: MediaBucket;
 	/** Where the routes are mounted: `/media` by default. */
@@ -47,7 +47,7 @@ export interface MediaRoutesOptions {
 	 * are letters, digits and `. _ = -` joined by `/`, else a `TypeError`.
 	 */
 	readonly keyPrefix?: (
-		ctx: MediaContext<object>,
+		ctx: MediaContext<Requires>,
 		kind: string,
 	) => string | undefined | Promise<string | undefined>;
 	/**
@@ -58,7 +58,7 @@ export interface MediaRoutesOptions {
 	 */
 	readonly uploaded?: (
 		uploaded: MediaUploaded,
-		ctx: MediaContext<object>,
+		ctx: MediaContext<Requires>,
 	) => unknown;
 }
 
@@ -88,7 +88,7 @@ interface Declaring {
  */
 export function mediaRoutes<Requires extends object = Empty>(
 	kinds: readonly MediaKind<Requires>[],
-	options: MediaRoutesOptions,
+	options: MediaRoutesOptions<Requires>,
 ) {
 	const prefix = (options.prefix ?? '/media').replace(/\/+$/, '');
 	if (!prefix.startsWith('/')) {
@@ -109,8 +109,8 @@ export function mediaRoutes<Requires extends object = Empty>(
 		readTimeoutMs: options.readTimeoutMs ?? 10_000,
 		writeTimeoutMs: options.writeTimeoutMs ?? 60_000,
 		refusal: options.refusal,
-		keyPrefix: options.keyPrefix,
-		uploaded: options.uploaded,
+		keyPrefix: options.keyPrefix as RouteContext['keyPrefix'],
+		uploaded: options.uploaded as RouteContext['uploaded'],
 	};
 
 	return definePlugin<Requires>()((app) => {
@@ -131,8 +131,8 @@ interface RouteContext {
 	readonly readTimeoutMs: number;
 	readonly writeTimeoutMs: number;
 	readonly refusal: MediaRoutesOptions['refusal'];
-	readonly keyPrefix: MediaRoutesOptions['keyPrefix'];
-	readonly uploaded: MediaRoutesOptions['uploaded'];
+	readonly keyPrefix: MediaRoutesOptions<object>['keyPrefix'];
+	readonly uploaded: MediaRoutesOptions<object>['uploaded'];
 }
 
 /** Where this request's objects of `kind` live. */

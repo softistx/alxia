@@ -2,9 +2,12 @@
 
 import type { BaseContext, Empty } from '@alxia/core';
 import { isMediaKindName, isMediaSize, type MediaKey } from './key';
+import { checkRenditions, essenceOf, isExactType } from './kind-check';
 import type { MediaVerdict } from './refusal';
 import type { MediaRenditions } from './rendition';
 import { canSniff } from './sniff';
+
+export { essenceOf };
 
 type MaybePromise<T> = T | Promise<T>;
 
@@ -133,40 +136,6 @@ export interface MediaKind<Requires extends object = Empty> {
 	readonly throttle:
 		| ((ctx: MediaContext<Requires>) => MaybePromise<ThrottleDecision>)
 		| undefined;
-}
-
-/** The content type of a header, as the kinds list it: no parameters, lower case. */
-export function essenceOf(type: string): string {
-	return (type.split(';')[0] ?? '').trim().toLowerCase();
-}
-
-const TYPE = /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/;
-
-/** Whether `type` is an exact content type: no wildcard, no parameters, lower case. */
-const isExactType = (type: string) =>
-	TYPE.test(essenceOf(type)) && essenceOf(type) === type;
-
-function checkRenditions(
-	where: string,
-	sizes: readonly string[],
-	renditions: MediaRenditions | undefined,
-): void {
-	if (renditions === undefined) return;
-	if (sizes.length === 0) {
-		throw new TypeError(
-			`${where}: renditions needs sizes, the names of what it makes`,
-		);
-	}
-	if (renditions.types.length === 0) {
-		throw new TypeError(`${where}: renditions lists no content type`);
-	}
-	for (const type of renditions.types) {
-		if (!isExactType(type)) {
-			throw new TypeError(
-				`${where}: renditions type ${JSON.stringify(type)} is not an exact content type`,
-			);
-		}
-	}
 }
 
 /**

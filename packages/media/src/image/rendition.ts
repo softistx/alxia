@@ -123,10 +123,13 @@ export function withImageRendition(
 		);
 	}
 	const set = image.defineImageSet({
+		// `@softistx/image` encodes PNG itself; `quality` is WebP's alone.
+		...(format === 'png'
+			? { format: 'png' as const }
+			: { format: 'webp' as const, quality: options.quality ?? 80 }),
 		sizes: options.sizes,
 		// The kind's `maxBytes` already bounded the upload.
 		maxBytes: Number.MAX_SAFE_INTEGER,
-		quality: options.quality ?? (format === 'png' ? 100 : 80),
 		...(options.minSide !== undefined && { minSide: options.minSide }),
 		...(options.maxPixels !== undefined && { maxPixels: options.maxPixels }),
 		...(options.concurrency !== undefined && {
@@ -149,19 +152,12 @@ export function withImageRendition(
 			.catch((error: unknown) => {
 				throw refusalOf(error, min);
 			});
-		return Promise.all(
-			variants.map(
-				async (variant): Promise<MediaRendition> => ({
-					size: String(variant.size),
-					contentType,
-					// Temporary, until nxgt-data#359: @softistx/image makes WebP
-					// only, so a PNG is the WebP square re-encoded by Bun.Image.
-					bytes:
-						format === 'webp'
-							? variant.bytes
-							: await new Bun.Image(variant.bytes).png().bytes(),
-				}),
-			),
+		return variants.map(
+			(variant): MediaRendition => ({
+				size: String(variant.size),
+				contentType,
+				bytes: variant.bytes,
+			}),
 		);
 	};
 	return {
