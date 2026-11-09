@@ -18,6 +18,10 @@ TypeScript error.
 - [`TypeError: defineMediaKind(…): renditions needs sizes, the names of what it makes`](#typeerror-definemediakind-renditions-needs-sizes-the-names-of-what-it-makes)
 - [`TypeError: defineMediaKind(…): renditions lists no content type`](#typeerror-definemediakind-renditions-lists-no-content-type)
 - [`TypeError: defineMediaKind(…): renditions type … is not an exact content type`](#typeerror-definemediakind-renditions-type--is-not-an-exact-content-type)
+- [`TypeError: defineMediaKind(…): keepOriginal: false needs renditions, or nothing would be stored`](#typeerror-definemediakind-keeporiginal-false-needs-renditions-or-nothing-would-be-stored)
+- [`TypeError: @alxia/media: keyPrefix gave …`](#typeerror-alxiamedia-keyprefix-gave-)
+- [`TypeError: @alxia/media: an authorize callback answers true, false or { code, status }`](#typeerror-alxiamedia-an-authorize-callback-answers-true-false-or--code-status-)
+- [`TypeError: withImageRendition(): crop must be "query" or a function of the request`](#typeerror-withimagerendition-crop-must-be-query-or-a-function-of-the-request)
 - [`@softistx/image needs Bun 1.4.1 or later, where Bun.Image exists`](#softistximage-needs-bun-141-or-later-where-bunimage-exists)
 - [`Error: @alxia/media/image needs @softistx/image, an optional peer that is not installed: bun add @softistx/image`](#error-alxiamediaimage-needs-softistximage-an-optional-peer-that-is-not-installed-bun-add-softistximage)
 - [`error: Could not resolve: "@softistx/image". Maybe you need to "bun install"?`](#error-could-not-resolve-softistximage-maybe-you-need-to-bun-install)
@@ -34,6 +38,7 @@ TypeScript error.
 - [`429 throttled`](#429-throttled)
 - [`503 unavailable` after a long upload](#503-unavailable-after-a-long-upload)
 - [`422 unprocessable`](#422-unprocessable)
+- [`400 invalid_crop`](#400-invalid_crop)
 - [`415 unsupported_type` for a GIF or a HEIC sent to an image kind](#415-unsupported_type-for-a-gif-or-a-heic-sent-to-an-image-kind)
 - [`TypeError: <kind>: renditions made the size …, which sizes does not list`](#typeerror-kind-renditions-made-the-size--which-sizes-does-not-list)
 - [`TypeError: <kind>: renditions made a …, which renditions.types does not list`](#typeerror-kind-renditions-made-a--which-renditionstypes-does-not-list)
@@ -184,6 +189,39 @@ A `renditions.types` entry has a wildcard, parameters or upper case:
 `image/*`, `text/plain; charset=utf-8`, `Image/PNG`. Give `image/png`,
 `text/plain`.
 
+### `TypeError: defineMediaKind(…): keepOriginal: false needs renditions, or nothing would be stored`
+
+The kind says `keepOriginal: false` and has no `renditions`: the upload would
+be stored nowhere.
+
+**Fix:** add `...withImageRendition({ sizes: [...] })` (or your own
+`renditions` and `sizes`), or drop `keepOriginal`.
+
+### `TypeError: @alxia/media: keyPrefix gave …`
+
+The `keyPrefix` hook returned something other than folders of letters,
+digits and `. _ = -` joined by `/` (`''` and `undefined` mean none). It is
+thrown at the request, a `500`, and nothing is stored: a prefix is never
+cleaned up, since changing it could place an object in another tenant's folder.
+
+**Fix:** return `tenants/${id}` with an id you control, not user input as is;
+to refuse a request with no tenant, throw `new MediaRefusal('forbidden')`.
+
+### `TypeError: @alxia/media: an authorize callback answers true, false or { code, status }`
+
+An `authorize*` callback returned an object whose `code` is not snake_case
+(`in_use`, not `In Use`), or whose `status` is not a whole number from 400 to
+599 (a `200` is not a refusal). It is a `500`.
+
+**Fix:** return `{ code: 'in_use', status: 409 }`, or `false` for the default
+refusal.
+
+### `TypeError: withImageRendition(): crop must be "query" or a function of the request`
+
+`crop` was given something else (`true`, an object).
+
+**Fix:** `crop: 'query'`, or `crop: (request) => ({ x, y, size })`.
+
 ### `@softistx/image needs Bun 1.4.1 or later, where Bun.Image exists`
 
 Thrown as a `TypeError` by `@softistx/image` when `withImageRendition` is
@@ -288,13 +326,26 @@ The kind's `renditions` could not be made, and nothing was stored. With
 
 - `decode`: the first bytes are a PNG, JPEG or WebP and the rest is damaged
   or cut short. Send the whole file;
-- `dimensions`: the short side is under `minSide`, the largest size by
+- `dimensions` (with `min` in the body, the smallest side in pixels): the short side is under `minSide`, the largest size by
   default, since nothing is enlarged. Ask for a larger picture, or pass a
   smaller `minSide`;
 - `pixels`: the picture claims more than `maxPixels` (25 000 000 by default).
 
 A `make` of your own throws `new MediaRefusal('unprocessable', { reason })`
 with its own reasons.
+
+### `400 invalid_crop`
+
+The kind's `withImageRendition` has `crop` and the crop the request asked for
+is refused, and nothing was stored. With `crop: 'query'` the upload's
+`?x=&y=&size=` must be all three present, whole numbers of 0 or more, with
+`x + size` and `y + size` inside the picture **as a person sees it** (after
+EXIF rotation, so a portrait photo from a phone has its width and height
+swapped against the stored pixels). A crop function that returns `NaN`
+or a fraction is refused the same way.
+
+**Fix:** send three integers that fit; read the picture's displayed size
+before cropping; send none of the three for the centred default.
 
 ### `415 unsupported_type` for a GIF or a HEIC sent to an image kind
 
@@ -372,6 +423,16 @@ key)`, pass its bytes to the kind's `renditions.make({ key, contentType,
 bytes })`, and `bucket.put` each rendition it returns at
 `mediaObjectKey(kind, key, rendition.size)` with its `contentType`. Or ask
 for the picture again.
+
+### `409 in_use` (or another code of your own) on a `DELETE`
+
+`authorizeDelete` answered `{ code, status }` instead of a boolean. That is
+the app's own refusal, answered with that status and `Cache-Control:
+no-store`, and nothing is removed. `params` are in the body beside `error`.
+The same holds for `authorizeWrite` and `authorizeRead`.
+
+**Fix:** resolve what the callback says (here, remove the records that still
+carry the key, then delete again).
 
 ### `403 forbidden` on a `DELETE`
 

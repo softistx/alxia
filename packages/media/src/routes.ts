@@ -9,10 +9,11 @@ import {
 	type RoutePath,
 } from '@alxia/core';
 import { type MediaBucket, refusalOfFailure } from './bucket';
+import { checkedPrefix, type MediaPlace, mediaPlace } from './key';
 import type { MediaContext, MediaKind } from './kind';
 import { serve } from './read';
 import { type MediaRefusal, refusalReply } from './refusal';
-import { remove, upload } from './write';
+import { type MediaUploaded, remove, upload } from './write';
 
 /** What `mediaRoutes` takes beside the kinds. */
 export interface MediaRoutesOptions {
@@ -36,6 +37,29 @@ export interface MediaRoutesOptions {
 		refusal: MediaRefusal,
 		ctx: BaseContext,
 	) => AnyReply | undefined;
+	/**
+	 * Folders every object of the request lives under, from the request
+	 * (`tenants/<id>`): the bucket key is `<prefix>/<kind>/<key>[/<size>]`
+	 * on writes, reads and deletes alike, so a request can only reach the
+	 * objects of its own prefix. Called once per request, before the kind's
+	 * `authorize*`; it may throw a `MediaRefusal` (a `forbidden` when the
+	 * request has no tenant). `undefined` or `''` means no prefix. Segments
+	 * are letters, digits and `. _ = -` joined by `/`, else a `TypeError`.
+	 */
+	readonly keyPrefix?: (
+		ctx: MediaContext<object>,
+		kind: string,
+	) => string | undefined | Promise<string | undefined>;
+	/**
+	 * Shapes the body of a successful upload (default: `{ key, contentType,
+	 * size }`). Called once the file and its renditions are stored; what it
+	 * returns is the 200's JSON body. If it throws, what was stored is
+	 * removed and the error is answered as any other.
+	 */
+	readonly uploaded?: (
+		uploaded: MediaUploaded,
+		ctx: MediaContext<object>,
+	) => unknown;
 }
 
 type Handler = (ctx: MediaContext<object>) => unknown;
@@ -48,7 +72,7 @@ interface Declaring {
 /**
  * The routes of some kinds, as a plugin:
  *
- * - `PUT    <prefix>/<kind>`              the raw body in, `{ key, contentType, size }` out;
+ * - `PUT    <prefix>/<kind>`              the raw body in, `{ key, contentType, size }` out (or what `uploaded` makes of it);
  * - `GET    <prefix>/<kind>/<key>`        the file, with Range, ETag and 304;
  * - `GET    <prefix>/<kind>/<key>/<size>` a named rendition, for a kind that lists `sizes`;
  * - `DELETE <prefix>/<kind>/<key>`        for a kind that declares `authorizeDelete`.
@@ -85,6 +109,8 @@ export function mediaRoutes<Requires extends object = Empty>(
 		readTimeoutMs: options.readTimeoutMs ?? 10_000,
 		writeTimeoutMs: options.writeTimeoutMs ?? 60_000,
 		refusal: options.refusal,
+		keyPrefix: options.keyPrefix,
+		uploaded: options.uploaded,
 	};
 
 	return definePlugin<Requires>()((app) => {
@@ -105,6 +131,18 @@ interface RouteContext {
 	readonly readTimeoutMs: number;
 	readonly writeTimeoutMs: number;
 	readonly refusal: MediaRoutesOptions['refusal'];
+	readonly keyPrefix: MediaRoutesOptions['keyPrefix'];
+	readonly uploaded: MediaRoutesOptions['uploaded'];
+}
+
+/** Where this request's objects of `kind` live. */
+async function placeOf(
+	context: RouteContext,
+	kind: MediaKind<object>,
+	ctx: MediaContext<object>,
+): Promise<MediaPlace> {
+	const prefix = await context.keyPrefix?.(ctx, kind.name);
+	return mediaPlace(kind.name, checkedPrefix(prefix));
 }
 
 /** A handler whose refusals are answered, not thrown. */
@@ -133,7 +171,7 @@ function declareKind(
 	const { prefix, bucket, readTimeoutMs, writeTimeoutMs } = context;
 	const base = `${prefix}/${kind.name}`;
 	const read = (size: boolean) =>
-		guarded(context, kind, (ctx) =>
+		guarded(context, kind, async (ctx) =>
 			serve(
 				ctx,
 				kind,
@@ -143,21 +181,34 @@ function declareKind(
 					size: size ? ctx.pathParams['size'] : undefined,
 				},
 				readTimeoutMs,
+				await placeOf(context, kind, ctx),
 			),
 		);
 	routes.put(
 		base,
-		guarded(context, kind, async (ctx) =>
-			ctx.reply(200, await upload(ctx, kind, bucket, writeTimeoutMs)),
-		),
+		guarded(context, kind, async (ctx) => {
+			const place = await placeOf(context, kind, ctx);
+			const { uploaded } = context;
+			const body = await upload(
+				ctx,
+				kind,
+				{ bucket, timeoutMs: writeTimeoutMs, place },
+				uploaded && ((result) => uploaded(result, ctx)),
+			);
+			return ctx.reply(200, body);
+		}),
 	);
 	routes.get(`${base}/:key`, read(false));
 	if (kind.sizes.length > 0) routes.get(`${base}/:key/:size`, read(true));
 	if (kind.authorizeDelete !== undefined) {
 		routes.delete(
 			`${base}/:key`,
-			guarded(context, kind, (ctx) =>
-				remove(ctx, kind, bucket, ctx.pathParams['key'], writeTimeoutMs),
+			guarded(context, kind, async (ctx) =>
+				remove(ctx, kind, ctx.pathParams['key'], {
+					bucket,
+					timeoutMs: writeTimeoutMs,
+					place: await placeOf(context, kind, ctx),
+				}),
 			),
 		);
 	}

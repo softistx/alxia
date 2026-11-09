@@ -40,3 +40,39 @@ export function mediaObjectKey(
 ): string {
 	return size === undefined ? `${kind}/${key}` : `${kind}/${key}/${size}`;
 }
+
+/** Where the objects of one request live: `place(key)` or `place(key, size)`, a bucket key. */
+export type MediaPlace = (key: MediaKey, size?: string) => string;
+
+const PREFIX_SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._=-]*$/;
+
+/**
+ * The folders a `keyPrefix` hook puts a request's objects under: segments
+ * of letters, digits and `. _ = -` joined by `/`, no empty segment, no
+ * leading or trailing `/`, no `.` or `..`. Anything else is the app's bug
+ * and throws a `TypeError` (a 500): a prefix is never sanitised, since a
+ * silent change could move a tenant's objects into another's folder.
+ */
+export function checkedPrefix(value: unknown): string | undefined {
+	if (value === undefined || value === '') return undefined;
+	const valid =
+		typeof value === 'string' &&
+		value
+			.split('/')
+			.every(
+				(segment) =>
+					PREFIX_SEGMENT.test(segment) && segment !== '.' && segment !== '..',
+			);
+	if (!valid) {
+		throw new TypeError(
+			`@alxia/media: keyPrefix gave ${JSON.stringify(value)}, which is not folders of letters, digits and . _ = - joined by "/"`,
+		);
+	}
+	return value;
+}
+
+/** `mediaObjectKey` under an optional prefix (`<prefix>/<kind>/<key>[/<size>]`). */
+export function mediaPlace(kind: string, prefix?: string): MediaPlace {
+	return (key, size) =>
+		`${prefix === undefined ? '' : `${prefix}/`}${mediaObjectKey(kind, key, size)}`;
+}

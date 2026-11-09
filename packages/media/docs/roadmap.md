@@ -38,6 +38,9 @@ Lands with the package's first release, 0.1.0.
 - `@alxia/media/image`: `withImageRendition` makes the sizes of each uploaded
   picture at upload, served by the same routes; a kind's `renditions` option
   lets an app make renditions of its own.
+- Opt-in hooks for tenant-scoped, cropped pictures: `crop` on `withImageRendition`,
+  `keepOriginal: false`, `keyPrefix`, refusals of your own from the `authorize*`
+  callbacks, refusal parameters and the `uploaded` response hook.
 - `@alxia/react-router/media`: the same-site proxy, so a browser never talks
   to the API directly; the session's Bearer, the declared length checked
   before the API is called, a header deadline, and an allowlist of the

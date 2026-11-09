@@ -78,7 +78,9 @@ describe('renditions', () => {
 		]);
 		const res = await put(app, bytes);
 		const { key } = (await res.json()) as { key: string };
-		expect(seen).toEqual([{ key, contentType: 'image/png', bytes }]);
+		expect(seen).toEqual([
+			{ key, contentType: 'image/png', bytes, request: expect.any(Request) },
+		]);
 		const thumb = await app.request(`/media/files/${key}/thumb`);
 		expect(thumb.headers.get('content-type')).toBe('text/plain');
 		expect(await thumb.text()).toBe('small');

@@ -100,12 +100,13 @@ they read, and `plugin` refuses an app that does not give it).
 | `name` | a URL segment and the bucket folder: lower-case words and digits joined by hyphens, starting with a letter |
 | `accept` | the content types an upload may have, exact (`image/png`), no wildcard |
 | `maxBytes` | the most bytes an upload may have: a safe integer, 1 or more |
-| `authorizeWrite(ctx)` | may the caller upload; `false` is a 403 |
-| `authorizeRead(ctx, key)` | may the caller read this key; `false` is a **404**, the answer for a file that is not there. Or `public: true` for a kind anyone may read |
-| `authorizeDelete(ctx, key)` | optional; declaring it mounts `DELETE`; `false` is a 403 |
+| `authorizeWrite(ctx)` | may the caller upload; `false` is a 403, or answer a refusal of your own (`{ code, status }`, see Refusals) |
+| `authorizeRead(ctx, key)` | may the caller read this key; `false` is a **404**, the answer for a file that is not there, or a refusal of your own. Or `public: true` for a kind anyone may read |
+| `authorizeDelete(ctx, key)` | optional; declaring it mounts `DELETE`; `false` is a 403; `{ code: 'in_use', status: 409 }` refuses with that code and status |
 | `throttle(ctx)` | optional, called after `authorizeWrite` and before a byte is read: `true`/nothing lets it through, `false` is a 429, a number is a 429 with that `Retry-After` |
 | `sizes` | optional names of renditions stored beside the file |
 | `renditions` | optional `{ types, make }`: what each upload is made into, stored under its `sizes` before the `PUT` answers. `withImageRendition` gives one |
+| `keepOriginal` | `true` by default. `false` stores the renditions alone: the upload is held in memory (up to `maxBytes`), made into its sizes and never written, so its EXIF/GPS never reaches the bucket; `GET <kind>/<key>` is then a 404. Needs `renditions` |
 | `sniff` | `true` by default: the first bytes must be those of the declared type, and a type with no known signature is refused at declaration. `'known'` checks the types that have a signature and takes the others in `accept` as declared (a kind mixing PDF and docx). `false` checks none |
 
 `defineMediaKind` throws where it is declared on a bad name, an empty
@@ -184,8 +185,19 @@ Every refusal has a code and a status, and the same typed `MediaRefusal`:
 | `stalled` | 408: the client sent nothing for `writeTimeoutMs` |
 | `range_not_satisfiable` | 416 (the size is in `Content-Range: bytes */<size>`, not in the body) |
 | `throttled` | 429 (`Retry-After`, and `retryAfter` in the body, when the throttle gave seconds) |
-| `unprocessable` | 422: the renditions could not be made (`reason` in the body: `decode`, `dimensions`, `pixels`) |
+| `unprocessable` | 422: the renditions could not be made (`reason` in the body: `decode`, `dimensions`, `pixels`; `min` for `dimensions`) |
+| `invalid_crop` | 400: the crop of an image kind with `crop` is not three whole numbers or does not fit the picture |
 | `unavailable` | 503: the bucket did not answer |
+
+**Refusals of your own.** `authorizeWrite`, `authorizeRead` and
+`authorizeDelete` may answer a `MediaDenial` instead of `false`: a snake_case
+`code`, a `status` from 400 to 599 and optional `params` that the body carries
+beside the code. `authorizeDelete: async (ctx, key) => (await inUse(key)) ?
+{ code: 'in_use', status: 409, params: { count: 3 } } : true` answers
+`409 { error: 'in_use', count: 3 }` and removes nothing. `params` cannot rename
+`error`, `type`, `status`, `title`, `detail` or `instance`. A malformed denial
+is the app's bug, a `500`. The `refusal` option sees it like any other
+(`refusal.code`, `refusal.status`, `refusal.details.params`).
 
 `@alxia/react-router/media` answers in the same shape. Besides these, it has
 codes of its own, which only a BFF relay gives: `unauthenticated` (401),
@@ -264,9 +276,10 @@ export const logos = defineMediaKind({
 | `maxPixels` | `25000000` | the most pixels a picture may claim |
 | `quality` | `100` (PNG), `80` (WebP) | the WebP quality of the resize |
 | `concurrency` | `2` | how many pictures are decoded at once |
+| `crop` | none | `'query'` reads the square from the upload's `?x=&y=&size=`; a function of the request returns `{ x, y, size }` (or `undefined` for the centred default). A crop that does not fit is `400 invalid_crop` |
 
 A picture that cannot be decoded, or is smaller than `minSide`, is
-`422 unprocessable` (`reason`: `decode`, `dimensions`, `pixels`); a format
+`422 unprocessable` (`reason`: `decode`, `dimensions` with `min`, `pixels`); a format
 `@softistx/image` does not decode (GIF, AVIF, HEIC on Linux) is
 `415 unsupported_type`. Nothing stays stored then. Keep `accept` to PNG,
 JPEG and WebP. See the [guide](https://github.com/softistx/alxia/blob/develop/packages/media/docs/guide.md#images).
@@ -280,6 +293,8 @@ JPEG and WebP. See the [guide](https://github.com/softistx/alxia/blob/develop/pa
 | `readTimeoutMs` | `10000` | how long the bucket may take to start answering a read |
 | `writeTimeoutMs` | `60000` | the idle deadline of an upload, restarted at each chunk: a client that stalls is `408 stalled` |
 | `refusal` | none | answers a refusal in your format; return `undefined` for the default |
+| `keyPrefix(ctx, kind)` | none | folders every object of the request lives under (`tenants/<id>`): writes, reads and deletes use `<prefix>/<kind>/<key>[/<size>]`, so a request reaches only its own prefix. It may throw a `MediaRefusal`. Segments are letters, digits and `. _ = -`, else a `TypeError` (500) |
+| `uploaded(uploaded, ctx)` | none | shapes the `200` body of an upload from `{ key, contentType, size, kind, sizes }`; if it throws, what was stored is removed |
 
 ## Exports
 
