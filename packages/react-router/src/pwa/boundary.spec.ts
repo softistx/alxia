@@ -67,7 +67,7 @@ describe('/oauth', () => {
 });
 
 describe('/subscription/react', () => {
-	test('imports react and the GraphQL client's react bindings alone: no core, no node: module, no bun', async () => {
+	test('imports react and the GraphQL client react bindings alone: no core, no node: module, no bun', async () => {
 		const imports = await importsOf(join(DIST, 'subscription/react/index.js'));
 		expect([...new Set(imports)].sort()).toEqual([
 			'@nxgt/graphql-client/react',
