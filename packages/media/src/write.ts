@@ -8,7 +8,7 @@ import { isMediaKey, mediaObjectKey, newMediaKey } from './key';
 import { essenceOf, type MediaContext, type MediaKind } from './kind';
 import { MediaRefusal } from './refusal';
 import { storeRenditions } from './rendition';
-import { SNIFF_BYTES, sniffs } from './sniff';
+import { canSniff, SNIFF_BYTES, sniffs } from './sniff';
 
 /** What a successful upload answers: the key to keep, never a URL. */
 export interface MediaUpload {
@@ -108,7 +108,8 @@ async function storeBody(
 	try {
 		const head = await readHead(reader, SNIFF_BYTES, timeoutMs);
 		if (head.length === 0) throw new MediaRefusal('empty_body');
-		if (kind.sniff && !sniffs(type, joined(head.chunks, head.length))) {
+		const checked = kind.sniff === 'known' ? canSniff(type) : kind.sniff;
+		if (checked && !sniffs(type, joined(head.chunks, head.length))) {
 			throw new MediaRefusal('unsupported_type', { accept: kind.accept });
 		}
 		const key = newMediaKey();

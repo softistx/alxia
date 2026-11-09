@@ -63,6 +63,24 @@ describe('defineMediaKind', () => {
 		expect(kind.accept).toEqual(['text/csv']);
 		expect(kind.sniff).toBe(false);
 	});
+
+	test("sniff: 'known' takes a kind mixing sniffable and unsniffable types", () => {
+		const docx =
+			'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+		const kind = defineMediaKind({
+			...ok,
+			accept: ['application/pdf', docx],
+			sniff: 'known',
+		});
+		expect(kind.accept).toEqual(['application/pdf', docx]);
+		expect(kind.sniff).toBe('known');
+	});
+
+	test('the default still refuses a type nobody can sniff, pointing at sniff: known', () => {
+		expect(() =>
+			defineMediaKind({ ...ok, accept: ['application/pdf', 'text/csv'] }),
+		).toThrow(/sniff: 'known'/);
+	});
 });
 
 describe('the types of a kind', () => {

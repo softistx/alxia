@@ -397,9 +397,32 @@ function statusOf(error: unknown): number | undefined {
 }
 ```
 
+A kind that takes both sniffable types and types with no signature (the office
+formats docx, xlsx, pptx, odt, ods, odp are zip containers this package does
+not recognise) sets `sniff: 'known'`: the PDF is still refused when its first
+bytes are an HTML page, and the office file is stored as declared.
+
+```ts
+const documents = defineMediaKind({
+	name: 'documents',
+	accept: [
+		'application/pdf',
+		'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+	],
+	sniff: 'known',
+	maxBytes: 10 * 1024 * 1024,
+	authorizeWrite: () => true,
+	public: true,
+});
+```
+
+A type taken unverified is only as safe as its serving headers (`nosniff`,
+sandbox CSP, `Content-Disposition`); keep such a kind to files you do not
+render inline.
+
 `MEDIA_SIGNATURES` is the list of content types the `sniff` check knows, each
 with its signature test: read it to see what a kind may `accept` with `sniff`
-on (a type not in it needs `sniff: false`). `MediaKindInput` types the object
+on (a type not in it needs `sniff: 'known'` or `sniff: false`). `MediaKindInput` types the object
 `defineMediaKind` takes, `MediaRoutesOptions` the options of `mediaRoutes`,
 `MediaBucket` the bucket it takes (which your own tests can fake), and
 `MediaContext` what the callbacks receive.

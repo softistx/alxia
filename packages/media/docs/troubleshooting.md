@@ -110,8 +110,10 @@ export const logos = defineMediaKind({
 The kind accepts a type whose first bytes this package cannot check, so it
 could not refuse a file that lies about its type. Either accept only the
 types it knows (PNG, JPEG, GIF, WebP, AVIF, PDF, MP3, Ogg, WAV, MP4 audio
-(`audio/mp4`), MP4 video, WebM), or
-take the risk for that kind:
+(`audio/mp4`), MP4 video, WebM), or, when the kind mixes them with types it
+does not know (docx, xlsx, CSV), set `sniff: 'known'`: the known types keep
+their first-bytes check and the others are taken as declared. `sniff: false`
+checks none:
 
 ```ts
 import { defineMediaKind } from '@alxia/media';
@@ -120,6 +122,19 @@ export const exports_ = defineMediaKind({
 	name: 'exports',
 	accept: ['text/csv'],
 	sniff: false, // the type is taken as declared
+	maxBytes: 1024 * 1024,
+	authorizeWrite: () => true,
+	authorizeRead: () => true,
+});
+```
+
+A kind that mixes known and unknown types keeps the check for the known ones:
+
+```ts
+export const documents = defineMediaKind({
+	name: 'documents',
+	accept: ['application/pdf', 'text/csv'],
+	sniff: 'known', // the PDF is checked, the CSV is taken as declared
 	maxBytes: 1024 * 1024,
 	authorizeWrite: () => true,
 	authorizeRead: () => true,
