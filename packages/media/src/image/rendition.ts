@@ -18,7 +18,7 @@ export interface ImageRenditionOptions {
 	readonly minSide?: number;
 	/** The most pixels a picture may claim: 25 000 000 by default. */
 	readonly maxPixels?: number;
-	/** The WebP quality of the resize, 1 to 100: 100 for `'png'`, 80 for `'webp'` by default. */
+	/** The WebP quality of the resize, 1 to 100 (80 by default); a `TypeError` with `format: 'png'`. */
 	readonly quality?: number;
 	/** How many pictures are decoded at once, 1 to 64: 2 by default. */
 	readonly concurrency?: number;
@@ -120,6 +120,11 @@ export function withImageRendition(
 	if (crop !== undefined && crop !== 'query' && typeof crop !== 'function') {
 		throw new TypeError(
 			`withImageRendition(): crop must be "query" or a function of the request, got ${JSON.stringify(crop)}`,
+		);
+	}
+	if (format === 'png' && options.quality !== undefined) {
+		throw new TypeError(
+			'withImageRendition(): quality is the WebP quality; a png is not lossy, drop it or use format: "webp"',
 		);
 	}
 	const set = image.defineImageSet({

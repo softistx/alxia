@@ -7,6 +7,7 @@ import {
 	MediaRefusal,
 	type MediaRenditions,
 	type MediaRoutesOptions,
+	mediaPlace,
 	mediaRoutes,
 } from '.';
 
@@ -431,4 +432,23 @@ describe('uploaded (the response hook)', () => {
 		expect(bucket.puts.length).toBe(2);
 		expect(bucket.objects.size).toBe(0);
 	});
+});
+
+describe('mediaPlace', () => {
+	const key = '0b1c2d3e-0000-4000-8000-000000000000';
+
+	test('places a key under a checked prefix', () => {
+		expect(mediaPlace('files', 'tenants/a')(key, 'small')).toBe(
+			`tenants/a/files/${key}/small`,
+		);
+		expect(mediaPlace('files')(key)).toBe(`files/${key}`);
+		expect(mediaPlace('files', '')(key)).toBe(`files/${key}`);
+	});
+
+	test.each(['../x', 'a//b', '/a', 'a%2Fb', 'a b'])(
+		'refuses the prefix %p',
+		(bad) => {
+			expect(() => mediaPlace('files', bad)).toThrow(TypeError);
+		},
+	);
 });

@@ -109,6 +109,7 @@ export function mediaRoutes<Requires extends object = Empty>(
 		readTimeoutMs: options.readTimeoutMs ?? 10_000,
 		writeTimeoutMs: options.writeTimeoutMs ?? 60_000,
 		refusal: options.refusal,
+		// The routes run on `MediaContext<object>`: `Requires` is only the app's typing of the hooks.
 		keyPrefix: options.keyPrefix as RouteContext['keyPrefix'],
 		uploaded: options.uploaded as RouteContext['uploaded'],
 	};

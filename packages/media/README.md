@@ -274,7 +274,7 @@ export const logos = defineMediaKind({
 | `format` | `'png'` | `'png'` or `'webp'` |
 | `minSide` | the largest size | the smallest side a picture may have: nothing is enlarged |
 | `maxPixels` | `25000000` | the most pixels a picture may claim |
-| `quality` | `80` | the WebP quality of the resize; ignored for `'png'`, which is encoded as is |
+| `quality` | `80` | the WebP quality of the resize; with `format: 'png'` it is a `TypeError` at declaration |
 | `concurrency` | `2` | how many pictures are decoded at once |
 | `crop` | none | `'query'` reads the square from the upload's `?x=&y=&size=`; a function of the request returns `{ x, y, size }` (or `undefined` for the centred default). A crop that does not fit is `400 invalid_crop` |
 

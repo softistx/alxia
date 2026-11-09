@@ -11,7 +11,7 @@ Opt-in hooks for tenant-scoped, cropped pictures (softistx/alxia#633). Behaviour
 - Refusals keep their parameters: `MediaRefusalDetails.params`, and `min` on `unprocessable` with `reason: 'dimensions'`.
 - `mediaRoutes({ uploaded })`: shapes the body of a successful upload; the stored files are removed if it throws. `MediaRoutesOptions` is now generic in the context.
 - `MediaFile` (given to `renditions.make`) carries the upload's `request`.
-- PNG renditions are encoded by `@softistx/image` itself (no more WebP re-encode by `Bun.Image`), so `quality` is ignored for `'png'`.
+- PNG renditions are encoded by `@softistx/image` itself (no more WebP re-encode by `Bun.Image`), so `quality` with `format: 'png'` is now a `TypeError` at declaration (it is the WebP quality).
 
 ### Types
 

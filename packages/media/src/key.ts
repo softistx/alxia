@@ -73,6 +73,7 @@ export function checkedPrefix(value: unknown): string | undefined {
 
 /** `mediaObjectKey` under an optional prefix (`<prefix>/<kind>/<key>[/<size>]`). */
 export function mediaPlace(kind: string, prefix?: string): MediaPlace {
+	const folders = checkedPrefix(prefix);
 	return (key, size) =>
-		`${prefix === undefined ? '' : `${prefix}/`}${mediaObjectKey(kind, key, size)}`;
+		`${folders === undefined ? '' : `${folders}/`}${mediaObjectKey(kind, key, size)}`;
 }

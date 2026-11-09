@@ -22,6 +22,7 @@ TypeScript error.
 - [`TypeError: @alxia/media: keyPrefix gave …`](#typeerror-alxiamedia-keyprefix-gave-)
 - [One tenant sees another tenant's picture through a CDN](#one-tenant-sees-another-tenants-picture-through-a-cdn)
 - [`TypeError: @alxia/media: an authorize callback answers true, false or { code, status }`](#typeerror-alxiamedia-an-authorize-callback-answers-true-false-or--code-status-)
+- [`TypeError: withImageRendition(): quality is the WebP quality …`](#typeerror-withimagerendition-quality-is-the-webp-quality-)
 - [`TypeError: withImageRendition(): crop must be "query" or a function of the request`](#typeerror-withimagerendition-crop-must-be-query-or-a-function-of-the-request)
 - [`@softistx/image needs Bun 1.4.1 or later, where Bun.Image exists`](#softistximage-needs-bun-141-or-later-where-bunimage-exists)
 - [`Error: @alxia/media/image needs @softistx/image, an optional peer that is not installed: bun add @softistx/image`](#error-alxiamediaimage-needs-softistximage-an-optional-peer-that-is-not-installed-bun-add-softistximage)
@@ -223,6 +224,12 @@ An `authorize*` callback returned an object whose `code` is not snake_case
 
 **Fix:** return `{ code: 'in_use', status: 409 }`, or `false` for the default
 refusal.
+
+### `TypeError: withImageRendition(): quality is the WebP quality …`
+
+`quality` was given with `format: 'png'` (the default format). A PNG is not lossy.
+
+**Fix:** drop `quality`, or use `format: 'webp'`.
 
 ### `TypeError: withImageRendition(): crop must be "query" or a function of the request`
 

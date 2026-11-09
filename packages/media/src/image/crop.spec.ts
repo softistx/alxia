@@ -139,3 +139,14 @@ describe('refusal params', () => {
 		expect(await res.json()).toMatchObject({ reason: 'dimensions', min: 32 });
 	});
 });
+
+describe('quality', () => {
+	test('with format png is a TypeError at declaration', () => {
+		expect(() => withImageRendition({ sizes: [32], quality: 80 })).toThrow(
+			'quality is the WebP quality',
+		);
+		expect(() =>
+			withImageRendition({ sizes: [32], format: 'webp', quality: 80 }),
+		).not.toThrow();
+	});
+});

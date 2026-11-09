@@ -226,6 +226,15 @@ export const app = alxia().plugin(
 // PUT stores tenants/<id>/files/<key>; another tenant's GET of that key is a 404
 ```
 
+To place a key by hand (a migration script), `mediaPlace` checks the prefix too:
+
+```ts
+import { mediaPlace } from '@alxia/media';
+
+const place = mediaPlace('files', 'tenants/acme');
+place('0b1c2d3e-0000-4000-8000-000000000000', 'thumb'); // tenants/acme/files/<key>/thumb
+```
+
 The prefix is resolved first, once per request, so a tenant that guesses
 another's key finds nothing: the key alone never names an object. Segments
 are letters, digits and `. _ = -` joined by `/`; anything else (`..`, an empty
@@ -409,8 +418,8 @@ The centred square of the picture's short side, after the JPEG's EXIF
 rotation, resized to the size, with every piece of metadata (EXIF, GPS, ICC,
 XMP) removed. `format: 'png'` (the default) stores a PNG, for a PDF renderer
 or a printer that draws only PNG and JPEG; `format: 'webp'` a smaller WebP for
-a page. `@softistx/image` encodes the PNG itself (`quality` is the WebP's and
-is ignored for `'png'`). Colour is not converted to sRGB.
+a page. `@softistx/image` encodes the PNG itself (`quality` is the WebP's: giving it
+with `format: 'png'` is a `TypeError` at declaration). Colour is not converted to sRGB.
 
 By default nothing is enlarged: a picture whose short side is under
 `minSide` (the largest size by default) is refused `422 unprocessable` with
@@ -424,7 +433,7 @@ export const thumbnails = withImageRendition({
 	sizes: [512, 128],
 	format: 'webp',
 	minSide: 128, // a 300 px picture is taken; its 512 px size is scaled up, soft
-	quality: 85, // the WebP quality, 1 to 100 (ignored for 'png')
+	quality: 85, // the WebP quality, 1 to 100 (WebP only)
 	maxPixels: 12_000_000, // refuse a picture claiming more: 422, reason 'pixels'
 });
 ```
