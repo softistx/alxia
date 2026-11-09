@@ -3391,6 +3391,21 @@ kind in `kinds`. The body has `limit`, that `maxBytes`.
 **Fix:** send a smaller file, or raise `maxBytes` in `kinds` together with the
 kind's own on the API.
 
+### `MediaUploadError` with reason `network`, `aborted` or `invalid_response`
+
+`uploadMedia` (`@alxia/react-router/media/client`) rejects with a `MediaUploadError` whose `status` is `0` for `network` (the request got no answer: offline, a blocked request, a CSP `connect-src` that lacks `'self'`) and for `aborted` (the `signal` fired, or was already aborted). `invalid_response` is a 2xx whose body is not `{ key, contentType, size }`, which happens when an `onSuccess` hook of the route reshapes the answer: return `key`, `contentType` and `size` from it, or read the answer yourself. `timeout` is a 504 from the proxy, or `timeoutMs` elapsing.
+
+```ts
+import { MediaUploadError, uploadMedia } from '@alxia/react-router/media/client';
+
+try {
+	await uploadMedia('files', file, { timeoutMs: 120_000 });
+} catch (error) {
+	if (error instanceof MediaUploadError && error.reason === 'aborted') return; // not a failure to show
+	throw error;
+}
+```
+
 ### A media file is fetched again on every page view
 
 A middleware sets `Cache-Control: no-store` on every response, `/media`
