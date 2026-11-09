@@ -128,6 +128,19 @@ export const exports_ = defineMediaKind({
 });
 ```
 
+A kind that mixes known and unknown types keeps the check for the known ones:
+
+```ts
+export const documents = defineMediaKind({
+	name: 'documents',
+	accept: ['application/pdf', 'text/csv'],
+	sniff: 'known', // the PDF is checked, the CSV is taken as declared
+	maxBytes: 1024 * 1024,
+	authorizeWrite: () => true,
+	authorizeRead: () => true,
+});
+```
+
 A file served with `nosniff` and `sandbox` CSP is still not interpreted by the
 browser as anything but its stored type.
 
