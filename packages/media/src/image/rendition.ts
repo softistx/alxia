@@ -14,6 +14,14 @@ export interface ImageRenditionOptions {
 	readonly sizes: readonly number[];
 	/** What each size is stored as: `'png'` (default) or `'webp'`. */
 	readonly format?: 'png' | 'webp';
+	/**
+	 * Ends each rendition's bucket key in the format's extension:
+	 * `<kind>/<key>/256.webp` instead of `<kind>/<key>/256` (`.png` for the
+	 * default format). For a bucket that already stores renditions that way.
+	 * The URL stays `/<key>/256` and the original's key is unchanged. Off by
+	 * default.
+	 */
+	readonly keyExtension?: boolean;
 	/** The smallest side a picture may have: the largest of `sizes` by default, so nothing is enlarged. */
 	readonly minSide?: number;
 	/** The most pixels a picture may claim: 25 000 000 by default. */
@@ -167,6 +175,10 @@ export function withImageRendition(
 	};
 	return {
 		sizes: set.sizes.map(String),
-		renditions: { types: [contentType], make },
+		renditions: {
+			types: [contentType],
+			make,
+			...(options.keyExtension === true && { keyExtension: format }),
+		},
 	};
 }

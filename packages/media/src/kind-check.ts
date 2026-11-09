@@ -27,6 +27,15 @@ export function checkRenditions(
 	if (renditions.types.length === 0) {
 		throw new TypeError(`${where}: renditions lists no content type`);
 	}
+	const { keyExtension } = renditions;
+	if (
+		keyExtension !== undefined &&
+		!(typeof keyExtension === 'string' && /^[a-z0-9]+$/.test(keyExtension))
+	) {
+		throw new TypeError(
+			`${where}: renditions keyExtension must be lower-case letters and digits with no dot, got ${JSON.stringify(keyExtension)}`,
+		);
+	}
 	for (const type of renditions.types) {
 		if (!isExactType(type)) {
 			throw new TypeError(

@@ -38,6 +38,15 @@ export interface MediaRenditions {
 	 */
 	readonly types: readonly string[];
 	/**
+	 * A file extension (`'webp'`, no dot) that ends every rendition key:
+	 * `<kind>/<key>/<size>.<extension>` instead of `<kind>/<key>/<size>`, on
+	 * write, read and delete. For a bucket that already stores renditions that
+	 * way. The original's key is unchanged, and so is the URL (`/<size>`).
+	 * Not set (the default): no extension. Changing it moves every key, so
+	 * the renditions already stored under the other form answer 404.
+	 */
+	readonly keyExtension?: string;
+	/**
 	 * Makes the renditions of a file just stored. A `MediaRefusal` it throws
 	 * answers the upload (`unprocessable`, 422, for a picture that cannot be
 	 * read; an `unsupported_type` is given the kind's `accept`); any other
