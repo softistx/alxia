@@ -1189,6 +1189,19 @@ export const loader = (args: LoaderFunctionArgs) => proxyMediaRead(args, options
 export const action = (args: ActionFunctionArgs) => proxyMediaWrite(args, options);
 ```
 
+Opt-in extras on the same `options`:
+
+```ts
+import type { MediaProxyOptions } from '@alxia/react-router/media';
+
+const extras: Partial<MediaProxyOptions> = {
+	forwardQuery: ['x', 'y', 'size'], // PUT /media/avatars?x=10&y=20&size=256 reaches the API
+	requireHeaders: { 'x-example-client': 'example-ui' }, // else a write is a 403 header_required
+	onRefusal: ({ code }) => ({ ok: false, error: code }),
+	onSuccess: ({ body }) => ({ ok: true, key: (body as { key: string }).key }),
+};
+```
+
 See the [media guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/media.md) for the rules, the options and the refusals.
 
 ## A UI library's links through React Router

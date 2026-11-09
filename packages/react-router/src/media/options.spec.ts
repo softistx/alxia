@@ -279,3 +279,155 @@ describe('onSuccess', () => {
 		expect(called).toBe(false);
 	});
 });
+
+describe('hooks: edge cases', () => {
+	const del = () =>
+		new Request(`http://app.example/media/avatar/${KEY}`, { method: 'DELETE' });
+
+	test('onSuccess on a 204 DELETE: data is sent as a 200 JSON', async () => {
+		const up = upstream(() => new Response(null, { status: 204 }));
+		const response = await proxyMediaWrite(
+			{ request: del() },
+			options(up.url, { onSuccess: () => ({ ok: true }) }),
+		);
+		expect(response.status).toBe(200);
+		expect(await response.json()).toEqual({ ok: true });
+	});
+
+	test('onSuccess returning nothing keeps the 204', async () => {
+		const up = upstream(() => new Response(null, { status: 204 }));
+		const response = await proxyMediaWrite(
+			{ request: del() },
+			options(up.url, { onSuccess: () => undefined }),
+		);
+		expect(response.status).toBe(204);
+	});
+
+	test('onSuccess that throws is a 500 proxy_misconfigured', async () => {
+		const up = upstream(() => Response.json({ key: KEY }));
+		const response = await proxyMediaWrite(
+			{ request: put('/media/avatar') },
+			options(up.url, {
+				onSuccess: () => {
+					throw new Error('boom');
+				},
+			}),
+		);
+		expect(response.status).toBe(500);
+		expect(((await response.json()) as { message: string }).message).toContain(
+			'onSuccess',
+		);
+	});
+
+	test('a non-JSON refusal replaced by hook data', async () => {
+		const up = upstream(
+			() =>
+				new Response('<html>bad gateway</html>', {
+					status: 502,
+					headers: { 'content-type': 'text/html' },
+				}),
+		);
+		let body: unknown = 'unset';
+		const response = await proxyMediaWrite(
+			{ request: put('/media/avatar') },
+			options(up.url, {
+				onRefusal: (refusal) => {
+					body = refusal.body;
+					return { ok: false };
+				},
+			}),
+		);
+		expect(body).toBeUndefined();
+		expect(response.status).toBe(502);
+		expect(await response.json()).toEqual({ ok: false });
+	});
+
+	const big = 'x'.repeat(70_000);
+	const bigJson = JSON.stringify({ error: 'too_large', pad: big });
+
+	test('a body declared over 64 KiB: the hook gets no body, the default goes through whole', async () => {
+		const up = upstream(
+			() =>
+				new Response(bigJson, {
+					status: 413,
+					headers: { 'content-type': 'application/json' },
+				}),
+		);
+		let body: unknown = 'unset';
+		const response = await proxyMediaWrite(
+			{ request: put('/media/avatar') },
+			options(up.url, {
+				onRefusal: (refusal) => {
+					body = refusal.body;
+				},
+			}),
+		);
+		expect(body).toBeUndefined();
+		expect(await response.text()).toBe(bigJson);
+	});
+
+	test('a chunked body over 64 KiB is capped while streaming and re-emitted whole', async () => {
+		const chunked = () => {
+			const parts = [bigJson.slice(0, 40_000), bigJson.slice(40_000)];
+			return new Response(
+				new ReadableStream({
+					async start(controller) {
+						for (const part of parts) {
+							controller.enqueue(new TextEncoder().encode(part));
+							await Bun.sleep(5);
+						}
+						controller.close();
+					},
+				}),
+				{ status: 500, headers: { 'content-type': 'application/json' } },
+			);
+		};
+		const up = upstream(chunked);
+		let body: unknown = 'unset';
+		const kept = await proxyMediaWrite(
+			{ request: put('/media/avatar') },
+			options(up.url, {
+				onRefusal: (refusal) => {
+					body = refusal.body;
+				},
+			}),
+		);
+		expect(body).toBeUndefined();
+		expect(await kept.text()).toBe(bigJson);
+		const replaced = await proxyMediaWrite(
+			{ request: put('/media/avatar') },
+			options(up.url, { onRefusal: () => ({ ok: false }) }),
+		);
+		expect(await replaced.json()).toEqual({ ok: false });
+	});
+
+	test('forwardQuery with a list on a read drops the other names', async () => {
+		const up = upstream();
+		await proxyMediaRead(
+			{
+				request: new Request(`http://app.example/media/avatar/${KEY}?x=1&y=2`),
+			},
+			options(up.url, { forwardQuery: ['x'] }),
+		);
+		expect(search(up.seen[0]?.url)).toBe('?x=1');
+	});
+
+	test('a requireHeaders name no request can hold is a 500 proxy_misconfigured', async () => {
+		const up = upstream();
+		const response = await proxyMediaWrite(
+			{ request: put('/media/avatar') },
+			options(up.url, { requireHeaders: { 'bad name': 'v' } }),
+		);
+		expect(response.status).toBe(500);
+		expect(((await response.json()) as { error: string }).error).toBe(
+			'proxy_misconfigured',
+		);
+		expect(up.seen).toHaveLength(0);
+	});
+
+	test('forwardQuery: false is a type error', () => {
+		// @ts-expect-error `forwardQuery` takes a list of names or `true`
+		const bad: MediaProxyOptions = options('http://x', { forwardQuery: false });
+		expect(bad).toBeDefined();
+	});
+});

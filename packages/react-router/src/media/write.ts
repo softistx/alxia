@@ -35,10 +35,16 @@ async function relay<Context>(
 	const isPut = request.method === 'PUT';
 	if (isPut !== (target.key === undefined)) return notFound();
 	if (target.rest.split('/').length > 2) return notFound();
-	for (const [name, expected] of Object.entries(opts.requireHeaders ?? {})) {
-		if (request.headers.get(name) !== expected) {
-			return refuse(403, 'header_required');
+	try {
+		for (const [name, expected] of Object.entries(opts.requireHeaders ?? {})) {
+			if (request.headers.get(name) !== expected) {
+				return refuse(403, 'header_required');
+			}
 		}
+	} catch {
+		return refuse(500, 'proxy_misconfigured', {
+			message: "The proxy's requireHeaders names a header no request can hold.",
+		});
 	}
 	const token = await tokenOf(opts, request);
 	if (token instanceof Response) return token;

@@ -3401,9 +3401,12 @@ included, and replaces the API's year-long `private` cache header.
 ### `500 proxy_misconfigured` from the media proxy
 
 The `headers` function threw, or returned a name or value no header can hold,
-or `getToken` threw. The API was not called.
+or `getToken` threw; `onRefusal` or `onSuccess` threw; `timeout` is not
+`Infinity` or a number from 1 to 2147483647; or `requireHeaders` names a header
+no request can hold (a space or a colon in the name). The `message` says which.
 
-**Fix:** fix the function; check that a header value has no line break.
+**Fix:** fix the function or the option; check that a header value has no line
+break.
 
 ### `502 unavailable` from the media proxy
 

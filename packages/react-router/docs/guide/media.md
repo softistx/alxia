@@ -136,6 +136,13 @@ returns a `Response` (sent as it is), data (sent as JSON with the same status;
 refusals stay `no-store`) or `undefined` to keep the default. One that throws
 is a 500 `proxy_misconfigured`.
 
+Data returned for a 204 or 205 (`@alxia/media`'s `DELETE` answers 204) is sent
+as a 200 JSON, since those statuses cannot carry a body; a `Response` you
+return is sent as you built it. The hooks read at most 64 KiB of the API's JSON
+body, counted as it streams (a chunked or compressed body has no usable
+`Content-Length`): past that, `body` is `undefined`, and when the hook keeps the
+default the whole answer still goes through, streamed.
+
 A read's success is a streamed file and `onSuccess` never touches it. Both
 hooks are off by default, so a route without them answers as before.
 

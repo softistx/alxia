@@ -29,34 +29,98 @@ function codeOf(body: unknown): string | undefined {
 	);
 }
 
-/** The parsed JSON body, with the text to send back when the hook keeps the default. */
-async function read(
-	response: Response,
-): Promise<{ text: string | undefined; body: unknown }> {
-	const length = Number(response.headers.get('content-length') ?? 0);
-	if (
-		!isJson(response.headers) ||
-		response.body === null ||
-		length > MAX_BODY
-	) {
-		return { text: undefined, body: undefined };
+/** What `readCapped` read of an answer's body, and how to give it back or drop it. */
+interface Read {
+	/** The parsed JSON; `undefined` when the body was not JSON, over the cap, or empty. */
+	readonly body: unknown;
+	/** The answer as it was: the bytes already read, then the rest of the stream. */
+	readonly keep: () => Response;
+	/** Releases the upstream body when a hook replaces the answer. */
+	readonly cancel: () => Promise<void>;
+}
+
+/**
+ * Reads a JSON body for a hook, never more than `MAX_BODY` bytes: the count
+ * runs while streaming, so a chunked or compressed body (no usable
+ * `Content-Length`) is capped too. Past the cap the hook gets no body and
+ * `keep` re-emits what was read plus the rest.
+ */
+async function readCapped(response: Response): Promise<Read> {
+	const source = response.body;
+	const untouched: Read = {
+		body: undefined,
+		keep: () => response,
+		cancel: async () => {
+			await source?.cancel();
+		},
+	};
+	const declared = Number(response.headers.get('content-length') ?? 0);
+	if (source === null || !isJson(response.headers) || declared > MAX_BODY) {
+		return untouched;
 	}
-	const text = await response.text();
+	const reader = source.getReader();
+	const chunks: Uint8Array[] = [];
+	let total = 0;
+	for (;;) {
+		const { done, value } = await reader.read();
+		if (done) break;
+		chunks.push(value);
+		total += value.byteLength;
+		if (total > MAX_BODY) {
+			const rest = new ReadableStream<Uint8Array>({
+				start(controller) {
+					for (const chunk of chunks) controller.enqueue(chunk);
+				},
+				async pull(controller) {
+					const next = await reader.read();
+					if (next.done) controller.close();
+					else controller.enqueue(next.value);
+				},
+				cancel: (reason) => reader.cancel(reason),
+			});
+			return {
+				body: undefined,
+				keep: () =>
+					new Response(rest, {
+						status: response.status,
+						headers: response.headers,
+					}),
+				cancel: () => reader.cancel(),
+			};
+		}
+	}
+	const bytes = new Uint8Array(total);
+	let at = 0;
+	for (const chunk of chunks) {
+		bytes.set(chunk, at);
+		at += chunk.byteLength;
+	}
+	let body: unknown;
 	try {
-		return { text, body: JSON.parse(text) as unknown };
-	} catch {
-		return { text, body: undefined };
-	}
+		body = JSON.parse(new TextDecoder().decode(bytes));
+	} catch {}
+	return {
+		body,
+		keep: () =>
+			new Response(bytes, {
+				status: response.status,
+				headers: response.headers,
+			}),
+		cancel: async () => {},
+	};
 }
 
 function toResponse(
 	result: Exclude<MediaHookResult, undefined | void>,
-	status: number,
+	statusOf: number,
 	headers: Headers,
 ): Response {
 	if (result instanceof Response) return result;
+	let status = statusOf;
 	const out = new Headers(headers);
 	out.delete('content-length');
+	// A 204 or 205 cannot carry a body (`new Response(body, { status: 204 })` throws): data is a 200.
+	if (status === 204 || status === 205) status = 200;
 	out.set('content-type', 'application/json');
 	if (status >= 400) out.set('cache-control', 'no-store');
 	return new Response(JSON.stringify(result), { status, headers: out });
@@ -81,34 +145,40 @@ export async function respond(
 			? options.onSuccess
 			: undefined;
 	if (hook === undefined) return response;
+	let read: Read;
 	try {
-		const { text, body } = await read(response);
-		const common = { status: response.status, body, headers: response.headers };
-		const result = refused
+		read = await readCapped(response);
+	} catch {
+		return refuse(502, 'unavailable');
+	}
+	const common = {
+		status: response.status,
+		body: read.body,
+		headers: response.headers,
+	};
+	let result: MediaHookResult;
+	try {
+		result = refused
 			? await options.onRefusal?.(
 					{
 						...common,
 						source: ownRefusals.has(response) ? 'proxy' : 'api',
-						code: codeOf(body),
+						code: codeOf(read.body),
 					} satisfies MediaRefusal,
 					request,
 				)
 			: await options.onSuccess?.(common satisfies MediaSuccess, request);
-		if (result !== undefined && result !== null) {
-			return toResponse(result, response.status, response.headers);
-		}
-		// Kept: the text read above goes back as it was; an unread body is still the stream.
-		return text === undefined
-			? response
-			: new Response(text, {
-					status: response.status,
-					headers: response.headers,
-				});
 	} catch {
+		await read.cancel().catch(() => {});
 		return refuse(500, 'proxy_misconfigured', {
 			message: refused
 				? "The proxy's onRefusal threw."
 				: "The proxy's onSuccess threw.",
 		});
 	}
+	if (result !== undefined && result !== null) {
+		await read.cancel().catch(() => {});
+		return toResponse(result, response.status, response.headers);
+	}
+	return read.keep();
 }
