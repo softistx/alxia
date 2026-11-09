@@ -11,7 +11,7 @@ import {
 import { DocumentNonce } from '../document';
 import { nonceOf } from '../nonce';
 import { abandon, deadline, untilDone } from './abort';
-import { fillRootData, languageData } from './root-data';
+import { fillRootData, hasRootData, languageData } from './root-data';
 import { wantsWholePage } from './whole-page';
 
 export interface EntryOptions {
@@ -89,10 +89,12 @@ export function createEntry(options: EntryOptions = {}): Entry {
 				headers: responseHeaders,
 			});
 		}
-		fillRootData(
-			routerContext,
-			(options.rootData ?? languageData)(loadContext, request),
-		);
+		if (!hasRootData(routerContext)) {
+			fillRootData(
+				routerContext,
+				(options.rootData ?? languageData)(loadContext, request),
+			);
+		}
 		const nonce = nonceFor(loadContext, request);
 		const limit = deadline(timeout + 1_000);
 		let status = responseStatusCode;

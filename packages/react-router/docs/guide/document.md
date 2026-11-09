@@ -233,7 +233,8 @@ loader and renders the root's error boundary: the root's data is missing.
 The entry fills it for the server render, so `useMatches()` finds
 `{ language }` under `'root'` in `Layout` (`useRouteLoaderData('root')` is
 `undefined` there). The data the browser hydrates from is encoded before the
-entry runs and stays without it: `pageLanguage` reads `<html lang>` there.
+entry runs and stays without it: `pageLanguage` reads `<html lang>` there,
+in a single-page build too (its fallback HTML has no root data either).
 It never replaces the data of a root loader that ran.
 
 An error inside a `<Suspense>` that fails during the first render pass, before the shell is out, turns the status into 500 and is not reported to `onError`, as in React Router's own entry; log it in the route's loader or `ErrorBoundary`.

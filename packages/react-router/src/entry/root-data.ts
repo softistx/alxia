@@ -1,8 +1,12 @@
+import type { EntryContext } from 'react-router';
 import { alxiaContext, type ProviderLike } from '../context';
 
-/** What `handleRequest` reads of a router context: the data of the routes that ran. */
-interface Holder {
-	loaderData?: Record<string, unknown> | null | undefined;
+/** What the entry reads of a router context: `staticHandlerContext.loaderData`, as in React Router 8.x (checked on 8.5). */
+type Holder = Pick<EntryContext['staticHandlerContext'], 'loaderData'>;
+
+/** Whether the root route has data (a loader that ran and returned `null` counts). */
+export function hasRootData(routerContext: { staticHandlerContext: Holder }) {
+	return ROOT in (routerContext.staticHandlerContext.loaderData ?? {});
 }
 
 /** The root route's id in React Router's framework mode. */
@@ -41,5 +45,5 @@ export function fillRootData(
 	const holder = routerContext.staticHandlerContext;
 	const loaderData = holder.loaderData ?? {};
 	holder.loaderData = loaderData;
-	if (loaderData[ROOT] == null) loaderData[ROOT] = data;
+	if (!(ROOT in loaderData)) loaderData[ROOT] = data;
 }
