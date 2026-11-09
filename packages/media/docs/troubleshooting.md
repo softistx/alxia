@@ -18,6 +18,7 @@ TypeScript error.
 - [`TypeError: defineMediaKind(…): renditions needs sizes, the names of what it makes`](#typeerror-definemediakind-renditions-needs-sizes-the-names-of-what-it-makes)
 - [`TypeError: defineMediaKind(…): renditions lists no content type`](#typeerror-definemediakind-renditions-lists-no-content-type)
 - [`TypeError: defineMediaKind(…): renditions type … is not an exact content type`](#typeerror-definemediakind-renditions-type--is-not-an-exact-content-type)
+- [`TypeError: defineMediaKind(…): cacheControl must be a non-empty Cache-Control value on one line`](#typeerror-definemediakind-cachecontrol-must-be-a-non-empty-cache-control-value-on-one-line)
 - [`TypeError: defineMediaKind(…): keepOriginal: false needs renditions, or nothing would be stored`](#typeerror-definemediakind-keeporiginal-false-needs-renditions-or-nothing-would-be-stored)
 - [`TypeError: @alxia/media: keyPrefix gave …`](#typeerror-alxiamedia-keyprefix-gave-)
 - [One tenant sees another tenant's picture through a CDN](#one-tenant-sees-another-tenants-picture-through-a-cdn)
@@ -198,6 +199,12 @@ be stored nowhere.
 
 **Fix:** add `...withImageRendition({ sizes: [...] })` (or your own
 `renditions` and `sizes`), or drop `keepOriginal`.
+
+### `TypeError: defineMediaKind(…): cacheControl must be a non-empty Cache-Control value on one line`
+
+The kind's `cacheControl` is empty, blank, or has a line break in it.
+
+**Fix:** give one header value, for example `cacheControl: 'private, no-cache'`.
 
 ### `TypeError: @alxia/media: keyPrefix gave …`
 
@@ -420,7 +427,8 @@ header; see the guide's [PDF section](guide.md#pdfs-and-the-sandbox-policy).
 Something overrides `Cache-Control`. The routes send `private, max-age=31536000,
 immutable` (`public, …` for a public kind). A middleware that sets
 `Cache-Control: no-store` on every response replaces it: exempt the media
-prefix. A browser still revalidates on a hard reload; with the `ETag` that is a
+prefix. A kind that must not be cached for a year sets `cacheControl` (for
+example `'private, no-cache'`, see the guide's caching section). A browser still revalidates on a hard reload; with the `ETag` that is a
 `304` with no body.
 
 ### `416` with `Content-Range: bytes */…`

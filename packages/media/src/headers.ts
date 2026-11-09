@@ -58,9 +58,10 @@ export function mediaHeaders(
 	headers.set('content-type', type);
 	headers.set(
 		'cache-control',
-		kind.public
-			? `public, max-age=${YEAR}, immutable`
-			: `private, max-age=${YEAR}, immutable`,
+		kind.cacheControl ??
+			(kind.public
+				? `public, max-age=${YEAR}, immutable`
+				: `private, max-age=${YEAR}, immutable`),
 	);
 	headers.set('x-content-type-options', 'nosniff');
 	headers.set(
