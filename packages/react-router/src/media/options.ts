@@ -16,6 +16,39 @@ export interface MediaKindLimit {
 	readonly maxBytes: number;
 }
 
+/** An answer of 400 and above, the proxy's own or the API's, as `onRefusal` receives it. */
+export interface MediaRefusal {
+	readonly status: number;
+	/** `proxy` for a refusal the proxy gave itself, `api` for the API's answer. */
+	readonly source: 'proxy' | 'api';
+	/**
+	 * The refusal's code: the body's `error` (the proxy's and `@alxia/media`'s),
+	 * else the `code` of a problem or of the first entry of an `errors` array.
+	 * `undefined` when the body gives none.
+	 */
+	readonly code: string | undefined;
+	/** The JSON body, parsed; `undefined` when the API's was not JSON or was over 64 KiB. */
+	readonly body: unknown;
+	/** The headers that would be sent (the proxy's, or the API's allowed ones). */
+	readonly headers: Headers;
+}
+
+/** The API's 2xx answer to a `PUT` or `DELETE`, as `onSuccess` receives it. */
+export interface MediaSuccess {
+	readonly status: number;
+	/** The JSON body (`{ key, contentType, size }` for a `PUT`); `undefined` when it was not JSON. */
+	readonly body: unknown;
+	readonly headers: Headers;
+}
+
+/** What a hook returns: a `Response` sent as it is, data sent as JSON with the status it replaces, or `undefined` to keep the default. */
+export type MediaHookResult =
+	| Response
+	| Readonly<Record<string, unknown>>
+	| unknown[]
+	| undefined
+	| void;
+
 export interface MediaProxyOptions<Context = unknown> {
 	/** The API's origin, an absolute `http://` or `https://` URL. */
 	readonly api: string | URL;
@@ -68,4 +101,37 @@ export interface MediaProxyOptions<Context = unknown> {
 	 * sent.
 	 */
 	readonly allowUnsized?: boolean;
+	/**
+	 * Words a refusal in the app's own shape. Called for every answer of 400
+	 * and above, the proxy's (`source: 'proxy'`) and the API's, on reads and
+	 * writes. Return a `Response` to send it as it is, data to send it as JSON
+	 * with the refusal's status (and `no-store`), or `undefined` to keep the
+	 * default. A hook that throws is a 500 `proxy_misconfigured`.
+	 */
+	readonly onRefusal?: (
+		refusal: MediaRefusal,
+		request: Request,
+	) => MediaHookResult | Promise<MediaHookResult>;
+	/**
+	 * Shapes the API's 2xx JSON answer to a `PUT` or `DELETE` (a read streams a
+	 * file and is never touched): `({ body }) => ({ ok: true, key: body.key })`.
+	 * Same return rules as `onRefusal`; data keeps the API's status.
+	 */
+	readonly onSuccess?: (
+		success: MediaSuccess,
+		request: Request,
+	) => MediaHookResult | Promise<MediaHookResult>;
+	/**
+	 * The query parameters of the incoming request that go to the API, on reads
+	 * and writes: a list of names (`['x', 'y', 'size']`), or `true` for all of
+	 * them. None by default. Names not listed are dropped.
+	 */
+	readonly forwardQuery?: true | readonly string[];
+	/**
+	 * Headers a write must carry, name to expected value (names compared
+	 * without case, values exactly), in addition to the same-site check. A
+	 * missing or different one is a 403 `header_required` before the API is
+	 * called. `PUT` and `DELETE` only.
+	 */
+	readonly requireHeaders?: Readonly<Record<string, string>>;
 }

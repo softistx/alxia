@@ -3341,6 +3341,21 @@ The request is cross-site: a foreign `Origin`, or a `Sec-Fetch-Site` other than
 **Fix:** call `/media` from the app's own pages. Behind a proxy that changes
 the host, pass `origin` (the app's public origin).
 
+### `403 header_required` from the media proxy
+
+A `PUT` or `DELETE` lacks a header listed in `requireHeaders`, or carries another
+value. The API was not called.
+
+**Fix:** send the header from the page's upload code
+(`headers: { 'x-example-client': 'example-ui' }`), or remove it from
+`requireHeaders`.
+
+### Crop parameters of an upload do not reach the API
+
+The proxy forwards no query string unless `forwardQuery` lists it.
+
+**Fix:** `forwardQuery: ['x', 'y', 'size']` (or `true`).
+
 ### `404 not_found` from the media proxy
 
 The path is not one of the media routes: the kind is not a key of `kinds`, the
@@ -3386,15 +3401,20 @@ included, and replaces the API's year-long `private` cache header.
 ### `500 proxy_misconfigured` from the media proxy
 
 The `headers` function threw, or returned a name or value no header can hold,
-or `getToken` threw. The API was not called.
+or `getToken` threw; `onRefusal` or `onSuccess` threw; `timeout` is not
+`Infinity` or a number from 1 to 2147483647; or `requireHeaders` names a header
+no request can hold (a space or a colon in the name). The `message` says which.
 
-**Fix:** fix the function; check that a header value has no line break.
+**Fix:** fix the function or the option; check that a header value has no line
+break.
 
 ### `502 unavailable` from the media proxy
 
 The API is unreachable (`api` is wrong or the API is down), the client left
 before the answer (the request was aborted), or the API answered with a
-redirect, which the proxy never relays to the browser.
+redirect, which the proxy never relays to the browser. A failed read of the
+API's refusal body (the connection drops while `onRefusal` is waiting for it)
+also gives this 502, and it does not go through `onRefusal`.
 
 **Fix:** check `api` and, for a redirect, that `apiPrefix` is the path the API
 mounts the routes at (a redirect to a trailing slash or another host is

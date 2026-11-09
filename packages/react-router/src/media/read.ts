@@ -3,6 +3,7 @@ import { build, READ_HEADERS, tokenOf } from './headers';
 import type { MediaArgs, MediaProxyOptions } from './options';
 import { checked } from './path';
 import { notFound } from './refusal';
+import { respond } from './respond';
 
 /**
  * A resource route's `loader`: `GET` and `HEAD` of `<prefix>/<kind>/<key>`
@@ -13,6 +14,15 @@ import { notFound } from './refusal';
  * needs none) and the API answers `404` for the rest.
  */
 export async function proxyMediaRead<Context = unknown>(
+	args: MediaArgs<Context>,
+	options: MediaProxyOptions<Context>,
+): Promise<Response> {
+	return respond(options as MediaProxyOptions<never>, args.request, false, () =>
+		relay(args, options),
+	);
+}
+
+async function relay<Context>(
 	args: MediaArgs<Context>,
 	options: MediaProxyOptions<Context>,
 ): Promise<Response> {

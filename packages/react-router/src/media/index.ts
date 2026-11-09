@@ -5,8 +5,11 @@
  */
 export type {
 	MediaArgs,
+	MediaHookResult,
 	MediaKindLimit,
 	MediaProxyOptions,
+	MediaRefusal,
+	MediaSuccess,
 } from './options';
 export { proxyMediaRead } from './read';
 export { proxyMediaWrite } from './write';
