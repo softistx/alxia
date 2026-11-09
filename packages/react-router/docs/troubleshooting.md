@@ -3341,6 +3341,21 @@ The request is cross-site: a foreign `Origin`, or a `Sec-Fetch-Site` other than
 **Fix:** call `/media` from the app's own pages. Behind a proxy that changes
 the host, pass `origin` (the app's public origin).
 
+### `403 header_required` from the media proxy
+
+A `PUT` or `DELETE` lacks a header listed in `requireHeaders`, or carries another
+value. The API was not called.
+
+**Fix:** send the header from the page's upload code
+(`headers: { 'x-example-client': 'example-ui' }`), or remove it from
+`requireHeaders`.
+
+### Crop parameters of an upload do not reach the API
+
+The proxy forwards no query string unless `forwardQuery` lists it.
+
+**Fix:** `forwardQuery: ['x', 'y', 'size']` (or `true`).
+
 ### `404 not_found` from the media proxy
 
 The path is not one of the media routes: the kind is not a key of `kinds`, the

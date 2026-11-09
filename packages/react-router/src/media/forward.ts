@@ -67,6 +67,15 @@ export async function forward(
 		`${prefixOf(options.apiPrefix ?? options.prefix, '/media')}/${target.kind}${target.rest}`,
 		options.api,
 	);
+	const query = options.forwardQuery;
+	if (query !== undefined) {
+		const incoming = new URL(request.url).searchParams;
+		for (const [name, value] of incoming) {
+			if (query === true || query.includes(name)) {
+				url.searchParams.append(name, value);
+			}
+		}
+	}
 	const upstreamFetch = options.fetch ?? ((r: Request) => fetch(r));
 	let expired = false;
 	const wait = options.timeout ?? TIMEOUT;

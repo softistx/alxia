@@ -52,6 +52,10 @@ export const action = (args: ActionFunctionArgs) => proxyMediaWrite(args, option
 | `fetch` | the `fetch` used upstream; the global `fetch` by default |
 | `timeout` | milliseconds the API has to send its response's headers, `60000` by default; past it, a 504 and the upstream request is aborted. `Infinity` sets no deadline; `0`, a negative number, `NaN` or more than `2147483647` is a 500 `proxy_misconfigured`. The timer stops when the headers arrive, so a long download still streams. An upload is answered after its body: raise it for large files |
 | `allowUnsized` | `false` by default: a `PUT` with no `Content-Length` is a 411. `true` lets it go on, the API capping it (and holding it in memory) |
+| `onRefusal` | words every answer of 400 and above, the proxy's and the API's: see [Wording the answers](#wording-the-answers) |
+| `onSuccess` | shapes the API's 2xx JSON answer to a `PUT` or `DELETE` |
+| `forwardQuery` | the query parameters that go to the API: a list of names, or `true`. None by default: see [The query string](#the-query-string) |
+| `requireHeaders` | headers a write must carry, name to exact value; a missing one is a 403 `header_required`: see [Requiring a header](#requiring-a-header) |
 
 ## What it does
 
@@ -95,11 +99,76 @@ export const action = (args: ActionFunctionArgs) => proxyMediaWrite(args, option
   | --- | --- | --- |
   | 401 | `unauthenticated` | a write without a session |
   | 403 | `forbidden` | a cross-site request |
+  | 403 | `header_required` | a write lacking a header of `requireHeaders`, or carrying another value |
   | 405 | `method_not_allowed` | the wrong method for the function (`Allow` says which) |
   | 411 | `length_required` | a `PUT` without `Content-Length` |
-  | 500 | `proxy_misconfigured` | `headers` or `getToken` threw, a header is invalid, or `timeout` is not `Infinity` or a number from 1 to 2147483647 |
+  | 500 | `proxy_misconfigured` | `headers`, `getToken`, `onRefusal` or `onSuccess` threw, a header is invalid, or `timeout` is not `Infinity` or a number from 1 to 2147483647 |
   | 502 | `unavailable` | the API is unreachable, the request was aborted, or the API redirected |
   | 504 | `unavailable` | the API sent no headers within `timeout` |
+
+## Wording the answers
+
+By default the API's body and status pass through and the proxy's refusals are
+`{ "error": "<code>" }`. An app that answers in its own shape sets two hooks,
+both optional, both after the API has answered (or the proxy has refused):
+
+```ts
+import type { MediaProxyOptions } from '@alxia/react-router/media';
+
+declare function messageFor(code: string | undefined, request: Request): string;
+
+export const options: Pick<MediaProxyOptions, 'onRefusal' | 'onSuccess'> = {
+	// every answer of 400 and above, on reads and writes
+	onRefusal: (refusal, request) => ({
+		ok: false,
+		error: messageFor(refusal.code, request), // e.g. in the viewer's language
+	}),
+	// the 2xx JSON of a PUT or DELETE
+	onSuccess: ({ body }) => ({ ok: true, key: (body as { key: string }).key }),
+};
+```
+
+`refusal` has `status`, `source` (`'proxy'` for the proxy's own codes,
+`'api'` for the API's answer), `code` (the body's `error`, else the `code` of a
+problem or of the first entry of `errors[]`), `body` (the parsed JSON, or
+`undefined` when the API's was not JSON or over 64 KiB) and `headers`. A hook
+returns a `Response` (sent as it is), data (sent as JSON with the same status;
+refusals stay `no-store`) or `undefined` to keep the default. One that throws
+is a 500 `proxy_misconfigured`.
+
+A read's success is a streamed file and `onSuccess` never touches it. Both
+hooks are off by default, so a route without them answers as before.
+
+## The query string
+
+`@alxia/media`'s own routes read no query parameter, so the proxy forwards none
+by default: whatever a browser appends would otherwise reach the API's
+middlewares (an app-level crop or resize step, say) unasked. `forwardQuery`
+opts in, for writes and for reads alike (a rendition read may need its
+parameters too):
+
+```ts
+const options = { forwardQuery: ['x', 'y', 'size'] }; // PUT /media/avatar?x=10&y=20&size=256
+// forwardQuery: true sends every parameter
+```
+
+Names not listed are dropped; repeated names are kept in order. Prefer the
+list: it keeps a parameter the API did not expect from reaching it.
+
+## Requiring a header
+
+Same-site checks pass a request that carries neither `Origin` nor
+`Sec-Fetch-Site` (a script, `curl`). `requireHeaders` adds a check the page's
+own code satisfies and a stray request does not:
+
+```ts
+const options = { requireHeaders: { 'x-example-client': 'example-ui' } };
+```
+
+On `PUT` and `DELETE`, a missing header or a different value (names compared
+without case, values exactly) is a 403 `header_required` before the API is
+called. Reads are not checked. It is a guard against stray writes, not a secret:
+the page sends the value.
 
 ## From the page
 

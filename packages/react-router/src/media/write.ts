@@ -3,6 +3,7 @@ import { build, tokenOf, WRITE_HEADERS } from './headers';
 import type { MediaArgs, MediaProxyOptions } from './options';
 import { checked } from './path';
 import { notFound, refuse } from './refusal';
+import { respond } from './respond';
 
 /**
  * A resource route's `action`: `PUT <prefix>/<kind>` with the raw file as the
@@ -18,6 +19,15 @@ export async function proxyMediaWrite<Context = unknown>(
 	args: MediaArgs<Context>,
 	options: MediaProxyOptions<Context>,
 ): Promise<Response> {
+	return respond(options as MediaProxyOptions<never>, args.request, true, () =>
+		relay(args, options),
+	);
+}
+
+async function relay<Context>(
+	args: MediaArgs<Context>,
+	options: MediaProxyOptions<Context>,
+): Promise<Response> {
 	const opts = options as MediaProxyOptions<never>;
 	const { request } = args;
 	const target = checked(opts, args, ['PUT', 'DELETE']);
@@ -25,6 +35,11 @@ export async function proxyMediaWrite<Context = unknown>(
 	const isPut = request.method === 'PUT';
 	if (isPut !== (target.key === undefined)) return notFound();
 	if (target.rest.split('/').length > 2) return notFound();
+	for (const [name, expected] of Object.entries(opts.requireHeaders ?? {})) {
+		if (request.headers.get(name) !== expected) {
+			return refuse(403, 'header_required');
+		}
+	}
 	const token = await tokenOf(opts, request);
 	if (token instanceof Response) return token;
 	if (token === undefined) return refuse(401, 'unauthenticated');

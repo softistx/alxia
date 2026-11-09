@@ -1169,7 +1169,7 @@ same-site, sends the session's Bearer (never the browser's cookie, Authorization
 or API key), answers a `413` for an upload that declares more than the kind's
 `maxBytes` before calling the API, streams both bodies, forwards `Range`,
 `If-None-Match` and `If-Range`, and passes the API's status and headers through.
-A write needs a session (`getToken`, else 401). It imports nothing. Do not apply a `Cache-Control: no-store` middleware to `/media`.
+A write needs a session (`getToken`, else 401). Opt-in: `onRefusal` / `onSuccess` to word the answers, `forwardQuery` to pass query parameters to the API, `requireHeaders` to demand a header on writes (403 `header_required`). It imports nothing. Do not apply a `Cache-Control: no-store` middleware to `/media`.
 
 ```ts
 // app/routes.ts: route('media/*', 'routes/media.ts')
@@ -1679,7 +1679,7 @@ From `@alxia/react-router/media` (no import, no peer):
 | --- | --- |
 | `proxyMediaRead(args, options)` | a resource route's `loader`: `GET` and `HEAD` of a file or a rendition, relayed with the session's Bearer |
 | `proxyMediaWrite(args, options)` | a resource route's `action`: `PUT <kind>` (the raw file, streamed; 413 before the API when the declared length is over `maxBytes`) and `DELETE <kind>/<key>`; 401 without a session |
-| `MediaProxyOptions` (`api`, `kinds`, `getToken`, `headers?`, `origin?`, `prefix?`, `apiPrefix?`, `fetch?`), `MediaArgs`, `MediaKindLimit` | the options and the route's arguments |
+| `MediaProxyOptions` (`api`, `kinds`, `getToken`, `headers?`, `origin?`, `prefix?`, `apiPrefix?`, `fetch?`, `onRefusal?`, `onSuccess?`, `forwardQuery?`, `requireHeaders?`), `MediaArgs`, `MediaKindLimit`, `MediaRefusal`, `MediaSuccess`, `MediaHookResult` | the options and the route's arguments |
 
 The `alxia-react-router` bin, run with `bunx`:
 
