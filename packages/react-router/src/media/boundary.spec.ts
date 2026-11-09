@@ -14,3 +14,18 @@ describe('/media', () => {
 		expect([...own].filter((file) => main.has(file))).toEqual([]);
 	});
 });
+
+describe('/media/client', () => {
+	test('imports nothing: browser APIs only, so it is safe in the client bundle', async () => {
+		const imports = await importsOf(join(DIST, 'media/client/index.js'));
+		expect(imports).toEqual([]);
+	});
+
+	test('shares no chunk with the server entries', async () => {
+		const own = await filesOf(join(DIST, 'media/client/index.js'));
+		for (const entry of ['index.js', 'media/index.js']) {
+			const other = await filesOf(join(DIST, entry));
+			expect([...own].filter((file) => other.has(file))).toEqual([]);
+		}
+	});
+});

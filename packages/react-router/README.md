@@ -1203,7 +1203,7 @@ same-site, sends the session's Bearer (never the browser's cookie, Authorization
 or API key), answers a `413` for an upload that declares more than the kind's
 `maxBytes` before calling the API, streams both bodies, forwards `Range`,
 `If-None-Match` and `If-Range`, and passes the API's status and headers through.
-A write needs a session (`getToken`, else 401). Opt-in: `onRefusal` / `onSuccess` to word the answers, `forwardQuery` to pass query parameters to the API, `requireHeaders` to demand a header on writes (403 `header_required`). It imports nothing. Do not apply a `Cache-Control: no-store` middleware to `/media`.
+A write needs a session (`getToken`, else 401). Opt-in: `onRefusal` / `onSuccess` to word the answers, `forwardQuery` to pass query parameters to the API, `requireHeaders` to demand a header on writes (403 `header_required`). It imports nothing. The page uploads with `uploadMedia` from `@alxia/react-router/media/client` (progress, abort, typed refusals). Do not apply a `Cache-Control: no-store` middleware to `/media`.
 
 ```ts
 // app/routes.ts: route('media/*', 'routes/media.ts')
@@ -1737,6 +1737,14 @@ From `@alxia/react-router/media` (no import, no peer):
 | `proxyMediaRead(args, options)` | a resource route's `loader`: `GET` and `HEAD` of a file or a rendition, relayed with the session's Bearer |
 | `proxyMediaWrite(args, options)` | a resource route's `action`: `PUT <kind>` (the raw file, streamed; 413 before the API when the declared length is over `maxBytes`) and `DELETE <kind>/<key>`; 401 without a session |
 | `MediaProxyOptions` (`api`, `kinds`, `getToken`, `headers?`, `origin?`, `prefix?`, `apiPrefix?`, `fetch?`, `onRefusal?`, `onSuccess?`, `forwardQuery?`, `requireHeaders?`), `MediaArgs`, `MediaKindLimit`, `MediaRefusal`, `MediaSuccess`, `MediaHookResult` | the options and the route's arguments |
+
+From `@alxia/react-router/media/client` (no import, no peer; browser only, safe in the client bundle):
+
+| export | |
+| --- | --- |
+| `uploadMedia(kind, file, { onProgress?, signal?, basePath?, timeoutMs?, headers? })` | `PUT /media/<kind>` on `XMLHttpRequest`: `onProgress(0..100)` while the body goes up, abort through `signal`; resolves `{ key, contentType, size }`. Fits an upload field's `onUpload(file, onProgress, signal)` |
+| `MediaUploadError` (`reason`, `status`, `code?`), `MediaUploadReason`, `reasonOf(status)` | what it rejects with; `reason` is `unauthenticated`, `forbidden`, `length_required`, `too_large`, `type_refused`, `rate_limited`, `unavailable`, `timeout`, `failed`, `network`, `invalid_response` or `aborted` |
+| `MediaUploadResult`, `UploadMediaOptions` | the types |
 
 The `alxia-react-router` bin, run with `bunx`:
 

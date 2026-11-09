@@ -179,21 +179,69 @@ the page sends the value.
 
 ## From the page
 
+`@alxia/react-router/media/client` is the page's side. It imports nothing and
+uses only browser APIs, so it is safe in the client bundle (keep the proxy
+functions out of client code: they belong to the resource route).
+
 ```tsx
-async function upload(file: File): Promise<string> {
-	const response = await fetch('/media/question-files', {
-		method: 'PUT',
-		headers: { 'content-type': file.type },
-		body: file,
-	});
-	if (!response.ok) throw new Error(`upload refused: ${response.status}`);
-	return ((await response.json()) as { key: string }).key; // keep the key, not a URL
+import { MediaUploadError, uploadMedia } from '@alxia/react-router/media/client';
+
+async function upload(
+	file: File,
+	onProgress: (percent: number) => void,
+	signal: AbortSignal,
+): Promise<string> {
+	try {
+		const stored = await uploadMedia('question-files', file, { onProgress, signal });
+		return stored.key; // keep the key, not a URL
+	} catch (error) {
+		if (error instanceof MediaUploadError && error.reason === 'too_large') {
+			throw new Error('This file is too large');
+		}
+		throw error;
+	}
 }
 
 export const Picture = ({ fileKey }: { fileKey: string }) => (
 	<img src={`/media/question-files/${fileKey}`} alt="" />
 );
 ```
+
+`upload` has the shape of an upload field's `onUpload(file, onProgress, signal)`.
+
+`uploadMedia(kind, file, options)` sends `PUT <basePath>/<kind>` with the raw
+file and its `Content-Type`, on `XMLHttpRequest` since `fetch` cannot report
+upload progress.
+
+| option | |
+| --- | --- |
+| `onProgress` | called with 0 to 100 as the body goes up, and with 100 once the file is stored |
+| `signal` | aborts the request; an already aborted signal sends nothing |
+| `basePath` | where the route is mounted, `/media` by default (the proxy's `prefix`) |
+| `timeoutMs` | milliseconds the whole request may take; past it, reason `timeout`. None by default |
+| `headers` | extra request headers, such as the one `requireHeaders` demands |
+
+It resolves `{ key, contentType, size }` and rejects with a `MediaUploadError`:
+`status` is the HTTP status (`0` when there was none), `code` the `error` of the
+JSON refusal when there is one, and `reason` one of:
+
+| reason | when |
+| --- | --- |
+| `unauthenticated` | 401 |
+| `forbidden` | 403 (cross-site, or `header_required`) |
+| `length_required` | 411 |
+| `too_large` | 413 |
+| `type_refused` | 415 |
+| `rate_limited` | 429 |
+| `unavailable` | 502 or 503 |
+| `timeout` | 504, or the request timed out |
+| `failed` | any other refusal |
+| `network` | the request got no answer |
+| `invalid_response` | a 2xx whose body is not `{ key, contentType, size }` |
+| `aborted` | the `signal` fired |
+
+Word the `reason` in the page's own language; a server-side `onRefusal` does
+not change `reason`, which comes from the status.
 
 The path is on your own origin, so `img-src 'self'` is enough in the CSP.
 
