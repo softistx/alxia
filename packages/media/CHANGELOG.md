@@ -1,5 +1,13 @@
 # @alxia/media
 
+## 0.4.0
+
+### Minor Changes
+
+- [#644](https://github.com/softistx/alxia/pull/644) [`0adb5ec`](https://github.com/softistx/alxia/commit/0adb5ece51ec047e3cd8930e455368272308d6cb) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `defineMediaKind({ cacheControl })` (softistx/alxia#639): a per-kind `Cache-Control` for the 200, 206 and 304 answers of that kind. Behaviour is unchanged unless it is set (`private, max-age=31536000, immutable`, `public, …` for a public kind). `'private, no-cache'` makes the browser revalidate on every use, so `authorizeRead` runs each time and the ETag answers a cheap 304, for per-user content a reader can lose access to. Refusals stay `no-store`. A value that is empty or spans several lines is a `TypeError` at declaration.
+
+- [#641](https://github.com/softistx/alxia/pull/641) [`ae74f9c`](https://github.com/softistx/alxia/commit/ae74f9c29ee0e949856ede335abeb7bff98cbc17) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add the `unauthenticated` refusal (401) to `MediaRefusalCode` and `MEDIA_REFUSAL_STATUS` (softistx/alxia#640). A guard that sees no viewer answers `{ code: 'unauthenticated' }` from `authorizeWrite`, `authorizeRead` or `authorizeDelete`; a `MediaDenial` may leave `status` out for a code the package has. Additive: `false` still answers 403 (404 for a read), and a code of your own still needs its `status`.
+
 ## 0.3.0
 
 ### Minor Changes
