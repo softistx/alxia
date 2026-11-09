@@ -227,7 +227,7 @@ first tenant's answer under the URL. **Fix:** make the kind private, add
 
 An `authorize*` callback returned an object whose `code` is not snake_case
 (`in_use`, not `In Use`), or whose `status` is not a whole number from 400 to
-599 (a `200` is not a refusal). It is a `500`.
+599 (a `200` is not a refusal), or that left `status` out for a code of its own (only a code of the package, such as `unauthenticated`, has a status by default). It is a `500`.
 
 **Fix:** return `{ code: 'in_use', status: 409 }`, or `false` for the default
 refusal.
