@@ -18,7 +18,7 @@
         "@alxia/compress": "^0.3.14",
         "@alxia/core": "^0.19.0",
         "@alxia/logger": "^0.6.11",
-        "@alxia/react-router": "^0.55.0",
+        "@alxia/react-router": "^0.56.0",
         "@alxia/secure-headers": "^0.5.4",
         "@react-router/serve": "^8.5.0",
         "isbot": "^5.2.2",
@@ -239,19 +239,19 @@
     },
     "packages/janus": {
       "name": "@alxia/janus",
-      "version": "0.4.2",
+      "version": "0.4.3",
       "devDependencies": {
         "@alxia/core": "workspace:^",
         "@alxia/i18n": "workspace:^",
         "@alxia/language": "workspace:^",
         "@softistx/i18n": "^3.2.0",
-        "@softistx/janus": "^0.41.0",
+        "@softistx/janus": "^0.43.0",
         "@types/bun": "^1.4.4",
         "zod": "^4.6.5",
       },
       "peerDependencies": {
         "@alxia/core": "workspace:^",
-        "@softistx/janus": ">=0.38.1 <0.42.0",
+        "@softistx/janus": ">=0.38.1 <0.44.0",
         "typescript": "^6.0.3 || ^7.0.0",
       },
     },
@@ -295,16 +295,16 @@
     },
     "packages/media": {
       "name": "@alxia/media",
-      "version": "0.2.0",
+      "version": "0.4.0",
       "devDependencies": {
         "@alxia/core": "workspace:^",
-        "@softistx/image": "^0.3.1",
+        "@softistx/image": "^0.5.0",
         "@softistx/s3": "^0.13.0",
         "@types/bun": "^1.4.4",
       },
       "peerDependencies": {
         "@alxia/core": "workspace:^",
-        "@softistx/image": "^0.3.1",
+        "@softistx/image": "^0.5.0",
         "@softistx/s3": "^0.13.0",
         "typescript": "^6.0.3 || ^7.0.0",
       },
@@ -365,7 +365,7 @@
     },
     "packages/react-router": {
       "name": "@alxia/react-router",
-      "version": "0.55.0",
+      "version": "0.56.0",
       "bin": {
         "alxia-react-router": "./dist/cli/index.js",
       },
@@ -376,7 +376,7 @@
         "@alxia/proxy": "workspace:^",
         "@nxgt/graphql-client": "^0.7.0",
         "@react-router/dev": "^8.5.0",
-        "@softistx/janus": "^0.41.0",
+        "@softistx/janus": "^0.43.0",
         "@types/bun": "^1.4.4",
         "@types/react": "^19.3.0",
         "@types/react-dom": "^19.3.0",
@@ -1008,9 +1008,9 @@
 
     "@softistx/i18n": ["@softistx/i18n@3.2.0", "https://npm.pkg.github.com/download/@softistx/i18n/3.2.0/4ff3ef8ccca00d6e653b6c4d8fc090967bb3239d", { "dependencies": { "@formatjs/icu-messageformat-parser": "^3.5.20", "intl-messageformat": "^12.1.2", "lodash": "^4.18.1" }, "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-A3EIW8MEd2gOJH3tisUGVBBAEOn/IxPrLCXRPOFCjG+h8cR7nePB61xVqJ9K0aJTP1W9WqDijiV4lhvSnoaSNg=="],
 
-    "@softistx/image": ["@softistx/image@0.3.1", "https://npm.pkg.github.com/download/@softistx/image/0.3.1/a21755c1fdc8a6ee10fca80fcb80fd6c1285b3eb", { "peerDependencies": { "@softistx/s3": "^0.13.0", "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-EgWbb9ySNGXu5/df6jHWEispg+aLBMgVOagZNZyOuZ46+VIXi8MmXRUoCEKwwdhQRrssgStfWCEUpz3jgqUS/A=="],
+    "@softistx/image": ["@softistx/image@0.5.0", "https://npm.pkg.github.com/download/@softistx/image/0.5.0/36d85eb2a30f8d5e390fbf5ba2bb564dd6622f02", { "peerDependencies": { "@softistx/s3": "^0.13.0", "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-zFhX6K1shQeO4gLSzlRGbG9z81Et9uk9UDmfb+Ldlq96XWyIVhSAx2cL/a2mssazsNJEotW/yJVvJ75fzY5Svw=="],
 
-    "@softistx/janus": ["@softistx/janus@0.41.0", "https://npm.pkg.github.com/download/@softistx/janus/0.41.0/3527cc64824d72387e6e0b8a10e787b29a8a1c33", { "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-TY3gjHaUfKkHaxEB4I2ezZqFs6ZKLZ/4zxKdOVsWkeMyGKjleCcflsvj7iJtC6mwIXbEH3FExBEoStdP5Io2SA=="],
+    "@softistx/janus": ["@softistx/janus@0.43.0", "https://npm.pkg.github.com/download/@softistx/janus/0.43.0/1e0222e00e8dd32fec56cae6d63f62e2a4a2ff84", { "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-H9cN10AODuttnWyLhFYmhafh5LMQj/mZhWNS6jxkxjGgS4CvGisjL/unrR5GQQOwv2toFDvr/vpeWEZ37CEn7Q=="],
 
     "@softistx/mongo": ["@softistx/mongo@0.27.0", "https://npm.pkg.github.com/download/@softistx/mongo/0.27.0/f4039b7167bc2d13fdb571500623af4828e8b0a5", { "peerDependencies": { "mongodb": ">=7.0.0 <8", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" } }, "sha512-HqJ6Ed//rLZ6Rbz6NsMgx2OmrmPl6WYYxSWBpQhCGndAtu7Jz6Cq0PMK48vbHP77mm9nVCU9Ee4UHXPNZlFNlA=="],
 

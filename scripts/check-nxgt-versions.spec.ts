@@ -85,8 +85,9 @@ describe('read', () => {
 		expect(packages.map(({ name, dirs }) => [name, dirs])).toEqual([
 			// di, i18n, mongo, redis and telemetry moved to @softistx: only the
 			// @nxgt/* packages still on npm are tracked.
-			// @alxia/react-router's is a devDependency: its /errors spec checks
-			// that the client's ApiError fits ApiErrorLike.
+			// @alxia/react-router's is a devDependency (its /errors spec checks
+			// that the client's ApiError fits ApiErrorLike) and an optional peer
+			// (useLiveSubscription takes the client's subscription transport).
 			['@nxgt/graphql-client', ['packages/react-router']],
 			['@nxgt/httpyz', ['packages/create']],
 			['@nxgt/openapi-codegen', ['packages/create']],
@@ -95,10 +96,8 @@ describe('read', () => {
 		for (const one of packages) {
 			expect(one.locked.length).toBeGreaterThan(0);
 			// The api template's generator and test client are @alxia/create's
-			// tools, and the GraphQL client only a dev dependency: no peer.
-			const peerless =
-				one.dirs.includes('packages/create') ||
-				one.name === '@nxgt/graphql-client';
+			// tools, not peers; the GraphQL client is react-router's optional peer.
+			const peerless = one.dirs.includes('packages/create');
 			expect(one.peers.length).toBe(peerless ? 0 : 1);
 		}
 	});

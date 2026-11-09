@@ -1,5 +1,37 @@
 # @alxia/media
 
+## 0.4.0
+
+### Minor Changes
+
+- [#644](https://github.com/softistx/alxia/pull/644) [`0adb5ec`](https://github.com/softistx/alxia/commit/0adb5ece51ec047e3cd8930e455368272308d6cb) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `defineMediaKind({ cacheControl })` (softistx/alxia#639): a per-kind `Cache-Control` for the 200, 206 and 304 answers of that kind. Behaviour is unchanged unless it is set (`private, max-age=31536000, immutable`, `public, …` for a public kind). `'private, no-cache'` makes the browser revalidate on every use, so `authorizeRead` runs each time and the ETag answers a cheap 304, for per-user content a reader can lose access to. Refusals stay `no-store`. A value that is empty or spans several lines is a `TypeError` at declaration.
+
+- [#641](https://github.com/softistx/alxia/pull/641) [`ae74f9c`](https://github.com/softistx/alxia/commit/ae74f9c29ee0e949856ede335abeb7bff98cbc17) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add the `unauthenticated` refusal (401) to `MediaRefusalCode` and `MEDIA_REFUSAL_STATUS` (softistx/alxia#640). A guard that sees no viewer answers `{ code: 'unauthenticated' }` from `authorizeWrite`, `authorizeRead` or `authorizeDelete`; a `MediaDenial` may leave `status` out for a code the package has. Additive: `false` still answers 403 (404 for a read), and a code of your own still needs its `status`.
+
+## 0.3.0
+
+### Minor Changes
+
+- [#634](https://github.com/softistx/alxia/pull/634) [`ba8e7ca`](https://github.com/softistx/alxia/commit/ba8e7ca65a4431d7b532dccf88656d7a9b1238bc) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Opt-in hooks for tenant-scoped, cropped pictures (softistx/alxia#633). Behaviour is unchanged unless an option is set, except the types and the peer range below.
+  
+  - `withImageRendition({ crop })`: `'query'` reads `?x=&y=&size=` from the upload, or a function of the request returns the square; a crop that does not fit is `400 invalid_crop`. Behind `@alxia/react-router/media`, forward `x`, `y` and `size` with `forwardQuery`.
+  - `defineMediaKind({ keepOriginal: false })`: only the renditions are stored, the upload (with its EXIF/GPS) is never written.
+  - `mediaRoutes({ keyPrefix })`: per-request folders (`tenants/<id>`) for writes, reads and deletes; `mediaPlace(kind, prefix)(key, size?)` gives the placed bucket key. A public kind whose prefix comes from a header or host must not be shared-cached.
+  - `authorizeWrite`, `authorizeRead` and `authorizeDelete` may answer a `MediaDenial` (`{ code, status, params? }`, e.g. `409 in_use`) instead of `false`.
+  - Refusals keep their parameters: `MediaRefusalDetails.params`, and `min` on `unprocessable` with `reason: 'dimensions'`.
+  - `mediaRoutes({ uploaded })`: shapes the body of a successful upload; the stored files are removed if it throws. `MediaRoutesOptions` is now generic in the context.
+  - `MediaFile` (given to `renditions.make`) carries the upload's `request`.
+  - PNG renditions are encoded by `@softistx/image` itself (no more WebP re-encode by `Bun.Image`), so `quality` with `format: 'png'` is now a `TypeError` at declaration (it is the WebP quality).
+  
+  ### Types
+  
+  - `MediaRefusal.code` is `MediaRefusalCode | (string & {})` and `.status` is `number`, since an app's own denial has its own code and status. A `switch (refusal.code)` that was exhaustive over `MediaRefusalCode` needs a `default`; narrow with `code in MEDIA_REFUSAL_STATUS` where you need the known codes.
+  - `MediaKind.authorizeWrite`, `authorizeRead` and `authorizeDelete` return `MediaVerdict` (`boolean | MediaDenial`). Code that called them itself with `if (await kind.authorizeRead(ctx, key))` must now test `=== true`, because a denial object is truthy.
+  
+  ### Peer
+  
+  - `@softistx/image` (optional) is now `^0.5.0`; it was `^0.3.1`. Upgrade it to use `@alxia/media/image`.
+
 ## 0.2.0
 
 ### Minor Changes

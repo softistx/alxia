@@ -1,5 +1,11 @@
 # @alxia/react-router
 
+## 0.56.0
+
+### Minor Changes
+
+- [#635](https://github.com/softistx/alxia/pull/635) [`fd268b3`](https://github.com/softistx/alxia/commit/fd268b38b8c78775b84c0828b8fb9b6ffb572a5d) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `@alxia/react-router/media/client`: `uploadMedia(kind, file, { onProgress, signal, basePath, headers })`, the page's side of the media relay. It sends the raw file with `PUT /media/<kind>` on `XMLHttpRequest`, so `onProgress` gets 0 to 100 while the body goes up; aborting the `signal` cancels the request; it resolves `{ key, contentType, size }` and rejects with a `MediaUploadError` carrying `status`, `code` and a `reason` (`unauthenticated`, `forbidden`, `length_required`, `too_large`, `type_refused`, `rate_limited`, `unavailable`, `timeout`, `failed`, `network`, `invalid_response`, `aborted`). It imports nothing, so it is safe in the client bundle. Fits `onUpload(file, onProgress, signal)` of an upload field.
+
 ## 0.55.0
 
 ### Minor Changes
