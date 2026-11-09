@@ -1743,7 +1743,7 @@ From `@alxia/react-router/media/client` (no import, no peer; browser only, safe 
 | export | |
 | --- | --- |
 | `uploadMedia(kind, file, { onProgress?, signal?, basePath?, timeoutMs?, headers? })` | `PUT /media/<kind>` on `XMLHttpRequest`: `onProgress(0..100)` while the body goes up, abort through `signal`; resolves `{ key, contentType, size }`. Fits an upload field's `onUpload(file, onProgress, signal)` |
-| `MediaUploadError` (`reason`, `status`, `code?`), `MediaUploadReason`, `reasonOf(status)` | what it rejects with; `reason` is `unauthenticated`, `forbidden`, `length_required`, `too_large`, `type_refused`, `rate_limited`, `unavailable`, `timeout`, `failed`, `network`, `invalid_response` or `aborted` |
+| `MediaUploadError` (`reason`, `status`, `code?`, `retryAfter?` seconds from `Retry-After`), `MediaUploadReason`, `reasonOf(status)` | what it rejects with; `reason` is `unauthenticated`, `forbidden`, `length_required`, `too_large`, `type_refused`, `rate_limited`, `unavailable`, `timeout`, `failed`, `network`, `invalid_response` or `aborted` |
 | `MediaUploadResult`, `UploadMediaOptions` | the types |
 
 The `alxia-react-router` bin, run with `bunx`:

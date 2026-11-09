@@ -10,6 +10,7 @@ class FakeXhr {
 	body: unknown;
 	status = 0;
 	responseText = '';
+	responseHeaders: Record<string, string> = {};
 	responseType = '';
 	timeout = 0;
 	aborted = false;
@@ -35,7 +36,11 @@ class FakeXhr {
 		this.aborted = true;
 		this.onabort?.();
 	}
-	answer(status: number, text: string) {
+	getResponseHeader(name: string): string | null {
+		return this.responseHeaders[name.toLowerCase()] ?? null;
+	}
+	answer(status: number, text: string, headers: Record<string, string> = {}) {
+		this.responseHeaders = headers;
 		this.status = status;
 		this.responseText = text;
 		this.onload?.();
@@ -146,6 +151,47 @@ describe('uploadMedia', () => {
 		expect(error.status).toBe(status);
 		expect(error.reason).toBe(reason as never);
 		expect(error.code).toBe('some_code');
+	});
+
+	describe('retryAfter on a 429', () => {
+		const wait = async (headers: Record<string, string>, status = 429) => {
+			const promise = uploadMedia('k', file);
+			FakeXhr.last.answer(status, '{"error":"rate_limited"}', headers);
+			return failure(promise);
+		};
+
+		test('integer seconds', async () => {
+			const error = await wait({ 'retry-after': '125' });
+			expect(error.reason).toBe('rate_limited');
+			expect(error.retryAfter).toBe(125);
+		});
+
+		test('an HTTP date is the seconds left until it', async () => {
+			const at = new Date(Date.now() + 90_000).toUTCString();
+			const error = await wait({ 'retry-after': at });
+			expect(error.retryAfter).toBeGreaterThanOrEqual(88);
+			expect(error.retryAfter).toBeLessThanOrEqual(90);
+		});
+
+		test('a date in the past is 0', async () => {
+			const at = new Date(Date.now() - 60_000).toUTCString();
+			expect((await wait({ 'retry-after': at })).retryAfter).toBe(0);
+		});
+
+		test('absent or invalid is undefined', async () => {
+			expect((await wait({})).retryAfter).toBeUndefined();
+			expect(
+				(await wait({ 'retry-after': 'soon' })).retryAfter,
+			).toBeUndefined();
+			expect((await wait({ 'retry-after': '-5' })).retryAfter).toBeUndefined();
+			expect((await wait({ 'retry-after': '' })).retryAfter).toBeUndefined();
+		});
+
+		test('a 503 carries it too', async () => {
+			const error = await wait({ 'retry-after': '30' }, 503);
+			expect(error.reason).toBe('unavailable');
+			expect(error.retryAfter).toBe(30);
+		});
 	});
 
 	test('a refusal that is not JSON has no code', async () => {

@@ -3406,6 +3406,16 @@ try {
 }
 ```
 
+### `MediaUploadError.retryAfter` is `undefined` on a 429
+
+`retryAfter` is the `Retry-After` header of the refusal, in seconds (an HTTP date is converted to the seconds left). It is `undefined` when the answer has no such header or its value is neither whole seconds nor a date, so keep a default wait for that case. If a reverse proxy in front of the app drops the header, let it through; the media proxy itself forwards `Retry-After`.
+
+```ts
+if (error instanceof MediaUploadError && error.reason === 'rate_limited') {
+	const seconds = error.retryAfter ?? 60;
+}
+```
+
 ### A media file is fetched again on every page view
 
 A middleware sets `Cache-Control: no-store` on every response, `/media`
