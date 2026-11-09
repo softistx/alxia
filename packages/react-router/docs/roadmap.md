@@ -28,6 +28,14 @@ number on it. Every release, with each change it made, is in
   upstream with the client and passes a 429 on with `retryAfter`. See the
   [subscriptions guide](guide/subscriptions.md).
 
+- **`@alxia/react-router/subscription/react`: a subscription kept alive in
+  the page.** `useLiveSubscription` reconnects with a growing wait, stops on
+  a 401 or another refusal repeating cannot change, honours a 429's
+  `retryAfter`, drops events older than the highest version per key and reads
+  the page again (debounced) after each reopen, with a reconnect-only mode for
+  streams that carry the whole state. See the
+  [subscriptions guide](guide/subscriptions.md#keep-it-alive-in-the-page).
+
 - **`@alxia/react-router/lists`: hooks for lists whose state is the URL.**
   `useSearchChange` (set or delete search parameters and drop the cursor),
   `useSameRouteLoading` (another search of the same page is loading) and

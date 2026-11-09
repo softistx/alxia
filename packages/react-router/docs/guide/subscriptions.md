@@ -7,7 +7,7 @@ must not be able to send the API a document of its own, so the app exposes
 **one resource route** that checks the user's session, looks the operation up
 in a list the server holds, and relays the API's server-sent events.
 
-`@alxia/react-router/subscription` is that route. It imports nothing (web APIs only), so it adds no peer.
+`@alxia/react-router/subscription` is that route. It imports nothing (web APIs only), so it adds no peer. Its browser side, `useLiveSubscription`, is [further down](#keep-it-alive-in-the-page).
 
 ## Expose a subscription
 
@@ -141,7 +141,70 @@ server's, it cannot start anything else, a mutation included. The route does
 not stop a signed-in user from starting an allowed subscription as often as
 they like: rate-limit it (`@alxia/rate-limit`) if the API does not.
 
+## Keep it alive in the page
+
+`@alxia/react-router/subscription/react` is the browser side of the route
+above. `useLiveSubscription(document, variables, options)` wraps
+`useSubscription` of `@nxgt/graphql-client/react` (an optional peer, `^0.7.0`;
+the page needs its `GraphQLProvider`) and handles what a stream that lives for
+minutes needs. The bare client never retries, reconnects or deduplicates.
+
+```tsx
+import { useLiveSubscription } from '@alxia/react-router/subscription/react';
+import { useRevalidator } from 'react-router';
+import { PublicationChangedDocument } from '../generated/graphql';
+
+export function useLivePublication(id: string) {
+	const revalidator = useRevalidator();
+	return useLiveSubscription(
+		PublicationChangedDocument,
+		{ id },
+		{
+			keyOf: ({ publicationChanged }) => publicationChanged.publication.id,
+			versionOf: ({ publicationChanged }) =>
+				publicationChanged.publication.version,
+			onChange: ({ publicationChanged }, { revalidate }) => {
+				if (!isOnPage(publicationChanged.publication.id)) revalidate();
+			},
+			revalidate: () => revalidator.revalidate(),
+		},
+	); // { status, retry, revalidate }
+}
+```
+
+| Rule | What it does |
+| --- | --- |
+| Reconnect | After an end or a failure, the stream is opened again after 1 s, then 2 s, 4 s, up to 30 s, each spread over its upper half so tabs do not reconnect together. An accepted stream resets the wait. `status` is `reconnecting` meanwhile. |
+| End classification | A **401** stops at once (the session is over; no reconnecting flicker). Any other **4xx** stops: repeating cannot change it. A **429** waits the `retryAfter` the proxy passes on (`errors[0].extensions.retryAfter`, or the body's), when it is longer than the backoff. A 5xx, a network error, a `realtime.session-ended` inside a 200 stream and a clean complete (the API closes a stream after its lifetime) reconnect. |
+| Stopped | `status` is `stopped`; nothing reconnects. `retry()` opens the stream again from `connecting`. |
+| Version dedupe | With `keyOf` and `versionOf`, an event whose version is **lower** than the highest seen for its key is dropped; `onChange` gets fresh events only. An event whose `keyOf` is `null` or `undefined` is never dropped. |
+| Revalidate | Events are hints and nothing is replayed, so after every reopen but the first the page's data is read again through your `revalidate`: once after 300 ms of quiet, or 2 s after the first request of a burst. `onChange` can ask for one too, with `revalidate()` from its second argument. |
+| Cleanup | Timers are cleared on unmount. |
+
+**Reconnect only.** For a stream whose every event is the whole state (a
+presence list), leave out `versionOf` and `revalidate`: every event reaches
+`onChange`, and a reopen reads nothing since the stream lists everyone on open.
+
+```tsx
+const [others, setOthers] = useState<Present[]>([]);
+const { status } = useLiveSubscription(
+	PresenceDocument,
+	{ roomId },
+	{ onChange: ({ presence }) => setOthers(presence), skip: !roomId },
+);
+// on 'stopped' (a 401), drop what was shown
+```
+
+`onChange` and `revalidate` are read when they are called, so a new closure
+each render does not reopen the stream; only the document and the variables
+(by value) do. The rules apart from React are exported too
+(`createLiveController`, `classifyEnd`, `backoffDelay`) for a hook of your own.
+
 ## Testing
+
+For the hook, mock `@nxgt/graphql-client/react`'s `useSubscription` and call the
+`onOpen`, `onData`, `onError` and `onComplete` it was given. For the rules, use
+`createLiveController` with a `timers` of your own (a fake clock).
 
 Give the proxy a fake API through `fetch`, or start a `Bun.serve` that
 answers with an event stream, and call `events.action({ request })`; the

@@ -1117,6 +1117,40 @@ export const action = events.action; // POST
 See the [subscription guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/subscriptions.md)
 for the rules, the options and the errors.
 
+### Keep it alive in the page: `useLiveSubscription`
+
+`@alxia/react-router/subscription/react` is the browser side. It wraps
+`useSubscription` of `@nxgt/graphql-client/react` (an optional peer, `^0.7.0`,
+under a `GraphQLProvider`) and owns what a long-lived stream needs: reconnect
+with a growing wait (1 s doubling to 30 s), a stop on a 401 or any 4xx repeating
+cannot change, a 429's `retryAfter` honoured, events older than the highest
+version seen per key dropped, and a debounced revalidate after every reopen but
+the first (nothing is replayed).
+
+```tsx
+import { useLiveSubscription } from '@alxia/react-router/subscription/react';
+import { useRevalidator } from 'react-router';
+
+function Room({ id }: { id: string }) {
+	const revalidator = useRevalidator();
+	const { status, retry } = useLiveSubscription(
+		RoomChangedDocument,
+		{ id },
+		{
+			keyOf: (event) => event.room.id,
+			versionOf: (event) => event.room.version,
+			onChange: (event) => setRoom(event.room), // fresh events only
+			revalidate: () => revalidator.revalidate(),
+		},
+	);
+	return status === 'stopped' ? <button onClick={retry}>Reconnect</button> : null;
+}
+```
+
+Leave out `versionOf` and `revalidate` for a stream whose every event is the
+whole state (a presence list): every event is delivered and a reopen reads
+nothing. See the [subscription guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/subscriptions.md#keep-it-alive-in-the-page).
+
 ## An API's MCP and OAuth endpoints on the app's origin
 
 `@alxia/react-router/mcp` serves the API's MCP server and its OAuth endpoints
@@ -1685,6 +1719,16 @@ From `@alxia/react-router/subscription` (no import, no peer):
 | export | |
 | --- | --- |
 | `createSubscriptionProxy({ endpoint, allow, getToken, headers?, origin?, heartbeatMs?, fetch? })`, `SubscriptionProxy`, `SubscriptionProxyOptions`, `SubscriptionArgs` | a resource route's `loader` (GET) and `action` (POST) relaying GraphQL subscriptions over SSE (graphql-sse's distinct connections mode). `allow` is `{ [operationName]: document }`: the proxy sends its own document, the client's `query` and `extensions` are ignored and an unknown name is a 403. Both methods refuse a cross-site request (403) and a POST that is not JSON (415); 401 without a token; 400 for a malformed or oversize request (body 64 KiB, query string and variables 16 KiB); the bearer and `headers` upstream (`headers(request, { request, context, params })`: a function gets the route's context, which never leaves it), a heartbeat comment every `heartbeatMs` (15000), the upstream aborted with the client, a pulled relay with a 1 MiB cap per event, an upstream 429 passed on with `Retry-After` and `retryAfter`, 502 for an upstream failure |
+
+From `@alxia/react-router/subscription/react` (imports `react` and `@nxgt/graphql-client/react`, an optional peer):
+
+| export | |
+| --- | --- |
+| `useLiveSubscription(document, variables, { keyOf?, versionOf?, onChange, revalidate?, skip? })`, `UseLiveSubscriptionOptions`, `LiveSubscription`, `LiveControls` | a subscription kept alive: returns `{ status, retry, revalidate }`. `status` is `'connecting' \| 'live' \| 'reconnecting' \| 'stopped'`; `onChange(event, { revalidate })` gets each fresh event (one with a lower `versionOf` than the highest seen for its `keyOf` is dropped); `revalidate()` runs at most once per 300 ms of quiet (2 s at most under a steady stream) and after every reopen but the first. Without `versionOf` and `revalidate` every event is delivered and nothing is read again. `retry()` reopens a stopped stream; `skip` connects nothing |
+| `createLiveController(options)`, `LiveControllerOptions`, `LiveStatus` | the rules apart from React, with an injectable `timers` and `random`, for a hook of your own |
+| `classifyEnd(error?)`, `EndKind` | what an ended stream calls for: `{ kind: 'stop' }` (a 401, any other 4xx) or `{ kind: 'retry', afterMs? }` (a 429's `retryAfter`, a 5xx, a network error, `realtime.session-ended`, a clean complete) |
+| `backoffDelay(attempt, random)`, `BACKOFF_MIN_MS`, `BACKOFF_MAX_MS` | the wait before reconnect `attempt`: 1 s doubling to 30 s, spread over its upper half |
+| `createVersions()`, `createRevalidateScheduler(timers, fire)`, `REVALIDATE_DEBOUNCE_MS`, `REVALIDATE_MAX_WAIT_MS` | the highest version per key, and the debounced read |
 
 From `@alxia/react-router/media` (no import, no peer):
 
