@@ -431,3 +431,35 @@ describe('hooks: edge cases', () => {
 		expect(bad).toBeDefined();
 	});
 });
+
+describe('hooks: the upstream stream', () => {
+	test('a hook that replaces an answer over the cap cancels the upstream stream', async () => {
+		let cancelled = false;
+		const chunk = new TextEncoder().encode(
+			JSON.stringify({ error: 'x', pad: 'y'.repeat(40_000) }),
+		);
+		const fetch = async () =>
+			new Response(
+				new ReadableStream<Uint8Array>({
+					start(controller) {
+						controller.enqueue(chunk);
+						controller.enqueue(chunk);
+					},
+					pull() {},
+					cancel() {
+						cancelled = true;
+					},
+				}),
+				{ status: 500, headers: { 'content-type': 'application/json' } },
+			);
+		const response = await proxyMediaWrite(
+			{ request: put('/media/avatar') },
+			options('http://unused.example', {
+				fetch,
+				onRefusal: () => ({ ok: false }),
+			}),
+		);
+		expect(await response.json()).toEqual({ ok: false });
+		expect(cancelled).toBe(true);
+	});
+});

@@ -3412,7 +3412,9 @@ break.
 
 The API is unreachable (`api` is wrong or the API is down), the client left
 before the answer (the request was aborted), or the API answered with a
-redirect, which the proxy never relays to the browser.
+redirect, which the proxy never relays to the browser. A failed read of the
+API's refusal body (the connection drops while `onRefusal` is waiting for it)
+also gives this 502, and it does not go through `onRefusal`.
 
 **Fix:** check `api` and, for a redirect, that `apiPrefix` is the path the API
 mounts the routes at (a redirect to a trailing slash or another host is
