@@ -776,27 +776,26 @@ never hydrates, and a `<Form>` does not post (`form-action 'none'`).
 'none'; frame-ancestors 'none'`, suits an API. A page loads its bundles
 from `/assets`, runs React Router's inline scripts, and posts forms.
 
-**Fix:** give the app a policy that allows the page's own scripts:
+**Fix:** use `pageHeaders` for the pages, a strict policy with a nonce per
+request and no `'unsafe-inline'` in `script-src`, and `secureHeaders` without
+a policy in `beforeAll` for the client's files
+([the recipe](guide/csp-nonce.md#1-the-headers-in-appserverts)); the entry
+passes the nonce on ([guide](guide/csp-nonce.md#a-csp-nonce)):
 
 ```ts
 // app/server.ts
 import { createServer } from '@alxia/react-router';
-import { secureHeaders } from '@alxia/secure-headers';
+import { pageHeaders, secureHeaders } from '@alxia/secure-headers';
 
 export default createServer({
-	configure: (app) =>
-		app.use(
-			secureHeaders({
-				contentSecurityPolicy:
-					"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'self'; frame-ancestors 'none'",
-			}),
-		),
+	beforeAll: (app) => app.use(secureHeaders({ contentSecurityPolicy: false })),
+	configure: (app) => app.use(pageHeaders({ https: true })),
 });
 ```
 
-or `contentSecurityPolicy: false`. Better than `'unsafe-inline'`: a nonce
-per request, with `nonce: true` and `nonceOf(loadContext)` in
-`entry.server.tsx` ([guide](guide/csp-nonce.md#a-csp-nonce)).
+If you must write the policy by hand, give `secureHeaders` a
+`contentSecurityPolicy` that names `script-src 'self'` and `nonce: true`
+(the nonce is added to `script-src`), never `'unsafe-inline'` there.
 
 ### `Refused to execute inline script because it violates the following Content Security Policy directive: "script-src 'self' 'nonce-…'"`
 
@@ -809,7 +808,7 @@ around the router (an entry of your own that does not provide it), so
 `InlineScript` renders a bare `<script>`. The browser then refuses it, and
 the page flashes the wrong theme.
 
-**Fix:** wrap the router in the nonce `secureHeaders({ nonce: true })`
+**Fix:** wrap the router in the nonce `pageHeaders` (or `secureHeaders({ nonce: true })`)
 made, in `entry.server.tsx`, or pass one to the script:
 
 ```tsx

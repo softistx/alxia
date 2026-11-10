@@ -19,8 +19,9 @@ any route, and `use` observers go first so they wrap everything:
 - **`@alxia/secure-headers`**' default policy, `default-src 'none'`, blocks
   every script of the page, React Router's inline ones included, and its
   `form-action 'none'` blocks a `<Form>`'s post. Give the pages a policy of
-  their own: see [the troubleshooting entry](../troubleshooting.md#refused-to-execute-inline-script-because-it-violates-the-following-content-security-policy-directive-default-src-none).
-  With `nonce: true`, the scripts need no `'unsafe-inline'`:
+  their own: `pageHeaders` in `configure` for the pages, and `secureHeaders`
+  without a policy in `beforeAll` for the client's files. See [the recipe](csp-nonce.md#1-the-headers-in-appserverts) and [the troubleshooting entry](../troubleshooting.md#refused-to-execute-inline-script-because-it-violates-the-following-content-security-policy-directive-default-src-none).
+  With the nonce `pageHeaders` adds, the scripts need no `'unsafe-inline'`:
   [A CSP nonce](csp-nonce.md#a-csp-nonce).
 - **A guard** — `@alxia/jwt`'s `bearer`, `@alxia/janus`' session — in
   `configure` guards every page and its data alike; in `beforeAll`, the

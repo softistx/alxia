@@ -12,9 +12,10 @@ them, and on its `modulepreload` links, when `entry.server.tsx` passes it
 to `<ServerRouter nonce>` and to React's renderer
 ([React Router's security guide](https://reactrouter.com/how-to/security)).
 
-`@alxia/secure-headers` makes the nonce: `pageHeaders` (that is
-`secureHeaders({ nonce: true })` with a page policy) draws a fresh one per request, adds it to the policy's `script-src`, and
-puts it on the context of the routes after it, the catch-all included.
+`@alxia/secure-headers` makes the nonce. `pageHeaders` draws a fresh one per
+request, adds it to the policy's `script-src`, and puts it on the context of
+the routes after it, the catch-all included. It is `secureHeaders({ nonce:
+true })` with a page policy.
 `nonceOf(loadContext)` reads it in the entry.
 
 ## 1. The headers, in `app/server.ts`
@@ -54,9 +55,9 @@ export default createServer({
 });
 ```
 
-A response keeps a header its route already set, so the pages get their own
-policy from `configure`; the `beforeAll` middleware sets the rest on them too,
-with the same values. Nothing here overrides the other. The package's own
+The `beforeAll` middleware runs around the pages too, but it only fills the
+headers the route left unset: the pages keep the policy and the `no-store` that
+`configure` sets, and gain the rest. Neither overrides the other. The package's own
 spec asserts both (`server.spec.ts`): an asset answers `nosniff`, CORP and
 HSTS with no policy and no `no-store`; a page answers a policy with a nonce
 and `private, no-store`.

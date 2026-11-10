@@ -83,6 +83,17 @@ describe('createServer', () => {
 		expect(page.headers.get('cache-control')).toBe('private, no-store');
 	});
 
+	test("a configure-only pageHeaders leaves the client's files without nosniff", async () => {
+		const app = createServer({
+			configure: (app) => app.use(pageHeaders({ https: true })),
+		}).create({ build, client: CLIENT });
+		const asset = await app.request('/robots.txt');
+		expect(asset.status).toBe(200);
+		expect(asset.headers.has('x-content-type-options')).toBe(false);
+		const page = await app.request('/', { headers: browser });
+		expect(page.headers.get('x-content-type-options')).toBe('nosniff');
+	});
+
 	test('beforeAll and configure chain their types and their apps', async () => {
 		const app = createServer({
 			beforeAll: (app) => app.decorate({ region: 'eu' }),
