@@ -127,11 +127,16 @@ A request goes through four layers, in order:
 
 A middleware given to `use` runs on every route declared after it, and on a
 request no route matches. So a session or a guard in `configure` runs around
-every page and its data, and not around what is declared before it: the
-client's files, which sit between `beforeAll` and `configure`. What must see
-every request, the client's files included, goes in `beforeAll`: the logger,
-`@alxia/cors`, `@alxia/compress`, `@alxia/secure-headers`. A guard on the app
-answers a request no route matches too: an anonymous request to a missing path
+every page and its data. It does not run around what is declared before it:
+the client's files, which sit between `beforeAll` and `configure`. What must
+see every request, the client's files included, goes in `beforeAll`: the
+logger, `@alxia/cors`, `@alxia/compress`, and the security headers of the
+assets (`secureHeaders` without a policy and without cache headers). The
+headers of the pages, the CSP with a nonce and `no-store`, go in `configure`
+with `pageHeaders`: see
+[the headers recipe](csp-nonce.md#1-the-headers-in-appserverts).
+
+A guard on the app answers a request no route matches too: an anonymous request to a missing path
 gets the 401, not the 404. Scope it with a path, `use('/app', guard)`
 (a guard that adds nothing to the context: `bearer` and `session` add `user`),
 to guard only some pages.

@@ -294,22 +294,30 @@ for the types.
 
 ## A CSP nonce
 
-With `secureHeaders({ nonce: true })` from `@alxia/secure-headers` in
-`configure`, each request's policy names a fresh nonce, and the context
-carries it. `@alxia/react-router/entry` reads it with `nonceOf(loadContext)`, and React
-Router puts it on every script it renders, so `script-src` needs no
-`'unsafe-inline'`:
+Two headers middlewares from `@alxia/secure-headers`: `pageHeaders` in
+`configure` for the pages (a policy with a fresh nonce per request, and
+`Cache-Control: private, no-store`), and `secureHeaders` without a policy in
+`beforeAll` for the client's files (`nosniff`, CORP, HSTS), which a
+middleware in `configure` never reaches. `@alxia/react-router/entry` reads the
+nonce with `nonceOf(loadContext)`, and React Router puts it on every script it
+renders, so `script-src` needs no `'unsafe-inline'`:
 
 ```ts
 // app/server.ts
-configure: (app) =>
-	app.use(
-		secureHeaders({
-			nonce: true,
-			contentSecurityPolicy:
-				"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; form-action 'self'; base-uri 'self'; frame-ancestors 'none'",
-		}),
-	),
+const production = process.env['NODE_ENV'] === 'production';
+
+export default createServer({
+	beforeAll: (app) =>
+		app.use(
+			secureHeaders({
+				contentSecurityPolicy: false,
+				strictTransportSecurity: production
+					? 'max-age=31536000; includeSubDomains'
+					: false,
+			}),
+		),
+	configure: (app) => app.use(pageHeaders({ https: production })),
+});
 ```
 
 The template has no `entry.server.tsx`; the package's own is one line:
@@ -331,7 +339,7 @@ with or without secure-headers: neither package depends on the other. Any
 
 `@alxia/react-router/document` renders the CSP nonce in the root, on the
 server and in the browser, with `react` as its only import. The nonce comes
-from `secureHeaders({ nonce: true })` ([A CSP nonce](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/csp-nonce.md)).
+from `pageHeaders` ([A CSP nonce](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/csp-nonce.md)).
 The server render provides it around the router; `useNonce()` reads it there,
 and in the browser reads the one the document's scripts carry, so hydration
 finds the attribute it rendered. `InlineScript` is an inline script with
@@ -1492,7 +1500,7 @@ const { status } = await grants.revoke(caller, apps[0].id); // 'revoked' | 'alre
 | `InvalidRegister` | what a `Register` naming neither a server nor an app reads as: every key of the app's own a compile error |
 | `AppOf<Server>` | the app a server makes |
 | `alxiaContext` | the React Router context key `alxiaOf` and `context.alxia` read, set on every request |
-| `nonceOf(context)` | the request's CSP nonce, for `entry.server.tsx`: the context's `nonce` when a middleware set one, such as `secureHeaders({ nonce: true })`, else `undefined` |
+| `nonceOf(context)` | the request's CSP nonce, for `entry.server.tsx`: the context's `nonce` when a middleware set one, such as `pageHeaders` or `secureHeaders({ nonce: true })`, else `undefined` |
 | `reactRouter(app, options)` | the catch-all and the client's files, for a server of your own. `build`, `mode`, `getLoadContext`, `client`, `precompressed` |
 | `ReactRouterOptions<Ctx>` | its options |
 | `isReactRouterRoute(route)` | whether this package declared a route, for `matchesSpec`'s `exclude` |
@@ -1760,7 +1768,7 @@ The `alxia-react-router` bin, run with `bunx`:
 - [Customising the server](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/customising-the-server.md): `createServer()`, and the escape hatches.
 - [The document](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/document.md): the CSP nonce in the root, `InlineScript` for a theme's boot script with no flash, `CspNonceMeta`, and the entry.
 - [Typing the loaders](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/typing-the-loaders.md): `Register`, and the app's own context keys.
-- [A CSP nonce](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/csp-nonce.md), [Beside the pages](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/beside-the-pages.md) (middlewares, routes, WebSockets, the client's files), [OpenAPI](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/openapi.md), [Testing](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/testing.md) and [Deploying](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/deploying.md), with Docker.
+- [The security headers](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/csp-nonce.md) (pages and assets, the nonce), [Beside the pages](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/beside-the-pages.md) (middlewares, routes, WebSockets, the client's files), [OpenAPI](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/openapi.md), [Testing](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/testing.md) and [Deploying](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/deploying.md), with Docker.
 - [Installable and offline](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/pwa.md): what the subpaths hold, the worker's contract, the worker, what it caches, the offline page, building the worker with `alxia()` or `buildWorker`, the hooks in React, registering the worker and offering an update, serving the worker's script, the web app manifest, and clearing at sign-out.
 - [An API's refusals](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/errors.md): what `/errors` holds, recognising an API error, the request id, the page a request is for, the catalogue store, the form checks in the API's words, the provider, wording a refusal, loaders and the error page, actions, JSON actions and CSRF, and keeping the catalogue fresh.
 - [A BFF session](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/session.md): redirects that stay on the site, the cookies, the sign-in route, the second factor, the viewer and sign-out, the step-up, and the pages a mail's link opens.

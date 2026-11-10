@@ -181,6 +181,7 @@
 		"@alxia/core": "workspace:^",
 		"@alxia/openapi": "workspace:^",
 		"@alxia/proxy": "workspace:^",
+		"@alxia/secure-headers": "workspace:^",
 		"@nxgt/graphql-client": "^0.7.0",
 		"@react-router/dev": "^8.5.0",
 		"@softistx/janus": "^0.43.0",
