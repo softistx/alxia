@@ -31,7 +31,7 @@ export interface SectionSaveOptions<Values, Parsed> {
 /** What `useSectionSave` returns, for the section's component. */
 export interface SectionSave {
 	/** The form's submit handler. */
-	onSubmit: (event?: never) => Promise<void> | void;
+	onSubmit: (event?: never) => Promise<unknown> | void;
 	/** A save is in flight. */
 	busy: boolean;
 	/** What to show above the fields (the app words and draws it), or `undefined`. */

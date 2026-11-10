@@ -9,7 +9,7 @@ import type { FormErrors } from '../errors/form-errors';
 export interface SectionForm<Values, Parsed> {
 	handleSubmit(
 		onValid: (values: Parsed) => unknown,
-	): (event?: never) => Promise<void> | void;
+	): (event?: never) => Promise<unknown> | void;
 	reset(values?: Values): void;
 	setError(name: never, error: { type: string; message: string }): void;
 	setFocus(name: never): void;
