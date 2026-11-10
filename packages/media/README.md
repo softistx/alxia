@@ -130,7 +130,7 @@ handling (a `500` by default), as any handler's would. `authorizeWrite` and
 3. The `Content-Type` is in `accept`: 415.
 4. The declared `Content-Length` is within `maxBytes`: 413, before the body is read.
 5. The body is not empty: 400.
-6. The first bytes are the type's (PNG, JPEG, GIF, WebP, AVIF, PDF, MP3, Ogg, WAV, MP4 audio (`audio/mp4`), MP4 video, WebM): 415. With `sniff: 'known'` a type outside this list is not checked; with `sniff: false` none is.
+6. The first bytes are the type's (PNG, JPEG, GIF, WebP, AVIF, PDF, MP3, AAC (`audio/aac`, ADTS), Ogg, WAV, MP4 audio (`audio/mp4`), MP4 video, QuickTime (`video/quicktime`, brand `qt  `), WebM): 415. With `sniff: 'known'` a type outside this list is not checked; with `sniff: false` none is.
 7. For a kind with `renditions`, once the file is stored: its renditions are
    made and stored. A picture that cannot be made into them is 422 (or 415),
    and the file is removed.

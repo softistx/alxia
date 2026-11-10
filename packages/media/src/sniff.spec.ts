@@ -21,6 +21,9 @@ describe('sniffs', () => {
 		['audio/wav', bytes('RIFF', 0, 0, 0, 0, 'WAVE')],
 		['video/mp4', bytes(0, 0, 0, 0x18, 'ftypmp42')],
 		['video/webm', bytes(0x1a, 0x45, 0xdf, 0xa3)],
+		['video/quicktime', bytes(0, 0, 0, 0x14, 'ftypqt  ', 0, 0, 0, 0)],
+		['audio/aac', bytes(0xff, 0xf1, 0x50, 0x80)],
+		['audio/aac', bytes(0xff, 0xf9, 0x50, 0x80)],
 	])('%s', (type, head) => {
 		expect(sniffs(type, head)).toBe(true);
 	});
@@ -44,5 +47,48 @@ describe('sniffs', () => {
 		expect(canSniff('text/x-unknown')).toBe(false);
 		expect(sniffs('text/x-unknown', bytes('anything'))).toBe(false);
 		expect(sniffs('constructor', bytes('anything'))).toBe(false);
+	});
+
+	describe('video/quicktime', () => {
+		test('an MP4 or AVIF brand is not QuickTime', () => {
+			expect(sniffs('video/quicktime', bytes(0, 0, 0, 0x18, 'ftypmp42'))).toBe(
+				false,
+			);
+			expect(sniffs('video/quicktime', bytes(0, 0, 0, 0x18, 'ftypavif'))).toBe(
+				false,
+			);
+		});
+		test('a QuickTime brand is not AVIF', () => {
+			expect(sniffs('image/avif', bytes(0, 0, 0, 0x14, 'ftypqt  '))).toBe(false);
+		});
+		test('spoofed or truncated bytes are refused', () => {
+			expect(sniffs('video/quicktime', bytes('ftypqt  '))).toBe(false);
+			expect(sniffs('video/quicktime', bytes(0, 0, 0, 0x14, 'ftypqt'))).toBe(
+				false,
+			);
+			expect(sniffs('video/quicktime', bytes(0, 0, 0, 0x14, 'moovqt  '))).toBe(
+				false,
+			);
+			expect(sniffs('video/quicktime', bytes('<html>ftypqt  '))).toBe(false);
+			expect(sniffs('video/quicktime', new Uint8Array())).toBe(false);
+		});
+	});
+
+	describe('audio/aac', () => {
+		test('an MP3 frame is not ADTS', () => {
+			expect(sniffs('audio/aac', bytes(0xff, 0xfb, 0x90))).toBe(false);
+			expect(sniffs('audio/aac', bytes(0xff, 0xfa, 0x90))).toBe(false);
+			expect(sniffs('audio/aac', bytes('ID3', 4))).toBe(false);
+		});
+		test('an ADTS frame is not an MP4', () => {
+			expect(sniffs('video/mp4', bytes(0xff, 0xf1, 0x50, 0x80))).toBe(false);
+		});
+		test('spoofed or truncated bytes are refused', () => {
+			expect(sniffs('audio/aac', bytes(0xff))).toBe(false);
+			expect(sniffs('audio/aac', bytes(0xff, 0xe1))).toBe(false);
+			expect(sniffs('audio/aac', bytes(0xff, 0xf3))).toBe(false);
+			expect(sniffs('audio/aac', bytes(0xfe, 0xf1))).toBe(false);
+			expect(sniffs('audio/aac', new Uint8Array())).toBe(false);
+		});
 	});
 });

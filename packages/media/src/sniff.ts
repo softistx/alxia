@@ -27,10 +27,13 @@ export const MEDIA_SIGNATURES: Readonly<Record<string, Signature>> = {
 	'application/pdf': (h) => at(h, 0, ascii('%PDF-')),
 	'audio/mpeg': (h) =>
 		at(h, 0, ascii('ID3')) || (h[0] === 0xff && ((h[1] ?? 0) & 0xe0) === 0xe0),
+	// ADTS: 12 sync bits, then the layer bits (00), which tells it from MP3.
+	'audio/aac': (h) => h[0] === 0xff && ((h[1] ?? 0) & 0xf6) === 0xf0,
 	'audio/ogg': (h) => at(h, 0, ascii('OggS')),
 	'audio/wav': (h) => at(h, 0, ascii('RIFF')) && at(h, 8, ascii('WAVE')),
 	'audio/mp4': (h) => at(h, 4, ascii('ftyp')),
 	'video/mp4': (h) => at(h, 4, ascii('ftyp')),
+	'video/quicktime': (h) => at(h, 4, ascii('ftyp')) && at(h, 8, ascii('qt  ')),
 	'video/webm': (h) => at(h, 0, [0x1a, 0x45, 0xdf, 0xa3]),
 };
 
