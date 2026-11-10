@@ -59,7 +59,9 @@ describe('sniffs', () => {
 			);
 		});
 		test('a QuickTime brand is not AVIF', () => {
-			expect(sniffs('image/avif', bytes(0, 0, 0, 0x14, 'ftypqt  '))).toBe(false);
+			expect(sniffs('image/avif', bytes(0, 0, 0, 0x14, 'ftypqt  '))).toBe(
+				false,
+			);
 		});
 		test('spoofed or truncated bytes are refused', () => {
 			expect(sniffs('video/quicktime', bytes('ftypqt  '))).toBe(false);
