@@ -1,5 +1,11 @@
 # @alxia/events
 
+## 0.2.1
+
+### Patch Changes
+
+- [#655](https://github.com/softistx/alxia/pull/655) [`2f76be4`](https://github.com/softistx/alxia/commit/2f76be4ee2de3f2d1863fc03d1dddd55b58aa597) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The `@softistx/redis` peer accepts every release from 0.14 to 0.18 (softistx/alxia#449): `^0.14.0 || ^0.15.0 || ^0.16.0 || ^0.17.0 || ^0.18.0`, where it was `^0.14.0` alone. The development dependency moves to 0.18.0. Nothing changes in `@alxia/events` itself.
+
 ## 0.2.0
 
 ### Minor Changes

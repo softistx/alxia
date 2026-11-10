@@ -1,5 +1,11 @@
 # @alxia/rate-limit
 
+## 0.6.0
+
+### Minor Changes
+
+- [#656](https://github.com/softistx/alxia/pull/656) [`0053e74`](https://github.com/softistx/alxia/commit/0053e74be861db52fd407e7c10747935f60bdfae) Thanks [@SteveGT96](https://github.com/SteveGT96)! - feat(rate-limit): export `ipv6Network(address, prefix)`, the network `ipv6Prefix` groups an IPv6 client by
+
 ## 0.5.5
 
 ### Patch Changes

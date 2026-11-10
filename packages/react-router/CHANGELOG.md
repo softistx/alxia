@@ -1,5 +1,13 @@
 # @alxia/react-router
 
+## 0.57.1
+
+### Patch Changes
+
+- [#654](https://github.com/softistx/alxia/pull/654) [`5159dc9`](https://github.com/softistx/alxia/commit/5159dc9b87da520108b64941dbdd70953a21ed2c) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Docs: one recipe for security headers. `pageHeaders` in `configure` for the pages, `secureHeaders` without a policy and without cache headers in `beforeAll` for the client's files (nosniff, CORP, HSTS); the customising-the-server and CSP nonce guides now agree, and the troubleshooting entry for headers missing on assets gives the fix.
+- Updated dependencies []:
+  - @alxia/proxy@0.4.10
+
 ## 0.57.0
 
 ### Minor Changes

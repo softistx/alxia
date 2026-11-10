@@ -18,7 +18,7 @@
         "@alxia/compress": "^0.3.14",
         "@alxia/core": "^0.19.0",
         "@alxia/logger": "^0.6.11",
-        "@alxia/react-router": "^0.57.0",
+        "@alxia/react-router": "^0.57.1",
         "@alxia/secure-headers": "^0.5.4",
         "@react-router/serve": "^8.5.0",
         "isbot": "^5.2.2",
@@ -171,7 +171,7 @@
     },
     "packages/events": {
       "name": "@alxia/events",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "devDependencies": {
         "@alxia/modules": "workspace:^",
         "@alxia/tenancy": "workspace:^",
@@ -194,7 +194,7 @@
     },
     "packages/graphql": {
       "name": "@alxia/graphql",
-      "version": "0.14.0",
+      "version": "0.15.0",
       "devDependencies": {
         "@alxia/core": "workspace:^",
         "@alxia/logger": "workspace:^",
@@ -296,7 +296,7 @@
     },
     "packages/media": {
       "name": "@alxia/media",
-      "version": "0.5.0",
+      "version": "0.6.0",
       "devDependencies": {
         "@alxia/core": "workspace:^",
         "@softistx/image": "^0.5.0",
@@ -353,7 +353,7 @@
     },
     "packages/rate-limit": {
       "name": "@alxia/rate-limit",
-      "version": "0.5.5",
+      "version": "0.6.0",
       "devDependencies": {
         "@alxia/core": "workspace:^",
         "@types/bun": "^1.4.4",
@@ -366,7 +366,7 @@
     },
     "packages/react-router": {
       "name": "@alxia/react-router",
-      "version": "0.57.0",
+      "version": "0.57.1",
       "bin": {
         "alxia-react-router": "./dist/cli/index.js",
       },
@@ -442,7 +442,7 @@
     },
     "packages/redis": {
       "name": "@alxia/redis",
-      "version": "0.7.0",
+      "version": "0.7.1",
       "devDependencies": {
         "@alxia/cache": "workspace:^",
         "@alxia/core": "workspace:^",
