@@ -221,7 +221,7 @@ describe('useSectionSave', () => {
 		expect(noticeOf()).toBeUndefined();
 	});
 
-	test("a refusal's own message is an error notice, and the form's message is set on root.server only through field errors", async () => {
+	test("a refusal's own message is an error notice", async () => {
 		await mount({
 			ok: false,
 			intent: 'identity',
@@ -265,6 +265,27 @@ describe('useSectionSave', () => {
 });
 
 describe('useRowSave', () => {
+	test('a reload re-bases the version the row posts', async () => {
+		await mount(
+			{ ok: false, intent: 'update', stale: true, error: '', fieldErrors: {} },
+			RowPage,
+		);
+		await submit();
+		page.version = 2;
+		page.fresh = 'Newer';
+		await act(async () => {
+			page.save?.notice?.kind === 'stale' && page.save.notice.reload();
+		});
+		await wait(200);
+		await submit();
+		expect(page.openedVersions.at(-1)).toBe(2);
+	});
+
+	test('opening resets the form to the record', async () => {
+		await mount({ ok: true, intent: 'update' }, RowPage);
+		expect(page.form.values.name).toBe('Stored');
+	});
+
 	test('posts the version the row was opened on', async () => {
 		await mount({ ok: true, intent: 'update' }, RowPage);
 		page.version = 1;

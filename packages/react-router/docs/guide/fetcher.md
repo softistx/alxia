@@ -225,7 +225,7 @@ The hooks are headless: they return data, and the app draws it. `notice` is
 `{ kind: 'stale', reload }` or `{ kind: 'error', message }` for the app's own
 alert (or `@softistx/material`'s `StaleNotice`), so the package carries no
 words and no component. The form is any object with `handleSubmit`, `reset`,
-`setError` and `setFocus` (React Hook Form's `useForm()` result fits).
+`setError` and `setFocus` (React Hook Form's `useForm()` result fits; the object must be stable across renders, as it is).
 
 ```tsx
 import { useSectionSave } from '@alxia/react-router/fetcher';

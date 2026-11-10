@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useRevalidator } from 'react-router';
 import type { SectionResult } from '../errors/section-action';
 import { useJsonFetcher } from '../errors/use-json-fetcher';
 import { type SectionForm, useSectionErrors } from './section-form';
+import { useSectionReload } from './section-reload';
 import {
 	fieldErrorsOf,
 	noticeOf,
@@ -64,11 +64,9 @@ export function useSectionSave<Values, Parsed>({
 }: SectionSaveOptions<Values, Parsed>): SectionSave {
 	const { fetcher, post, busy } =
 		useJsonFetcher<() => Promise<SectionResult>>();
-	const revalidator = useRevalidator();
 	const answer = fetcher.data?.intent === intent ? fetcher.data : undefined;
 	// The answer a reload or a cancel put aside: it is shown no more.
 	const [setAside, setSetAside] = useState<SectionResult>();
-	const [reloading, setReloading] = useState(false);
 	const shown = answer === setAside ? undefined : answer;
 
 	const latest = useRef({ record, onSaved, onRefilled });
@@ -84,39 +82,10 @@ export function useSectionSave<Values, Parsed>({
 		latest.current.onSaved();
 	}, [fetcher.state, answer, form]);
 
-	// The reload ends once the page read the record again: the router's state
-	// reaches React in a transition, so the render that follows the click can
-	// still say "idle" with the old record. It is over when the revalidation
-	// was seen running and is idle again, when the record itself changed, or a
-	// moment after the revalidation's promise resolved (a record that did not
-	// change).
-	const recordKey = JSON.stringify(record);
-	const asked = useRef({ key: '', loading: false });
-	const [settled, setSettled] = useState(false);
-	const settleTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-	useEffect(() => () => clearTimeout(settleTimer.current), []);
-	useEffect(() => {
-		if (!reloading) return;
-		if (revalidator.state === 'loading') {
-			asked.current.loading = true;
-			return;
-		}
-		if (!settled && !asked.current.loading && recordKey === asked.current.key) {
-			return;
-		}
-		form.reset(latest.current.record);
-		latest.current.onRefilled?.();
-		setReloading(false);
-		setSettled(false);
-	}, [reloading, settled, revalidator.state, recordKey, form]);
-
+	const reload = useSectionReload(form, record, latest);
 	const notice = noticeOf(refusalOf(shown), () => {
 		setSetAside(answer);
-		asked.current = { key: recordKey, loading: false };
-		setReloading(true);
-		void Promise.resolve(revalidator.revalidate()).then(() => {
-			settleTimer.current = setTimeout(() => setSettled(true), 100);
-		});
+		reload();
 	});
 
 	return {

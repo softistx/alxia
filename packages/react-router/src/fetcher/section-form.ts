@@ -3,7 +3,8 @@ import type { FormErrors } from '../errors/form-errors';
 
 /**
  * What the section hooks use of a form: React Hook Form's `useForm()` result
- * fits as it is, and so does any form with these four methods.
+ * fits as it is, and so does any form with these four methods. The object
+ * must be stable across renders (the hooks list it as an effect dependency).
  */
 export interface SectionForm<Values, Parsed> {
 	handleSubmit(
@@ -34,8 +35,8 @@ function firstInPage(names: string[]): string | undefined {
 
 /**
  * Puts a refusal on the form: a message under each refused field
- * (`type: 'server'`), the first of them focused, and the form's own message on
- * `root.server`. `focusOf` (a stable function) names the field to focus for a
+ * (`type: 'server'`) and the first of them focused.
+ * `focusOf` (a stable function) names the field to focus for a
  * refused name that is no registered field itself.
  */
 export function useSectionErrors<Values, Parsed>(
@@ -51,11 +52,5 @@ export function useSectionErrors<Values, Parsed>(
 		}
 		const first = firstInPage(fields.map(([name]) => name));
 		if (first) form.setFocus(focusOf(first) as never);
-		if (errors.formError) {
-			form.setError('root.server' as never, {
-				type: 'server',
-				message: errors.formError,
-			});
-		}
 	}, [errors, form, focusOf]);
 }

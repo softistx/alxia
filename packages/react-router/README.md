@@ -1330,7 +1330,7 @@ version as a `notice` with a reload, a reset from `record` on success. The hook
 is headless: `notice` is data for your own alert.
 
 ```tsx
-// action
+// action: `const { intent, ...input } = await readJson(request)`, then
 return sectionAction(apiErrors, 'en', intent, () => api.update(input), {
 	fieldOf: (path) => (path.startsWith('input.') ? path.slice(6) : undefined),
 	isStale: (error) => isVersionConflict(error), // yours
