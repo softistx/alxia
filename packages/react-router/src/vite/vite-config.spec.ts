@@ -46,6 +46,11 @@ describe('react-router.config.ts the plugin does not serve', () => {
 			join(fixture.root, 'app', 'routes.ts'),
 			"import { index, type RouteConfig } from '@react-router/dev/routes';\n\nexport default [index('routes/plain.tsx')] satisfies RouteConfig;\n",
 		);
+		// ... and no root loader either.
+		await Bun.write(
+			join(fixture.root, 'app', 'root.tsx'),
+			"import { Outlet } from 'react-router';\n\nexport default function Root() {\n\treturn <Outlet />;\n}\n",
+		);
 		await Bun.write(
 			join(fixture.root, 'app', 'routes', 'plain.tsx'),
 			'export default function Plain() {\n\treturn <p>plain</p>;\n}\n',

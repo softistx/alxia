@@ -143,7 +143,11 @@ async function placeOf(
 	ctx: MediaContext<object>,
 ): Promise<MediaPlace> {
 	const prefix = await context.keyPrefix?.(ctx, kind.name);
-	return mediaPlace(kind.name, checkedPrefix(prefix));
+	return mediaPlace(
+		kind.name,
+		checkedPrefix(prefix),
+		kind.renditions?.keyExtension,
+	);
 }
 
 /** A handler whose refusals are answered, not thrown. */

@@ -223,7 +223,9 @@ upload progress.
 
 It resolves `{ key, contentType, size }` and rejects with a `MediaUploadError`:
 `status` is the HTTP status (`0` when there was none), `code` the `error` of the
-JSON refusal when there is one, and `reason` one of:
+JSON refusal when there is one, `retryAfter` the seconds the answer's
+`Retry-After` header asks to wait (whole seconds or an HTTP date; `undefined`
+when absent or invalid), and `reason` one of:
 
 | reason | when |
 | --- | --- |
@@ -239,6 +241,13 @@ JSON refusal when there is one, and `reason` one of:
 | `network` | the request got no answer |
 | `invalid_response` | a 2xx whose body is not `{ key, contentType, size }` |
 | `aborted` | the `signal` fired |
+
+```ts
+if (error instanceof MediaUploadError && error.reason === 'rate_limited') {
+	const minutes = Math.ceil((error.retryAfter ?? 60) / 60);
+	// "Patientez {minutes} minute(s)" in the page's language
+}
+```
 
 Word the `reason` in the page's own language; a server-side `onRefusal` does
 not change `reason`, which comes from the status.

@@ -11,5 +11,6 @@ export default [
 	route('login', 'routes/login.tsx'),
 	route('live', 'routes/live.tsx'),
 	route('refused', 'routes/refused.tsx'),
+	route('gated', 'routes/gated.tsx'),
 	route('online', 'routes/online.tsx'),
 ] satisfies RouteConfig;

@@ -228,3 +228,38 @@ describe('the package entry, on the fixture', () => {
 		expect(elapsed).toBeLessThan(50 + 1_000 + 1_000);
 	}, 5_000);
 });
+
+describe('the root route when a middleware throws', () => {
+	const gated = (language: string) =>
+		app().request('/gated', {
+			headers: { ...browser, 'x-lang': language },
+		});
+
+	test('the error page is rendered in the request language', async () => {
+		const response = await gated('fr');
+		expect(response.status).toBe(403);
+		expect(await response.text()).toContain('<html lang="fr">');
+	});
+
+	test('a root loader that ran is not overwritten', async () => {
+		const response = await app().request('/', {
+			headers: { ...browser, 'x-lang': 'fr' },
+		});
+		expect(await response.text()).toContain('<html lang="fr">');
+	});
+
+	test('a rootData option replaces the default', async () => {
+		const entry = createEntry({ rootData: () => ({ language: 'ar' }) });
+		const own: ServerBuild = {
+			...build,
+			entry: {
+				...build.entry,
+				module: { ...build.entry.module, default: entry.handleRequest },
+			},
+		};
+		const response = await app(own).request('/gated', {
+			headers: { ...browser, 'x-lang': 'fr' },
+		});
+		expect(await response.text()).toContain('<html lang="ar">');
+	});
+});

@@ -91,7 +91,7 @@ they read, and `plugin` refuses an app that does not give it).
 | `DELETE <prefix>/<kind>/<key>` | for a kind with `authorizeDelete`: removes the file and every rendition listed in `sizes`; `204`, also when nothing was there |
 
 `prefix` is `/media` by default. A file lives in the bucket at
-`<kind>/<key>` (`<kind>/<key>/<size>` for a rendition).
+`<kind>/<key>` (`<kind>/<key>/<size>` for a rendition, `<size>.<ext>` with `keyExtension`).
 
 ## A kind
 
@@ -105,7 +105,7 @@ they read, and `plugin` refuses an app that does not give it).
 | `authorizeDelete(ctx, key)` | optional; declaring it mounts `DELETE`; `false` is a 403; `{ code: 'in_use', status: 409 }` refuses with that code and status |
 | `throttle(ctx)` | optional, called after `authorizeWrite` and before a byte is read: `true`/nothing lets it through, `false` is a 429, a number is a 429 with that `Retry-After` |
 | `sizes` | optional names of renditions stored beside the file |
-| `renditions` | optional `{ types, make }`: what each upload is made into, stored under its `sizes` before the `PUT` answers. `withImageRendition` gives one |
+| `renditions` | optional `{ types, make }`: what each upload is made into, stored under its `sizes` before the `PUT` answers. `withImageRendition` gives one. Its optional `keyExtension` (a file extension) ends every rendition key in it, for a bucket that stores `<size>.webp`; `withImageRendition({ keyExtension: true })` takes the format's |
 | `keepOriginal` | `true` by default. `false` stores the renditions alone: the upload is held in memory (up to `maxBytes`), made into its sizes and never written, so its EXIF/GPS never reaches the bucket; `GET <kind>/<key>` is then a 404. Needs `renditions` |
 | `cacheControl` | optional `Cache-Control` of the kind's 200, 206 and 304 answers; default `private, max-age=31536000, immutable` (`public, …` for a public kind). `'private, no-cache'` makes the browser revalidate on every use, so `authorizeRead` runs each time and the `ETag` answers a cheap `304`. Refusals stay `no-store` |
 | `sniff` | `true` by default: the first bytes must be those of the declared type, and a type with no known signature is refused at declaration. `'known'` checks the types that have a signature and takes the others in `accept` as declared (a kind mixing PDF and docx). `false` checks none |
@@ -130,7 +130,7 @@ handling (a `500` by default), as any handler's would. `authorizeWrite` and
 3. The `Content-Type` is in `accept`: 415.
 4. The declared `Content-Length` is within `maxBytes`: 413, before the body is read.
 5. The body is not empty: 400.
-6. The first bytes are the type's (PNG, JPEG, GIF, WebP, AVIF, PDF, MP3, Ogg, WAV, MP4 audio (`audio/mp4`), MP4 video, WebM): 415. With `sniff: 'known'` a type outside this list is not checked; with `sniff: false` none is.
+6. The first bytes are the type's (PNG, JPEG, GIF, WebP, AVIF, PDF, MP3, AAC (`audio/aac`, ADTS), Ogg, WAV, MP4 audio (`audio/mp4`), MP4 video, QuickTime (`video/quicktime`, brand `qt  `), WebM): 415. With `sniff: 'known'` a type outside this list is not checked; with `sniff: false` none is.
 7. For a kind with `renditions`, once the file is stored: its renditions are
    made and stored. A picture that cannot be made into them is 422 (or 415),
    and the file is removed.
@@ -255,7 +255,7 @@ peer in its bundle.
 picture it takes, made **at upload**: once the original is stored,
 `@softistx/image` decodes it (first bytes checked, EXIF rotation applied, the
 centred square of its short side, every piece of metadata stripped), resizes
-it to each size and stores it as a PNG at `<kind>/<key>/<size>`, before the
+it to each size and stores it as a PNG at `<kind>/<key>/<size>` (`<size>.png` with `keyExtension`), before the
 `PUT` answers. A `GET` only streams what was stored, with the same `Range`,
 `ETag` and `304` as the file, each size its own `ETag`. The original stays as
 uploaded.
@@ -329,8 +329,9 @@ JPEG and WebP. See the [guide](https://github.com/softistx/alxia/blob/develop/pa
 
 `newMediaKey()` makes one (a lower-case UUID), `isMediaKey(value)` checks one,
 `mediaObjectKey(kind, key, size?)` is its bucket key **when no `keyPrefix` is
-set**. With one, the object lives at `<prefix>/<kind>/<key>[/<size>]`:
-`mediaPlace(kind, prefix)(key, size?)` computes it, with the prefix your
+set** (and no `keyExtension`: it never adds one). With a prefix, the object lives at `<prefix>/<kind>/<key>[/<size>]`
+(`<size>.<ext>` with `keyExtension`):
+`mediaPlace(kind, prefix, extension?)(key, size?)` computes it, with the prefix your
 hook returns for that request. A key is the only thing a record keeps.
 
 ## Testing

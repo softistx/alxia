@@ -28,6 +28,10 @@ Nothing scheduled yet.
 
 ## Shipped
 
+### Unreleased
+
+- **`ipv6Network(address, prefix)` exported.** The network `ipv6Prefix` groups a client by, for a key of your own or another package that groups clients the same way (`@alxia/graphql`'s `fieldRateLimit`).
+
 ### 0.5.0
 
 - **An IPv6 client counted by its network.** `ipv6Prefix: 64` makes the

@@ -18,7 +18,7 @@ language and text direction.
 
 ## The nonce on the server
 
-With `secureHeaders({ nonce: true })` the context carries a fresh nonce per
+With `pageHeaders` (or `secureHeaders({ nonce: true })`) the context carries a fresh nonce per
 request ([A CSP nonce](csp-nonce.md)). The server render needs it in the
 React tree too, so that the root, and every boundary that replaces it, can
 read it with `useNonce()`. Wrap the router in `entry.server.tsx`:
@@ -208,6 +208,8 @@ const entry = createEntry({
 	nonce: (loadContext, request) => nonceFor(request),
 	// Default: isbot(userAgent)
 	isBot: (userAgent) => /bot|crawl|spider/i.test(userAgent),
+	// Default: { language } from alxia's context, when a middleware set one
+	rootData: (loadContext, request) => ({ language: 'fr' }),
 	// Default: console.error
 	onError: (error) => logger.error(error),
 });
@@ -223,7 +225,17 @@ export default entry.handleRequest;
 | `streamTimeout` | `5_000` | ms React Router waits for a pending promise; export it as `streamTimeout` |
 | `nonce` | `nonceOf(loadContext)` | this response's CSP nonce |
 | `isBot` | `isbot`, imported when no `isBot` is given | whether a user agent gets the whole page |
+| `rootData` | `{ language }` from alxia's context | the root's loader data when its loader did not run (a middleware threw), for the error page |
 | `onError` | `console.error` | an error after the shell is out |
+
+When a route's middleware throws (an access gate), React Router skips every
+loader and renders the root's error boundary: the root's data is missing.
+The entry fills it for the server render, so `useMatches()` finds
+`{ language }` under `'root'` in `Layout` (`useRouteLoaderData('root')` is
+`undefined` there). The data the browser hydrates from is encoded before the
+entry runs and stays without it: `pageLanguage` reads `<html lang>` there,
+in a single-page build too (its fallback HTML has no root data either).
+It never replaces the data of a root loader that ran.
 
 An error inside a `<Suspense>` that fails during the first render pass, before the shell is out, turns the status into 500 and is not reported to `onError`, as in React Router's own entry; log it in the route's loader or `ErrorBoundary`.
 
@@ -303,7 +315,8 @@ export const meta: Route.MetaFunction = ({ matches }) => [
 
 - `pageLanguage(language)` is the supported language, else the fallback. In
   the browser the one picked with `chooseLanguage(language)` wins, and the
-  last one seen stands in when the root's data is gone. On the server it
+  last one seen stands in when the root's data is gone; with none seen yet
+  (a page the server rendered as an error), the language of `<html lang>`. On the server it
   remembers nothing: one module serves every request. A server that
   registers a DOM shim globally (happy-dom or jsdom) is read as a browser:
   pass `browser: false` there.

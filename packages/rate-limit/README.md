@@ -114,6 +114,7 @@ nothing.
 | `rateLimit(options)` | the middleware: gives `rateLimit` to what runs after it, or answers the 429 |
 | `MemoryStore` | a fixed window in one process's memory |
 | `RateLimitStore`, `Decision`, `Policy`, `PolicyStore` | a store's contract; `PolicyStore` is a store with its own `policy`, which `rateLimit` reads `limit` and `windowMs` from |
+| `ipv6Network(address, prefix)` | the IPv6 network `ipv6Prefix` groups a client by, as `2001:db8:1:2::/64`; an IPv4 or unparsable text is returned as it is |
 | `RateLimit`, `RateLimitedBody`, `RateLimitInfo`, `RateLimitOptions` | its types: `RateLimit<Requires>` is the middleware `rateLimit()` returns |
 
 ## Documentation

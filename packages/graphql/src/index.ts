@@ -9,6 +9,15 @@ export {
 	graphqlExecutor,
 } from './executor';
 export {
+	type CostlessStore,
+	type FieldDecision,
+	type FieldLimit,
+	type FieldRateLimitOptions,
+	type FieldRule,
+	fieldRateLimit,
+	limitFromStore,
+} from './field-rate-limit';
+export {
 	type GraphQLContext,
 	type GraphQLOptions,
 	type GraphQLWsContext,

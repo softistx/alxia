@@ -789,27 +789,26 @@ never hydrates, and a `<Form>` does not post (`form-action 'none'`).
 'none'; frame-ancestors 'none'`, suits an API. A page loads its bundles
 from `/assets`, runs React Router's inline scripts, and posts forms.
 
-**Fix:** give the app a policy that allows the page's own scripts:
+**Fix:** use `pageHeaders` for the pages, a strict policy with a nonce per
+request and no `'unsafe-inline'` in `script-src`, and `secureHeaders` without
+a policy in `beforeAll` for the client's files
+([the recipe](guide/csp-nonce.md#1-the-headers-in-appserverts)); the entry
+passes the nonce on ([guide](guide/csp-nonce.md#a-csp-nonce)):
 
 ```ts
 // app/server.ts
 import { createServer } from '@alxia/react-router';
-import { secureHeaders } from '@alxia/secure-headers';
+import { pageHeaders, secureHeaders } from '@alxia/secure-headers';
 
 export default createServer({
-	configure: (app) =>
-		app.use(
-			secureHeaders({
-				contentSecurityPolicy:
-					"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'self'; frame-ancestors 'none'",
-			}),
-		),
+	beforeAll: (app) => app.use(secureHeaders({ contentSecurityPolicy: false })),
+	configure: (app) => app.use(pageHeaders({ https: true })),
 });
 ```
 
-or `contentSecurityPolicy: false`. Better than `'unsafe-inline'`: a nonce
-per request, with `nonce: true` and `nonceOf(loadContext)` in
-`entry.server.tsx` ([guide](guide/csp-nonce.md#a-csp-nonce)).
+If you must write the policy by hand, give `secureHeaders` a
+`contentSecurityPolicy` that names `script-src 'self'` and `nonce: true`
+(the nonce is added to `script-src`), never `'unsafe-inline'` there.
 
 ### `Refused to execute inline script because it violates the following Content Security Policy directive: "script-src 'self' 'nonce-…'"`
 
@@ -822,7 +821,7 @@ around the router (an entry of your own that does not provide it), so
 `InlineScript` renders a bare `<script>`. The browser then refuses it, and
 the page flashes the wrong theme.
 
-**Fix:** wrap the router in the nonce `secureHeaders({ nonce: true })`
+**Fix:** wrap the router in the nonce `pageHeaders` (or `secureHeaders({ nonce: true })`)
 made, in `entry.server.tsx`, or pass one to the script:
 
 ```tsx
@@ -1013,16 +1012,17 @@ fallback language although the visitor uses another.
 **Why:** a child route's error keeps the root's loader data. React Router
 keeps `loaderData` for every loader that succeeded, so
 `useRouteLoaderData('root')` still has it in `Layout` and `ErrorBoundary`.
-The data is missing in only two cases:
+The data is missing in only three cases:
 
 - the URL matches no route, which is a 404 that runs no loader at all, the
   root's included;
-- the root's own loader threw.
+- the root's own loader threw;
+- a route's middleware threw (an access gate): React Router skips every
+  loader and renders the root's error boundary.
 
 With no data, `pageLanguage(undefined)` has no language to read. In the
 browser it keeps the last language it saw and the one picked with
-`chooseLanguage`; a document the server renders as an error has seen
-neither, so the fallback shows.
+`chooseLanguage`, else reads `<html lang>`, which the server rendered.
 
 **Fix, 404:** add a splat route whose loader throws a 404, so the URL
 matches and the root loader runs:
@@ -1043,12 +1043,21 @@ export const loader = () => {
 };
 ```
 
+**Fix, middleware:** none is needed from the package's entry
+(`@alxia/react-router/entry`, or `createEntry()`): it puts `{ language }`
+from alxia's context (`@alxia/language`) in the root's data for the server
+render, and the browser reads `<html lang>`. An entry of your own does the
+same by writing `{ language: alxiaOf(loadContext).language }` into
+`routerContext.staticHandlerContext.loaderData.root` when it is missing;
+`createEntry({ rootData })` gives the root other data.
+
 **Fix, root loader:** keep the root loader to `{ language: alxia.language }`,
 with nothing fallible in it. Load fallible data in child routes, or catch it
 and return it as a field.
 
 **Fix, client:** none is needed: a failed client navigation keeps the last
-language through `pageLanguage`.
+language through `pageLanguage`, and a document the server rendered as an
+error reads `<html lang>`.
 
 ### `Error: You must render this element inside a <HydratedRouter> element`
 
@@ -2495,15 +2504,29 @@ createServer({
 
 ### The logger, CORS or secure headers miss the client's files
 
-A middleware in `configure` runs for the routes declared after it. The
-client's files are declared before `configure`, after `beforeAll`: what must
-see them too goes in `beforeAll`.
+**When:** `pageHeaders` or `secureHeaders` is in `configure`, and a file under
+`build/client` (`/assets/*`, `public/`) answers with no `x-content-type-options`,
+`cross-origin-resource-policy` or `strict-transport-security`; the pages have
+them.
+
+**Why:** a middleware in `configure` runs for the routes declared after it.
+The client's files are declared before `configure`, after `beforeAll`.
+
+**Fix:** keep `pageHeaders` in `configure` for the pages, and add
+`secureHeaders` in `beforeAll` for the files, without a policy and without
+cache headers, so their `Cache-Control` stays as served
+([the recipe](guide/csp-nonce.md#1-the-headers-in-appserverts)):
 
 ```ts
 createServer({
-	beforeAll: (app) => app.use(logger()).use(secureHeaders()),
+	beforeAll: (app) =>
+		app.use(logger()).use(secureHeaders({ contentSecurityPolicy: false })),
+	configure: (app) => app.use(pageHeaders({ https: true })),
 });
 ```
+
+Do not set `cacheControl` on the `beforeAll` one: `no-store` would reach
+`/assets` and end their caching.
 
 ### A `page()` is not served under `react-router dev`
 
@@ -3416,6 +3439,16 @@ try {
 } catch (error) {
 	if (error instanceof MediaUploadError && error.reason === 'aborted') return; // not a failure to show
 	throw error;
+}
+```
+
+### `MediaUploadError.retryAfter` is `undefined` on a 429
+
+`retryAfter` is the `Retry-After` header of the refusal, in seconds (an HTTP date is converted to the seconds left). It is `undefined` when the answer has no such header or its value is neither whole seconds nor a date, so keep a default wait for that case. If a reverse proxy in front of the app drops the header, let it through; the media proxy itself forwards `Retry-After`. When the page and the API are on different origins, the browser hides the header unless the response sends `Access-Control-Expose-Headers: Retry-After`.
+
+```ts
+if (error instanceof MediaUploadError && error.reason === 'rate_limited') {
+	const seconds = error.retryAfter ?? 60;
 }
 ```
 

@@ -117,8 +117,9 @@ export const logos = defineMediaKind({
 
 The kind accepts a type whose first bytes this package cannot check, so it
 could not refuse a file that lies about its type. Either accept only the
-types it knows (PNG, JPEG, GIF, WebP, AVIF, PDF, MP3, Ogg, WAV, MP4 audio
-(`audio/mp4`), MP4 video, WebM), or, when the kind mixes them with types it
+types it knows (PNG, JPEG, GIF, WebP, AVIF, PDF, MP3, AAC (`audio/aac`, raw ADTS), Ogg,
+WAV, MP4 audio (`audio/mp4`), MP4 video, QuickTime (`video/quicktime`, an
+iPhone `.mov`), WebM), or, when the kind mixes them with types it
 does not know (docx, xlsx, CSV), set `sniff: 'known'`: the known types keep
 their first-bytes check and the others are taken as declared. `sniff: false`
 checks none:
@@ -205,6 +206,19 @@ be stored nowhere.
 The kind's `cacheControl` is empty, blank, or has a line break in it.
 
 **Fix:** give one header value, for example `cacheControl: 'private, no-cache'`.
+
+### `TypeError: defineMediaKind(…): renditions keyExtension must be lower-case letters and digits with no dot`
+
+A custom `renditions` sets `keyExtension: '.webp'` (or `'WEBP'`).
+
+**Fix:** write the extension alone: `keyExtension: 'webp'`.
+
+### Reads of an existing `.../256.webp` object answer `404`
+
+Rendition keys carry no extension by default (`<key>/256`).
+
+**Fix:** declare `withImageRendition({ ..., keyExtension: true })` (see the
+guide, "Keeping the file extension on rendition keys").
 
 ### `TypeError: @alxia/media: keyPrefix gave …`
 
@@ -444,7 +458,8 @@ with the other sizes still served. Make the missing renditions once, in a
 script over the existing keys: open the original at `mediaObjectKey(kind,
 key)` (with a `keyPrefix`, `mediaPlace(kind, prefix)(key)`), pass its bytes to the kind's `renditions.make({ key, contentType,
 bytes })`, and `bucket.put` each rendition it returns at
-`mediaObjectKey(kind, key, rendition.size)` (or `mediaPlace`) with its `contentType`. Or ask
+`mediaObjectKey(kind, key, rendition.size)`, or, with a prefix or a `keyExtension`,
+`mediaPlace(kind, prefix, kind.renditions?.keyExtension)(key, rendition.size)`, with its `contentType`. Or ask
 for the picture again.
 
 ### `409 in_use` (or another code of your own) on a `DELETE`
