@@ -1,5 +1,22 @@
 # @alxia/react-router
 
+## 0.58.0
+
+### Minor Changes
+
+- [#665](https://github.com/softistx/alxia/pull/665) [`0c2fb2c`](https://github.com/softistx/alxia/commit/0c2fb2cd701b717b31b19f32249bf1113d5c4a5b) Thanks [@SteveGT96](https://github.com/SteveGT96)! - feat(react-router): `uploadMedia` takes a `query` option (`?fx=0.4&fy=0.6` on the `PUT`), and `MediaUploadError` carries the refusal's JSON `body` ([#663](https://github.com/softistx/alxia/issues/663))
+
+- [#666](https://github.com/softistx/alxia/pull/666) [`d779612`](https://github.com/softistx/alxia/commit/d77961296b533af76e2a54a94a098b060e7d8afc) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `@alxia/react-router/help`: per-role flow docs (`docs/flows/<name>.<lang>.md`, a front-matter with `id`, `title`, `roles`, `routes` and per-step `captures`, one `##` section per step, four WebP captures per screenshot). `loadHelpFlows` parses and validates them at build time from `import.meta.glob`, with errors naming the file and line, and resolves the captures to URLs; `useHelpFlows` (and the pure `resolveHelp`) answers the flows of the current route matches and the user's roles, the role to preselect and the other roles, falling back to the role overviews, in the shape of the `HelpSheet` of `@softistx/material`. `@alxia/react-router/help/check` and `alxia-react-router help check` fail the green bar when a screen route is covered by no flow (with an ignore list), a flow cites an unknown route, or a capture is missing. Fixes [#664](https://github.com/softistx/alxia/issues/664).
+
+- [#657](https://github.com/softistx/alxia/pull/657) [`c481504`](https://github.com/softistx/alxia/commit/c481504fea70fb4cda4fe1bb2124dfe0781eff76) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `useSectionSave` and `useRowSave` (`/fetcher`) and `sectionAction` (`/errors`): save one section of a read-only record, or one row of a list, in place through the route's action. The action answers `{ ok: true, intent }` or the refusal (field errors, `stale`, status); the headless hook posts the values as JSON with the `intent`, ignores another section's answer, sets and focuses field refusals, returns a stale `notice` with a reload (revalidate, then refill the form) and resets the form from the record on success. The stale check and the field mapping are the app's parameters. Fixes [#651](https://github.com/softistx/alxia/issues/651).
+
+### Patch Changes
+
+- [#654](https://github.com/softistx/alxia/pull/654) [`5159dc9`](https://github.com/softistx/alxia/commit/5159dc9b87da520108b64941dbdd70953a21ed2c) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Docs: one recipe for security headers. `pageHeaders` in `configure` for the pages, `secureHeaders` without a policy and without cache headers in `beforeAll` for the client's files (nosniff, CORP, HSTS); the customising-the-server and CSP nonce guides now agree, and the troubleshooting entry for headers missing on assets gives the fix.
+- Updated dependencies [[`426692d`](https://github.com/softistx/alxia/commit/426692dc4f4bba4360aed8ae8dbad62bbd043ae0)]:
+  - @alxia/core@0.20.0
+  - @alxia/proxy@0.4.11
+
 ## 0.57.0
 
 ### Minor Changes
