@@ -117,8 +117,9 @@ export const logos = defineMediaKind({
 
 The kind accepts a type whose first bytes this package cannot check, so it
 could not refuse a file that lies about its type. Either accept only the
-types it knows (PNG, JPEG, GIF, WebP, AVIF, PDF, MP3, Ogg, WAV, MP4 audio
-(`audio/mp4`), MP4 video, WebM), or, when the kind mixes them with types it
+types it knows (PNG, JPEG, GIF, WebP, AVIF, PDF, MP3, AAC (`audio/aac`, raw ADTS), Ogg,
+WAV, MP4 audio (`audio/mp4`), MP4 video, QuickTime (`video/quicktime`, an
+iPhone `.mov`), WebM), or, when the kind mixes them with types it
 does not know (docx, xlsx, CSV), set `sniff: 'known'`: the known types keep
 their first-bytes check and the others are taken as declared. `sniff: false`
 checks none:
