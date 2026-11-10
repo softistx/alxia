@@ -18,7 +18,7 @@ language and text direction.
 
 ## The nonce on the server
 
-With `secureHeaders({ nonce: true })` the context carries a fresh nonce per
+With `pageHeaders` (or `secureHeaders({ nonce: true })`) the context carries a fresh nonce per
 request ([A CSP nonce](csp-nonce.md)). The server render needs it in the
 React tree too, so that the root, and every boundary that replaces it, can
 read it with `useNonce()`. Wrap the router in `entry.server.tsx`:

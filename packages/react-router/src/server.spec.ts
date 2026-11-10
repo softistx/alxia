@@ -7,6 +7,7 @@ import {
 	createServer,
 	isReactRouterRoute,
 } from '@alxia/react-router';
+import { pageHeaders, secureHeaders } from '@alxia/secure-headers';
 import { configure } from '../fixture/base';
 import { browser, CLIENT, text } from '../test/fixture';
 import { build, loadBuild } from '../test/react-router-helpers';
@@ -52,6 +53,45 @@ describe('createServer', () => {
 			beforeAll: (app) => app.derive(refused),
 		}).create({ build, client: CLIENT });
 		expect((await asset(first)).status).toBe(401);
+	});
+
+	test("beforeAll's secureHeaders reaches the client's files and keeps their cache headers, configure's pageHeaders the pages", async () => {
+		const app = createServer({
+			beforeAll: (app) =>
+				app.use(
+					secureHeaders({
+						contentSecurityPolicy: false,
+						strictTransportSecurity: 'max-age=31536000; includeSubDomains',
+					}),
+				),
+			configure: (app) => app.use(pageHeaders({ https: true })),
+		}).create({ build, client: CLIENT });
+		const asset = await app.request('/robots.txt');
+		expect(asset.status).toBe(200);
+		expect(asset.headers.get('x-content-type-options')).toBe('nosniff');
+		expect(asset.headers.get('cross-origin-resource-policy')).toBe(
+			'same-origin',
+		);
+		expect(asset.headers.get('strict-transport-security')).toContain(
+			'max-age=',
+		);
+		expect(asset.headers.has('content-security-policy')).toBe(false);
+		// The client's files keep the cache header they were served with.
+		expect(asset.headers.get('cache-control')).not.toContain('no-store');
+		const page = await app.request('/', { headers: browser });
+		expect(page.headers.get('content-security-policy')).toContain('nonce-');
+		expect(page.headers.get('cache-control')).toBe('private, no-store');
+	});
+
+	test("a configure-only pageHeaders leaves the client's files without nosniff", async () => {
+		const app = createServer({
+			configure: (app) => app.use(pageHeaders({ https: true })),
+		}).create({ build, client: CLIENT });
+		const asset = await app.request('/robots.txt');
+		expect(asset.status).toBe(200);
+		expect(asset.headers.has('x-content-type-options')).toBe(false);
+		const page = await app.request('/', { headers: browser });
+		expect(page.headers.get('x-content-type-options')).toBe('nosniff');
 	});
 
 	test('beforeAll and configure chain their types and their apps', async () => {
