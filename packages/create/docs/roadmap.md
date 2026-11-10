@@ -7,7 +7,8 @@ number on it. Every release, with each change it made, is in
 
 ## Now
 
-Nothing in progress.
+- **`TRUSTED_PROXIES=cloudflare`.** The `api` and `graphql` templates expand
+  the keyword `cloudflare` to Cloudflare's ranges, beside CIDR entries.
 
 ## Next
 

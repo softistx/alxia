@@ -335,7 +335,7 @@ instead:
 ### `src/env.ts`
 
 ```ts
-import { trustProxy } from "@alxia/core";
+import { cloudflareRanges, trustProxy } from "@alxia/core";
 import { defineEnv } from "@alxia/env";
 import { z } from "zod";
 
@@ -364,7 +364,10 @@ export const env = defineEnv(
         list
           .split(",")
           .map((range) => range.trim())
-          .filter(Boolean),
+          .filter(Boolean)
+          .flatMap((range) =>
+            range === "cloudflare" ? cloudflareRanges : [range],
+          ),
       )
       .pipe(z.array(z.string().refine(isRange, "not a CIDR range or address")))
       .transform((ranges) => (ranges.length > 0 ? ranges : undefined))
@@ -1076,6 +1079,15 @@ the base only when it is set:
 
 ```sh
 TRUSTED_PROXIES=10.0.0.0/8,172.16.0.0/12 bun start
+```
+
+Behind Cloudflare and a reverse proxy, the keyword `cloudflare` stands for
+Cloudflare's published ranges (`cloudflareRanges` of `@alxia/core`), beside
+your own proxy's network
+([why every hop is listed](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/serving.md#behind-cloudflare-and-a-reverse-proxy)):
+
+```sh
+TRUSTED_PROXIES=cloudflare,172.16.0.0/12 bun start
 ```
 
 - **From a trusted proxy**, `X-Forwarded-For` sets `ctx.ip`, read from the

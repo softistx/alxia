@@ -386,6 +386,17 @@ alxia({ proxy: trustProxy({ trusted: ['10.0.0.0/8'], untrusted: 'refuse' }) }).g
 );
 ```
 
+Behind Cloudflare and a reverse proxy, list Cloudflare's ranges too, or every
+client has a Cloudflare address: `cloudflareRanges` is its published list
+and `cloudflareRangesFetched` the day it was copied
+([Behind Cloudflare](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/serving.md#behind-cloudflare-and-a-reverse-proxy)):
+
+```ts
+import { alxia, cloudflareRanges, trustProxy } from '@alxia/core';
+
+alxia({ proxy: trustProxy({ trusted: [...cloudflareRanges, '172.16.0.0/12'] }) }); // + your reverse proxy's network
+```
+
 `untrusted: 'refuse-all'` answers 403 to every request from a connection
 that is no proxy, headers or not, but for what `allow` lets through — a
 probe's path, a loopback peer

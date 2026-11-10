@@ -19,6 +19,8 @@ const viewerOf = defineMiddleware(({ request }, next) => {
 
 // The base: what every resolver reads, decorated or derived here.
 //
+// Behind Cloudflare: TRUSTED_PROXIES=cloudflare,172.16.0.0/12 (`cloudflare` is
+// its published ranges, then your own proxy's).
 // Behind a load balancer, set TRUSTED_PROXIES to its range: its
 // X-Forwarded-For then sets ctx.ip, and a forwarding header from any other
 // connection is refused with a 403. A request that carries none, a health
