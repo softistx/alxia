@@ -3390,7 +3390,8 @@ value. The API was not called.
 
 The proxy forwards no query string unless `forwardQuery` lists it.
 
-**Fix:** `forwardQuery: ['x', 'y', 'size']` (or `true`).
+**Fix:** `forwardQuery: ['x', 'y', 'size']` (or `true`), and send the parameters
+from the page with `uploadMedia(kind, file, { query: { x: 0.4, y: 0.6 } })`.
 
 ### `404 not_found` from the media proxy
 
