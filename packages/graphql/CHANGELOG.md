@@ -1,5 +1,16 @@
 # @alxia/graphql
 
+## 0.15.0
+
+### Minor Changes
+
+- [#656](https://github.com/softistx/alxia/pull/656) [`0053e74`](https://github.com/softistx/alxia/commit/0053e74be861db52fd407e7c10747935f60bdfae) Thanks [@SteveGT96](https://github.com/SteveGT96)! - feat(graphql): `fieldRateLimit`, a Yoga plugin that counts every selection of chosen fields (aliases and fragments included) and consumes that cost on a limit keyed by the client (`ipv6Prefix` groups an IPv6 client by its network), answering 429 `RATE_LIMITED` (`code` names it otherwise) with `retryAfter`; `limitFromStore` adapts an `@alxia/rate-limit` store, `single` refuses a field written more than once ([#652](https://github.com/softistx/alxia/issues/652))
+
+### Patch Changes
+
+- Updated dependencies [[`426692d`](https://github.com/softistx/alxia/commit/426692dc4f4bba4360aed8ae8dbad62bbd043ae0)]:
+  - @alxia/core@0.20.0
+
 ## 0.14.0
 
 ### Minor Changes

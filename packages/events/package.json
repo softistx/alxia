@@ -1,6 +1,6 @@
 {
 	"name": "@alxia/events",
-	"version": "0.2.0",
+	"version": "0.2.1",
 	"description": "An event bus for an application on @softistx/mongo and @softistx/redis: events written to a transactional outbox with the domain change, relayed to queues, delivered at least once and applied once through an inbox",
 	"license": "MIT",
 	"type": "module",

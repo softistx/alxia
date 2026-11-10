@@ -1,5 +1,11 @@
 # @alxia/create
 
+## 0.6.0
+
+### Minor Changes
+
+- [#662](https://github.com/softistx/alxia/pull/662) [`426692d`](https://github.com/softistx/alxia/commit/426692dc4f4bba4360aed8ae8dbad62bbd043ae0) Thanks [@SteveGT96](https://github.com/SteveGT96)! - feat(create): the `api` and `graphql` templates accept the keyword `cloudflare` in `TRUSTED_PROXIES` (`cloudflare,172.16.0.0/12`), expanded to `@alxia/core`'s `cloudflareRanges` ([#661](https://github.com/softistx/alxia/issues/661))
+
 ## 0.5.14
 
 ### Patch Changes
