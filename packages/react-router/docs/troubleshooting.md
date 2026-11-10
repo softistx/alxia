@@ -7,6 +7,12 @@ a loader, a message React Router or the browser prints, or an error from
 
 **Thrown or printed**
 
+- [`docs/flows/…: <what is wrong with the front-matter>`](#docsflows-what-is-wrong-with-the-front-matter)
+- [`capture file x.1440.light.webp is missing from docs/flows/captures/`](#capture-file-x1440lightwebp-is-missing-from-docsflowscaptures)
+- [`route "x" is covered by no flow: …`](#route-x-is-covered-by-no-flow-cite-it-in-a-flows-routes-or-add-it-to-the-ignore-list)
+- [`…: cites route "x", which is not in the route config`](#-cites-route-x-which-is-not-in-the-route-config)
+- [`ignore "x" matches no route`](#ignore-x-matches-no-route)
+- [`…: the default export must be the route config (an array)`](#-the-default-export-must-be-the-route-config-an-array)
 - [`alxia-react-router: … is running on Node, and alxia's server runs on Bun. …`](#alxia-react-router--is-running-on-node-and-alxias-server-runs-on-bun-)
 - [`alxia-react-router: react-router build with a service worker is running on Node, and the worker is bundled by Bun.build`](#alxia-react-router-react-router-build-with-a-service-worker-is-running-on-node-and-the-worker-is-bundled-by-bunbuild)
 - [`ReferenceError: Bun is not defined`](#referenceerror-bun-is-not-defined)
@@ -2177,6 +2183,52 @@ stepUpSteps({
 	onSignedOut: 'sign-in',
 });
 ```
+
+### `docs/flows/…: <what is wrong with the front-matter>`
+
+A `FlowFormatError`, thrown by `loadHelpFlows` (at module load) and reported as
+a `bad-flow` problem by `help check`. The message starts with the file and, for
+a syntax error, the line (`docs/flows/editor.fr.md:4: …`). The text after it is
+one of:
+
+- `the file name must be <role>.<lang>.md, e.g. editor.fr.md`: rename the file.
+- `the file must start with a "---" front-matter block`, `the front-matter is not closed by a "---" line`.
+- `front-matter "id" is required: …`, `"title" is required`, `"roles" is missing`, `"roles" lists at least one role`, `"routes" lists the route ids the flow covers (or set overview: true)`: add the key.
+- `unknown front-matter key "x" (known: …)`: a typo, or a key the format does not have.
+- `front-matter "roles" must be a list of non-empty strings, e.g. roles: [a, b]`.
+- `capture step 5 is not a step of this flow (it has 3)`, `capture "x" needs an "alt" text`, `step 2 has two captures; a step has one`.
+- `flow id "x" is already used by …`: ids are unique per language.
+- `indent with spaces, not tabs`, `duplicate key "x"`, `expected "key: value", got: …`, `unclosed list: …`: YAML syntax; quote a value that contains ` #`.
+
+See [the front-matter](guide/help.md#front-matter).
+
+### `capture file x.1440.light.webp is missing from docs/flows/captures/`
+
+A step cites a capture and one of its four variants is not there. Add
+`<name>.<1440|360>.<light|dark>.webp` to `docs/flows/captures/`. `help check`
+words it `…: capture x.360.dark.webp is missing from docs/flows/captures/`.
+
+### `route "x" is covered by no flow: cite it in a flow's routes, or add it to the ignore list`
+
+`help check`: a screen route (no children) is cited by no flow. Write the flow
+and list the route id in its `routes`, or pass the id to `--ignore` when it is
+a resource route or a redirect (`*` matches any run of characters).
+
+### `…: cites route "x", which is not in the route config`
+
+`help check`: a flow cites a route id `routes.ts` no longer has. Ids are the
+route's file without its extension, or its `id`; fix the flow or restore the route.
+
+### `ignore "x" matches no route`
+
+`help check`: an `--ignore` entry matches nothing. Remove it.
+
+### `…: the default export must be the route config (an array)`
+
+`help check` imports `app/routes.ts` and awaits its default export. Export the
+array (`--routes <file>` for another path). A `routes.ts` that calls
+`flatRoutes()` needs Vite's plugin context and cannot be imported this way: pass
+the routes to `checkHelp({ config })` instead.
 
 ## Types
 

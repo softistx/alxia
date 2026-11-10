@@ -65,22 +65,22 @@ export function langOfFile(file: string): string | undefined {
 	return /(?:^|\/)[^/]+\.([a-z]{2}(?:-[A-Za-z0-9]+)?)\.md$/.exec(file)?.[1];
 }
 
-/** Parses one flow file; throws a `FlowFormatError` naming file and line. */
-export function parseFlow(source: string, file: string): ParsedFlow {
-	const lang = langOfFile(file);
-	if (lang === undefined) {
-		fail(file, 'the file name must be <role>.<lang>.md, e.g. editor.fr.md');
-	}
-	const text = source.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
+/** Splits the file into its front-matter text and its Markdown. */
+function splitFrontMatter(text: string, file: string) {
 	const open = /^---[ \t]*\n/.exec(text);
 	if (!open)
 		fail(file, 'the file must start with a "---" front-matter block', 1);
 	const rest = text.slice(open[0].length);
 	const close = /^---[ \t]*$/m.exec(rest);
 	if (!close) fail(file, 'the front-matter is not closed by a "---" line');
-	const head = rest.slice(0, close.index);
-	const markdown = rest.slice(close.index + close[0].length).replace(/^\n/, '');
+	return {
+		head: rest.slice(0, close.index),
+		markdown: rest.slice(close.index + close[0].length).replace(/^\n/, ''),
+	};
+}
 
+/** Validates the front-matter keys other than the captures. */
+function readHead(head: string, file: string) {
 	let data: Record<string, YamlValue>;
 	try {
 		data = parseYaml(head, 2);
@@ -96,7 +96,7 @@ export function parseFlow(source: string, file: string): ParsedFlow {
 			);
 		}
 	}
-	const { id, title, overview, captures: captureRows } = data;
+	const { id, title, overview } = data;
 	if (typeof id !== 'string' || !ID.test(id)) {
 		fail(
 			file,
@@ -119,13 +119,22 @@ export function parseFlow(source: string, file: string): ParsedFlow {
 			'front-matter "routes" lists the route ids the flow covers (or set overview: true)',
 		);
 	}
+	return {
+		id,
+		title: title.trim(),
+		roles,
+		routes,
+		overview: overview === true,
+		captureRows: data['captures'],
+	};
+}
 
-	// Steps: the `##` sections, outside fenced code.
-	const lines = markdown.split('\n');
+/** The `##` sections of the Markdown, outside fenced code. */
+function splitSteps(markdown: string) {
 	let fence = '';
 	const intro: string[] = [];
 	const steps: { title: string; body: string[] }[] = [];
-	for (const line of lines) {
+	for (const line of markdown.split('\n')) {
 		const marker = /^\s*(```+|~~~+)/.exec(line)?.[1];
 		if (marker) {
 			if (fence === '') fence = marker[0] as string;
@@ -135,54 +144,65 @@ export function parseFlow(source: string, file: string): ParsedFlow {
 		if (heading) steps.push({ title: heading[1] as string, body: [] });
 		else (steps.at(-1)?.body ?? intro).push(line);
 	}
+	return { intro, steps };
+}
 
+/** Validates the `captures` list against the number of steps. */
+function readCaptures(
+	rows: YamlValue | undefined,
+	stepCount: number,
+	file: string,
+): RawCapture[] {
 	const captures: RawCapture[] = [];
-	if (captureRows !== undefined) {
-		if (!Array.isArray(captureRows)) {
+	if (rows === undefined) return captures;
+	if (!Array.isArray(rows)) {
+		fail(file, 'front-matter "captures" must be a list of { step, name, alt }');
+	}
+	for (const row of rows) {
+		if (typeof row !== 'object' || row === null || Array.isArray(row)) {
+			fail(file, 'each capture is a map: - step: 1, name: open-form, alt: …');
+		}
+		const { step, name, alt } = row as Record<string, YamlValue>;
+		if (
+			typeof step !== 'number' ||
+			!Number.isInteger(step) ||
+			step < 1 ||
+			step > stepCount
+		) {
 			fail(
 				file,
-				'front-matter "captures" must be a list of { step, name, alt }',
+				`capture step ${String(step)} is not a step of this flow (it has ${stepCount})`,
 			);
 		}
-		for (const row of captureRows) {
-			if (typeof row !== 'object' || row === null || Array.isArray(row)) {
-				fail(file, 'each capture is a map: - step: 1, name: open-form, alt: …');
-			}
-			const entry = row as Record<string, YamlValue>;
-			const { step, name, alt } = entry;
-			if (
-				typeof step !== 'number' ||
-				!Number.isInteger(step) ||
-				step < 1 ||
-				step > steps.length
-			) {
-				fail(
-					file,
-					`capture step ${String(step)} is not a step of this flow (it has ${steps.length})`,
-				);
-			}
-			if (typeof name !== 'string' || !CAPTURE_NAME.test(name)) {
-				fail(
-					file,
-					`capture name ${JSON.stringify(name)} must be lowercase words joined by - or _ (no extension, width or theme)`,
-				);
-			}
-			if (typeof alt !== 'string' || alt.trim() === '') {
-				fail(file, `capture "${name}" needs an "alt" text`);
-			}
-			if (captures.some((c) => c.step === step)) {
-				fail(file, `step ${step} has two captures; a step has one`);
-			}
-			captures.push({ step, name: name, alt: alt });
+		if (typeof name !== 'string' || !CAPTURE_NAME.test(name)) {
+			fail(
+				file,
+				`capture name ${JSON.stringify(name)} must be lowercase words joined by - or _ (no extension, width or theme)`,
+			);
 		}
+		if (typeof alt !== 'string' || alt.trim() === '') {
+			fail(file, `capture "${name}" needs an "alt" text`);
+		}
+		if (captures.some((c) => c.step === step)) {
+			fail(file, `step ${step} has two captures; a step has one`);
+		}
+		captures.push({ step, name, alt });
 	}
+	return captures;
+}
 
+/** Parses one flow file; throws a `FlowFormatError` naming file and line. */
+export function parseFlow(source: string, file: string): ParsedFlow {
+	const lang = langOfFile(file);
+	if (lang === undefined) {
+		fail(file, 'the file name must be <role>.<lang>.md, e.g. editor.fr.md');
+	}
+	const text = source.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
+	const { head, markdown } = splitFrontMatter(text, file);
+	const { captureRows, ...meta } = readHead(head, file);
+	const { intro, steps } = splitSteps(markdown);
 	return {
-		id,
-		title: title.trim(),
-		roles,
-		routes,
-		overview: overview === true,
+		...meta,
 		lang,
 		body: intro.join('\n').trim(),
 		steps: steps.map((step, i) => ({
@@ -190,7 +210,7 @@ export function parseFlow(source: string, file: string): ParsedFlow {
 			title: step.title,
 			body: step.body.join('\n').trim(),
 		})),
-		captures,
+		captures: readCaptures(captureRows, steps.length, file),
 		file,
 	};
 }
