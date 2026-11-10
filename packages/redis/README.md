@@ -26,7 +26,7 @@ project's `bunfig.toml` and export `GITHUB_TOKEN`, a token with `read:packages`:
 ```
 
 They are peers, with `@alxia/rate-limit` for `redisStore` and `@alxia/cache`
-for `redisCacheStore`. The peer `@softistx/redis` is `^0.9.0`: bump from 0.7 or 0.8. `redisStore` reads the rate from the bound limit's `definition`. **Bun 1.4 or
+for `redisCacheStore`. The peer `@softistx/redis` is `^0.14.0 || ^0.15.0 || ^0.16.0 || ^0.17.0 || ^0.18.0`. `redisStore` reads the rate from the bound limit's `definition`. **Bun 1.4 or
 later**: Bun's `RedisClient` is what the nxgt packages run on.
 
 ## A shared rate limit
@@ -190,7 +190,7 @@ The bare `RedisClient` forms are unchanged and add no prefix.
 
 ### Defined once, in `defineRedis`
 
-With `@softistx/redis` 0.7 the rate limit and the idempotency are wired by
+The rate limit and the idempotency are wired by
 `defineRedis` too (`limits`, `idempotency`), and `redisStore` and `idempotency`
 take the wired entry, so the definition lives in one place and its types flow
 through:
@@ -231,7 +231,7 @@ The package's specs run against `$REDIS_URL`, or a `redis-server` on
 | export | |
 | --- | --- |
 | `redisStore(client \| handle, { name })`, `RedisStoreOptions` | an `@alxia/rate-limit` store |
-| `redisStore(handle.limits.api)` | the same for a rate limit wired by `defineRedis` (`@softistx/redis` 0.7) or bound by hand, returning a `PolicyStore` (from `@alxia/rate-limit`): the definition holds the name and the rate, the store declares its `limit` and `per` (read from `definition`) as its `policy`, and `rateLimit({ store })` needs no `limit` nor `windowMs`; the keys are `<prefix>:<name>:<key>` |
+| `redisStore(handle.limits.api)` | the same for a rate limit wired by `defineRedis` or bound by hand, returning a `PolicyStore` (from `@alxia/rate-limit`): the definition holds the name and the rate, the store declares its `limit` and `per` (read from `definition`) as its `policy`, and `rateLimit({ store })` needs no `limit` nor `windowMs`; the keys are `<prefix>:<name>:<key>` |
 | `redisStore(handle.limits.api, api)` | deprecated: the same, given the definition beside the limit; its `limit` and `per` must equal the limit's, or it throws |
 | `redisCacheStore(client \| handle, { name })`, `RedisCacheStoreOptions` | an `@alxia/cache` store |
 | `idempotency(client \| handle, options)` | the middleware, given to `app.use` |
