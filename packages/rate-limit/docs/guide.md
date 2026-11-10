@@ -502,6 +502,8 @@ distinct `x-ip` in each, so one test does not spend another's allowance.
 
 ## See also
 
+- [`fieldRateLimit` and `limitFromStore`](https://github.com/softistx/alxia/blob/develop/packages/graphql/docs/guide/production.md#count-a-field-not-a-request)
+  in `@alxia/graphql`: count the selections of a GraphQL field, aliases included, on one of these stores.
 - [Troubleshooting](troubleshooting.md): a message, and what to do about it.
 - [`@alxia/core`'s middleware guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/middleware.md):
   how `use`, groups and their order work, and which requests a middleware runs on.

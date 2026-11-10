@@ -1,3 +1,4 @@
+export { ipv6Network } from './ipv6-network';
 export {
 	type RateLimit,
 	type RateLimitedBody,

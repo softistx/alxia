@@ -1,0 +1,83 @@
+import {
+	type DocumentNode,
+	type FragmentDefinitionNode,
+	print,
+	type SelectionSetNode,
+} from 'graphql';
+
+/** How a field was selected: how many times, and under how many distinct response keys and arguments. */
+export interface Selected {
+	count: number;
+	readonly distinct: Set<string>;
+}
+
+type Counts = Map<string, Selected>;
+
+/**
+ * How many times each of `names` is selected by `selections`, fragments
+ * expanded. Counted per selection in the document, as written: a list
+ * parent costs 1 however long the list, `@skip` and `@include` are not
+ * evaluated, selections that merge at execution (the same alias twice) still
+ * count each, and a field matches by name alone, on any type. A fragment is
+ * walked once, so a document whose fragments spread each other many times
+ * is counted in linear time. `distinct` holds each selection's response key
+ * and arguments, so a field written twice the same way is one.
+ */
+export function countSelections(
+	document: DocumentNode,
+	selections: SelectionSetNode,
+	names: ReadonlySet<string>,
+): Counts {
+	const fragments = new Map<string, FragmentDefinitionNode>();
+	for (const definition of document.definitions) {
+		if (definition.kind === 'FragmentDefinition') {
+			fragments.set(definition.name.value, definition);
+		}
+	}
+	const done = new Map<string, Counts>();
+	const active = new Set<string>();
+	const walk = (set: SelectionSetNode): Counts => {
+		const counts: Counts = new Map();
+		const add = (from: Counts) => {
+			for (const [name, selected] of from) {
+				const own = counts.get(name) ?? { count: 0, distinct: new Set() };
+				own.count += selected.count;
+				for (const one of selected.distinct) own.distinct.add(one);
+				counts.set(name, own);
+			}
+		};
+		for (const selection of set.selections) {
+			if (selection.kind === 'Field') {
+				const name = selection.name.value;
+				if (names.has(name)) {
+					const own = counts.get(name) ?? { count: 0, distinct: new Set() };
+					own.count += 1;
+					own.distinct.add(
+						`${selection.alias?.value ?? name}(${(selection.arguments ?? [])
+							.map((argument) => print(argument))
+							.sort()
+							.join(',')})`,
+					);
+					counts.set(name, own);
+				}
+				if (selection.selectionSet) add(walk(selection.selectionSet));
+			} else if (selection.kind === 'InlineFragment') {
+				add(walk(selection.selectionSet));
+			} else {
+				const name = selection.name.value;
+				const fragment = fragments.get(name);
+				if (fragment === undefined || active.has(name)) continue;
+				let own = done.get(name);
+				if (own === undefined) {
+					active.add(name);
+					own = walk(fragment.selectionSet);
+					active.delete(name);
+					done.set(name, own);
+				}
+				add(own);
+			}
+		}
+		return counts;
+	};
+	return walk(selections);
+}

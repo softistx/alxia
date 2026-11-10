@@ -297,8 +297,9 @@ A limit on HTTP requests counts one request however many times it selects
 is a Yoga plugin that walks the operation about to run, aliases, inline
 fragments and fragment spreads expanded, and consumes the number of
 selections of each chosen field on a limit keyed by the client. Past the
-limit nothing executes: a 429 `TOO_MANY_ATTEMPTS` with `extensions.retryAfter`
-(seconds) and a `Retry-After` header.
+limit nothing executes: a 429 `RATE_LIMITED` (the `code` option names it
+otherwise, `TOO_MANY_ATTEMPTS` say) with `extensions.retryAfter` (seconds) and
+a `Retry-After` header. List it first in `plugins`.
 
 ```ts
 import { alxia } from '@alxia/core';
@@ -312,7 +313,9 @@ graphql(alxia(), {
 	schema,
 	plugins: [
 		fieldRateLimit({
-			// key: ({ ip }) => ip, the client's address, by default
+			// Optional: who is counted. The client's address by default, and
+			// ipv6Prefix: 64 counts an IPv6 client by its network.
+			// key: ({ ip }) => ip,
 			fields: {
 				signIn: { limit: limitFromStore(store, { limit: 5, windowMs: 60_000 }), single: true },
 			},
@@ -323,10 +326,18 @@ graphql(alxia(), {
 
 A limit is anything with `consume(key, cost)` answering `{ allowed,
 retryAfter }` (milliseconds): `limitFromStore` makes one of an
-`@alxia/rate-limit` store, and a `@softistx/redis` bound limit fits as
-`{ consume: async (key, cost) => limit.consume({ ip: key }, cost) }`.
-`single: true` refuses the field selected more than once (400
-`FIELD_SELECTED_ONCE`) before anything is consumed. See
+`@alxia/rate-limit` store, one store call per unit of cost (up to `limit + 1`
+round trips), and a `@softistx/redis` bound limit, which takes the cost in
+one call and suits a large limit, fits as
+`{ consume: async (key, cost) => limit.consume({ ip: key }, cost) }` (`limit`
+is the entry of your wired Redis handle). Units spent before a refusal stay
+spent, and so do the fields charged before a refused one. `single: true`
+refuses the field written more than once in the document (400
+`FIELD_SELECTED_ONCE`), counting a selection written the same way twice as
+one. Counting is per selection in the document: a list parent costs 1,
+`@skip` and `@include` are not evaluated, and a field matches by name on any
+type. Under `batching` a refused element is an error in a 200 array, with no
+`Retry-After`. See
 [Count a field, not a request](https://github.com/softistx/alxia/blob/develop/packages/graphql/docs/guide/production.md#count-a-field-not-a-request).
 
 ## Errors, health and shutdown
@@ -407,8 +418,8 @@ See
 | `oncePerRequest(request, key, load)` | `load()`'s value, computed at most once per request object and `key` (a `string`); returns `T`, a promise kept as the same promise, a throw or rejection not kept |
 | `clearRequestCache(request)` | empties what `oncePerRequest` kept for that request object; the next call loads again; returns `void` |
 | `freshPerMutation(resolvers)` | the same resolvers (same type) with each function of `Mutation` wrapped to call `clearRequestCache(context)` first: each root mutation field starts empty, its sub-fields share, a query is untouched |
-| `fieldRateLimit({ fields, key? })` | a Yoga plugin: consumes the number of selections (aliases and fragments expanded) of each chosen field on its limit, keyed by `key(context)` (the client address by default); 429 `TOO_MANY_ATTEMPTS` with `retryAfter`, or 400 `FIELD_SELECTED_ONCE` for a `single` field |
-| `limitFromStore(store, { limit, windowMs })` | an `@alxia/rate-limit` store as a `FieldLimit`: one consume per unit of cost, stopped at the first refusal |
+| `fieldRateLimit({ fields, key?, ipv6Prefix?, code? })` | a Yoga plugin, listed first: consumes the number of selections (aliases and fragments expanded) of each chosen field on its limit, keyed by `key(context)` (the client address by default, its IPv6 network under `ipv6Prefix`); 429 `RATE_LIMITED` (`code`) with `retryAfter`, or 400 `FIELD_SELECTED_ONCE` for a `single` field; units spent before a refusal stay spent |
+| `limitFromStore(store, policy?)` | an `@alxia/rate-limit` store as a `FieldLimit`: one consume per unit of cost, stopped at the first refusal (up to `limit + 1` round trips); `policy` may come from `store.policy` and must not differ from it |
 | `FieldLimit`, `FieldDecision`, `FieldRule`, `FieldRateLimitOptions`, `CostlessStore` | their types |
 | `boundedStream(source, options)` | `source` (an `AsyncIterable` or `AsyncIterator`) as an `AsyncIterableIterator<T>` for a subscription's `subscribe`: ends cleanly after `idleMs` without an event and `totalMs` in all, runs `check` every `checkEveryMs` and before an event when the last check is `checkDebounceMs` old, throws `mapError(error)` when `check` fails or the source itself throws, and calls the source's `return()` on disconnect or any end |
 | `BoundedStreamOptions` | its options: `idleMs`, `totalMs`, `checkEveryMs`, `checkDebounceMs?`, `check`, `mapError?`, `signal?` |

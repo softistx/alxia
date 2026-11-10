@@ -338,24 +338,52 @@ subscription streams.
 `ws: true`), and use the executor for queries and mutations
 ([guide](guide/executor.md)).
 
-### `Too many attempts, try again later` (`TOO_MANY_ATTEMPTS`, 429)
+### `Too many attempts, try again later` (`RATE_LIMITED`, 429)
 
 **When:** an operation selects a field given to `fieldRateLimit` more often
 than its limit allows; nothing executed. `extensions.retryAfter` and the
-`Retry-After` header are the wait in seconds.
+`Retry-After` header are the wait in seconds. The code is `RATE_LIMITED`
+unless the `code` option says otherwise (`TOO_MANY_ATTEMPTS`, say). Under
+`batching` the refused element is an error in a 200 array with no
+`Retry-After`: read `extensions.retryAfter`.
 
 **Why:** every selection counts, aliases and fragments included, so one
-request with 300 aliases costs 300.
+request with 300 aliases costs 300, and the units spent before a refusal stay
+spent.
 
 **Fix:** wait, or raise the limit. A client that really needs several
 selections sends them over several requests.
 
-### `signIn may be selected once per operation` (`FIELD_SELECTED_ONCE`, 400)
+### `<field> may be selected once per operation` (`FIELD_SELECTED_ONCE`, 400)
 
-**When:** a field declared `{ limit, single: true }` appears more than once in
-the executed operation, under aliases or fragments; nothing is consumed.
+**When:** a field declared `{ limit, single: true }` is written more than once
+in the executed operation, with another response key or other arguments;
+nothing is consumed. The same selection reached twice (through a fragment)
+counts once.
 
 **Fix:** select the field once per operation.
+
+### `TypeError: fieldRateLimit({ fields }): fields maps each field name to count to its limit, and holds at least one`
+
+**When:** `fieldRateLimit` is declared with no `fields`, or with none inside.
+
+**Fix:** name the fields to count: `fieldRateLimit({ fields: { signIn: limit } })`.
+
+### `TypeError: fieldRateLimit({ fields: { signIn } }): a limit has a consume(key, cost) method, or is { limit, single? }`
+
+**When:** a field's value is neither a limit nor `{ limit, single? }`, a
+`RateLimitStore` passed as it is, say.
+
+**Fix:** adapt the store with `limitFromStore(store, { limit, windowMs })`, or
+give an object with `consume(key, cost)`.
+
+### `TypeError: limitFromStore: limit must be a whole number of 1 or more` and `… differs from the store's policy …`
+
+**When:** `limitFromStore` is given a `limit` or `windowMs` that is not a whole
+number of 1 or more, none with a store that has no policy, or numbers that
+differ from the store's own `policy`.
+
+**Fix:** give whole numbers, or leave the policy out for a store that has one.
 
 ### `Syntax Error: Document contains more than 15000 tokens. Parsing aborted.`
 
