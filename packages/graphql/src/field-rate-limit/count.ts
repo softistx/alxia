@@ -14,6 +14,14 @@ export interface Selected {
 type Counts = Map<string, Selected>;
 
 /**
+ * `distinct` only has to tell one path from two or more (`single`), so it is
+ * built for the `singles` alone and holds at most 2 paths. That is sound: a
+ * set of 2 or more distinct relative paths stays that after any prefix; a
+ * union of sets cut to 2 has 2 or more elements whenever the true union does
+ * (one input already has 2, or all have at most 1 and are exact). A document
+ * whose fragments fan out (`{ x: y { ...F1 } z: y { ...F1 } }` down forty
+ * levels) has 2^40 paths, and costs a few set entries here.
+ *
  * How many times each of `names` is selected by `selections`, fragments
  * expanded. Counted per selection in the document, as written: a list
  * parent costs 1 however long the list, `@skip` and `@include` are not
@@ -27,6 +35,7 @@ export function countSelections(
 	document: DocumentNode,
 	selections: SelectionSetNode,
 	names: ReadonlySet<string>,
+	singles: ReadonlySet<string> = new Set(),
 ): Counts {
 	const fragments = new Map<string, FragmentDefinitionNode>();
 	for (const definition of document.definitions) {
@@ -44,7 +53,10 @@ export function countSelections(
 			for (const [name, selected] of from) {
 				const own = counts.get(name) ?? { count: 0, distinct: new Set() };
 				own.count += selected.count;
-				for (const one of selected.distinct) own.distinct.add(under + one);
+				for (const one of selected.distinct) {
+					if (own.distinct.size >= 2) break;
+					own.distinct.add(under + one);
+				}
 				counts.set(name, own);
 			}
 		};
@@ -60,7 +72,8 @@ export function countSelections(
 				if (names.has(name)) {
 					const own = counts.get(name) ?? { count: 0, distinct: new Set() };
 					own.count += 1;
-					own.distinct.add(written);
+					if (singles.has(name) && own.distinct.size < 2)
+						own.distinct.add(written);
 					counts.set(name, own);
 				}
 				if (selection.selectionSet) {

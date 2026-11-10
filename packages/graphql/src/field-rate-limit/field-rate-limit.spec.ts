@@ -352,6 +352,67 @@ describe('fieldRateLimit', () => {
 	});
 });
 
+describe('fan-out documents', () => {
+	/** `{ a: auth { ...F0 } b: auth { ...F0 } }`, each Fi spreading Fi+1 under two keys. */
+	function fanOut(depth: number, leaf = 'signIn') {
+		const fragments = Array.from(
+			{ length: depth },
+			(_, i) =>
+				`fragment F${i} on Auth { x${i}: self { ...F${i + 1} } z${i}: self { ...F${i + 1} } }`,
+		);
+		return `mutation { a: auth { ...F0 } b: auth { ...F0 } } ${fragments.join(' ')} fragment F${depth} on Auth { ${leaf} }`;
+	}
+	const fanSchema = createSchema({
+		typeDefs:
+			'type Query { ping: String } type Mutation { auth: Auth } type Auth { self: Auth, signIn: String }',
+		resolvers: { Mutation: { auth: () => ({}) }, Auth: { self: () => ({}) } },
+	});
+	function app(single: boolean) {
+		const { limit, calls } = counting(0);
+		const a = graphql(alxia(), {
+			schema: fanSchema,
+			ide: false,
+			logging: false,
+			maxTokens: false,
+			plugins: [
+				fieldRateLimit({
+					fields: { signIn: single ? { limit, single: true } : limit },
+					key: () => 'k',
+				}),
+			],
+		} as never);
+		const post = (query: string) =>
+			a.request('/graphql', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ query }),
+			});
+		return { post, calls };
+	}
+
+	test('single: refused, fast, whatever the fan-out', async () => {
+		const { post, calls } = app(true);
+		const started = performance.now();
+		const refused = await post(fanOut(40));
+		expect(performance.now() - started).toBeLessThan(500);
+		expect(refused.status).toBe(400);
+		const body = (await refused.json()) as Answer;
+		expect(body.errors?.[0]?.extensions['code']).toBe('FIELD_SELECTED_ONCE');
+		expect(calls).toEqual([]);
+	});
+
+	test('not single: counted in linear time (a fragment is walked once)', async () => {
+		const { post, calls: seen } = app(false);
+		const started = performance.now();
+		// The count is 2^41 selections, a number and not a walk; the limit
+		// (budget 0) refuses it, so Yoga never expands it.
+		const refused = await post(fanOut(40));
+		expect(performance.now() - started).toBeLessThan(500);
+		expect(refused.status).toBe(429);
+		expect(seen[0]?.cost).toBe(2 ** 41);
+	});
+});
+
 describe('limitFromStore', () => {
 	const allowed = { allowed: true, remaining: 0, resetAfter: 0, retryAfter: 0 };
 

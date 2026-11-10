@@ -112,6 +112,9 @@ export function fieldRateLimit<Ctx extends object = any>(
 	const rules = rulesOf(options.fields);
 	checked(options);
 	const names = new Set(rules.keys());
+	const singles = new Set(
+		[...rules].filter(([, r]) => r.single).map(([n]) => n),
+	);
 	const code = options.code ?? DEFAULT_LIMIT_CODE;
 	const prefix = options.ipv6Prefix;
 	const keyOf =
@@ -130,6 +133,7 @@ export function fieldRateLimit<Ctx extends object = any>(
 				args.document,
 				operation.selectionSet,
 				names,
+				singles,
 			);
 			if (counts.size === 0) return;
 			for (const [name, selected] of counts) {
