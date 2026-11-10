@@ -721,6 +721,19 @@ try {
 }
 ```
 
+### `useSectionSave`: the section never shows its refusal, or another section's save closes it
+
+**When:** a section posts but its field errors and notice never appear, or saving one section ends the edit of another.
+
+**Why:** the hook only reads an answer whose `intent` equals its own `intent`. An action that answers without the `intent` (a hand-written `{ ok: false }`) is ignored, and two sections given the same `intent` read each other's answers.
+
+**Fix:** answer through `sectionAction(errors, language, intent, run, { fieldOf, isStale })` with the `intent` the client posted, and give each section its own name.
+
+```ts
+const { intent, ...input } = (await jsonActions().readJson(request)) as { intent: string };
+return sectionAction(apiErrors, 'en', intent, () => save(input), { fieldOf, isStale });
+```
+
 ### A debounced load lands on the route's `ErrorBoundary`
 
 **When:** the resource route behind `useDebouncedFetcher` throws (or throws a `Response`) and the whole page is replaced by its `ErrorBoundary` instead of showing the previous suggestions with a retry.

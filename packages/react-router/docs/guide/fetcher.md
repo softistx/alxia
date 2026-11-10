@@ -209,3 +209,86 @@ export function Dashboard({ saving }: { saving: boolean }) {
   afresh. They are also removed on unmount. No timer runs; use
   `useVisibleRevalidation` to poll while the page is visible.
 - On the server nothing starts, since effects do not run there.
+
+## Saving a section or a row in place: `useSectionSave`, `useRowSave`
+
+A record page that opens read-only and is edited section by section (a card
+with its own Edit, a row of a list) posts one section's values to the route's
+own action and handles the same answers every time: a field's refusal under
+the field, a stale version kept open with a reload, a save that went through
+resetting the form from the record the page now reads. The pair is
+`sectionAction` on the server (`@alxia/react-router/errors`, see the
+[errors guide](errors.md#saving-a-section-sectionaction)) and `useSectionSave`
+on the client.
+
+The hooks are headless: they return data, and the app draws it. `notice` is
+`{ kind: 'stale', reload }` or `{ kind: 'error', message }` for the app's own
+alert (or `@softistx/material`'s `StaleNotice`), so the package carries no
+words and no component. The form is any object with `handleSubmit`, `reset`,
+`setError` and `setFocus` (React Hook Form's `useForm()` result fits).
+
+```tsx
+import { useSectionSave } from '@alxia/react-router/fetcher';
+import { useForm } from 'react-hook-form';
+
+export function IdentityCard({ record, onClose }: Props) {
+	const form = useForm({ defaultValues: record });
+	const { onSubmit, busy, notice, onCancel } = useSectionSave({
+		form,
+		intent: 'update-identity', // posted as `intent`; tells this section's answer from another's
+		toInput: (values) =>
+			sameAs(values, record) ? null : { ...values, version: record.version },
+		record, // the form values as the page reads them now
+		onSaved: onClose, // after the form was reset
+	});
+	return (
+		<form onSubmit={onSubmit}>
+			{notice?.kind === 'stale' ? (
+				<p role="alert">
+					Someone changed this record. <button type="button" onClick={notice.reload}>Reload</button>
+				</p>
+			) : null}
+			{notice?.kind === 'error' ? <p role="alert">{notice.message}</p> : null}
+			<input {...form.register('name')} />
+			<button type="submit" disabled={busy}>Save</button>
+			<button type="button" onClick={() => { onCancel(); onClose(); }}>Cancel</button>
+		</form>
+	);
+}
+```
+
+- The values are posted as JSON `{ intent, ...toInput(values) }` through
+  `useJsonFetcher`; the route's action reads them with `readJson` and answers
+  `sectionAction`.
+- `toInput` returns `null` when nothing changed: nothing is posted, the form
+  goes back to `record` and `onSaved` runs.
+- A fetcher answer with another `intent` is ignored, so two sections of one
+  page never read each other's refusals.
+- A refusal's `fieldErrors` are set on the form (`type: 'server'`) and the
+  first refused field, in page order, is focused (`focusOf(name)` maps a name
+  that is no field itself to the one to focus). The form's own message is set
+  on `root.server`.
+- A stale answer is `notice.kind === 'stale'`, the edit kept open. `reload()`
+  revalidates the page, then refills the form from the record read again and
+  calls `onRefilled`.
+- A save that went through resets the form with `record` once the loaders ran
+  again, then calls `onSaved`.
+- `onCancel()` puts the form back on `record` and drops the shown refusal.
+
+`useRowSave` is the same for one row of a list, with the row's version kept
+from the moment it opened: a page read again meanwhile never turns a stale
+save into a fresh one.
+
+```tsx
+import { useRowSave } from '@alxia/react-router/fetcher';
+
+const { onSubmit, busy, notice, onCancel } = useRowSave({
+	form,
+	editing, // whether the row is open
+	intent: 'update',
+	record: row, // the row's form values as the page reads them
+	version: row.version, // and its version
+	toRequest: (values, openedOn) => ({ id: row.id, input: values, version: openedOn }),
+	onSaved: closeRow,
+});
+```

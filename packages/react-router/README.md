@@ -1321,6 +1321,34 @@ useVisibleInterval(() => void fetcher.load('/counts'), 300_000, {
 
 See the [fetcher guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/fetcher.md).
 
+### Saving a section or a row in place
+
+A read-only record edited card by card posts one section to the route's action.
+`sectionAction` (`/errors`) answers it and `useSectionSave` (`/fetcher`) shows
+the answer: field refusals under the fields (the first focused), a stale
+version as a `notice` with a reload, a reset from `record` on success. The hook
+is headless: `notice` is data for your own alert.
+
+```tsx
+// action
+return sectionAction(apiErrors, 'en', intent, () => api.update(input), {
+	fieldOf: (path) => (path.startsWith('input.') ? path.slice(6) : undefined),
+	isStale: (error) => isVersionConflict(error), // yours
+});
+
+// component
+const { onSubmit, busy, notice, onCancel } = useSectionSave({
+	form, // React Hook Form's useForm() fits
+	intent: 'update-identity',
+	toInput: (values) => (changed(values) ? { ...values, version } : null),
+	record,
+	onSaved: () => setEditing(false),
+});
+```
+
+`useRowSave` is the same for one row of a list, posting the version the row was
+opened on. See the [fetcher guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/fetcher.md#saving-a-section-or-a-row-in-place-usesectionsave-userowsave).
+
 ## A list whose state is the URL
 
 `@alxia/react-router/lists` (`react` and `react-router` are its only imports; every hook renders on the server)

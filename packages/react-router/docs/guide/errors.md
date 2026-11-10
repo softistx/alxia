@@ -672,6 +672,44 @@ takes an optional last argument, `route?: RouteErrorOptions`, passed to
 statuses })`, `fetcherResult(language, about, run, { statuses, reword })` and
 `submitForm(language, run, fieldOf, { statuses })`.
 
+## Saving a section: `sectionAction`
+
+The action half of `useSectionSave` (`@alxia/react-router/fetcher`, see the
+[fetcher guide](fetcher.md#saving-a-section-or-a-row-in-place-usesectionsave-userowsave)).
+`sectionAction(errors, language, intent, run, { fieldOf, isStale })` runs one
+section's write and answers `{ ok: true, intent }`, or, through `data()`, the
+refusal `{ ok: false, intent, stale, error, fieldErrors }` with the refusal's
+status (`formRefusal` words it). A 401 and any failure that is not the API's
+refusal are thrown for the error page. Both callbacks are the app's:
+`fieldOf` names the form field of an input path (as in `formRefusal`) and
+`isStale` says whether the failure is the API's version conflict, so the
+package knows no error class or code.
+
+```ts
+import { sectionAction } from '@alxia/react-router/errors';
+
+export async function action({ request }: Route.ActionArgs) {
+	const { intent, ...input } = (await jsonActions().readJson(request)) as {
+		intent: string;
+	};
+	return sectionAction(
+		apiErrors,
+		'en',
+		intent,
+		() => api.updateItem(input),
+		{
+			fieldOf: (path) =>
+				path.startsWith('input.') ? path.slice('input.'.length) : undefined,
+			isStale: (error) =>
+				isApiErrorLike(error) &&
+				error.errors.some((entry) => entry.extensions?.code?.endsWith('.stale-version')),
+		},
+	);
+}
+```
+
+`SectionResult` is the answer's type, for a client that reads it itself.
+
 ## JSON actions and CSRF
 
 Every action of the examples above reads JSON. That is a choice: a page of
