@@ -387,8 +387,7 @@ the image — it is required, and the app does not start without it.
 development alone. `TRUSTED_PROXIES` is optional and unset by default: the
 proxies in front of the app as comma-separated CIDR ranges or addresses,
 each checked by `trustProxy` itself, so a malformed one stops the process
-with the others' issues ([Behind a proxy](#behind-a-proxy)); the keyword `cloudflare` stands for
-Cloudflare's published ranges (`TRUSTED_PROXIES=cloudflare,172.16.0.0/12`). The mode is
+with the others' issues ([Behind a proxy](#behind-a-proxy)). The mode is
 read from `Bun.env`, not `process.env.NODE_ENV`, which `bun build` would
 replace with the mode of the build. `src/server.ts` listens on `env.PORT`
 and `src/routes/todos.ts` compares the `x-api-key` header with `env.API_KEY`.
@@ -1080,6 +1079,15 @@ the base only when it is set:
 
 ```sh
 TRUSTED_PROXIES=10.0.0.0/8,172.16.0.0/12 bun start
+```
+
+Behind Cloudflare and a reverse proxy, the keyword `cloudflare` stands for
+Cloudflare's published ranges (`cloudflareRanges` of `@alxia/core`), beside
+your own proxy's network
+([why every hop is listed](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/serving.md#behind-cloudflare-and-a-reverse-proxy)):
+
+```sh
+TRUSTED_PROXIES=cloudflare,172.16.0.0/12 bun start
 ```
 
 - **From a trusted proxy**, `X-Forwarded-For` sets `ctx.ip`, read from the

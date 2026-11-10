@@ -164,5 +164,5 @@ describe('the api template', () => {
 		30_000,
 	);
 
-	test('its spec passes', () => expectSpecPasses(dir, 15), 30_000);
+	test('its spec passes', () => expectSpecPasses(dir, 16), 30_000);
 });

@@ -34,3 +34,9 @@ test("the keyword cloudflare expands to Cloudflare's ranges, beside other entrie
   const { env } = await load("cloudflare, 172.16.0.0/12");
   expect(env.TRUSTED_PROXIES).toEqual([...cloudflareRanges, "172.16.0.0/12"]);
 });
+
+test("the keyword is lowercase: Cloudflare stops the app, naming the variable", async () => {
+  await expect(load("Cloudflare")).rejects.toThrow(
+    "TRUSTED_PROXIES.0: not a CIDR range or address",
+  );
+});
