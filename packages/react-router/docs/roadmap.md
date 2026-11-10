@@ -7,6 +7,14 @@ number on it. Every release, with each change it made, is in
 
 ## Now
 
+- **`@alxia/react-router/help`: per-role flow docs and the data of a help
+  panel.** `loadHelpFlows` parses and validates `docs/flows/<name>.<lang>.md`
+  (a front-matter, one `##` per step, four WebP captures) at build time,
+  `useHelpFlows` answers the flows of the current route and the user's roles
+  in the shape of `HelpSheet`, and `alxia-react-router help check` fails when
+  a screen has no flow, a flow cites an unknown route or a capture is
+  missing. See the [guide](guide/help.md).
+
 - **The client build, served compressed.** `react-router build` writes `.br`
   and `.gz` copies beside the compressible files of `build/client`, and the
   server sends the one a browser accepts, with `Vary: Accept-Encoding` and
