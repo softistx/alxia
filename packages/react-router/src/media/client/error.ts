@@ -32,7 +32,9 @@ export const reasonOf = (status: number): MediaUploadReason =>
 /**
  * What `uploadMedia` rejects with. `status` is the HTTP status, `0` when there
  * was none (`network`, `aborted`); `code` is the `error` of the JSON refusal
- * when the answer had one. `retryAfter` is the wait in seconds the answer's
+ * when the answer had one, and `body` the whole JSON refusal (`{ error,
+ * reason, ... }`, any shape the route's `onRefusal` gave it), `undefined` when
+ * the answer was no JSON object. `retryAfter` is the wait in seconds the answer's
  * `Retry-After` header states (a 429 or 503 usually sends it), `undefined`
  * when the header is absent or invalid.
  */
@@ -43,6 +45,7 @@ export class MediaUploadError extends Error {
 		readonly status: number,
 		readonly code?: string,
 		readonly retryAfter?: number,
+		readonly body?: Record<string, unknown>,
 	) {
 		super(`media upload failed: ${reason}${status ? ` (${status})` : ''}`);
 	}

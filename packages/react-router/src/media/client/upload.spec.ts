@@ -100,6 +100,49 @@ describe('uploadMedia', () => {
 		await promise;
 	});
 
+	test('query adds parameters, encoded, leaving out undefined and null', async () => {
+		const promise = uploadMedia('image', file, {
+			query: { fx: 0.4, fy: 0.6, label: 'a b&c', none: undefined, nil: null },
+		});
+		const xhr = FakeXhr.last;
+		expect(xhr.url).toBe('/media/image?fx=0.4&fy=0.6&label=a+b%26c');
+		xhr.answer(200, JSON.stringify(stored));
+		await promise;
+	});
+
+	test('no query or an empty one leaves the url bare', async () => {
+		const promise = uploadMedia('image', file, { query: {} });
+		expect(FakeXhr.last.url).toBe('/media/image');
+		FakeXhr.last.answer(200, JSON.stringify(stored));
+		await promise;
+	});
+
+	test('a refusal carries its JSON body', async () => {
+		const promise = uploadMedia('image', file);
+		FakeXhr.last.answer(
+			422,
+			JSON.stringify({ error: 'media.unprocessable', reason: 'too small' }),
+		);
+		const error = await failure(promise);
+		expect(error.reason).toBe('failed');
+		expect(error.status).toBe(422);
+		expect(error.code).toBe('media.unprocessable');
+		expect(error.body).toEqual({
+			error: 'media.unprocessable',
+			reason: 'too small',
+		});
+	});
+
+	test('a refusal that is no JSON object has no body', async () => {
+		for (const text of ['<html>', '[1]', 'null', '']) {
+			const promise = uploadMedia('image', file);
+			FakeXhr.last.answer(500, text);
+			const error = await failure(promise);
+			expect(error.body).toBeUndefined();
+			expect(error.code).toBeUndefined();
+		}
+	});
+
 	test('reports progress as a percent, then 100 once stored', async () => {
 		const seen: number[] = [];
 		const promise = uploadMedia('k', file, { onProgress: (p) => seen.push(p) });

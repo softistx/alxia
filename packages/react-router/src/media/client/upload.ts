@@ -18,6 +18,12 @@ export type UploadMediaOptions = {
 	timeoutMs?: number;
 	/** Extra request headers, such as one the route's `requireHeaders` demands. */
 	headers?: Record<string, string>;
+	/**
+	 * Query parameters added to the URL (`{ fx: 0.4 }` gives `?fx=0.4`), for a
+	 * route that reads them (see `forwardQuery`). `undefined` and `null` values
+	 * are left out.
+	 */
+	query?: Record<string, string | number | boolean | null | undefined>;
 };
 
 const isResult = (value: unknown): value is MediaUploadResult =>
@@ -28,14 +34,24 @@ const isResult = (value: unknown): value is MediaUploadResult =>
 	typeof (value as MediaUploadResult).contentType === 'string' &&
 	typeof (value as MediaUploadResult).size === 'number';
 
-function codeOf(text: string): string | undefined {
+function bodyOf(text: string): Record<string, unknown> | undefined {
 	try {
 		const body: unknown = JSON.parse(text);
-		const code = (body as { error?: unknown } | null)?.error;
-		return typeof code === 'string' ? code : undefined;
+		return typeof body === 'object' && body !== null && !Array.isArray(body)
+			? (body as Record<string, unknown>)
+			: undefined;
 	} catch {
 		return undefined;
 	}
+}
+
+function queryOf(query: UploadMediaOptions['query']): string {
+	const params = new URLSearchParams();
+	for (const [name, value] of Object.entries(query ?? {})) {
+		if (value !== undefined && value !== null) params.set(name, String(value));
+	}
+	const text = params.toString();
+	return text ? `?${text}` : '';
 }
 
 /**
@@ -55,6 +71,7 @@ export function uploadMedia(
 		basePath = '/media',
 		headers,
 		timeoutMs,
+		query,
 	} = options;
 	return new Promise((resolve, reject) => {
 		if (signal?.aborted) {
@@ -71,7 +88,7 @@ export function uploadMedia(
 
 		xhr.open(
 			'PUT',
-			`${basePath.replace(/\/+$/, '')}/${encodeURIComponent(kind)}`,
+			`${basePath.replace(/\/+$/, '')}/${encodeURIComponent(kind)}${queryOf(query)}`,
 		);
 		xhr.setRequestHeader(
 			'content-type',
@@ -96,12 +113,15 @@ export function uploadMedia(
 		xhr.onload = () => {
 			const text = xhr.responseText;
 			if (xhr.status < 200 || xhr.status >= 300) {
+				const refusal = bodyOf(text);
+				const { error: code } = refusal ?? {};
 				fail(
 					new MediaUploadError(
 						reasonOf(xhr.status),
 						xhr.status,
-						codeOf(text),
+						typeof code === 'string' ? code : undefined,
 						parseRetryAfter(xhr.getResponseHeader('retry-after')),
+						refusal,
 					),
 				);
 				return;

@@ -220,10 +220,12 @@ upload progress.
 | `basePath` | where the route is mounted, `/media` by default (the proxy's `prefix`) |
 | `timeoutMs` | milliseconds the whole request may take; past it, reason `timeout`. None by default |
 | `headers` | extra request headers, such as the one `requireHeaders` demands |
+| `query` | query parameters added to the URL: `{ fx: 0.4, fy: 0.6 }` sends `PUT /media/<kind>?fx=0.4&fy=0.6`; `undefined` and `null` values are left out. The route passes them on with `forwardQuery` |
 
 It resolves `{ key, contentType, size }` and rejects with a `MediaUploadError`:
 `status` is the HTTP status (`0` when there was none), `code` the `error` of the
-JSON refusal when there is one, `retryAfter` the seconds the answer's
+JSON refusal when there is one, `body` the whole JSON refusal (`undefined` when
+the answer is no JSON object), `retryAfter` the seconds the answer's
 `Retry-After` header asks to wait (whole seconds or an HTTP date; `undefined`
 when absent or invalid), and `reason` one of:
 
@@ -246,6 +248,14 @@ when absent or invalid), and `reason` one of:
 if (error instanceof MediaUploadError && error.reason === 'rate_limited') {
 	const minutes = Math.ceil((error.retryAfter ?? 60) / 60);
 	// "Patientez {minutes} minute(s)" in the page's language
+}
+```
+
+The refusal's other fields stay in `body`, to say why a file was refused:
+
+```ts
+if (error instanceof MediaUploadError && error.status === 422) {
+	const why = error.body?.reason; // the route's own words, e.g. "image too small"
 }
 ```
 
