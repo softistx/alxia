@@ -5,6 +5,12 @@
  * server (a load starts in the browser only).
  */
 
+export type { SectionForm } from './section-form';
+export {
+	refusalOf,
+	type SectionNotice,
+	type SectionRefusal,
+} from './section-save';
 export {
 	type DebouncedFetcher,
 	type DebouncedFetcherOptions,
@@ -22,6 +28,12 @@ export {
 	type RevalidateOnFocusOptions,
 	useRevalidateOnFocus,
 } from './use-revalidate-on-focus';
+export { type RowSaveOptions, useRowSave } from './use-row-save';
+export {
+	type SectionSave,
+	type SectionSaveOptions,
+	useSectionSave,
+} from './use-section-save';
 export {
 	useVisibleInterval,
 	type VisibleIntervalOptions,

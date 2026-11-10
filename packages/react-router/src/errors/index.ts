@@ -71,5 +71,10 @@ export {
 	type RouteErrorOptions,
 	routeError,
 } from './route-error';
+export {
+	type SectionActionOptions,
+	type SectionResult,
+	sectionAction,
+} from './section-action';
 export type { StandardSchemaV1 } from './standard-schema';
 export { type JsonBody, useJsonFetcher } from './use-json-fetcher';
