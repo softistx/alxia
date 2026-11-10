@@ -150,7 +150,9 @@ context](#reading-the-apps-context).
 One IPv6 subscriber usually holds a whole /64, so a client that counts per
 address can take a new one for each request. `ipv6Prefix` makes the default
 key the network of `ctx.ip` instead: its first `ipv6Prefix` bits, in
-canonical form (RFC 5952), followed by `/` and the prefix.
+canonical form (RFC 5952), followed by `/` and the prefix. The function that
+writes it is exported as `ipv6Network(address, prefix)`, for a `key` of your
+own that groups the same way.
 
 ```ts
 app.use(rateLimit({ limit: 100, windowMs: 60_000, ipv6Prefix: 64 }));
@@ -502,6 +504,8 @@ distinct `x-ip` in each, so one test does not spend another's allowance.
 
 ## See also
 
+- [`fieldRateLimit` and `limitFromStore`](https://github.com/softistx/alxia/blob/develop/packages/graphql/docs/guide/production.md#count-a-field-not-a-request)
+  in `@alxia/graphql`: count the selections of a GraphQL field, aliases included, on one of these stores.
 - [Troubleshooting](troubleshooting.md): a message, and what to do about it.
 - [`@alxia/core`'s middleware guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/middleware.md):
   how `use`, groups and their order work, and which requests a middleware runs on.

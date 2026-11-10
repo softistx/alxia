@@ -47,7 +47,88 @@ export const limitTo = (max: number) =>
 operations in a single `POST` when `batching` is on, and a document may ask
 for a hundred fields, or the same expensive field a hundred times under
 aliases. The limit counts the request: keep `batching` off, or give it a
-small `limit`, and bound the cost of one operation with the next point.
+small `limit`, and count the fields that matter with the next point.
+
+## Count a field, not a request
+
+A sign-in selected 300 times under aliases is one HTTP request and 300
+credential guesses. `fieldRateLimit` counts every selection of the fields you
+name (aliases, inline fragments and fragment spreads expanded; a fragment
+spread twice counts twice) and consumes that cost on a limit keyed by the
+client, before the operation runs.
+
+```ts
+// file: src/field-limits.ts
+import { fieldRateLimit, limitFromStore } from '@alxia/graphql';
+import { MemoryStore } from '@alxia/rate-limit';
+
+const store = new MemoryStore();
+
+// `signIn` selected N times costs N: 5 a minute for each client address.
+export const fieldLimits = fieldRateLimit({
+	code: 'TOO_MANY_ATTEMPTS', // optional: RATE_LIMITED by default
+	fields: {
+		signIn: {
+			limit: limitFromStore(store, { limit: 5, windowMs: 60_000 }),
+			single: true, // and a document writing it twice is refused outright
+		},
+	},
+});
+```
+
+Give it to `graphql(app, { plugins: [fieldLimits] })`, **first** in the list.
+The check runs in the plugin's `onExecute`, so a plugin after it that replaces
+the execute function does not drop it, but a plugin before it that does would
+change what it sees. Past the limit the operation does not run: a 429 whose
+error has `code: 'RATE_LIMITED'` and `extensions.retryAfter` in seconds, with
+the `Retry-After` header. A field with `single: true` written more than once
+(a selection reached twice with the same response key and arguments counts
+once) is a 400 `FIELD_SELECTED_ONCE`, and nothing is consumed.
+
+| Option | Default | Effect |
+| --- | --- | --- |
+| `fields` | required | field name (at any depth) to its limit, or `{ limit, single? }` |
+| `key` | `ctx.ip` | who is counted, from the context; `undefined` counts nothing (a call in process has no address) |
+| `ipv6Prefix` | none | the default key becomes the IPv6 network of `ctx.ip`, its first `ipv6Prefix` bits (0 to 128), as in [`rateLimit`](https://github.com/softistx/alxia/blob/develop/packages/rate-limit/docs/guide.md#ipv6prefix); throws with a `key` |
+| `code` | `RATE_LIMITED` | the `extensions.code` of the over-limit refusal |
+
+A limit is any `{ consume(key, cost) }` answering `{ allowed, retryAfter }`
+(milliseconds). The key it receives is `<field>:<client>`, so two fields never
+share a count. Two ways to build one:
+
+```ts no-check
+// An @alxia/rate-limit store (the memory store, or redisStore for many processes):
+// one consume per unit of cost, stopped at the first refusal. A store that
+// declares its own policy needs none here, and one that differs is an error.
+const fromStore = limitFromStore(store, { limit: 5, windowMs: 60_000 });
+
+// A @softistx/redis bound limit, which takes the cost itself. `handle` is the
+// wired Redis handle of your app (see @alxia/redis), `signIn` a limit defined on it.
+const fromRedis = {
+	consume: (key: string, cost: number) =>
+		handle.limits.signIn.consume({ ip: key }, cost),
+};
+```
+
+What to know when you pick a limit:
+
+- **Partial charge.** Every unit the store accepted before a refusal stays
+  spent, and fields are charged in the order the document selects them:
+  earlier fields stay charged when a later one is refused.
+- **Round trips.** `limitFromStore` calls the store once per unit, so one
+  selection count of N makes up to `limit + 1` calls (a refusal stops it).
+  With a large limit on a Redis store, use the cost-taking limit above.
+- **What is counted.** Selections in the document as written: a list parent
+  costs 1 however long the list, `@skip` and `@include` are not evaluated,
+  selections that merge at execution still count each, and a field matches by
+  name on any type.
+- **Batching.** Each operation of a batch is checked on its own. A refused
+  element is an error in an array answered 200, and there is no `Retry-After`
+  header: read `extensions.retryAfter`.
+- **No address, no count.** `graphqlExecutor` has no `ip` in its server
+  context unless you give one, so a field is counted there only when `key` is
+  given.
+- Subscriptions are not counted.
 
 ## Limit depth and complexity
 
