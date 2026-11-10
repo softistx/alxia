@@ -102,6 +102,7 @@ a trap that prints nothing is headed by its symptom.
 - [`403 {"error":"untrusted_proxy"}` with the right secret](#403-erroruntrusted_proxy-with-the-right-secret)
 - [A `trusted` function that throws answers 500](#a-trusted-function-that-throws-answers-500), and an `allow` that throws refuses
 - [`trustProxy: canonical must be true or false`](#trustproxy-canonical-must-be-true-or-false), and `forwardedIp: canonical must be true or false`
+- [Every client has a Cloudflare address](#every-client-has-a-cloudflare-address)
 - [`ctx.ip` reads `192.0.2.1` where it read `::ffff:192.0.2.1`, or IPv6 compressed](#ctxip-reads-192021-where-it-read-ffff192021-or-ipv6-compressed)
 - [`alxia(): give ip or proxy, not both: proxy reads ctx.ip itself`](#alxia-give-ip-or-proxy-not-both-proxy-reads-ctxip-itself), and `alxia(): proxy must be trustProxy({ trusted })`
 - [`originalUrl(ctx)` is `http://` and the internal host behind a TLS proxy](#originalurlctx-is-http-and-the-internal-host-behind-a-tls-proxy)
@@ -2277,6 +2278,22 @@ alxia({
 ```ts
 alxia({ proxy: trustProxy({ trusted: ['10.0.0.0/8'], canonical: false }) });
 ```
+
+### Every client has a Cloudflare address
+
+**When:** the app runs behind Cloudflare (proxied) and a reverse proxy such as Traefik, with `trustProxy({ trusted: ['172.16.0.0/12'] })`: `ctx.ip` is an address of Cloudflare's (`104.16.…`, `172.64.…`), the same few for every client, so a per-address rate limit is shared and an audit log records Cloudflare.
+
+**Why:** the app receives `X-Forwarded-For: <client>, <cloudflare edge>`. The client is the first entry from the right outside the trusted ranges, and Cloudflare's edge is outside the list.
+
+**Fix:** add Cloudflare's ranges, and make the reverse proxy trust them too (`forwardedHeaders.trustedIPs`):
+
+```ts
+import { alxia, cloudflareRanges, trustProxy } from '@alxia/core';
+
+alxia({ proxy: trustProxy({ trusted: [...cloudflareRanges, '172.16.0.0/12'] }) });
+```
+
+From the environment, `TRUSTED_PROXIES=cloudflare,172.16.0.0/12` in a project made by `bun create @alxia`. Do not read `CF-Connecting-IP` instead: a request straight to the origin can forge it ([Behind Cloudflare and a reverse proxy](guide/serving.md#behind-cloudflare-and-a-reverse-proxy)).
 
 ### `ctx.ip` reads `192.0.2.1` where it read `::ffff:192.0.2.1`, or IPv6 compressed
 

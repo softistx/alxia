@@ -335,7 +335,7 @@ instead:
 ### `src/env.ts`
 
 ```ts
-import { trustProxy } from "@alxia/core";
+import { cloudflareRanges, trustProxy } from "@alxia/core";
 import { defineEnv } from "@alxia/env";
 import { z } from "zod";
 
@@ -364,7 +364,10 @@ export const env = defineEnv(
         list
           .split(",")
           .map((range) => range.trim())
-          .filter(Boolean),
+          .filter(Boolean)
+          .flatMap((range) =>
+            range === "cloudflare" ? cloudflareRanges : [range],
+          ),
       )
       .pipe(z.array(z.string().refine(isRange, "not a CIDR range or address")))
       .transform((ranges) => (ranges.length > 0 ? ranges : undefined))
@@ -384,7 +387,8 @@ the image — it is required, and the app does not start without it.
 development alone. `TRUSTED_PROXIES` is optional and unset by default: the
 proxies in front of the app as comma-separated CIDR ranges or addresses,
 each checked by `trustProxy` itself, so a malformed one stops the process
-with the others' issues ([Behind a proxy](#behind-a-proxy)). The mode is
+with the others' issues ([Behind a proxy](#behind-a-proxy)); the keyword `cloudflare` stands for
+Cloudflare's published ranges (`TRUSTED_PROXIES=cloudflare,172.16.0.0/12`). The mode is
 read from `Bun.env`, not `process.env.NODE_ENV`, which `bun build` would
 replace with the mode of the build. `src/server.ts` listens on `env.PORT`
 and `src/routes/todos.ts` compares the `x-api-key` header with `env.API_KEY`.

@@ -1,4 +1,4 @@
-import { trustProxy } from "@alxia/core";
+import { cloudflareRanges, trustProxy } from "@alxia/core";
 import { defineEnv } from "@alxia/env";
 import { z } from "zod";
 
@@ -21,8 +21,8 @@ const isRange = (range: string) => {
 // print as `***`. API_KEY defaults to `dev-key` in development and test
 // alone: deployed, it is required. API_DOCS serves the API reference at
 // /docs: on in development, off unless set elsewhere. TRUSTED_PROXIES is
-// unset by default: the app then reads no forwarding header. Set it behind a
-// load balancer (src/context.ts).
+// unset by default: the app then reads no forwarding header. Set it
+// behind a load balancer (src/context.ts).
 export const env = defineEnv(
   {
     PORT: z.coerce.number().default(3000),
@@ -34,7 +34,10 @@ export const env = defineEnv(
         list
           .split(",")
           .map((range) => range.trim())
-          .filter(Boolean),
+          .filter(Boolean)
+          .flatMap((range) =>
+            range === "cloudflare" ? cloudflareRanges : [range],
+          ),
       )
       .pipe(z.array(z.string().refine(isRange, "not a CIDR range or address")))
       .transform((ranges) => (ranges.length > 0 ? ranges : undefined))

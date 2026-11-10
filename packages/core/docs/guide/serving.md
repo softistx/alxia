@@ -569,6 +569,52 @@ believed, whatever address it comes from.
 - Keep it in a secret store and in `@alxia/env` with `secret: true`, which
   prints it as `***`.
 
+### Behind Cloudflare and a reverse proxy
+
+With Cloudflare (proxied) in front of a reverse proxy such as Traefik, a
+request travels `client → Cloudflare edge → Traefik → app`. The app's
+connection is Traefik's. Traefik, told to trust Cloudflare's ranges
+(`forwardedHeaders.trustedIPs`), keeps what Cloudflare sent and appends the
+address it saw, so the app receives
+`X-Forwarded-For: <client>, <cloudflare edge>`. List **every hop's range**
+in `trusted`: the client is the first entry from the right that is in none
+of them. With only Traefik's range listed, that entry is the Cloudflare
+edge, so every client has a Cloudflare address, a per-address rate limit
+shares a few buckets and an audit log records Cloudflare's addresses.
+
+`cloudflareRanges` is Cloudflare's published list (IPv4 and IPv6), a frozen
+array, and `cloudflareRangesFetched` the day it was copied from
+<https://www.cloudflare.com/ips-v4> and <https://www.cloudflare.com/ips-v6>
+(a nightly check fails when they change):
+
+```ts
+import { alxia, cloudflareRanges, trustProxy } from '@alxia/core';
+
+const app = alxia({
+	proxy: trustProxy({ trusted: [...cloudflareRanges, '172.16.0.0/12'], untrusted: 'refuse' }), // + Traefik's network
+}).get('/ip', (ctx) => ctx.reply(200, { ip: ctx.ip ?? null }));
+```
+
+The `create` templates read the same list from the environment:
+`TRUSTED_PROXIES=cloudflare,172.16.0.0/12` — the keyword `cloudflare` stands
+for `cloudflareRanges`, and mixes with CIDR entries and addresses.
+
+Traefik must trust the same ranges, or it replaces the header with what it
+saw (Cloudflare's address):
+
+```yaml
+# traefik static configuration, on the entry point
+entryPoints:
+  websecure:
+    forwardedHeaders:
+      trustedIPs: [173.245.48.0/20, 103.21.244.0/22, 103.22.200.0/22] # … all of Cloudflare's ranges
+```
+
+**Do not read `CF-Connecting-IP`.** Traefik sanitises `X-Forwarded-*` only:
+a request sent straight to the origin carries any `CF-Connecting-IP` its
+sender wrote, and the app believes it. The `X-Forwarded-For` chain, read
+from the right past ranges you listed, is not forgeable that way.
+
 ### What reads the original URL
 
 `@alxia/react-router` hands React Router a request at `originalUrl(ctx)`,

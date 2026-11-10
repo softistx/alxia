@@ -78,6 +78,10 @@ export {
 	type Shortcuts,
 } from './reply/reply';
 export {
+	cloudflareRanges,
+	cloudflareRangesFetched,
+} from './request/cloudflare-ranges';
+export {
 	type ForwardedIpOptions,
 	forwardedIp,
 	type TrustedProxies,

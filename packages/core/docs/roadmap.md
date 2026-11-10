@@ -7,7 +7,8 @@ number on it. Every release, with each change it made, is in
 
 ## Now
 
-Nothing in progress.
+- **Cloudflare's ranges for `trustProxy`.** `cloudflareRanges`, a nightly
+  drift check, and a guide for the Cloudflare, reverse proxy, app chain.
 
 ## Next
 

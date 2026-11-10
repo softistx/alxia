@@ -28,3 +28,9 @@ test("comma-separated ranges are trimmed, and an empty list declares no proxy", 
   expect(env.TRUSTED_PROXIES).toEqual(["10.0.0.0/8", "172.16.0.0/12"]);
   expect((await load("")).env.TRUSTED_PROXIES).toBeUndefined();
 });
+
+test("the keyword cloudflare expands to Cloudflare's ranges, beside other entries", async () => {
+  const { cloudflareRanges } = await import("@alxia/core");
+  const { env } = await load("cloudflare, 172.16.0.0/12");
+  expect(env.TRUSTED_PROXIES).toEqual([...cloudflareRanges, "172.16.0.0/12"]);
+});
