@@ -21,7 +21,7 @@ type Counts = Map<string, Selected>;
  * count each, and a field matches by name alone, on any type. A fragment is
  * walked once, so a document whose fragments spread each other many times
  * is counted in linear time. `distinct` holds each selection's response key
- * and arguments, so a field written twice the same way is one.
+ * and arguments, so a field written twice the same way is one, under the same parents (the response keys and arguments above it).
  */
 export function countSelections(
 	document: DocumentNode,
@@ -38,29 +38,34 @@ export function countSelections(
 	const active = new Set<string>();
 	const walk = (set: SelectionSetNode): Counts => {
 		const counts: Counts = new Map();
-		const add = (from: Counts) => {
+		// `from` merged in, each key under `under`: the path of the response
+		// keys and arguments above it, which a fragment holds relative to itself.
+		const add = (from: Counts, under = '') => {
 			for (const [name, selected] of from) {
 				const own = counts.get(name) ?? { count: 0, distinct: new Set() };
 				own.count += selected.count;
-				for (const one of selected.distinct) own.distinct.add(one);
+				for (const one of selected.distinct) own.distinct.add(under + one);
 				counts.set(name, own);
 			}
 		};
 		for (const selection of set.selections) {
 			if (selection.kind === 'Field') {
 				const name = selection.name.value;
+				const written = `${selection.alias?.value ?? name}(${(
+					selection.arguments ?? []
+				)
+					.map((argument) => print(argument))
+					.sort()
+					.join(',')})`;
 				if (names.has(name)) {
 					const own = counts.get(name) ?? { count: 0, distinct: new Set() };
 					own.count += 1;
-					own.distinct.add(
-						`${selection.alias?.value ?? name}(${(selection.arguments ?? [])
-							.map((argument) => print(argument))
-							.sort()
-							.join(',')})`,
-					);
+					own.distinct.add(written);
 					counts.set(name, own);
 				}
-				if (selection.selectionSet) add(walk(selection.selectionSet));
+				if (selection.selectionSet) {
+					add(walk(selection.selectionSet), `${written}/`);
+				}
 			} else if (selection.kind === 'InlineFragment') {
 				add(walk(selection.selectionSet));
 			} else {

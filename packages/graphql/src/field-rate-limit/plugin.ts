@@ -92,11 +92,11 @@ function refusal(
  * (the `code` option; `TOO_MANY_ATTEMPTS` for a sign-in, say) and `retryAfter` (seconds, also the `Retry-After`
  * header). `{ limit, single: true }` refuses the field selected more than
  * once in the document with a 400 `FIELD_SELECTED_ONCE`, a field written the
- * same way twice (same response key and arguments) counting once.
+ * same way twice (same parents, response key and arguments) counting once.
  *
  * The check runs in `onExecute` itself, so a plugin after it that replaces
  * the execute function does not drop it; still, list it first in
- * `graphql({ plugins })`. Fields are charged in the order given: units spent
+ * `graphql({ plugins })`. Fields are charged in the order the document first selects them: units spent
  * on one field before a refusal stay spent, and so do earlier fields when a
  * later one is refused. Subscriptions are not counted. Under `batching` each
  * operation is checked on its own, and a refused one is an error in a 200

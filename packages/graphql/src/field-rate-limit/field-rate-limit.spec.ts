@@ -18,11 +18,18 @@ import {
 const schema = createSchema({
 	typeDefs: /* GraphQL */ `
 		type Query { ping: String }
-		type Mutation { signIn(email: String): String, other: String }
+		type Mutation { signIn(email: String): String, other: String, auth: Auth }
+		type Auth { signIn(email: String): String }
+		union Result = Red | Blue
+		type Red { signIn(email: String): String }
+		type Blue { signIn(email: String): String }
+		extend type Query { pick: Result }
 	`,
 	resolvers: {
-		Query: { ping: () => 'pong' },
-		Mutation: { signIn: () => 'token', other: () => 'x' },
+		Mutation: { signIn: () => 'token', other: () => 'x', auth: () => ({}) },
+		Auth: { signIn: () => 'token' },
+		Query: { ping: () => 'pong', pick: () => ({ __typename: 'Red' }) },
+		Result: { __resolveType: () => 'Red' },
 	},
 });
 
@@ -315,13 +322,32 @@ describe('fieldRateLimit', () => {
 			expect(calls[0]?.cost).toBe(2);
 		});
 
-		test('the same response key with other arguments is two', async () => {
+		test('the same field under two parents is two (a namespace)', async () => {
+			const { limit, calls } = counting(100);
+			const post = serve({ fields: { signIn: { limit, single: true } }, key });
+			const refused = await post(
+				'mutation { a: auth { signIn } b: auth { signIn } }',
+			);
+			expect(refused.status).toBe(400);
+			expect(calls).toEqual([]);
+			const viaFragment = await post(
+				'mutation { a: auth { ...F } b: auth { ...F } } fragment F on Auth { signIn }',
+			);
+			expect(viaFragment.status).toBe(400);
+			const once = await post('mutation { auth { signIn } auth { signIn } }');
+			expect(once.status).toBe(200);
+			expect(calls[0]?.cost).toBe(2);
+		});
+
+		test('alternatives on a union are counted by name: two arguments are two', async () => {
 			const { limit } = counting(100);
 			const post = serve({ fields: { signIn: { limit, single: true } }, key });
 			const refused = await post(
-				'mutation { signIn(email: "a") ...F } fragment F on Mutation { signIn(email: "b") }',
+				'{ pick { ... on Red { signIn(email: "a") } ... on Blue { signIn(email: "b") } } }',
 			);
 			expect(refused.status).toBe(400);
+			const body = (await refused.json()) as Answer;
+			expect(body.errors?.[0]?.extensions['code']).toBe('FIELD_SELECTED_ONCE');
 		});
 	});
 });

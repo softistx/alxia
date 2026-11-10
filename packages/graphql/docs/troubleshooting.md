@@ -377,6 +377,24 @@ counts once.
 **Fix:** adapt the store with `limitFromStore(store, { limit, windowMs })`, or
 give an object with `consume(key, cost)`.
 
+### `TypeError: fieldRateLimit: ipv6Prefix must be a whole number from 0 to 128`
+
+**When:** `ipv6Prefix` is not a whole number from 0 to 128.
+
+**Fix:** use `64` for a subscriber's network, or leave it out to count each address.
+
+### `TypeError: fieldRateLimit: ipv6Prefix applies to the default key, and a key of your own was given`
+
+**When:** `fieldRateLimit` is given both `ipv6Prefix` and `key`.
+
+**Fix:** drop one, or group the address in your own key with `ipv6Network` from `@alxia/rate-limit`.
+
+### `TypeError: fieldRateLimit: code is a non-empty string`
+
+**When:** `code` is an empty string or not a string.
+
+**Fix:** give the `extensions.code` you want, or leave it out for `RATE_LIMITED`.
+
 ### `TypeError: limitFromStore: limit must be a whole number of 1 or more` and `… differs from the store's policy …`
 
 **When:** `limitFromStore` is given a `limit` or `windowMs` that is not a whole

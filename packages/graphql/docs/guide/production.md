@@ -125,6 +125,9 @@ What to know when you pick a limit:
 - **Batching.** Each operation of a batch is checked on its own. A refused
   element is an error in an array answered 200, and there is no `Retry-After`
   header: read `extensions.retryAfter`.
+- **No address, no count.** `graphqlExecutor` has no `ip` in its server
+  context unless you give one, so a field is counted there only when `key` is
+  given.
 - Subscriptions are not counted.
 
 ## Limit depth and complexity

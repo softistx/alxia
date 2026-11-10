@@ -49,6 +49,7 @@
 	"devDependencies": {
 		"@alxia/core": "workspace:^",
 		"@alxia/logger": "workspace:^",
+		"@alxia/rate-limit": "workspace:^",
 		"@alxia/telemetry": "workspace:^",
 		"@envelop/depth-limit": "^7.2.1",
 		"@graphql-hive/logger": "^1.1.1",
