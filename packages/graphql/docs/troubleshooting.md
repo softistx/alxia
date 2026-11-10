@@ -338,6 +338,25 @@ subscription streams.
 `ws: true`), and use the executor for queries and mutations
 ([guide](guide/executor.md)).
 
+### `Too many attempts, try again later` (`TOO_MANY_ATTEMPTS`, 429)
+
+**When:** an operation selects a field given to `fieldRateLimit` more often
+than its limit allows; nothing executed. `extensions.retryAfter` and the
+`Retry-After` header are the wait in seconds.
+
+**Why:** every selection counts, aliases and fragments included, so one
+request with 300 aliases costs 300.
+
+**Fix:** wait, or raise the limit. A client that really needs several
+selections sends them over several requests.
+
+### `signIn may be selected once per operation` (`FIELD_SELECTED_ONCE`, 400)
+
+**When:** a field declared `{ limit, single: true }` appears more than once in
+the executed operation, under aliases or fragments; nothing is consumed.
+
+**Fix:** select the field once per operation.
+
 ### `Syntax Error: Document contains more than 15000 tokens. Parsing aborted.`
 
 **When:** a query is answered with `GRAPHQL_PARSE_FAILED` (400 under

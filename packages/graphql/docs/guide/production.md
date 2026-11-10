@@ -47,7 +47,62 @@ export const limitTo = (max: number) =>
 operations in a single `POST` when `batching` is on, and a document may ask
 for a hundred fields, or the same expensive field a hundred times under
 aliases. The limit counts the request: keep `batching` off, or give it a
-small `limit`, and bound the cost of one operation with the next point.
+small `limit`, and count the fields that matter with the next point.
+
+## Count a field, not a request
+
+A sign-in selected 300 times under aliases is one HTTP request and 300
+credential guesses. `fieldRateLimit` counts every selection of the fields you
+name (aliases, inline fragments and fragment spreads expanded; a fragment
+spread twice counts twice) and consumes that cost on a limit keyed by the
+client, before the operation runs.
+
+```ts
+// file: src/field-limits.ts
+import { fieldRateLimit, limitFromStore } from '@alxia/graphql';
+import { MemoryStore } from '@alxia/rate-limit';
+
+const store = new MemoryStore();
+
+// `signIn` selected N times costs N: 5 a minute for each client address.
+export const fieldLimits = fieldRateLimit({
+	fields: {
+		signIn: {
+			limit: limitFromStore(store, { limit: 5, windowMs: 60_000 }),
+			single: true, // and a document selecting it twice is refused outright
+		},
+	},
+});
+```
+
+Give it to `graphql(app, { plugins: [fieldLimits] })`. Past the limit the
+operation does not run: a 429 whose error has `code: 'TOO_MANY_ATTEMPTS'` and
+`extensions.retryAfter` in seconds, with the `Retry-After` header. A field with
+`single: true` selected more than once is a 400 `FIELD_SELECTED_ONCE`, and
+nothing is consumed.
+
+| Option | Default | Effect |
+| --- | --- | --- |
+| `fields` | required | field name (at any depth) to its limit, or `{ limit, single? }` |
+| `key` | `ctx.ip` | who is counted, from the context; `undefined` counts nothing (a call in process has no address) |
+
+A limit is any `{ consume(key, cost) }` answering `{ allowed, retryAfter }`
+(milliseconds). The key it receives is `<field>:<client>`, so two fields never
+share a count. Two ways to build one:
+
+```ts
+// An @alxia/rate-limit store (the memory store, or redisStore for many processes):
+// one consume per unit of cost, stopped at the first refusal.
+const fromStore = limitFromStore(store, { limit: 5, windowMs: 60_000 });
+
+// A @softistx/redis bound limit, which takes the cost itself:
+const fromRedis = {
+	consume: (key: string, cost: number) => handle.limits.signIn.consume({ ip: key }, cost),
+};
+```
+
+Subscriptions are not counted. The plugin counts the operation Yoga executes
+(the one `operationName` selects), so a batch counts each of its operations.
 
 ## Limit depth and complexity
 

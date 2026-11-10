@@ -290,6 +290,45 @@ where `graphql()` is declared.
 A client query is a few thousand tokens; the introspection query is 163. See
 [Cap what a request costs](https://github.com/softistx/alxia/blob/develop/packages/graphql/docs/guide/production.md#cap-what-a-request-costs).
 
+## Count a field, not a request
+
+A limit on HTTP requests counts one request however many times it selects
+`signIn` under aliases (`a: signIn(...) b: signIn(...) …`). `fieldRateLimit`
+is a Yoga plugin that walks the operation about to run, aliases, inline
+fragments and fragment spreads expanded, and consumes the number of
+selections of each chosen field on a limit keyed by the client. Past the
+limit nothing executes: a 429 `TOO_MANY_ATTEMPTS` with `extensions.retryAfter`
+(seconds) and a `Retry-After` header.
+
+```ts
+import { alxia } from '@alxia/core';
+import { MemoryStore } from '@alxia/rate-limit';
+import { fieldRateLimit, graphql, limitFromStore } from '@alxia/graphql';
+import { schema } from './schema';
+
+const store = new MemoryStore();
+
+graphql(alxia(), {
+	schema,
+	plugins: [
+		fieldRateLimit({
+			// key: ({ ip }) => ip, the client's address, by default
+			fields: {
+				signIn: { limit: limitFromStore(store, { limit: 5, windowMs: 60_000 }), single: true },
+			},
+		}),
+	],
+});
+```
+
+A limit is anything with `consume(key, cost)` answering `{ allowed,
+retryAfter }` (milliseconds): `limitFromStore` makes one of an
+`@alxia/rate-limit` store, and a `@softistx/redis` bound limit fits as
+`{ consume: async (key, cost) => limit.consume({ ip: key }, cost) }`.
+`single: true` refuses the field selected more than once (400
+`FIELD_SELECTED_ONCE`) before anything is consumed. See
+[Count a field, not a request](https://github.com/softistx/alxia/blob/develop/packages/graphql/docs/guide/production.md#count-a-field-not-a-request).
+
 ## Errors, health and shutdown
 
 A GraphQL error stays GraphQL's — an entry of `errors[]`, inside a 200 —
@@ -368,6 +407,9 @@ See
 | `oncePerRequest(request, key, load)` | `load()`'s value, computed at most once per request object and `key` (a `string`); returns `T`, a promise kept as the same promise, a throw or rejection not kept |
 | `clearRequestCache(request)` | empties what `oncePerRequest` kept for that request object; the next call loads again; returns `void` |
 | `freshPerMutation(resolvers)` | the same resolvers (same type) with each function of `Mutation` wrapped to call `clearRequestCache(context)` first: each root mutation field starts empty, its sub-fields share, a query is untouched |
+| `fieldRateLimit({ fields, key? })` | a Yoga plugin: consumes the number of selections (aliases and fragments expanded) of each chosen field on its limit, keyed by `key(context)` (the client address by default); 429 `TOO_MANY_ATTEMPTS` with `retryAfter`, or 400 `FIELD_SELECTED_ONCE` for a `single` field |
+| `limitFromStore(store, { limit, windowMs })` | an `@alxia/rate-limit` store as a `FieldLimit`: one consume per unit of cost, stopped at the first refusal |
+| `FieldLimit`, `FieldDecision`, `FieldRule`, `FieldRateLimitOptions`, `CostlessStore` | their types |
 | `boundedStream(source, options)` | `source` (an `AsyncIterable` or `AsyncIterator`) as an `AsyncIterableIterator<T>` for a subscription's `subscribe`: ends cleanly after `idleMs` without an event and `totalMs` in all, runs `check` every `checkEveryMs` and before an event when the last check is `checkDebounceMs` old, throws `mapError(error)` when `check` fails or the source itself throws, and calls the source's `return()` on disconnect or any end |
 | `BoundedStreamOptions` | its options: `idleMs`, `totalMs`, `checkEveryMs`, `checkDebounceMs?`, `check`, `mapError?`, `signal?` |
 | `ServerContext<Ctx>`, `GraphQLOptions` | its types |
