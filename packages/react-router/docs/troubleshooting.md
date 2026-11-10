@@ -2492,15 +2492,29 @@ createServer({
 
 ### The logger, CORS or secure headers miss the client's files
 
-A middleware in `configure` runs for the routes declared after it. The
-client's files are declared before `configure`, after `beforeAll`: what must
-see them too goes in `beforeAll`.
+**When:** `pageHeaders` or `secureHeaders` is in `configure`, and a file under
+`build/client` (`/assets/*`, `public/`) answers with no `x-content-type-options`,
+`cross-origin-resource-policy` or `strict-transport-security`; the pages have
+them.
+
+**Why:** a middleware in `configure` runs for the routes declared after it.
+The client's files are declared before `configure`, after `beforeAll`.
+
+**Fix:** keep `pageHeaders` in `configure` for the pages, and add
+`secureHeaders` in `beforeAll` for the files, without a policy and without
+cache headers, so their `Cache-Control` stays as served
+([the recipe](guide/csp-nonce.md#1-the-headers-in-appserverts)):
 
 ```ts
 createServer({
-	beforeAll: (app) => app.use(logger()).use(secureHeaders()),
+	beforeAll: (app) =>
+		app.use(logger()).use(secureHeaders({ contentSecurityPolicy: false })),
+	configure: (app) => app.use(pageHeaders({ https: true })),
 });
 ```
+
+Do not set `cacheControl` on the `beforeAll` one: `no-store` would reach
+`/assets` and end their caching.
 
 ### A `page()` is not served under `react-router dev`
 

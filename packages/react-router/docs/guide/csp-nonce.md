@@ -12,40 +12,71 @@ them, and on its `modulepreload` links, when `entry.server.tsx` passes it
 to `<ServerRouter nonce>` and to React's renderer
 ([React Router's security guide](https://reactrouter.com/how-to/security)).
 
-`@alxia/secure-headers` makes the nonce: `secureHeaders({ nonce: true })`
-draws a fresh one per request, adds it to the policy's `script-src`, and
+`@alxia/secure-headers` makes the nonce: `pageHeaders` (that is
+`secureHeaders({ nonce: true })` with a page policy) draws a fresh one per request, adds it to the policy's `script-src`, and
 puts it on the context of the routes after it, the catch-all included.
 `nonceOf(loadContext)` reads it in the entry.
 
-## 1. The policy, in `app/server.ts`
+## 1. The headers, in `app/server.ts`
+
+Two places, because a request goes through `beforeAll`, then the client's
+files (`build/client`), then `configure`, then the pages
+([the layers](customising-the-server.md#by-hand)). A middleware in
+`configure` never sees a file under `build/client`.
+
+- **Pages, in `configure`**: `pageHeaders` writes the policy with a nonce per
+  request and `Cache-Control: private, no-store`.
+- **Assets, in `beforeAll`**: `secureHeaders` without a policy and without
+  cache headers, so `/assets/*` and `public/` files get `nosniff`,
+  `Cross-Origin-Resource-Policy: same-origin` and HSTS, and keep the
+  `Cache-Control` the client's files are served with (`cacheControl` is off by
+  default; never set it here, `no-store` would end the caching of `/assets`).
 
 ```ts
 import { createServer } from '@alxia/react-router';
-import { secureHeaders } from '@alxia/secure-headers';
+import { pageHeaders, secureHeaders } from '@alxia/secure-headers';
+
+const production = process.env['NODE_ENV'] === 'production';
 
 export default createServer({
-	configure: (app) =>
+	// the client's files: no CSP (a script file needs none), cache headers untouched
+	beforeAll: (app) =>
 		app.use(
 			secureHeaders({
-				nonce: true,
-				contentSecurityPolicy: [
-					"default-src 'self'",
-					"script-src 'self'",
-					"style-src 'self' 'unsafe-inline'",
-					"img-src 'self' data:",
-					"connect-src 'self'",
-					"form-action 'self'",
-					"base-uri 'self'",
-					"frame-ancestors 'none'",
-				].join('; '),
+				contentSecurityPolicy: false,
+				strictTransportSecurity: production
+					? 'max-age=31536000; includeSubDomains'
+					: false,
 			}),
 		),
+	// the pages: the policy with a nonce, no-store
+	configure: (app) => app.use(pageHeaders({ https: production })),
 });
 ```
 
-`script-src 'self'` goes out as `script-src 'self' 'nonce-…'`, a new
-value on every response. `'self'` still allows the bundles under
-`/assets`, and `connect-src 'self'` the single-fetch data requests.
+A response keeps a header its route already set, so the pages get their own
+policy from `configure`; the `beforeAll` middleware sets the rest on them too,
+with the same values. Nothing here overrides the other. The package's own
+spec asserts both (`server.spec.ts`): an asset answers `nosniff`, CORP and
+HSTS with no policy and no `no-store`; a page answers a policy with a nonce
+and `private, no-store`.
+
+`pageHeaders` passes any `secureHeaders` option through, and `directives`
+changes the policy (a list replaces the preset's):
+
+```ts
+configure: (app) =>
+	app.use(
+		pageHeaders({
+			https: production,
+			directives: { 'img-src': ["'self'", 'data:'] },
+		}),
+	),
+```
+
+`script-src` goes out as `script-src 'self' 'nonce-…' 'strict-dynamic'`, a new
+value on every response. `connect-src 'self'` allows the single-fetch data
+requests.
 
 ## 2. The nonce, in `app/entry.server.tsx`
 
