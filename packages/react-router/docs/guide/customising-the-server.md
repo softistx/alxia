@@ -216,6 +216,12 @@ server of your own, give `alxia({ proxy })` the same option. See
 [Behind a proxy](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/serving.md#behind-a-proxy-proxy)
 for what is believed and what is valid.
 
+Only want the client address (rate limits, audit)? Give `ip` instead:
+`createServer({ ip: forwardedIp({ trusted: 2 }) })` (`forwardedIp` from
+`@alxia/core`) sets `ctx.ip` from `X-Forwarded-For` and leaves `request.url`
+as the connection's own, so a forwarded host or scheme never reaches a
+loader. `ip` and `proxy` together throw.
+
 ## Escape hatches
 
 ### Another server file

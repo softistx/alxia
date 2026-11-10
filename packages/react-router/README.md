@@ -530,7 +530,7 @@ edit to the server is used from the next connection. An action's
 
 ```ts
 // app/server.ts
-import { trustProxy } from '@alxia/core';
+import { forwardedIp, trustProxy } from '@alxia/core';
 import { logger } from '@alxia/logger';
 import { createServer } from '@alxia/react-router';
 import { greetingContext } from './context'; // createContext<string>('unset'), in app/context.ts
@@ -540,6 +540,7 @@ export default createServer({
 	configure: (app) => app.get('/api/health', ({ reply }) => reply.ok({ ok: true })),
 	getLoadContext: (_ctx, context) => context.set(greetingContext, 'hello'),
 	proxy: trustProxy({ trusted: ['10.0.0.0/8'] }), // behind a TLS proxy: request.url is the public URL
+	// ip: forwardedIp({ trusted: 2 }), // or only the client address, request.url untouched (not with proxy)
 	listen: { idleTimeout: 30 }, // its port and hostname, if given, win over PORT and HOST
 	onListen: (server) => console.log(`up on ${server.url}`),
 });
@@ -549,7 +550,15 @@ export default createServer({
 `ctx.ip` is the client's and React Router's `request.url` the URL the
 client asked for, `https://` and the public host, so a loader can build an
 absolute link from it; from any other connection the forwarded headers are
-ignored. A server of your own gives `alxia({ proxy })` the same option. [More](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/serving.md#behind-a-proxy-proxy)
+ignored. A server of your own gives `alxia({ proxy })` the same option.
+
+`ip` is `alxia({ ip })`'s option, for an app that wants the client address
+(rate limits, audit) and nothing else:
+`createServer({ ip: forwardedIp({ trusted: 2 }) })` sets `ctx.ip` from the
+second `X-Forwarded-For` entry from the right, and React Router's
+`request.url` stays the connection's own URL, so a client-written
+`X-Forwarded-Host` or `X-Forwarded-Proto` never reaches a loader. Give `ip`
+or `proxy`, not both: `createServer` throws, as `alxia()` does. [More](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/serving.md#behind-a-proxy-proxy)
 
 `build`, `mode` and `client` override what the plugin wires;
 `client: false` serves no client files, so you can serve them yourself.
@@ -1475,7 +1484,7 @@ const { status } = await grants.revoke(caller, apps[0].id); // 'revoked' | 'alre
 
 | export | |
 | --- | --- |
-| `createServer(options?)`, `ServerHealth` | the server of `app/server.ts`. `health` (a path or `{ path, check, timeout }`: a liveness probe declared first, in text), `beforeAll`, `configure`, `getLoadContext`, `proxy` (`alxia({ proxy })`'s, `trustProxy(…)` from `@alxia/core`), `build`, `mode`, `client`, `precompressed`, `listen`, `onListen` |
+| `createServer(options?)`, `ServerHealth` | the server of `app/server.ts`. `health` (a path or `{ path, check, timeout }`: a liveness probe declared first, in text), `beforeAll`, `configure`, `getLoadContext`, `ip` (`alxia({ ip })`'s, `forwardedIp(…)` from `@alxia/core`: the client address only, `request.url` untouched), `proxy` (`alxia({ proxy })`'s, `trustProxy(…)` from `@alxia/core`; not with `ip`), `build`, `mode`, `client`, `precompressed`, `listen`, `onListen` |
 | `ServerOptions<Before, App>` | its options |
 | `ReactRouterServer<App>` | what it returns: `create(wiring)` makes the app, `start(app)` listens |
 | `ServerWiring` | what `create` takes: `build`, `mode`, `client` |
