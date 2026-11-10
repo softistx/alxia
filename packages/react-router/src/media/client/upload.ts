@@ -114,7 +114,7 @@ export function uploadMedia(
 			const text = xhr.responseText;
 			if (xhr.status < 200 || xhr.status >= 300) {
 				const refusal = bodyOf(text);
-				const code = refusal?.error;
+				const { error: code } = refusal ?? {};
 				fail(
 					new MediaUploadError(
 						reasonOf(xhr.status),
