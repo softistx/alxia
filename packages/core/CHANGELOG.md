@@ -1,5 +1,11 @@
 # @alxia/core
 
+## 0.20.0
+
+### Minor Changes
+
+- [#662](https://github.com/softistx/alxia/pull/662) [`426692d`](https://github.com/softistx/alxia/commit/426692dc4f4bba4360aed8ae8dbad62bbd043ae0) Thanks [@SteveGT96](https://github.com/SteveGT96)! - feat(core): `cloudflareRanges` (Cloudflare's published IPv4 and IPv6 edge ranges, frozen) and `cloudflareRangesFetched`, for `trustProxy({ trusted: [...cloudflareRanges, '172.16.0.0/12'] })` behind Cloudflare and a reverse proxy; a "Behind Cloudflare and a reverse proxy" guide section and a troubleshooting entry; a nightly check that the lists have not changed ([#661](https://github.com/softistx/alxia/issues/661))
+
 ## 0.19.0
 
 ### Minor Changes

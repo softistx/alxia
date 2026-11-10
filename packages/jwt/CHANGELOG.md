@@ -1,5 +1,12 @@
 # @alxia/jwt
 
+## 0.5.7
+
+### Patch Changes
+
+- Updated dependencies [[`426692d`](https://github.com/softistx/alxia/commit/426692dc4f4bba4360aed8ae8dbad62bbd043ae0)]:
+  - @alxia/core@0.20.0
+
 ## 0.5.6
 
 ### Patch Changes
