@@ -114,11 +114,8 @@ interface Row {
 	readonly line: number;
 }
 
-/** Parses a front-matter block to a map; `firstLine` offsets error lines. */
-export function parseYaml(
-	source: string,
-	firstLine = 1,
-): Record<string, YamlValue> {
+/** The non-blank rows of the source, comments stripped. */
+function readRows(source: string, firstLine: number): Row[] {
 	const rows: Row[] = [];
 	source.split('\n').forEach((raw, index) => {
 		const text = stripComment(raw.replace(/\r$/, '')).trimEnd();
@@ -132,34 +129,40 @@ export function parseYaml(
 			line: firstLine + index,
 		});
 	});
-	let at = 0;
+	return rows;
+}
 
-	function block(indent: number): YamlValue {
-		const row = rows[at] as Row;
-		return row.text.startsWith('- ') || row.text === '-'
-			? list(indent)
-			: map(indent);
+/** A cursor over the rows: `block`, `map` and `list` read what is at it. */
+class Reader {
+	at = 0;
+	constructor(readonly rows: Row[]) {}
+
+	get row(): Row | undefined {
+		return this.rows[this.at];
 	}
 
-	function map(indent: number): Record<string, YamlValue> {
+	block(indent: number): YamlValue {
+		const row = this.row as Row;
+		return row.text.startsWith('- ') || row.text === '-'
+			? this.list(indent)
+			: this.map(indent);
+	}
+
+	map(indent: number): Record<string, YamlValue> {
 		const result: Record<string, YamlValue> = {};
-		while (at < rows.length && (rows[at] as Row).indent === indent) {
-			const row = rows[at] as Row;
+		for (let row = this.row; row?.indent === indent; row = this.row) {
 			if (row.text.startsWith('-')) break;
 			const [key, rest] = keyValue(row.text, row.line);
 			if (key in result)
 				throw new YamlError(row.line, `duplicate key "${key}"`);
-			at++;
+			this.at++;
+			const next = this.row;
 			if (rest !== '') {
 				result[key] = inline(rest, row.line);
-			} else if (at < rows.length && (rows[at] as Row).indent > indent) {
-				result[key] = block((rows[at] as Row).indent);
-			} else if (
-				at < rows.length &&
-				(rows[at] as Row).indent === indent &&
-				(rows[at] as Row).text.startsWith('- ')
-			) {
-				result[key] = list(indent);
+			} else if (next && next.indent > indent) {
+				result[key] = this.block(next.indent);
+			} else if (next?.indent === indent && next.text.startsWith('- ')) {
+				result[key] = this.list(indent);
 			} else {
 				result[key] = '';
 			}
@@ -167,10 +170,9 @@ export function parseYaml(
 		return result;
 	}
 
-	function list(indent: number): YamlValue[] {
+	list(indent: number): YamlValue[] {
 		const result: YamlValue[] = [];
-		while (at < rows.length) {
-			const row = rows[at] as Row;
+		for (let row = this.row; row; row = this.row) {
 			if (
 				row.indent !== indent ||
 				!(row.text.startsWith('- ') || row.text === '-')
@@ -178,35 +180,39 @@ export function parseYaml(
 				break;
 			const rest = row.text.slice(1).trim();
 			if (rest === '') {
-				at++;
-				result.push(block((rows[at] as Row).indent));
+				this.at++;
+				result.push(this.block((this.row as Row).indent));
 			} else if (
 				/^[A-Za-z_][\w-]*\s*:(\s|$)/.test(rest) &&
 				!rest.startsWith('{')
 			) {
 				// `- key: value`: a map whose first key sits on the dash's line.
 				const inner = indent + 2;
-				rows[at] = { indent: inner, text: rest, line: row.line };
-				result.push(map(inner));
+				this.rows[this.at] = { indent: inner, text: rest, line: row.line };
+				result.push(this.map(inner));
 			} else {
-				at++;
+				this.at++;
 				result.push(inline(rest, row.line));
 			}
 		}
 		return result;
 	}
+}
 
+/** Parses a front-matter block to a map; `firstLine` offsets error lines. */
+export function parseYaml(
+	source: string,
+	firstLine = 1,
+): Record<string, YamlValue> {
+	const rows = readRows(source, firstLine);
 	if (rows.length === 0) return {};
 	const first = rows[0] as Row;
 	if (first.indent !== 0)
 		throw new YamlError(first.line, 'the first line must not be indented');
-	const result = block(0);
-	if (at < rows.length) {
-		throw new YamlError(
-			(rows[at] as Row).line,
-			`unexpected line: ${(rows[at] as Row).text}`,
-		);
-	}
+	const reader = new Reader(rows);
+	const result = reader.block(0);
+	const left = reader.row;
+	if (left) throw new YamlError(left.line, `unexpected line: ${left.text}`);
 	if (Array.isArray(result) || typeof result !== 'object') {
 		throw new YamlError(first.line, 'the front-matter must be a map of keys');
 	}
