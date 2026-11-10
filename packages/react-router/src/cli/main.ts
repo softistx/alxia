@@ -3,6 +3,7 @@
  * exit code. `index.ts` runs it on the process's own.
  */
 import { NAME } from '../vite/entry';
+import { checkHelp } from '../help/check';
 import { reveal } from './reveal';
 
 export const USAGE = `Usage: ${NAME} <command> [options]
@@ -11,6 +12,12 @@ Commands:
   reveal [--force]  Write the server alxia() runs by default to app/server.ts,
                     or to alxia({ entry })'s file, to customise it. --force
                     overwrites a file already there.
+  help check [--routes <file>] [--flows <dir>] [--ignore <id,id,…>]
+                    Fail when a screen route is covered by no flow in
+                    docs/flows, a flow cites an unknown route, or a flow
+                    cites a missing capture. --routes defaults to
+                    app/routes.ts, --flows to docs/flows; --ignore takes
+                    route ids (* matches any run) that need no flow.
 
 Options:
   --help            Show this help.`;
@@ -36,6 +43,7 @@ export async function main(
 		output.out(USAGE);
 		return 0;
 	}
+	if (command === 'help') return helpCommand(options, root, output);
 	if (command !== 'reveal') {
 		output.err(`${NAME}: unknown command ${command}.\n\n${USAGE}`);
 		return 1;
@@ -59,6 +67,64 @@ export async function main(
 		}
 		output.out(
 			`${NAME}: wrote ${result.written}, the server alxia() runs by default.\nNext: uncomment configure in ${result.written} to add the app's middlewares and /api; bun run dev picks it up.`,
+		);
+		return 0;
+	} catch (error) {
+		output.err(error instanceof Error ? error.message : String(error));
+		return 1;
+	}
+}
+
+async function helpCommand(
+	args: readonly string[],
+	root: string,
+	output: Output,
+): Promise<number> {
+	const [sub, ...rest] = args;
+	if (sub !== 'check') {
+		output.err(`${NAME}: expected "help check".\n\n${USAGE}`);
+		return 1;
+	}
+	const values = new Map<string, string>();
+	for (let i = 0; i < rest.length; i++) {
+		const flag = rest[i] as string;
+		const value = rest[i + 1];
+		if (
+			!['--routes', '--flows', '--ignore'].includes(flag) ||
+			value === undefined
+		) {
+			output.err(
+				`${NAME}: unknown or incomplete option ${flag} for help check.\n\n${USAGE}`,
+			);
+			return 1;
+		}
+		values.set(flag.slice(2), value);
+		i++;
+	}
+	const routes = values.get('routes');
+	const flows = values.get('flows');
+	const ignore = values
+		.get('ignore')
+		?.split(',')
+		.map((id) => id.trim())
+		.filter(Boolean);
+	try {
+		const result = await checkHelp({
+			root,
+			...(routes === undefined ? {} : { routes }),
+			...(flows === undefined ? {} : { flows }),
+			...(ignore === undefined ? {} : { ignore }),
+		});
+		for (const problem of result.problems)
+			output.err(`${NAME}: ${problem.message}`);
+		if (!result.ok) {
+			output.err(
+				`${NAME}: ${result.problems.length} problem(s) in the flow docs.`,
+			);
+			return 1;
+		}
+		output.out(
+			`${NAME}: ${result.flows} flow(s) cover ${result.screens} screen route(s).`,
 		);
 		return 0;
 	} catch (error) {

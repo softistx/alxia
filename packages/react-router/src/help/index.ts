@@ -1,0 +1,25 @@
+/**
+ * `@alxia/react-router/help`: per-role flow docs (`docs/flows/*.md`) loaded
+ * and validated at build time, and `useHelpFlows`, which answers the flows
+ * of the current screen in the shape of `@softistx/material`'s `HelpSheet`.
+ * `react` and `react-router` are its only imports; the coverage check is
+ * `@alxia/react-router/help/check` (Node and Bun only).
+ */
+export {
+	type HelpFlows,
+	type LoadHelpFlowsOptions,
+	loadHelpFlows,
+} from './load';
+export { FlowFormatError, type ParsedFlow, parseFlow } from './parse-flow';
+export { useHelpFlows } from './react';
+export { type HelpAnswer, resolveHelp } from './resolve';
+export {
+	CAPTURE_THEMES,
+	CAPTURE_WIDTHS,
+	type CaptureTheme,
+	type CaptureWidth,
+	captureFile,
+	type HelpCapture,
+	type HelpFlow,
+	type HelpStep,
+} from './types';

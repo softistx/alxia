@@ -1357,6 +1357,28 @@ const { onSubmit, busy, notice, onCancel } = useSectionSave({
 `useRowSave` is the same for one row of a list, posting the version the row was
 opened on. See the [fetcher guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/fetcher.md#saving-a-section-or-a-row-in-place-usesectionsave-userowsave).
 
+## Flow docs per role and a help panel
+
+`@alxia/react-router/help` loads the flows an app documents per role
+(`docs/flows/<name>.<lang>.md`, a front-matter and one `##` section per step,
+four WebP captures per screenshot) and answers the ones for the current screen.
+
+```ts no-check
+// app/help.ts
+import { loadHelpFlows } from '@alxia/react-router/help';
+
+export const help = loadHelpFlows({
+	docs: import.meta.glob('/docs/flows/*.md', { query: '?raw', import: 'default', eager: true }),
+	captures: import.meta.glob('/docs/flows/captures/*.webp', { query: '?url', import: 'default', eager: true }),
+	lang: 'fr', // fallbackLang: none by default
+});
+```
+
+`useHelpFlows(help, { roles })` returns the flows, the tabs and the role to
+preselect; `bunx alxia-react-router help check` fails the green bar when a
+screen has no flow, a flow cites an unknown route, or a capture is missing. See
+the [flow docs guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/help.md).
+
 ## A list whose state is the URL
 
 `@alxia/react-router/lists` (`react` and `react-router` are its only imports; every hook renders on the server)
@@ -1709,6 +1731,15 @@ From `@alxia/react-router/lists` (`react` and `react-router` are its only import
 | `usePagedRows(firstPage, rowsOf, { cursorParam?, nextOf? }?)`, `PagedRows`, `PagedRowsOptions` | `{ rows, next, loading, error, loadMore }`: appends the pages the same route answers to `?<cursorParam>=<next>` (default `after`, `nextOf` default `page.next`) through `useFetcher`; starts over when `firstPage` is another object; a failure keeps the rows and sets `error` (an answer that is not a page), and data that is not a page is ignored |
 | `orFailed(after, run)`, `FAILED`, `isFailedPage(value)`, `FailedPage` | the loader half of `usePagedRows`: `run()`'s answer; an error is rethrown when `after` is empty, and with an `after` it answers `FAILED` (`{ failed: true }`, typed `Promise<T \| FailedPage>`), except a 3xx `Response`, which is rethrown. `isFailedPage` narrows an answer |
 
+From `@alxia/react-router/help` (`react` and `react-router` are its only imports) and `/help/check` (Node and Bun):
+
+| export | |
+| --- | --- |
+| `loadHelpFlows({ docs, captures, lang, fallbackLang? })`, `HelpFlows`, `LoadHelpFlowsOptions` | parses and validates the `docs/flows/*.md` of `import.meta.glob` (`?raw`) and resolves each capture to its four URLs (`?url` glob); throws a `FlowFormatError` naming file and line |
+| `useHelpFlows(help, { roles })`, `resolveHelp(help, routeIds, roles)`, `HelpAnswer` | `{ flows, fallback, roles, role, allRoles, otherRoles }`: the flows citing a current route match (the role overviews when none does), the user's roles with a flow (the tabs), the one to preselect and the other roles; the shape of `HelpSheet` |
+| `parseFlow(source, file)`, `FlowFormatError`, `HelpFlow`, `HelpStep`, `HelpCapture`, `captureFile(name, width, theme)`, `CAPTURE_WIDTHS`, `CAPTURE_THEMES`, `CaptureWidth`, `CaptureTheme`, `ParsedFlow` | one flow file and its types; a capture is `<name>.<1440\|360>.<light\|dark>.webp` |
+| `checkHelp({ root?, routes?, flows?, ignore?, config? })`, `readRouteConfig`, `flattenRoutes`, `matchesIgnore`, `routeId`, `RouteEntry`, `FlatRoute`, `CheckHelpOptions`, `CheckHelpResult`, `HelpProblem` | `/help/check`: fails on a screen route no flow covers, a route a flow cites that does not exist, a missing capture; also `alxia-react-router help check` |
+
 From `@alxia/react-router/oauth` (`react-router` is its only package import):
 
 | export | |
@@ -1791,6 +1822,7 @@ The `alxia-react-router` bin, run with `bunx`:
 ## Documentation
 
 - [Documentation index](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/README.md): every page, and when to read it.
+- [Flow docs per role](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/help.md): the `docs/flows` format, loading, `useHelpFlows` and the coverage check.
 - [Getting started](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/getting-started.md): a new app, the official template or an existing app.
 - [How it works](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/how-it-works.md): dev, the build and `vite preview`, and what the build sets for Bun.
 - [Customising the server](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/customising-the-server.md): `createServer()`, and the escape hatches.
