@@ -630,6 +630,37 @@ a request sent straight to the origin carries any `CF-Connecting-IP` its
 sender wrote, and the app believes it. The `X-Forwarded-For` chain, read
 from the right past ranges you listed, is not forgeable that way.
 
+### Behind a Cloudflare Tunnel
+
+With a Cloudflare Tunnel the origin opens no port: `cloudflared` (a
+container on the proxy network) dials out, and a request travels
+`client → Cloudflare edge → cloudflared → Traefik → app`. Cloudflare keeps
+the `X-Forwarded-For` the visitor sent and appends the real client, and
+`cloudflared`'s address is appended after it, so a forged request reaches the
+app as `X-Forwarded-For: 1.2.3.4, <real client>, 172.20.0.3`, from Traefik's
+connection. The only proxies are `cloudflared` and Traefik, both in the proxy
+network: Cloudflare's ranges are never a hop to skip. List that network, or
+count two hops, and **leave the `cloudflare` keyword out**:
+
+```sh
+TRUSTED_PROXIES=172.16.0.0/12
+```
+
+```ts
+import { alxia, trustProxy } from '@alxia/core';
+
+const app = alxia({
+	proxy: trustProxy({ trusted: ['172.16.0.0/12'], untrusted: 'refuse' }), // the proxy network
+}).get('/ip', (ctx) => ctx.reply(200, { ip: ctx.ip ?? null }));
+```
+
+The keyword is harmful here: a visitor whose own egress address is a
+Cloudflare one (WARP, the 1.1.1.1 app) would be skipped as a proxy, and the
+forged entry to its left taken as the client. `X-Real-Ip` is `cloudflared`'s
+address, and `CF-Connecting-IP` is not read (see above). Keep the keyword for
+proxied DNS records in front of an open origin, the setup of the section
+above.
+
 ### What reads the original URL
 
 `@alxia/react-router` hands React Router a request at `originalUrl(ctx)`,
