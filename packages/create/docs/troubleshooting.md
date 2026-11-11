@@ -730,11 +730,16 @@ later. A secret's value is never printed: `API_KEY` shows as `***`.
 PORT=3000 bun dev
 ```
 
-A malformed `TRUSTED_PROXIES` stops the app the same way, with
-`TRUSTED_PROXIES.1: not a CIDR range or address`, the number being the
-position of the bad entry, from 0: it is comma-separated CIDR
-ranges or addresses (`10.0.0.0/8,172.16.0.0/12`), and unset or empty it
-declares no proxy.
+A malformed `TRUSTED_PROXIES` stops the app the same way, through
+`@alxia/core`'s `parseTrustedProxies`, naming the entry. It is
+comma-separated CIDR ranges or addresses (`10.0.0.0/8,172.16.0.0/12`) or the
+keyword `cloudflare` (any case); unset or blank it declares no proxy:
+
+- `TRUSTED_PROXIES: parseTrustedProxies: "not-a-range" is not an IP address, a CIDR range or the keyword cloudflare`
+- `TRUSTED_PROXIES: parseTrustedProxies: entry 2 is empty`, for `a,,b` or a trailing comma (the entries count from 1)
+- `TRUSTED_PROXIES: parseTrustedProxies: "10.0.0.1:8080" has a port: name the proxy's address or range alone`
+- `TRUSTED_PROXIES: parseTrustedProxies: "10.0.0.0 /8" contains a space`
+- `TRUSTED_PROXIES: parseTrustedProxies: "0.0.0.0/0" would trust every address`, also `::/0` and `::ffff:0:0/96`
 
 A variable the schema gives a default (`PORT`, the `api` project's
 `API_DOCS`) is fine unset. The `api` project's `API_KEY` defaults to

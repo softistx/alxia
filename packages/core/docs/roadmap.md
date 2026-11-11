@@ -45,6 +45,7 @@ Nothing scheduled yet.
 
 ### Unreleased
 
+- **`parseTrustedProxies`.** Reads an env list such as `cloudflare,172.16.0.0/12` into the entries `trustProxy` takes, validated, with the `cloudflare` keyword ([Serving](guide/serving.md#behind-cloudflare-and-a-reverse-proxy)).
 - **`health()` in text, and liveness alone.** `format: 'text'` answers `ok` /
   `unavailable`, `ready: false` mounts `GET /health` alone, and `live` checks
   it. `@alxia/react-router`'s `createServer({ health })` is built on it.

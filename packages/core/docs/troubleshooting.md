@@ -95,6 +95,7 @@ a trap that prints nothing is headed by its symptom.
 - [`page(): /… is already served`](#page--is-already-served)
 - [`GET /… is already served by a page`](#get--is-already-served-by-a-page)
 - [`forwardedIp: trusted hops must be an integer of 1 or more`](#forwardedip-trusted-hops-must-be-an-integer-of-1-or-more), and `forwardedIp: "…" is not an IP address or a CIDR range`
+- [`parseTrustedProxies: "…" is not an IP address, a CIDR range or the keyword cloudflare`](#parsetrustedproxies--is-not-an-ip-address-a-cidr-range-or-the-keyword-cloudflare), or, as `entry N is empty`, `"…" has a port`, `"…" contains a space` and `"…" would trust every address`
 - [`ctx.ip` is the proxy's address, or one a client chose](#ctxip-is-the-proxys-address-or-one-a-client-chose)
 - [``trustProxy: untrusted: 'refuse' needs the proxies named by address (CIDR ranges or a function) or a secret, not a bare hop count``](#trustproxy-untrusted-refuse-needs-the-proxies-named-by-address-cidr-ranges-or-a-function-or-a-secret-not-a-bare-hop-count), ``… untrusted: 'refuse-all' needs …``, and ``trustProxy: untrusted must be 'ignore', 'refuse' or 'refuse-all', not "…"``
 - [``trustProxy: allow is for untrusted: 'refuse-all' alone; under '…' a request with no forwarding header passes already``](#trustproxy-allow-is-for-untrusted-refuse-all-alone-under--a-request-with-no-forwarding-header-passes-already), and ``trustProxy: allow must be CIDR ranges or a function (request, peer) => boolean``
@@ -2265,6 +2266,18 @@ alxia({
 		},
 	}),
 });
+```
+
+### `parseTrustedProxies: "…" is not an IP address, a CIDR range or the keyword cloudflare`
+
+Or, as `parseTrustedProxies: entry N is empty`, `parseTrustedProxies: "…" has a port: …`, `parseTrustedProxies: "…" contains a space` and `parseTrustedProxies: "…" would trust every address`.
+
+`parseTrustedProxies(raw)` reads a comma-separated list (an environment variable) and throws on the first entry it refuses, naming it; the entries count from 1. An empty entry (`a,,b`, a trailing comma), a name, a bad prefix (`10.0.0.0/33`), an entry written with a port (`10.0.0.1:8080`, `[::1]:80`) a space inside an entry (`10.0.0.0 /8`) and a range that matches every address (`0.0.0.0/0`, `::/0`, `::ffff:0:0/96`) all stop the app instead of trusting too much or too little. An unset or blank value is no error: it gives `[]`.
+
+**Fix:** write the proxies' addresses or CIDR ranges alone, or the keyword `cloudflare`:
+
+```sh
+TRUSTED_PROXIES=cloudflare,172.16.0.0/12
 ```
 
 ### `trustProxy: canonical must be true or false`

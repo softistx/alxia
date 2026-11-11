@@ -102,6 +102,7 @@ export {
 	type TrustProxyOptions,
 	trustProxy,
 } from './request/trust-proxy';
+export { parseTrustedProxies } from './request/trusted-proxies';
 export { joinPath, shapeOf } from './router/paths';
 export type {
 	InferInput,

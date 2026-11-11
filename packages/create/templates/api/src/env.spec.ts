@@ -19,7 +19,7 @@ const load = async (trustedProxies: string) => {
 
 test("a malformed TRUSTED_PROXIES stops the app, naming the variable", async () => {
   await expect(load("10.0.0.0/8, not-a-range")).rejects.toThrow(
-    "TRUSTED_PROXIES.1: not a CIDR range or address",
+    'TRUSTED_PROXIES: parseTrustedProxies: "not-a-range" is not an IP address, a CIDR range or the keyword cloudflare',
   );
 });
 
@@ -35,8 +35,13 @@ test("the keyword cloudflare expands to Cloudflare's ranges, beside other entrie
   expect(env.TRUSTED_PROXIES).toEqual([...cloudflareRanges, "172.16.0.0/12"]);
 });
 
-test("the keyword is lowercase: Cloudflare stops the app, naming the variable", async () => {
-  await expect(load("Cloudflare")).rejects.toThrow(
-    "TRUSTED_PROXIES.0: not a CIDR range or address",
+test("the keyword is case-insensitive, and an empty entry stops the app", async () => {
+  const { cloudflareRanges } = await import("@alxia/core");
+  expect((await load("Cloudflare")).env.TRUSTED_PROXIES).toEqual([
+    ...cloudflareRanges,
+  ]);
+  await expect(load("10.0.0.0/8,,172.16.0.0/12")).rejects.toThrow(
+    "TRUSTED_PROXIES: parseTrustedProxies: entry 2 is empty",
   );
+  await expect(load("0.0.0.0/0")).rejects.toThrow("would trust every address");
 });
