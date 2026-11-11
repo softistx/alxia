@@ -19,7 +19,7 @@ const load = async (trustedProxies: string) => {
 
 test("a malformed TRUSTED_PROXIES stops the app, naming the variable", async () => {
   await expect(load("10.0.0.0/8, not-a-range")).rejects.toThrow(
-    "TRUSTED_PROXIES: parseTrustedProxies: \"not-a-range\" is not an IP address, a CIDR range or the keyword cloudflare",
+    'TRUSTED_PROXIES: parseTrustedProxies: "not-a-range" is not an IP address, a CIDR range or the keyword cloudflare',
   );
 });
 

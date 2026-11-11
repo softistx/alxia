@@ -15,7 +15,11 @@ export const env = defineEnv({
         const ranges = parseTrustedProxies(list);
         return ranges.length > 0 ? ranges : undefined;
       } catch (error) {
-        ctx.issues.push({ code: "custom", message: (error as Error).message, input: list });
+        ctx.issues.push({
+          code: "custom",
+          message: (error as Error).message,
+          input: list,
+        });
         return z.NEVER;
       }
     })
