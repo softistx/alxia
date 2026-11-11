@@ -124,7 +124,7 @@ What differs from `bun run start`:
 - **Vite's preview options that come after the plugin never run**:
   `preview.proxy` for HTTP requests, `preview.headers` and Vite's file
   serving.
-  `preview.cors` and `preview.allowedHosts` still apply.
+  `preview.cors` and `preview.allowedHosts` still apply. alxia adds `DEV_ALLOWED_HOSTS` and `alxia({ allowedHosts })` to these; see the README's Dev tunnels section.
 - **The build is loaded once**: after `bun run build` again, restart the
   preview.
 
