@@ -92,7 +92,7 @@ Vite's preview server, as `bun run start` would: the pages, `/api`, the
 client's files and the app's middlewares. So does React Router's prerendering.
 
 `@alxia/core` and `react-router` 8 are peers, and `vite` 7 or 8 is an
-optional peer, for `/vite`; `react` 19 is an optional peer, for `/pwa/react`, `/fetcher`, `/lists` and `/oauth/react`. The six `workbox-*`
+optional peer, for `/vite`; `react` 19 is an optional peer, for `/pwa/react`, `/fetcher`, `/lists`, `/navigation` and `/oauth/react`. The six `workbox-*`
 packages (`workbox-core`, `workbox-expiration`, `workbox-navigation-preload`,
 `workbox-precaching`, `workbox-routing`, `workbox-strategies`) are optional
 peers too, for `/pwa/worker` (the [PWA section](#installable-and-offline-pwa) has the install line). `@alxia/proxy` is an optional peer, for `/mcp` (`bun add @alxia/proxy`). `react-hook-form` (7.55 or later) is an optional peer: `SectionForm`, the form `useSectionSave` and `useRowSave` take from `/fetcher`, is the shape of its `useForm()` result. `/errors` imports `react-router`, a required peer that is already installed. The package declares no dependency.
@@ -1462,6 +1462,20 @@ export function loader({ request }: Route.LoaderArgs) {
 `usePagedRows` reads `{ failed: true }` as a page without rows, so it sets `error` and keeps the rows. See [troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/troubleshooting.md). See the
 [lists guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/lists.md).
 
+## Focus and fade on navigation
+
+`@alxia/react-router/navigation` (`react` and `react-router` are its only imports; both hooks render on the server).
+
+```tsx
+import { useFocusOnNavigate, useRouteTransition } from '@alxia/react-router/navigation';
+
+const headingRef = useFocusOnNavigate(); // <h1 ref={headingRef}>
+const { pathname, transitioning } = useRouteTransition(); // <div key={pathname} className={transitioning ? 'fade-in' : undefined}>
+```
+
+See the
+[navigation guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/navigation.md).
+
 ## The consent screen of an OAuth server
 
 `@alxia/react-router/oauth` (the server side, `react-router` its only package import) and `@alxia/react-router/oauth/react`
@@ -1742,6 +1756,13 @@ From `@alxia/react-router/entry`:
 | `createEntry({ streamTimeout?, nonce?, isBot?, rootData?, onError? })`, `EntryOptions`, `Entry` | `/entry`: `{ handleRequest, streamTimeout }` (`Entry`), `entry.server.tsx` for Bun on the web stream renderer |
 | `handleRequest`, `streamTimeout`, `HandleRequest` | `/entry`: the default entry (`createEntry()`), its `5_000` and the type of `handleRequest` (assignable to React Router's `ServerEntryModule['default']`) |
 
+From `@alxia/react-router/navigation` (`react` and `react-router` are its only imports; both hooks render on the server):
+
+| export | |
+| --- | --- |
+| `useFocusOnNavigate()` | a ref to put on the page heading: focus moves to it after a `PUSH` or `POP` that changed the pathname, not on the first render, a `REPLACE` or a search-only change; it gets `tabIndex={-1}` when it has none |
+| `useRouteTransition(duration?)`, `RouteTransition`, `DEFAULT_TRANSITION_MS` | `{ pathname, transitioning }`: `transitioning` is `true` for `duration` ms (default `200`) after the pathname changed, `false` on the first render and for a search or hash change |
+
 From `@alxia/react-router/lists` (`react` and `react-router` are its only imports; every hook renders on the server):
 
 | export | |
@@ -1855,6 +1876,7 @@ The `alxia-react-router` bin, run with `bunx`:
 - [A BFF session](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/session.md): redirects that stay on the site, the cookies, the sign-in route, the second factor, the viewer and sign-out, the step-up, and the pages a mail's link opens.
 - [A fetcher's fresh answer](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/fetcher.md): `useFetcherAnswer`: a handler called once per new answer of a keyed fetcher, not for the data it held at mount; `useFetcherPromise`: one submission's answer as a Promise; `useDebouncedFetcher`: a resource route loaded for what is typed; `useVisibleInterval` and `useVisibleRevalidation`: a callback or a revalidation on an interval while the page is visible.
 - [Lists whose state is the URL](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/lists.md): `useSearchChange`, `useSameRouteLoading`, `usePagedRows`: a search that drops the cursor, a skeleton for the same page reloading, a load-more button.
+- [Focus and fade on navigation](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/navigation.md): `useFocusOnNavigate`, `useRouteTransition`: focus on the page heading after a client navigation, a fade only when the pathname changes.
 - [The consent screen of an OAuth server](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/oauth.md): `oauthConsent`, a loader and an action over the janus-oauth GraphQL, and `useConsent`: the decision, the step-up replay and the callback.
 - [MCP and OAuth through the BFF](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/mcp.md): `mcpRelay`, the paths it relays, what it strips and sets on each side, the body limits and the errors.
 - [Subscriptions for a BFF](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/subscriptions.md): exposing a GraphQL subscription to the browser through a resource route: the allow-list, the session's bearer, the headers, the heartbeat, abort and rate limits.

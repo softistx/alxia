@@ -97,6 +97,11 @@
 			"import": "./dist/lists/index.js",
 			"default": "./dist/lists/index.js"
 		},
+		"./navigation": {
+			"types": "./dist/navigation/index.d.ts",
+			"import": "./dist/navigation/index.js",
+			"default": "./dist/navigation/index.js"
+		},
 		"./fetcher": {
 			"types": "./dist/fetcher/index.d.ts",
 			"import": "./dist/fetcher/index.js",
@@ -175,6 +180,7 @@
 			"src/media/index.ts",
 			"src/media/client/index.ts",
 			"src/lists/index.ts",
+			"src/navigation/index.ts",
 			"src/oauth/index.ts",
 			"src/oauth/react/index.ts",
 			"src/link/index.ts",

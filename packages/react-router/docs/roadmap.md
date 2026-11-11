@@ -43,6 +43,12 @@ number on it. Every release, with each change it made, is in
   over on a new first page, keep the rows when a page fails). See the
   [lists guide](guide/lists.md).
 
+- **`@alxia/react-router/navigation`: focus and fade on navigation.**
+  `useFocusOnNavigate` (focus the page heading after a client `PUSH` or `POP`
+  that changed the pathname, not on a reload) and `useRouteTransition` (a
+  `transitioning` flag only when the pathname changes). See the
+  [navigation guide](guide/navigation.md).
+
 - **`@alxia/react-router/oauth`: the consent screen of an OAuth server.**
   `oauthConsent` gives a route's `loader` and `action` over the three
   janus-oauth GraphQL calls (passed in as functions): the sign-in round trip,
