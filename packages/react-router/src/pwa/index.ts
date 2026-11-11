@@ -10,6 +10,7 @@ export {
 	type RequestFacts,
 } from './model/caching';
 export { clearAppCaches } from './model/clear-app-caches';
+export { fontPrecachePattern } from './model/font-precache';
 export {
 	MANIFEST_HEADERS,
 	MANIFEST_PATH,
@@ -38,6 +39,7 @@ export {
 	watchForUpdates,
 } from './model/registration';
 export { isStorable } from './model/storable';
+export { themeColorHex, themeColors } from './model/theme-color';
 export {
 	createUpdateNotice,
 	type NoticeStorage,
