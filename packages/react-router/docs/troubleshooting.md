@@ -160,6 +160,7 @@ a loader, a message React Router or the browser prints, or an error from
 - [Sign-in loops on `http://localhost` in Safari](#sign-in-loops-on-httplocalhost-in-safari)
 - [A `__Host-` cookie is dropped](#a-__host--cookie-is-dropped)
 - [A token page's token shows in a Referer or a search result](#a-token-pages-token-shows-in-a-referer-or-a-search-result)
+- [`Blocked request. This host ("…") is not allowed.`](#blocked-request-this-host--is-not-allowed)
 
 ## Thrown or printed
 
@@ -3543,7 +3544,6 @@ so a large file on a slow link can reach it.
 **Fix:** find why the API is slow; for large uploads raise `timeout` on the
 options.
 
-
 ### `Blocked request. This host ("…") is not allowed.`
 
 Vite's dev or preview server answers it, with a 403.
@@ -3564,5 +3564,7 @@ DEV_ALLOWED_HOSTS=my-app-mac.example.com bun run dev
 ```ts
 alxia({ allowedHosts: ['my-app-mac.example.com'] });
 ```
+
+`.example.com` lets any subdomain reach the dev server; prefer exact names.
 
 See [Dev tunnels](../README.md#dev-tunnels-and-other-hostnames).
