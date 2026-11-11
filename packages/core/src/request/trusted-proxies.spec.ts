@@ -82,3 +82,21 @@ test('an entry with a port throws, naming it', () => {
 	for (const bad of ['10.0.0.1:8080', '[::1]:80'])
 		expect(() => parseTrustedProxies(bad)).toThrow(`"${bad}" has a port`);
 });
+
+test('whitespace inside an entry throws, so a port cannot hide behind a space', () => {
+	for (const bad of ['10.0.0.1:80 /100', '10.0.0.0 /8', '10.0.0.0/ 8'])
+		expect(() => parseTrustedProxies(`172.16.0.1, ${bad}`)).toThrow(
+			`"${bad}" contains a space`,
+		);
+});
+
+test('a prefix written with a leading zero counts as the same number', () => {
+	// IPv4 base: 96 is past 32 bits, refused as invalid by parseCidr.
+	expect(() => parseTrustedProxies('10.0.0.0/096')).toThrow(
+		'"10.0.0.0/096" is not an IP address',
+	);
+	// Mapped base: /096 is /96, which keeps no IPv4 bit, refused like /96.
+	expect(() => parseTrustedProxies('::ffff:10.0.0.0/096')).toThrow(
+		'would trust every address',
+	);
+});

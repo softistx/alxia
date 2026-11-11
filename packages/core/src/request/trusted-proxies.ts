@@ -30,7 +30,7 @@ function trustsEverything(base: string, bits: string | undefined): boolean {
  * IPv6 address or CIDR range, or the keyword `cloudflare` (any case), which
  * stands for `cloudflareRanges` at its place. `undefined` and a blank string
  * give `[]`, no proxy. Throws on an empty entry (`a,,b`), on an entry that is
- * none of these, on an entry with a port, and on a range that trusts every
+ * none of these, on an entry with a port or a space inside, and on a range that trusts every
  * address (`0.0.0.0/0`, `::/0`, `::ffff:0:0/96`), naming the entry. The result is a new array.
  *
  * @example
@@ -46,6 +46,8 @@ export function parseTrustedProxies(raw: string | undefined): string[] {
 			out.push(...cloudflareRanges);
 			continue;
 		}
+		if (/\s/.test(entry))
+			throw new Error(`${who}: "${entry}" contains a space`);
 		const [base = '', bits] = entry.split('/');
 		if (hasPort(base))
 			throw new Error(

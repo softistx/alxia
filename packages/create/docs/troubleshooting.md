@@ -738,6 +738,7 @@ keyword `cloudflare` (any case); unset or blank it declares no proxy:
 - `TRUSTED_PROXIES: parseTrustedProxies: "not-a-range" is not an IP address, a CIDR range or the keyword cloudflare`
 - `TRUSTED_PROXIES: parseTrustedProxies: entry 2 is empty`, for `a,,b` or a trailing comma (the entries count from 1)
 - `TRUSTED_PROXIES: parseTrustedProxies: "10.0.0.1:8080" has a port: name the proxy's address or range alone`
+- `TRUSTED_PROXIES: parseTrustedProxies: "10.0.0.0 /8" contains a space`
 - `TRUSTED_PROXIES: parseTrustedProxies: "0.0.0.0/0" would trust every address`, also `::/0` and `::ffff:0:0/96`
 
 A variable the schema gives a default (`PORT`, the `api` project's
