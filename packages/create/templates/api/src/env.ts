@@ -1,20 +1,10 @@
-import { cloudflareRanges, trustProxy } from "@alxia/core";
+import { parseTrustedProxies } from "@alxia/core";
 import { defineEnv } from "@alxia/env";
 import { z } from "zod";
 
 // `bun dev` and `bun test` run in development and test; anything else,
 // production included, is a deployment.
 const local = ["development", "test"].includes(Bun.env.NODE_ENV ?? "");
-
-// A range or an address trustProxy accepts: it throws on any other.
-const isRange = (range: string) => {
-  try {
-    trustProxy({ trusted: [range], untrusted: "refuse" });
-    return true;
-  } catch {
-    return false;
-  }
-};
 
 // Checked once, when this module is first imported: a missing or malformed
 // variable stops the process, with every issue, before it listens. Secrets
@@ -30,17 +20,15 @@ export const env = defineEnv(
     API_DOCS: z.stringbool().default(Bun.env.NODE_ENV === "development"),
     TRUSTED_PROXIES: z
       .string()
-      .transform((list) =>
-        list
-          .split(",")
-          .map((range) => range.trim())
-          .filter(Boolean)
-          .flatMap((range) =>
-            range === "cloudflare" ? cloudflareRanges : [range],
-          ),
-      )
-      .pipe(z.array(z.string().refine(isRange, "not a CIDR range or address")))
-      .transform((ranges) => (ranges.length > 0 ? ranges : undefined))
+      .transform((list, ctx) => {
+        try {
+          const ranges = parseTrustedProxies(list);
+          return ranges.length > 0 ? ranges : undefined;
+        } catch (error) {
+          ctx.issues.push({ code: "custom", message: (error as Error).message, input: list });
+          return z.NEVER;
+        }
+      })
       .optional(),
   },
   { secret: ["API_KEY"] },
