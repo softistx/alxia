@@ -1,4 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+	type BaseSyntheticEvent,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from 'react';
 import type { SectionResult } from '../errors/section-action';
 import { useJsonFetcher } from '../errors/use-json-fetcher';
 import { type SectionForm, useSectionErrors } from './section-form';
@@ -31,7 +37,7 @@ export interface SectionSaveOptions<Values, Parsed> {
 /** What `useSectionSave` returns, for the section's component. */
 export interface SectionSave {
 	/** The form's submit handler. */
-	onSubmit: (event?: never) => Promise<unknown> | void;
+	onSubmit: (event?: BaseSyntheticEvent) => Promise<unknown> | void;
 	/** A save is in flight. */
 	busy: boolean;
 	/** What to show above the fields (the app words and draws it), or `undefined`. */
