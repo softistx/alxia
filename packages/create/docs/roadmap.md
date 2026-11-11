@@ -7,8 +7,7 @@ number on it. Every release, with each change it made, is in
 
 ## Now
 
-- **`TRUSTED_PROXIES=cloudflare`.** The `api` and `graphql` templates expand
-  the keyword `cloudflare` to Cloudflare's ranges, beside CIDR entries.
+- **`TRUSTED_PROXIES=cloudflare`.** The `api` and `graphql` templates read the variable with `@alxia/core`'s `parseTrustedProxies`: the keyword `cloudflare` (any case) expands to Cloudflare's ranges, beside CIDR entries, and an empty entry stops the app.
 
 ## Next
 

@@ -52,8 +52,33 @@ test('an invalid entry throws, naming it', () => {
 });
 
 test('an entry that would trust every address throws', () => {
-	for (const all of ['0.0.0.0/0', '::/0', '10.0.0.0/0', '::ffff:0:0/96'])
+	for (const all of [
+		'0.0.0.0/0',
+		'::/0',
+		'10.0.0.0/0',
+		'0.0.0.0/00',
+		'0:0:0:0:0:0:0:0/0',
+		'::ffff:0:0/96',
+		'::ffff:10.0.0.0/96',
+		'::ffff:a00:0/96',
+		'0:0:0:0:0:ffff:0:0/96',
+		'::ffff:0000:0000/96',
+		'::ffff:00:0/96',
+	])
 		expect(() => parseTrustedProxies(all)).toThrow(
 			`"${all}" would trust every address`,
 		);
+});
+
+test('a range that keeps some bits is not refused', () => {
+	expect(parseTrustedProxies('::ffff:10.0.0.0/104,::/1,10.0.0.0/8')).toEqual([
+		'::ffff:10.0.0.0/104',
+		'::/1',
+		'10.0.0.0/8',
+	]);
+});
+
+test('an entry with a port throws, naming it', () => {
+	for (const bad of ['10.0.0.1:8080', '[::1]:80'])
+		expect(() => parseTrustedProxies(bad)).toThrow(`"${bad}" has a port`);
 });

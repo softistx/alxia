@@ -600,7 +600,7 @@ const app = alxia({
 and the keyword `cloudflare` (any case) stands for `cloudflareRanges` at its
 place, beside CIDR ranges and addresses (IPv4 and IPv6). An unset or blank
 value gives `[]`. It throws an `Error` naming the entry on an empty entry
-(`a,,b`), on anything that is not an address, a range or the keyword, and on a
+(`a,,b`), on an entry with a port, on anything that is not an address, a range or the keyword, and on a
 range that would trust every address (`0.0.0.0/0`, `::/0`), so a typo stops
 the app at start instead of trusting too much or too little. The `create`
 templates use it for their `TRUSTED_PROXIES`:

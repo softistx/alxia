@@ -1,16 +1,27 @@
 import { cloudflareRanges } from './cloudflare-ranges';
-import { parseCidr } from './ip-address';
+import { parseCidr, parseIp } from './ip-address';
 
 const who = 'parseTrustedProxies';
 
-/** A range of prefix 0, or the whole IPv4-mapped block (`::ffff:0:0/96`), trusts every address of a family. */
-function trustsEverything(entry: string): boolean {
-	const [base = '', bits] = entry.split('/');
+/** An entry written with a port (`10.0.0.1:8080`, `[::1]:80`): `parseIp` would read it, a proxy list names hosts. */
+function hasPort(base: string): boolean {
+	return (
+		/^\[[^\]]*\]:\d{1,5}$/.test(base) ||
+		/^\d+\.\d+\.\d+\.\d+:\d{1,5}$/.test(base)
+	);
+}
+
+/**
+ * What `parseCidr` computes: a range of effective length 0 matches every
+ * address of its family, which is prefix 0, or prefix 96 on an IPv4-mapped
+ * base (`::ffff:a.b.c.d/96` counts its prefix in IPv6 bits, so it keeps no
+ * IPv4 bit), however the base is spelled.
+ */
+function trustsEverything(base: string, bits: string | undefined): boolean {
 	if (bits === undefined) return false;
 	const prefix = Number(bits);
-	return (
-		prefix === 0 || (prefix === 96 && /^::ffff:(0:0|0\.0\.0\.0)$/i.test(base))
-	);
+	if (prefix === 0) return true;
+	return prefix === 96 && parseIp(base)?.version === 4 && base.includes(':');
 }
 
 /**
@@ -19,8 +30,8 @@ function trustsEverything(entry: string): boolean {
  * IPv6 address or CIDR range, or the keyword `cloudflare` (any case), which
  * stands for `cloudflareRanges` at its place. `undefined` and a blank string
  * give `[]`, no proxy. Throws on an empty entry (`a,,b`), on an entry that is
- * none of these, and on a range that trusts every address (`0.0.0.0/0`,
- * `::/0`), naming the entry. The result is a new array.
+ * none of these, on an entry with a port, and on a range that trusts every
+ * address (`0.0.0.0/0`, `::/0`, `::ffff:0:0/96`), naming the entry. The result is a new array.
  *
  * @example
  * parseTrustedProxies('cloudflare, 172.16.0.0/12'); // [...cloudflareRanges, '172.16.0.0/12']
@@ -35,6 +46,11 @@ export function parseTrustedProxies(raw: string | undefined): string[] {
 			out.push(...cloudflareRanges);
 			continue;
 		}
+		const [base = '', bits] = entry.split('/');
+		if (hasPort(base))
+			throw new Error(
+				`${who}: "${entry}" has a port: name the proxy's address or range alone`,
+			);
 		try {
 			parseCidr(entry, who);
 		} catch {
@@ -42,7 +58,7 @@ export function parseTrustedProxies(raw: string | undefined): string[] {
 				`${who}: "${entry}" is not an IP address, a CIDR range or the keyword cloudflare`,
 			);
 		}
-		if (trustsEverything(entry))
+		if (trustsEverything(base, bits))
 			throw new Error(`${who}: "${entry}" would trust every address`);
 		out.push(entry);
 	}
