@@ -1,5 +1,13 @@
 # @alxia/react-router
 
+## 0.60.0
+
+### Minor Changes
+
+- [#698](https://github.com/softistx/alxia/pull/698) [`789d858`](https://github.com/softistx/alxia/commit/789d858975c3abcf7539483c7de725ba39d1864a) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `help check` counts a cited layout route as covering the screens under it, as `useHelpFlows` already does at runtime, so a flow no longer has to list every leaf route. `FlatRoute` gains `ancestors`, the ids of the routes above it.
+
+- [#699](https://github.com/softistx/alxia/pull/699) [`8844b35`](https://github.com/softistx/alxia/commit/8844b35aa7cf3df07fc1e5ed00083630c9bcb011) Thanks [@SteveGT96](https://github.com/SteveGT96)! - feat(react-router): `/errors` exports `isStaleVersion(error)`, true for a 409 `ApiError` whose code ends with `.errors.stale-version` ([#694](https://github.com/softistx/alxia/issues/694))
+
 ## 0.59.0
 
 ### Minor Changes
