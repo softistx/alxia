@@ -104,6 +104,7 @@ a trap that prints nothing is headed by its symptom.
 - [A `trusted` function that throws answers 500](#a-trusted-function-that-throws-answers-500), and an `allow` that throws refuses
 - [`trustProxy: canonical must be true or false`](#trustproxy-canonical-must-be-true-or-false), and `forwardedIp: canonical must be true or false`
 - [Every client has a Cloudflare address](#every-client-has-a-cloudflare-address)
+- [Behind a Cloudflare Tunnel, `ctx.ip` is `cloudflared`'s or a forged address](#behind-a-cloudflare-tunnel-ctxip-is-cloudflareds-or-a-forged-address)
 - [`ctx.ip` reads `192.0.2.1` where it read `::ffff:192.0.2.1`, or IPv6 compressed](#ctxip-reads-192021-where-it-read-ffff192021-or-ipv6-compressed)
 - [`alxia(): give ip or proxy, not both: proxy reads ctx.ip itself`](#alxia-give-ip-or-proxy-not-both-proxy-reads-ctxip-itself), and `alxia(): proxy must be trustProxy({ trusted })`
 - [`originalUrl(ctx)` is `http://` and the internal host behind a TLS proxy](#originalurlctx-is-http-and-the-internal-host-behind-a-tls-proxy)
@@ -2307,6 +2308,26 @@ alxia({ proxy: trustProxy({ trusted: [...cloudflareRanges, '172.16.0.0/12'] }) }
 ```
 
 From the environment, `TRUSTED_PROXIES=cloudflare,172.16.0.0/12` in a project made by `bun create @alxia`. Do not read `CF-Connecting-IP` instead: a request straight to the origin can forge it ([Behind Cloudflare and a reverse proxy](guide/serving.md#behind-cloudflare-and-a-reverse-proxy)).
+
+### Behind a Cloudflare Tunnel, `ctx.ip` is `cloudflared`'s or a forged address
+
+**When:** the app is served through a Cloudflare Tunnel (`cloudflared` and Traefik on one docker network). Every request shows the same internal address (`172.20.0.3`), so a per-address rate limit hits everyone at once; or, with `TRUSTED_PROXIES=cloudflare,172.16.0.0/12`, a visitor on a Cloudflare egress address (WARP) gets the address a header carried.
+
+**Why:** the app receives `X-Forwarded-For: <what the visitor sent>, <real client>, <cloudflared>`. No Cloudflare edge address is in the chain, so the keyword has nothing to skip, and for a visitor whose own address is a Cloudflare one it skips the real client and trusts the forged entry on its left. With only Traefik trusted, the client is `cloudflared`.
+
+**Fix:** trust the proxy network alone, with no `cloudflare` keyword ([Behind a Cloudflare Tunnel](guide/serving.md#behind-a-cloudflare-tunnel)):
+
+```sh
+TRUSTED_PROXIES=172.16.0.0/12
+```
+
+```ts
+import { alxia, trustProxy } from '@alxia/core';
+
+alxia({ proxy: trustProxy({ trusted: ['172.16.0.0/12'], untrusted: 'refuse' }) });
+```
+
+Do not read `X-Real-Ip` (it is `cloudflared`'s address) or `CF-Connecting-IP`.
 
 ### `ctx.ip` reads `192.0.2.1` where it read `::ffff:192.0.2.1`, or IPv6 compressed
 
