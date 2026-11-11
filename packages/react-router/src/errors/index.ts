@@ -6,6 +6,7 @@ export {
 	type ApiFieldErrorLike,
 	attemptsLeftOf,
 	isApiErrorLike,
+	isStaleVersion,
 	retryAfterOf,
 	waitMinutes,
 } from './api-error';

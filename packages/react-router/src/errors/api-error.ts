@@ -79,6 +79,20 @@ export function isApiErrorLike(error: unknown): error is ApiErrorLike {
 }
 
 /**
+ * Whether `error` is an API's refusal of an update whose version is out of
+ * date: an `ApiError` with status 409 whose `code` ends with
+ * `.errors.stale-version`. False for any other value.
+ */
+export function isStaleVersion(error: unknown): error is ApiErrorLike {
+	return (
+		isApiErrorLike(error) &&
+		error.status === 409 &&
+		typeof error.code === 'string' &&
+		error.code.endsWith('.errors.stale-version')
+	);
+}
+
+/**
  * The minutes a wait lasts, as the API words it: `minutes` (at least one, in
  * `extensions.params` or beside it), else the `retryAfter` seconds rounded
  * up, else one.
