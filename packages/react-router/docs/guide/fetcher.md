@@ -87,6 +87,35 @@ const onConfirm = () => run(() => post({ intent: 'delete', id }));
 - A `submit` that throws, or returns a Promise that rejects, rejects the
   Promise with that error.
 
+## An action's answer as an auth form's refusal: `authRefusal(answer, fields)`
+
+An auth form (sign in, sign up, a new password) takes an `onSubmit` that
+returns a refusal, `{ form, retryAfter, <field> }`, or nothing when the form is
+accepted. A route action answers `{ sent, formError, retryAfter, fieldErrors }`.
+`authRefusal` is the mapping between the two, so no app writes its own copy.
+
+```tsx
+import { authRefusal } from '@alxia/react-router/fetcher';
+
+const onSubmit = async (values: { email: string; password: string }) => {
+	const answer = await run(() =>
+		submit(values, { method: 'post', encType: 'application/json' }),
+	);
+	return authRefusal(answer, ['email', 'password']);
+};
+```
+
+- It returns `undefined` when `answer.sent` is true, so the form is accepted.
+- Otherwise it returns `form` (from `formError`), `retryAfter`, and for each
+  name in `fields` the matching `fieldErrors` entry. The result is typed with
+  those names (`refusal.email`).
+- A field error whose name is not in `fields` is left out: list every field
+  the form shows.
+- An answer with no `sent` and no message is still a refusal (all keys
+  `undefined`); it is not read as a success.
+- For the `FormErrors` of a section form use `useFormRefusal`; `authRefusal` is for the auth forms' `{ form, retryAfter, <field> }`.
+- It is a plain function with no React import, usable on the server too.
+
 ## Typeahead: `useDebouncedFetcher(value, to, options?)`
 
 A search box, a suggestion list or a preview loads a resource route for what

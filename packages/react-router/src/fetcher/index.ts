@@ -5,6 +5,11 @@
  * server (a load starts in the browser only).
  */
 
+export {
+	type AuthAnswer,
+	type AuthRefusal,
+	authRefusal,
+} from './auth-refusal';
 export type { SectionForm } from './section-form';
 export {
 	refusalOf,
