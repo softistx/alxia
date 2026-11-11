@@ -1609,6 +1609,8 @@ From `@alxia/react-router/pwa`:
 | `precacheList(manifest)` | the hashed scripts and stylesheets every route needs, as Workbox precache entries |
 | `assetPrecache(files, include, base?)` | the entries of the files in `build/client/assets` that a regex of yours matches, such as fonts |
 | `BrowserManifest`, `PrecacheEntry` | their types |
+| `fontPrecachePattern(families)` | the `precacheAssets` regex for `<family>-<8 hash chars>.woff2` files, from the file-name stems you keep offline (`['inter-latin', 'display-latin-wght-normal']`); a stem matches whole, regex characters are escaped, throws on an empty list |
+| `themeColorHex(token)`, `themeColors(tokens)` | a theme colour token (`#rgb`, `#rrggbb` or `oklch(L C H)`) as the `#rrggbb` a manifest `themeColor` and a `theme-color` meta need; `themeColors` converts a record of tokens and keeps its keys |
 | `clearAppCaches(contract)` | deletes the caches the worker filled but the offline page; for sign-out. Does nothing without Cache Storage |
 | `registerServiceWorker(container, onWaiting, options?)` | registers the worker (`url`, `scope` options) and calls `onWaiting(worker, apply)` for each new version waiting behind a controller; checks for an update when the tab shows again. `apply` activates the worker and reloads once |
 | `watchForUpdates(registration, container, onWaiting)`, `createUpdater(container, reload?)`, `afterLoad(run)` | its parts: offering waiting workers, the one update path of a page, and running once the page has loaded |

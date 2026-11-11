@@ -309,7 +309,7 @@ changes the list, so the worker's bytes, so the browser installs it.
 | `client` | `build/client` | the client build, relative to `root` |
 | `contract` | `SERVICE_WORKER_URL`, `OFFLINE_URL` | `{ serviceWorkerUrl, offlineUrl }`: where the worker is written and which offline page is precached. Pass the same object `startWorker` gets (the app's contract), or the build and the worker can disagree |
 | `offline` | `true` | precache the offline page, which must exist in the client build ([`public/offline.html`](#the-offline-page)) |
-| `precacheAssets` | none | a regex over the names in `build/client/assets`, such as fonts |
+| `precacheAssets` | none | a regex over the names in `build/client/assets`, such as fonts; `fontPrecachePattern(['inter-latin', …])` from `/pwa` builds the font one |
 | `minify` | `true` | |
 
 The result is `{ file, precache, precacheBytes, bytes }`: the absolute path,
@@ -634,3 +634,37 @@ export async function signOut() {
 	await clearAppCaches(workerContract);
 }
 ```
+
+## Font pattern and theme colour
+
+Two small helpers from `/pwa` replace code each application would repeat.
+
+```ts
+import {
+	fontPrecachePattern,
+	themeColors,
+	webAppManifest,
+} from '@alxia/react-router/pwa';
+
+// vite.config.ts: precache the latin files of two families
+alxia({
+	worker: {
+		precacheAssets: fontPrecachePattern([
+			'inter-latin-opsz-normal',
+			'display-latin-wght-normal',
+		]),
+	},
+});
+
+// the theme's colours (oklch or hex) as the hex a manifest and a meta need
+const colors = themeColors({
+	primary: 'oklch(0.46 0.1135 276.35)', // '#485096'
+	background: '#fff',
+});
+webAppManifest({ name: 'App', themeColor: colors.primary, backgroundColor: colors.background });
+```
+
+`fontPrecachePattern` matches `<stem>-<8 hash chars>.woff2` and nothing else
+(`inter-latin` does not match `inter-latin-ext-…`); it throws on an empty
+list. `themeColorHex` converts one token and throws on a form it does not read
+(`var(--primary)`, `hsl()`); out-of-gamut `oklch` channels are clamped.
