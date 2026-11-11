@@ -20,6 +20,7 @@ import {
 } from './config';
 import { serveDev } from './dev';
 import { NAME, PASS_THROUGH, serverEntry } from './entry';
+import { hostsToAdd, wantedHosts } from './hosts';
 import { inlineAliases, inlinedFile } from './inline';
 import { servePreview } from './preview';
 import { requireBun } from './runtime';
@@ -52,6 +53,14 @@ export interface AlxiaOptions {
 	 * On by default; `false` writes none.
 	 */
 	readonly precompress?: false | PrecompressOptions;
+	/**
+	 * Hosts added to Vite's `server.allowedHosts` and `preview.allowedHosts`,
+	 * beside the comma-separated `DEV_ALLOWED_HOSTS` variable and the hosts
+	 * the app's own config sets (a leading dot allows the subdomains too).
+	 * For a dev tunnel on a public hostname. Never allows every host: an app
+	 * that set `allowedHosts: true` keeps it. Nothing by default.
+	 */
+	readonly allowedHosts?: readonly string[];
 }
 
 const RESOLVED_SERVER = `\0${SERVER}`;
@@ -114,8 +123,32 @@ export function alxia(options: AlxiaOptions = {}): Plugin {
 		// the server build's input from this one's, and its dev middleware,
 		// which would render the pages without alxia, comes after this one's.
 		enforce: 'pre',
-		config(_config, env) {
-			if (env.command === 'serve') return inlineAliases();
+		config(userConfig, env) {
+			const wanted = wantedHosts(
+				options.allowedHosts,
+				process.env['DEV_ALLOWED_HOSTS'],
+			);
+			const server = hostsToAdd(userConfig.server?.allowedHosts, wanted);
+			// Preview inherits the server's list when it has none: it then takes
+			// the server's hosts along with the added ones.
+			const own = userConfig.preview?.allowedHosts;
+			const inherited = userConfig.server?.allowedHosts;
+			const preview =
+				wanted.length > 0 &&
+				own === undefined &&
+				inherited !== undefined &&
+				inherited !== true
+					? hostsToAdd(undefined, [...inherited, ...wanted])
+					: hostsToAdd(own ?? inherited, wanted);
+			const hosts = {
+				...(server === undefined ? {} : { server: { allowedHosts: server } }),
+				...(preview === undefined
+					? {}
+					: { preview: { allowedHosts: preview } }),
+			};
+			if (env.command === 'serve') {
+				return { ...hosts, ...inlineAliases() };
+			}
 			if (env.command !== 'build') return;
 			// Vite 7's types know neither `rolldownVersion` nor `rolldownOptions`.
 			const meta = this.meta as { readonly rolldownVersion?: string };

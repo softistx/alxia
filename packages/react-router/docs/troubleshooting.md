@@ -3543,3 +3543,26 @@ so a large file on a slow link can reach it.
 **Fix:** find why the API is slow; for large uploads raise `timeout` on the
 options.
 
+
+### `Blocked request. This host ("…") is not allowed.`
+
+Vite's dev or preview server answers it, with a 403.
+
+**When:** the app is opened on a hostname other than `localhost`, such as a
+dev tunnel's public name.
+
+**Why:** Vite only serves `localhost` and `.localhost` unless
+`server.allowedHosts` (and `preview.allowedHosts`) lists the host.
+
+**Fix:** list the host in `DEV_ALLOWED_HOSTS`, comma-separated (a leading dot
+allows the subdomains too), or in the `allowedHosts` option of `alxia()`:
+
+```sh
+DEV_ALLOWED_HOSTS=my-app-mac.example.com bun run dev
+```
+
+```ts
+alxia({ allowedHosts: ['my-app-mac.example.com'] });
+```
+
+See [Dev tunnels](../README.md#dev-tunnels-and-other-hostnames).

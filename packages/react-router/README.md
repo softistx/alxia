@@ -91,6 +91,24 @@ After a build, `bunx --bun vite preview` serves that built server through
 Vite's preview server, as `bun run start` would: the pages, `/api`, the
 client's files and the app's middlewares. So does React Router's prerendering.
 
+### Dev tunnels and other hostnames
+
+Vite refuses any `Host` but `localhost` and `.localhost`. To open `vite dev`
+(or `vite preview`) on a public name, such as a dev tunnel's, list it in
+`DEV_ALLOWED_HOSTS`, comma-separated; a leading dot allows the subdomains:
+
+```sh
+DEV_ALLOWED_HOSTS=schoolz-mac.softistx.com bun run dev
+DEV_ALLOWED_HOSTS=.softistx.com,other.example.com bun run dev
+```
+
+Or in `vite.config.ts`, with `alxia({ allowedHosts: ['schoolz-mac.softistx.com'] })`.
+Both are added to `server.allowedHosts` and `preview.allowedHosts`, beside
+what the app's own config sets; an app that set `allowedHosts: true` keeps
+it, and alxia never sets it. Unset, nothing changes. HMR works over the
+tunnel's 443 websocket unless the app pins `hmr.clientPort`.
+See [troubleshooting](docs/troubleshooting.md) for Vite's `Blocked request`.
+
 `@alxia/core` and `react-router` 8 are peers, and `vite` 7 or 8 is an
 optional peer, for `/vite`; `react` 19 is an optional peer, for `/pwa/react`, `/fetcher`, `/lists` and `/oauth/react`. The six `workbox-*`
 packages (`workbox-core`, `workbox-expiration`, `workbox-navigation-preload`,
