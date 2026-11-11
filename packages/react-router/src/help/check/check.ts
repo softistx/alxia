@@ -53,7 +53,8 @@ export async function readRouteConfig(
 
 /**
  * Checks the flows against the routes and the captures:
- * - every screen route (no children, not ignored) is cited by a flow;
+ * - every screen route (no children, not ignored) is cited by a flow, or sits
+ *   under a layout a flow cites (as `resolveHelp` does at runtime);
  * - every route a flow cites exists;
  * - every capture a flow cites has its four WebP variants;
  * - every flow file parses (the format errors are reported, not thrown).
@@ -130,7 +131,9 @@ export async function checkHelp(
 
 	const screens = routes.filter((route) => route.screen);
 	for (const screen of screens) {
-		if (!cited.has(screen.id) && !matchesIgnore(screen.id, ignore)) {
+		const covered =
+			cited.has(screen.id) || screen.ancestors.some((id) => cited.has(id));
+		if (!covered && !matchesIgnore(screen.id, ignore)) {
 			problems.push({
 				kind: 'uncovered-route',
 				message: `route "${screen.id}" is covered by no flow: cite it in a flow's routes, or add it to the ignore list`,
