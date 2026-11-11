@@ -2211,8 +2211,9 @@ words it `…: capture x.360.dark.webp is missing from docs/flows/captures/`.
 
 ### `route "x" is covered by no flow: cite it in a flow's routes, or add it to the ignore list`
 
-`help check`: a screen route (no children) is cited by no flow. Write the flow
-and list the route id in its `routes`, or pass the id to `--ignore` when it is
+`help check`: a screen route (no children) is cited by no flow, and no layout
+above it is either. Write the flow and list the route id (or a layout above it,
+which covers every screen under it) in its `routes`, or pass the id to `--ignore` when it is
 a resource route or a redirect (`*` matches any run of characters).
 
 ### `…: cites route "x", which is not in the route config`

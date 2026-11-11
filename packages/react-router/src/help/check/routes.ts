@@ -11,6 +11,8 @@ export interface FlatRoute {
 	readonly id: string;
 	/** A screen: a route with no children. Layouts are not screens. */
 	readonly screen: boolean;
+	/** The ids of the routes above it, root first (`root` included). */
+	readonly ancestors: readonly string[];
 }
 
 /** React Router's route id: the entry's `id`, else its file without extension. */
@@ -21,15 +23,16 @@ export function routeId(entry: RouteEntry): string {
 
 /** Every route of a config, depth first; `root` is added as React Router does. */
 export function flattenRoutes(entries: readonly RouteEntry[]): FlatRoute[] {
-	const result: FlatRoute[] = [{ id: 'root', screen: false }];
-	const walk = (list: readonly RouteEntry[]) => {
+	const result: FlatRoute[] = [{ id: 'root', screen: false, ancestors: [] }];
+	const walk = (list: readonly RouteEntry[], ancestors: readonly string[]) => {
 		for (const entry of list) {
 			const children = entry.children ?? [];
-			result.push({ id: routeId(entry), screen: children.length === 0 });
-			walk(children);
+			const id = routeId(entry);
+			result.push({ id, screen: children.length === 0, ancestors });
+			walk(children, [...ancestors, id]);
 		}
 	};
-	walk(entries);
+	walk(entries, ['root']);
 	return result;
 }
 

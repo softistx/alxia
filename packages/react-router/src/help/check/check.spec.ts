@@ -53,11 +53,15 @@ const config = [
 describe('flattenRoutes', () => {
 	test('ids from files, layouts are not screens', () => {
 		expect(flattenRoutes(config)).toEqual([
-			{ id: 'root', screen: false },
-			{ id: 'routes/layout', screen: false },
-			{ id: 'routes/home', screen: true },
-			{ id: 'posts', screen: true },
-			{ id: 'routes/api.logout', screen: true },
+			{ id: 'root', screen: false, ancestors: [] },
+			{ id: 'routes/layout', screen: false, ancestors: ['root'] },
+			{ id: 'routes/home', screen: true, ancestors: ['root', 'routes/layout'] },
+			{ id: 'posts', screen: true, ancestors: ['root', 'routes/layout'] },
+			{
+				id: 'routes/api.logout',
+				screen: true,
+				ancestors: ['root', 'routes/layout'],
+			},
 		]);
 		expect(matchesIgnore('routes/api.logout', ['routes/api.*'])).toBe(true);
 	});
@@ -72,6 +76,25 @@ describe('checkHelp', () => {
 		const result = await checkHelp({ root, config, ignore: ['routes/api.*'] });
 		expect(result.problems).toEqual([]);
 		expect(result).toMatchObject({ ok: true, flows: 1, screens: 3 });
+	});
+
+	test('a cited layout covers the screens under it, as resolveHelp does', async () => {
+		const root = app({ 'a.en.md': flow(['routes/layout']) }, all('open'));
+		const result = await checkHelp({ root, config, ignore: ['routes/api.*'] });
+		expect(result.problems).toEqual([]);
+		expect(result.ok).toBe(true);
+	});
+
+	test('a cited layout covers only its own subtree', async () => {
+		const nested = [
+			{ file: 'routes/a.tsx', children: [{ file: 'routes/a.one.tsx' }] },
+			{ file: 'routes/b.tsx', children: [{ file: 'routes/b.one.tsx' }] },
+		];
+		const root = app({ 'a.en.md': flow(['routes/a']) }, all('open'));
+		const { problems } = await checkHelp({ root, config: nested });
+		expect(problems.map((p) => p.message)).toEqual([
+			expect.stringContaining('"routes/b.one"'),
+		]);
 	});
 
 	test('fails on an uncovered screen, an unknown route and a missing capture', async () => {

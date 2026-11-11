@@ -158,8 +158,11 @@ bunx alxia-react-router help check --ignore 'routes/api.*,routes/logout'
 It reads `app/routes.ts` (the default export, awaited) and `docs/flows`, and
 fails, with one line per problem, when:
 
-- a **screen route** (a route with no children) is cited by no flow. Layouts are
-  not screens. `--ignore` lists the ids (`*` matches any run of characters) that
+- a **screen route** (a route with no children) is covered by no flow: neither it
+  nor any layout above it is cited by one, as `useHelpFlows` shows a flow on every
+  screen under a layout it cites. Cite a layout to cover its whole subtree
+  (`routes: [routes/patients]`) instead of listing each leaf. Layouts are not
+  screens themselves. `--ignore` lists the ids (`*` matches any run of characters) that
   need no flow: resource routes, redirects;
 - a flow cites a **route that is not in the route config**;
 - a flow cites a **capture** whose four WebP variants are not all there;
