@@ -397,6 +397,9 @@ import { alxia, cloudflareRanges, trustProxy } from '@alxia/core';
 alxia({ proxy: trustProxy({ trusted: [...cloudflareRanges, '172.16.0.0/12'] }) }); // + your reverse proxy's network
 ```
 
+Behind a Cloudflare Tunnel, Cloudflare's ranges never appear in the chain: trust the docker network's range (`172.16.0.0/12`) and leave the `cloudflare` keyword out
+([Behind a Cloudflare Tunnel](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/serving.md#behind-a-cloudflare-tunnel)).
+
 To read the list from an environment variable, `parseTrustedProxies(raw)`
 splits it on commas, trims each entry, expands the keyword `cloudflare` (any
 case) to `cloudflareRanges` and returns `[]` for an unset or blank value. It

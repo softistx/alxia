@@ -1084,6 +1084,15 @@ your own proxy's network
 TRUSTED_PROXIES=cloudflare,172.16.0.0/12 bun start
 ```
 
+Behind a Cloudflare Tunnel (`cloudflared` and the reverse proxy on one docker
+network), Cloudflare's ranges never appear in the chain: list the network
+alone and leave the keyword out
+([why](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/serving.md#behind-a-cloudflare-tunnel)):
+
+```sh
+TRUSTED_PROXIES=172.16.0.0/12 bun start
+```
+
 - **From a trusted proxy**, `X-Forwarded-For` sets `ctx.ip`, read from the
   right, and `X-Forwarded-Proto` and `X-Forwarded-Host` give
   `originalUrl(ctx)`.
