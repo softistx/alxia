@@ -1,5 +1,12 @@
 # @alxia/media
 
+## 0.6.1
+
+### Patch Changes
+
+- Updated dependencies [[`b7e0db3`](https://github.com/softistx/alxia/commit/b7e0db3d67390e5929a0b9ed484f2068e376d4d1)]:
+  - @alxia/core@0.21.0
+
 ## 0.6.0
 
 ### Minor Changes

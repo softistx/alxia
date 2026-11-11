@@ -1,5 +1,13 @@
 # @alxia/create
 
+## 0.7.0
+
+### Minor Changes
+
+- [#675](https://github.com/softistx/alxia/pull/675) [`b7e0db3`](https://github.com/softistx/alxia/commit/b7e0db3d67390e5929a0b9ed484f2068e376d4d1) Thanks [@SteveGT96](https://github.com/SteveGT96)! - feat(create): the `api` and `graphql` templates read `TRUSTED_PROXIES` with `@alxia/core`'s `parseTrustedProxies` instead of their own copy: the keyword `cloudflare` is now case-insensitive and an empty entry (`a,,b`) stops the app ([#674](https://github.com/softistx/alxia/issues/674))
+  
+  A range that trusts every address (`0.0.0.0/0`, `::/0`, `::ffff:0:0/96`) and an entry written with a port now stop the app too, where the old template accepted `0.0.0.0/0`. A blank or unset `TRUSTED_PROXIES` still means no proxy.
+
 ## 0.6.0
 
 ### Minor Changes
