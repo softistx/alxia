@@ -28,6 +28,7 @@ import is `react-router`, never `@alxia/core`, so a page can import it
 | export | what it is |
 | --- | --- |
 | `ApiErrorLike`, `isApiErrorLike(error)` | the shape of `@nxgt/graphql-client`'s `ApiError`, and the test for it |
+| `isStaleVersion(error)` | whether `error` is an API's refusal of an out-of-date update: an `ApiErrorLike` with status 409 whose `code` ends with `.errors.stale-version`; false for any other value |
 | `ApiErrorEntryLike`, `ApiErrorExtensionsLike`, `ApiErrorParamsLike`, `ApiFieldErrorLike` | one error of the response, its `extensions`, their `params`, and one refused field |
 | `waitMinutes(extensions)` | the minutes of a throttle's wait: `minutes` (at least one), else `retryAfter` rounded up to minutes |
 | `retryAfterOf(error)` | the seconds a 429 asks to wait, for a countdown on your own forms: `retryAfter` of the first error's `params`, else of its `extensions`, rounded up and held at a day; `undefined` when none is usable |
@@ -60,6 +61,17 @@ import { isApiErrorLike } from '@alxia/react-router/errors';
 
 export function codeOf(error: unknown) {
 	return isApiErrorLike(error) ? error.code : undefined;
+}
+```
+
+`isStaleVersion` recognises the refusal of an update whose version is out of
+date: a 409 whose code ends with `.errors.stale-version`.
+
+```ts
+import { isStaleVersion } from '@alxia/react-router/errors';
+
+export function needsReload(error: unknown) {
+	return isStaleVersion(error);
 }
 ```
 
