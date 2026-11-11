@@ -1,5 +1,11 @@
 # @alxia/core
 
+## 0.21.1
+
+### Patch Changes
+
+- [#689](https://github.com/softistx/alxia/pull/689) [`72bd16e`](https://github.com/softistx/alxia/commit/72bd16e4638a1c3f155c66337e7176f0d94d5660) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Document trusted proxies behind a Cloudflare Tunnel: list the proxy network, not the `cloudflare` keyword.
+
 ## 0.21.0
 
 ### Minor Changes

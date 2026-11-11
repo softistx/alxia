@@ -1,5 +1,18 @@
 # @alxia/react-router
 
+## 0.59.0
+
+### Minor Changes
+
+- [#684](https://github.com/softistx/alxia/pull/684) [`f4bfaec`](https://github.com/softistx/alxia/commit/f4bfaeceb15ccbb6cdd8b4190dac05ab16e13132) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `alxia()` adds hosts to Vite's `server.allowedHosts` and `preview.allowedHosts`: the new `allowedHosts` option and the comma-separated `DEV_ALLOWED_HOSTS` variable, for a dev tunnel on a public hostname. The app's own hosts are kept, `allowedHosts: true` stays `true`, and alxia never sets it.
+
+- [#691](https://github.com/softistx/alxia/pull/691) [`24126e7`](https://github.com/softistx/alxia/commit/24126e7e2d6b50d04c4831330f076199c55c121b) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `authRefusal(answer, fields)` to `@alxia/react-router/fetcher`: it maps an auth route action's answer (`sent`, `formError`, `retryAfter`, `fieldErrors`) to the refusal an auth form's `onSubmit` returns (`form`, `retryAfter`, one entry per listed field), or `undefined` when the answer was sent. Also exports `AuthAnswer` and `AuthRefusal`.
+
+### Patch Changes
+
+- Updated dependencies [[`72bd16e`](https://github.com/softistx/alxia/commit/72bd16e4638a1c3f155c66337e7176f0d94d5660)]:
+  - @alxia/core@0.21.1
+
 ## 0.58.1
 
 ### Patch Changes
