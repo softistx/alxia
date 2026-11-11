@@ -595,9 +595,24 @@ const app = alxia({
 }).get('/ip', (ctx) => ctx.reply(200, { ip: ctx.ip ?? null }));
 ```
 
-The `create` templates read the same list from the environment:
-`TRUSTED_PROXIES=cloudflare,172.16.0.0/12` — the keyword `cloudflare` stands
-for `cloudflareRanges`, and mixes with CIDR entries and addresses.
+`parseTrustedProxies(raw)` reads the list from an environment variable, such as
+`TRUSTED_PROXIES=cloudflare,172.16.0.0/12`: comma-separated, each entry trimmed,
+and the keyword `cloudflare` (any case) stands for `cloudflareRanges` at its
+place, beside CIDR ranges and addresses (IPv4 and IPv6). An unset or blank
+value gives `[]`. It throws an `Error` naming the entry on an empty entry
+(`a,,b`), on anything that is not an address, a range or the keyword, and on a
+range that would trust every address (`0.0.0.0/0`, `::/0`), so a typo stops
+the app at start instead of trusting too much or too little. The `create`
+templates use it for their `TRUSTED_PROXIES`:
+
+```ts
+import { alxia, parseTrustedProxies, trustProxy } from '@alxia/core';
+
+const trusted = parseTrustedProxies(Bun.env.TRUSTED_PROXIES);
+const app = alxia({
+	...(trusted.length > 0 && { proxy: trustProxy({ trusted, untrusted: 'refuse' }) }),
+});
+```
 
 Traefik must trust the same ranges, or it replaces the header with what it
 saw (Cloudflare's address):

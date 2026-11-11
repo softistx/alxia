@@ -397,6 +397,20 @@ import { alxia, cloudflareRanges, trustProxy } from '@alxia/core';
 alxia({ proxy: trustProxy({ trusted: [...cloudflareRanges, '172.16.0.0/12'] }) }); // + your reverse proxy's network
 ```
 
+To read the list from an environment variable, `parseTrustedProxies(raw)`
+splits it on commas, trims each entry, expands the keyword `cloudflare` (any
+case) to `cloudflareRanges` and returns `[]` for an unset or blank value. It
+throws, naming the entry, on an empty entry (`a,,b`), on anything that is not
+an IP address or a CIDR range (IPv4 or IPv6), and on a range that trusts every
+address (`0.0.0.0/0`, `::/0`):
+
+```ts
+import { alxia, parseTrustedProxies, trustProxy } from '@alxia/core';
+
+const trusted = parseTrustedProxies(Bun.env.TRUSTED_PROXIES); // 'cloudflare,172.16.0.0/12'
+alxia({ ...(trusted.length > 0 && { proxy: trustProxy({ trusted }) }) });
+```
+
 `untrusted: 'refuse-all'` answers 403 to every request from a connection
 that is no proxy, headers or not, but for what `allow` lets through — a
 probe's path, a loopback peer

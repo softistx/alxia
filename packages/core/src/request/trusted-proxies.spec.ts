@@ -1,0 +1,59 @@
+import { expect, test } from 'bun:test';
+import { cloudflareRanges } from './cloudflare-ranges';
+import { parseTrustedProxies } from './trusted-proxies';
+
+test('an unset or blank list declares no proxy', () => {
+	expect(parseTrustedProxies(undefined)).toEqual([]);
+	expect(parseTrustedProxies('')).toEqual([]);
+	expect(parseTrustedProxies('   ')).toEqual([]);
+});
+
+test('entries are trimmed, IPv4 and IPv6, ranges and addresses', () => {
+	expect(
+		parseTrustedProxies(' 10.0.0.0/8 , 172.16.0.1,fd00::/8 ,2001:db8::1'),
+	).toEqual(['10.0.0.0/8', '172.16.0.1', 'fd00::/8', '2001:db8::1']);
+});
+
+test('the keyword cloudflare, in any case, expands in place to the ranges', () => {
+	expect(parseTrustedProxies('cloudflare, 172.16.0.0/12')).toEqual([
+		...cloudflareRanges,
+		'172.16.0.0/12',
+	]);
+	expect(parseTrustedProxies('10.0.0.0/8,Cloudflare')).toEqual([
+		'10.0.0.0/8',
+		...cloudflareRanges,
+	]);
+	expect(parseTrustedProxies('CLOUDFLARE')).toEqual([...cloudflareRanges]);
+});
+
+test('the result is a copy: the frozen list is not handed out', () => {
+	expect(Object.isFrozen(parseTrustedProxies('cloudflare'))).toBe(false);
+});
+
+test('an empty entry throws, naming its position', () => {
+	expect(() => parseTrustedProxies('10.0.0.0/8,,172.16.0.0/12')).toThrow(
+		'parseTrustedProxies: entry 2 is empty',
+	);
+	expect(() => parseTrustedProxies('10.0.0.0/8,')).toThrow('entry 2 is empty');
+});
+
+test('an invalid entry throws, naming it', () => {
+	for (const bad of [
+		'not-a-range',
+		'10.0.0.0/33',
+		'10.0.0.256',
+		'fd00::/129',
+		'10.0.0.0/8/1',
+		'cloudflare2',
+	])
+		expect(() => parseTrustedProxies(`172.16.0.1,${bad}`)).toThrow(
+			`"${bad}" is not an IP address, a CIDR range or the keyword cloudflare`,
+		);
+});
+
+test('an entry that would trust every address throws', () => {
+	for (const all of ['0.0.0.0/0', '::/0', '10.0.0.0/0', '::ffff:0:0/96'])
+		expect(() => parseTrustedProxies(all)).toThrow(
+			`"${all}" would trust every address`,
+		);
+});

@@ -87,6 +87,7 @@ export {
 	type TrustedProxies,
 } from './request/forwarded-ip';
 export { canonicalIp } from './request/ip-address';
+export { parseTrustedProxies } from './request/trusted-proxies';
 export type { Origin } from './request/origin';
 export type { ProxySecret } from './request/proxy-secret';
 export type { BodyParser } from './request/read';
