@@ -1,5 +1,11 @@
 # @alxia/core
 
+## 0.21.0
+
+### Minor Changes
+
+- [#675](https://github.com/softistx/alxia/pull/675) [`b7e0db3`](https://github.com/softistx/alxia/commit/b7e0db3d67390e5929a0b9ed484f2068e376d4d1) Thanks [@SteveGT96](https://github.com/SteveGT96)! - feat(core): `parseTrustedProxies(raw)` turns a comma-separated env list into the entries `trustProxy` takes: trimmed, the keyword `cloudflare` (any case) expanded to `cloudflareRanges`, IPv4 and IPv6 addresses and CIDR ranges validated; an empty entry, an invalid one or a range that trusts every address throws an error naming it ([#674](https://github.com/softistx/alxia/issues/674))
+
 ## 0.20.0
 
 ### Minor Changes

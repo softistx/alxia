@@ -1,5 +1,14 @@
 # @alxia/react-router
 
+## 0.58.1
+
+### Patch Changes
+
+- [#677](https://github.com/softistx/alxia/pull/677) [`af5bcd0`](https://github.com/softistx/alxia/commit/af5bcd07d43aa4146e5220acb3c1fd7733050e5c) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `useSectionSave` and `useRowSave` return an `onSubmit` that takes a form event (`event?: BaseSyntheticEvent`, as React Hook Form's own `handleSubmit` does), instead of `event?: never`, so it fits `<form onSubmit>` and a `FormEventHandler` prop without a cast. `SectionForm.handleSubmit` is typed the same way.
+- Updated dependencies [[`b7e0db3`](https://github.com/softistx/alxia/commit/b7e0db3d67390e5929a0b9ed484f2068e376d4d1)]:
+  - @alxia/core@0.21.0
+  - @alxia/proxy@0.4.12
+
 ## 0.58.0
 
 ### Minor Changes
