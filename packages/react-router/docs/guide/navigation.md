@@ -33,9 +33,7 @@ navigation type is `PUSH` or `POP` **and** the pathname changed. It does not
 move on the first render (a load or a reload), on a `REPLACE` (the search
 change of a list), or when only the search or the hash changed. The element
 gets `tabIndex={-1}` if it has no `tabindex`, so it takes focus without joining
-the tab order. Because the ref lives in a layout, put the hook in the component
-that renders the heading; a heading rendered by each route needs the hook in
-each route.
+the tab order. It works in a layout that stays mounted and in a heading each route renders (the last pathname is kept across instances). A `REPLACE` never focuses, even to another pathname.
 
 ## `useRouteTransition(duration = 200)`
 

@@ -15,7 +15,10 @@ import {
 	createRoutesStub,
 	RouterProvider,
 } from 'react-router';
-import { useFocusOnNavigate } from './use-focus-on-navigate';
+import {
+	resetNavigationFocus,
+	useFocusOnNavigate,
+} from './use-focus-on-navigate';
 import {
 	type RouteTransition,
 	useRouteTransition,
@@ -27,6 +30,7 @@ const saved = new Map<string, unknown>();
 const cleanups: Array<() => void> = [];
 
 afterEach(() => {
+	resetNavigationFocus();
 	while (cleanups.length) cleanups.pop()?.();
 });
 let win: Window;
@@ -137,6 +141,53 @@ describe('useFocusOnNavigate', () => {
 		});
 		await sleep(5);
 		expect(win.document.activeElement === (h1 as unknown)).toBe(true);
+	});
+});
+
+describe('useFocusOnNavigate in each route', () => {
+	test('a heading mounted by the new route takes focus; the first one does not', async () => {
+		function Heading() {
+			return createElement('h1', { ref: useFocusOnNavigate() }, 'T');
+		}
+		const router = createMemoryRouter(
+			[
+				{
+					path: '/a',
+					element: createElement(Heading),
+					HydrateFallback: () => null,
+				},
+				{ path: '/b', element: createElement(Heading) },
+			],
+			{ initialEntries: ['/a'] },
+		);
+		const container = win.document.createElement('div');
+		win.document.body.appendChild(container);
+		const root = createRoot(container as unknown as Element);
+		await act(async () => {
+			root.render(createElement(RouterProvider, { router }));
+		});
+		await sleep(5);
+		const first = win.document.querySelector('h1');
+		expect(win.document.activeElement === (first as unknown)).toBe(false);
+		await act(async () => {
+			await router.navigate('/b');
+		});
+		await sleep(5);
+		const second = win.document.querySelector('h1');
+		expect(win.document.activeElement === (second as unknown)).toBe(true);
+		act(() => root.unmount());
+		container.remove();
+	});
+
+	test('it renders on the server', () => {
+		const Stub = createRoutesStub([
+			{
+				path: '/',
+				Component: () =>
+					createElement('h1', { ref: useFocusOnNavigate() }, 'Title'),
+			},
+		]);
+		expect(renderToString(createElement(Stub))).toContain('Title');
 	});
 });
 
