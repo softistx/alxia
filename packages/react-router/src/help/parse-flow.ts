@@ -1,5 +1,5 @@
-import { parseYaml, type YamlValue, YamlError } from './yaml';
 import type { HelpFlow } from './types';
+import { parseYaml, YamlError, type YamlValue } from './yaml';
 
 /** A flow file the format refuses; the message names the file and line. */
 export class FlowFormatError extends Error {

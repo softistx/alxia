@@ -1,5 +1,5 @@
-import type { HelpFlow } from './types';
 import type { HelpFlows } from './load';
+import type { HelpFlow } from './types';
 
 /** What the help panel shows: the shape of `HelpSheet`'s props. */
 export interface HelpAnswer {

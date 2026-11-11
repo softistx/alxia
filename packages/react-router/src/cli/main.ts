@@ -2,8 +2,9 @@
  * The `alxia-react-router` command: its arguments, what it prints, and its
  * exit code. `index.ts` runs it on the process's own.
  */
-import { NAME } from '../vite/entry';
+
 import { checkHelp } from '../help/check';
+import { NAME } from '../vite/entry';
 import { reveal } from './reveal';
 
 export const USAGE = `Usage: ${NAME} <command> [options]
