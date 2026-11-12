@@ -42,8 +42,9 @@ jobs:
       - name: Verify the artifacts
         run: bun run verify:artifacts
       # scripts/publish.ts skips versions already on npm; bunfig.toml reads
-      # $NPM_TOKEN. Errors fail the job.
+      # $NPM_TOKEN. Errors fail the job. Not changeset:publish: it would
+      # build a second time.
       - name: Publish
-        run: bun run changeset:publish
+        run: bun run scripts/publish.ts
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}

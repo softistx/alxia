@@ -483,9 +483,13 @@ Publishing runs in CI only, in `.github/workflows/publish.yml` (a `v*` or
 the org secret `NPM_TOKEN` and no `environment: npm`. `release.yml` only opens
 the Version PR. A release: merge the Version PR, then from an up-to-date
 `develop` run `bunx changeset tag && git push --follow-tags` with your own
-credentials (a tag pushed by `GITHUB_TOKEN` triggers nothing). Then check each
+credentials (a tag pushed by `GITHUB_TOKEN` triggers nothing). GitHub fires
+no push event when more than 3 tags are pushed at once, and a release makes
+one tag per package: if no `Publish` run starts, run
+`gh workflow run publish.yml --ref develop`. Then check each
 version on npm. `scripts/publish.ts` skips versions already there, so a re-run
-is safe. Never publish locally.
+is safe. Never publish locally: this departs from the global "local publish" rule on
+purpose, since no npm token is kept on the laptop.
 
 ## Conventions
 
