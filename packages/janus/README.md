@@ -113,7 +113,7 @@ before `createI18n()`, still answers it.
 | 400 | `USER_INVALID`, `PASSWORD_TOO_SHORT`, `TOKEN_*`… |
 | 401 | `CREDENTIALS_INVALID`, `CODE_INVALID` |
 | 403 | `USER_INACTIVE`, `STEP_UP_REQUIRED` |
-| 404 | `NOT_FOUND` |
+| 404 | `NOT_FOUND`, `MAGIC_LINK_DISABLED` (`@softistx/janus` 0.56+, `magicLink: { enabled: false }`) |
 | 409 | `LOGIN_TAKEN`, `VERSION_CONFLICT`, `SECOND_FACTOR_*` |
 | 429 | `MAIL_THROTTLED` (`@softistx/janus` 0.18+), with `retryAfter` and `Retry-After` |
 | 500 | `PERMISSION_DEPTH` |

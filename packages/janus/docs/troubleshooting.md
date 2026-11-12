@@ -586,6 +586,14 @@ the visitor to use the last e-mail they received or to wait. To tune it, pass
 `janus({ mail: { throttle: { attempts, window } } })`, in `@softistx/janus`;
 `mail: { throttle: false }` turns it off. Needs `@softistx/janus` 0.18 or later.
 
+### `404 {"code":"MAGIC_LINK_DISABLED"}`
+
+**When:** calling `magicLink.request`, `prepare` or `confirm` on an instance built with `janus({ magicLink: { enabled: false } })`.
+
+**Why:** `@softistx/janus` 0.56 and later lets an app switch magic-link sign-in off; it then refuses with `MagicLinkDisabledError`, which `janusErrors()` answers 404 with the code alone.
+
+**Fix:** hide the magic-link button by reading `auth.magicLink.enabled`, or turn the option back on (it defaults to `true`).
+
 ## Traps
 
 ### Signed in, and the next request is anonymous

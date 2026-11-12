@@ -83,7 +83,7 @@ const app = alxia()
 | 400 | `USER_INVALID`, `PASSWORD_TOO_SHORT`, `HASH_UNSUPPORTED`, `TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED`, `TOKEN_STALE`, `INVALID_CURSOR` |
 | 401 | `CREDENTIALS_INVALID`, `CODE_INVALID` |
 | 403 | `USER_INACTIVE`, `STEP_UP_REQUIRED` |
-| 404 | `NOT_FOUND` |
+| 404 | `NOT_FOUND`, `MAGIC_LINK_DISABLED` (`@softistx/janus` 0.56+, `magicLink: { enabled: false }`) |
 | 409 | `LOGIN_TAKEN`, `VERSION_CONFLICT`, `SECOND_FACTOR_NOT_ENROLLED`, `SECOND_FACTOR_ACTIVE` |
 | 429 | `MAIL_THROTTLED` — too many e-mails asked for one address or user (`@softistx/janus` 0.18 or later) |
 | 500 | `PERMISSION_DEPTH` — a permission check walked past `maxDepth`: not a denial |
