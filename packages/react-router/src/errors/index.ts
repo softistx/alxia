@@ -72,6 +72,7 @@ export {
 	type RouteErrorOptions,
 	routeError,
 } from './route-error';
+export { requireSameSite, type SameSiteOptions } from './same-site';
 export {
 	type SectionActionOptions,
 	type SectionResult,

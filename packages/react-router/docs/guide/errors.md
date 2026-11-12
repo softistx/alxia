@@ -43,6 +43,7 @@ import is `react-router`, never `@alxia/core`, so a page can import it
 | `ApiMessagesProvider`, `ApiMessagesProviderProps` | fills the catalogue in the browser from the root's data |
 | `createApiErrors`, `ApiErrors`, `ApiErrorsOptions` | what a page says of a refusal, from that catalogue: the message, the fields, the status |
 | `ApiRefusal` | a refused call as a page says it: `{ message, status }` |
+| `requireSameSite(request, from?)`, `SameSiteOptions` | the same-site guard for any POST, form or JSON |
 | `jsonActions({ origin? })`, `JsonActions`, `JsonActionsOptions` | `readJson`, `requireJsonPost` and `readInput` for the actions: JSON only, from this site only |
 | `useJsonFetcher(key?, action?)`, `JsonBody` | a fetcher that posts JSON: `{ fetcher, post(body, to?), busy }` |
 | `apiCallFailure(error, options)`, `CallFailureOptions`, `operationName(document)`, `DocumentLike` | what a failed call to the API becomes for a loader to throw, logged with the request id, and the operation's name for the log |
@@ -800,6 +801,40 @@ export async function action({ request }: Route.ActionArgs) {
 	const body = await readJson(request);
 	// …
 }
+```
+
+### The same-site guard for a native form post
+
+`readJson` refuses another site, but only for a JSON body. A page whose forms
+still post natively (a `<form method="post">` handled by `request.formData()`)
+needs the same refusal without the JSON requirement: `requireSameSite`.
+
+```ts
+import { requireSameSite } from '@alxia/react-router/errors';
+import type { Route } from './+types/account';
+
+export async function action({ request }: Route.ActionArgs) {
+	requireSameSite(request); // 403 before the body is read
+	const form = await request.formData();
+	// …
+}
+```
+
+It throws the 403 `Cross-site request refused` of `readJson` for `Origin:
+null` (a sandboxed or redirected context), an `Origin` that is not this
+site's, and a `Sec-Fetch-Site` of `cross-site` or `same-site`. It reads
+headers only, so the body is still there to read. A request with neither
+`Origin` nor `Sec-Fetch-Site` goes on, as it does for `readJson`: a browser
+sends at least one of them on a POST, and what sends neither is not a
+browser carrying the user's cookies.
+
+The reference origin is the request's own, so a host that serves several
+tenants on several hostnames needs no setting. Behind a TLS-terminating
+proxy, pass the public one, or the `jsonActions()` instance you already have:
+
+```ts
+requireSameSite(request, { origin: () => process.env.APP_ORIGIN });
+requireSameSite(request, json); // the origin of jsonActions({ origin })
 ```
 
 ### The origin behind a proxy
