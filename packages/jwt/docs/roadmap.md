@@ -98,5 +98,6 @@ Nothing scheduled yet.
   its claims — checked by any Standard Schema — as a typed `user`; a
   refused claim's issue names where the token was read, `headers` or
   `cookies`.
-  Otherwise it answers a `401` with `WWW-Authenticate: Bearer` and a body
+  Otherwise it answers a `401` with `WWW-Authenticate: Bearer` (`error="invalid_token"` for a refused
+  token) and a body
   naming the reason.

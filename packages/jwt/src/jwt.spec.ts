@@ -173,6 +173,9 @@ describe('bearer', () => {
 			headers: { authorization: `Bearer ${token}` },
 		});
 		expect((await claims.json()).reason).toBe('claims');
+		expect(claims.headers.get('www-authenticate')).toBe(
+			'Bearer error="invalid_token"',
+		);
 	});
 
 	test('a token read from a cookie', async () => {

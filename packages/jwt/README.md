@@ -72,7 +72,8 @@ const app = alxia()
 Every request the guard runs on needs a valid token — `Authorization: Bearer`,
 or the cookie named by `cookie` — and reads its claims, checked by `schema`
 (any Standard Schema), as `user`. Otherwise a 401 with `WWW-Authenticate:
-Bearer` and `{ error: 'unauthorized', reason }`. Given to `app.use`, it also
+Bearer` (`Bearer error="invalid_token"` when a token was given and
+refused) and `{ error: 'unauthorized', reason }`. Given to `app.use`, it also
 refuses a request no route matches, before its 404: an anonymous request to a
 missing path gets the 401. Put the guard in a `group` to guard only some routes.
 
