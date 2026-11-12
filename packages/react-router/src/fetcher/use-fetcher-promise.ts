@@ -26,6 +26,20 @@ export class FetcherPromiseAborted extends Error {
 	}
 }
 
+/**
+ * The rejection of a call whose submission ended, the fetcher idle again,
+ * without a new answer: the action answered `null`, `undefined` or the very
+ * data the fetcher already held.
+ */
+export class FetcherPromiseNoAnswer extends Error {
+	override readonly name = 'FetcherPromiseNoAnswer';
+	constructor() {
+		super(
+			'useFetcherPromise: the submission ended without a new answer (the action answered null, undefined or the same data)',
+		);
+	}
+}
+
 interface Waiting<Data> {
 	resolve(answer: Data): void;
 	reject(error: unknown): void;
@@ -40,7 +54,9 @@ interface Waiting<Data> {
  *
  * A second `run` while one is pending rejects the older promise with a
  * `FetcherPromiseAborted` (`'superseded'`) and waits for the answer to the
- * newer one. An unmount rejects the pending promise with a
+ * newer one. A submission that ends, the fetcher idle again, without a new
+ * answer (the action answered `null`, `undefined` or the same data) rejects
+ * it with a `FetcherPromiseNoAnswer`. An unmount rejects the pending promise with a
  * `FetcherPromiseAborted` (`'unmounted'`). A `submit` that throws (or whose
  * promise rejects) rejects the promise with that error, and so does a
  * `refusal` that throws. `run` is stable.
@@ -73,6 +89,28 @@ export function useFetcherPromise<Data>(
 			pending.reject(
 				typeof refused === 'string' ? new Error(refused) : refused,
 			);
+	});
+
+	// Runs after `useFetcherAnswer`'s effect: a new answer has already settled
+	// the call, so a call still waiting once the fetcher is idle again, having
+	// seen it busy, got no answer.
+	const busy = useRef(false);
+	const lastWaiting = useRef<Waiting<Data> | null>(null);
+	useEffect(() => {
+		const pending = waiting.current;
+		if (pending !== lastWaiting.current) {
+			lastWaiting.current = pending;
+			busy.current = false;
+		}
+		if (!pending) return;
+		if (fetcher.state !== 'idle') {
+			busy.current = true;
+			return;
+		}
+		if (!busy.current) return;
+		busy.current = false;
+		waiting.current = null;
+		pending.reject(new FetcherPromiseNoAnswer());
 	});
 
 	useEffect(

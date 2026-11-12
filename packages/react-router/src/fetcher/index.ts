@@ -25,6 +25,7 @@ export {
 export { type AnswerSource, useFetcherAnswer } from './use-fetcher-answer';
 export {
 	FetcherPromiseAborted,
+	FetcherPromiseNoAnswer,
 	type FetcherPromiseOptions,
 	useFetcherPromise,
 } from './use-fetcher-promise';

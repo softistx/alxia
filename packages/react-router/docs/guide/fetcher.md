@@ -79,6 +79,13 @@ const onConfirm = () => run(() => post({ intent: 'delete', id }));
   (`reason: 'unmounted'`), so nothing waits forever; the caller (the dialog)
   is usually gone and ignores it. Check `error instanceof FetcherPromiseAborted`
   to tell it from a refusal.
+- **A submission that ends without a new answer rejects the Promise** with a
+  `FetcherPromiseNoAnswer`: the fetcher was busy and is idle again, but the
+  action answered `null`, `undefined` or the very data it already held, so
+  nothing would ever settle the call. Check
+  `error instanceof FetcherPromiseNoAnswer` to tell it from a refusal; an
+  action meant to answer nothing should be awaited on `fetcher.state`
+  instead.
 - Catch every Promise `run` returns: an abort rejects it, and one nobody
   handles is an unhandled rejection. Where the caller does not await it:
   `run(...).catch((e) => { if (!(e instanceof FetcherPromiseAborted)) throw e; })`.

@@ -729,6 +729,24 @@ try {
 }
 ```
 
+### `useFetcherPromise: the submission ended without a new answer`
+
+**When:** the Promise `run(submit)` returned rejects with a `FetcherPromiseNoAnswer` (before 0.63.1 it stayed pending forever).
+
+**Why:** the fetcher went busy and idle again, but the action answered `null`, `undefined` or the very data the fetcher already held, so there is no new answer to settle the call.
+
+**Fix:** have the action answer a fresh object (`{ ok: true }`), or handle the class when "nothing to say" is a normal outcome:
+
+```ts
+import { FetcherPromiseNoAnswer } from '@alxia/react-router/fetcher';
+
+try {
+	await run(() => post({ intent: 'touch', id }));
+} catch (error) {
+	if (!(error instanceof FetcherPromiseNoAnswer)) throw error;
+}
+```
+
 ### `useSectionSave`: the section never shows its refusal, or another section's save closes it
 
 **When:** a section posts but its field errors and notice never appear, or saving one section ends the edit of another.
