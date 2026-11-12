@@ -949,6 +949,15 @@ export const create = (run: () => Promise<{ id: string }>) =>
 	);
 ```
 
+A caught `data(body, { status })` value or `Response` (what `oauthConsent`'s action throws) is
+recognised with `isRouteRefusal(value)`, and `routeRefusalStatus(value)` reads its status:
+
+```ts
+import { routeRefusalStatus } from '@alxia/react-router/errors';
+
+export const signedOut = (value: unknown) => routeRefusalStatus(value) === 401;
+```
+
 JSON actions refuse a post from another site, and read a Standard Schema's input:
 
 ```ts

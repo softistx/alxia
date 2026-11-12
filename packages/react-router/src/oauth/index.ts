@@ -7,6 +7,13 @@
  * and `/session`'s step-up code, nothing else. The page's hook is
  * `/oauth/react`.
  */
+
+export {
+	type DataRefusal,
+	isRouteRefusal,
+	type RouteRefusal,
+	routeRefusalStatus,
+} from '../errors/route-refusal';
 export type { ConsentAnswer, ConsentDecisionIntent } from './answer';
 export {
 	type ConsentInput,

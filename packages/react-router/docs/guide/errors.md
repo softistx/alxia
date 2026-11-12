@@ -37,6 +37,7 @@ import is `react-router`, never `@alxia/core`, so a page can import it
 | `nextOf(url)` | the page a request is for, as `next` carries it back after sign-in |
 | `FormErrors` | what a form action answers when the API refused the input |
 | `routeError(error, options?)`, `errorRequestId(error)`, `RouteErrorData`, `RouteErrorOptions` | what a loader throws for the API's error, and the support reference its error page reads |
+| `isRouteRefusal(value)`, `routeRefusalStatus(value)`, `RouteRefusal`, `DataRefusal` | the test for a caught React Router `data(body, { status })` value or `Response`, and its status |
 | `problemError(reply, options?)`, `ProblemError`, `isProblemErrorLike`, `ProblemErrorLike`, `ProblemReply`, `ProblemErrorOptions` | the typed error of a REST API's RFC 9457 problem reply, built from `{ status, data }`; `routeError` and `apiCallFailure` recognise it |
 | `createApiMessages`, `ApiMessages`, `ApiMessagesOptions`, `CatalogueMessage(s)`, `ParamKind`, `MessageFormat`, `MessageValues` | the catalogue of the API's messages, held by the app |
 | `apiCodeResolver`, `ApiCodeResolver`, `ApiCodeResolverOptions`, `CodeIssueLike` | the words of a form's checks, from that catalogue; `CodeIssueLike` is the issue a custom `codeOf` receives |
@@ -164,6 +165,32 @@ the title `Error <status>`. `routeError` words a routed status like an
 and `apiCallFailure` returns it as it is, with `requestId` set and a log line.
 `isProblemErrorLike` recognises it by its `name`, so it holds across two copies
 of the package.
+
+## Recognising a thrown refusal
+
+A route can throw a React Router `data(body, { status })` value (the consent
+route's action does, on a 400 or the viewer callback's 401) or a `Response`.
+`isRouteRefusal` narrows a caught value to one of them, and `routeRefusalStatus`
+reads its status, so no check on React Router's internals is needed.
+
+```ts
+import { isRouteRefusal, routeRefusalStatus } from '@alxia/react-router/errors';
+
+export async function action(run: () => Promise<unknown>) {
+	try {
+		return await run();
+	} catch (value) {
+		if (routeRefusalStatus(value) === 401) return { signedOut: true };
+		if (isRouteRefusal(value) && !(value instanceof Response)) {
+			console.warn(value.init.status, value.data);
+		}
+		throw value;
+	}
+}
+```
+
+A plain `Error`, a non-object, or a `data()` with no status is not a refusal.
+`@alxia/react-router/oauth` re-exports both.
 
 ## The request id
 
