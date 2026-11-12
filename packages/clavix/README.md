@@ -1,0 +1,84 @@
+# @alxia/clavix
+
+Verify the access tokens Clavix (an OpenID Connect identity provider) issues in an
+[alxia](https://www.npmjs.com/package/@alxia/core) API: a multi-tenant issuer allow-list on the
+RFC 9068 profile of `@alxia/jwt`. A token is checked with the keys of its own issuer, but only an
+issuer you allow is ever fetched from. Routes read a typed principal (`subject`, `tenant`, `scopes`, …)
+and guard themselves with `requireScope`.
+
+```sh
+bun add @alxia/clavix @alxia/jwt @alxia/core
+bun add -d typescript
+```
+
+## Example
+
+```ts
+import { alxia, health } from '@alxia/core';
+import { clavix, requireScope } from '@alxia/clavix';
+
+const auth = clavix({
+	domain: 'clavix.example.com', // https://<tenant>.clavix.example.com is allowed
+	audience: 'https://api.example.com',
+	warm: ['https://acme.clavix.example.com'], // /ready waits for these issuers' keys
+});
+
+alxia()
+	.plugin(health({ checks: { clavix: auth.ready } }))
+	.use(auth.bearer())
+	.get('/invoices', requireScope('invoices:read'), ({ user, reply }) =>
+		reply(200, { tenant: user.tenant, subject: user.subject }),
+	)
+	.listen(3000);
+```
+
+A request without a valid token is a 401 `{ error: 'unauthorized', reason }`; a token without the
+scope is a 403 `{ error: 'forbidden', reason: 'insufficient_scope', scope }` with a
+`WWW-Authenticate` challenge.
+
+## Issuers and tenants
+
+An issuer is allowed when it is listed (byte for byte) or is exactly `https://<one label>.<domain>`
+(lowercase ASCII, no port, path, trailing slash or dot). The label is the tenant. Keep `domain` dedicated to Clavix tenants (no other host under it: it would be trusted). A custom domain
+goes in `issuers`, as a list or as `{ issuer: tenant }` to name its tenant.
+
+```ts
+import { clavix } from '@alxia/clavix';
+
+clavix({
+	domain: 'clavix.example.com',
+	issuers: { 'https://login.customer.example.org': 'customer' },
+	audience: 'https://api.example.com',
+});
+```
+
+## API
+
+| Export | What it is |
+| --- | --- |
+| `clavix(options)` | a `ClavixVerifier`: a `Verifier` (`verify(token)`) with `bearer`, `ready` and `tenantOf` |
+| `options.domain` | the deployment's domain; `https://<tenant>.<domain>` is allowed. Give `domain`, `issuers`, or both |
+| `options.issuers` | `string[]` or `Record<issuer, tenant>`: issuers allowed beside the pattern, compared byte for byte. `https`, or `http` on localhost |
+| `options.audience` | required: the API's identifier, which a token's `aud` must contain |
+| `options.maxIssuers` | verified issuers whose keys are kept at once, the least recently used dropped past it (default 100) |
+| `options.probation` | issuers not yet verified, kept in a cache of their own and promoted after one verified token (default `min(maxIssuers, 16)`) |
+| `options.warm` | issuers whose keys `ready` waits for; each must be allowed; pinned, never evicted, not counted in `maxIssuers` |
+| `cacheMs`, `staleMs`, `refetchMs`, `timeoutMs`, `clockTolerance`, `algorithms` | passed to `createJwt`; defaults as in [`@alxia/jwt`](https://github.com/softistx/alxia/blob/develop/packages/jwt/docs/guide/jwks.md); nothing else reaches it |
+| `auth.bearer({ cookie? })` | the guard: routes after it read a `ClavixPrincipal` as `user`; a malformed token is a 401 `malformed`, and `claims` only means the issuer has no tenant |
+| `auth.ready()` | `Promise<boolean>`, never throws: `true` once every `warm` issuer's keys are loaded (always `true` with none) |
+| `auth.tenantOf(issuer)` | the tenant of an allowed issuer; `undefined` if refused or listed without a tenant |
+| `requireScope(...scopes)` | a guard after `bearer()`: every scope required, else a 403 `insufficient_scope` |
+| `ClavixPrincipal` | `subject`, `tenant`, `issuer`, `clientId`, `scopes`, `roles`, `claims` |
+| `ClavixOptions`, `ClavixVerifier`, `RequireScope`, `InsufficientScopeBody`, `InsufficientScopeProblem` | the types |
+
+Why a token is refused (`verify` result or the 401 `reason`): `malformed` (not a JWT, no readable
+`iss`, a required RFC 9068 claim missing or empty, or a `scope`, `roles`, `permissions` or `cnf` of the wrong shape), `issuer` (not allowed; nothing is fetched),
+`audience`, `type` (header `typ` is not `at+jwt`), `signature`, `algorithm`, `expired`,
+`not_yet_valid`, `key`, `keys_unavailable`, and from the guard `missing` and `claims`.
+
+## Documentation
+
+- [Guide](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/README.md): issuers and tenants, the principal and scopes, readiness and warm-up, security notes.
+- [Troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/troubleshooting.md): an error message, and what to do about it.
+- [Roadmap](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/roadmap.md): what is coming, and what is not planned.
+- [Authenticate requests](https://github.com/softistx/alxia/blob/develop/docs/recipes/authentication.md): the recipe for bearer tokens in general.

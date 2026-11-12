@@ -63,6 +63,20 @@
         "typescript": "^6.0.3 || ^7.0.0",
       },
     },
+    "packages/clavix": {
+      "name": "@alxia/clavix",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@alxia/core": "workspace:^",
+        "@alxia/jwt": "workspace:^",
+        "@types/bun": "^1.4.4",
+      },
+      "peerDependencies": {
+        "@alxia/core": "workspace:^",
+        "@alxia/jwt": "workspace:^",
+        "typescript": "^6.0.3 || ^7.0.0",
+      },
+    },
     "packages/compress": {
       "name": "@alxia/compress",
       "version": "0.3.16",
@@ -534,6 +548,8 @@
     "@alxia/access": ["@alxia/access@workspace:packages/access"],
 
     "@alxia/cache": ["@alxia/cache@workspace:packages/cache"],
+
+    "@alxia/clavix": ["@alxia/clavix@workspace:packages/clavix"],
 
     "@alxia/compress": ["@alxia/compress@workspace:packages/compress"],
 
