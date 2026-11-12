@@ -1,5 +1,15 @@
 # @alxia/jwt
 
+## 0.7.0
+
+### Minor Changes
+
+- [#709](https://github.com/softistx/alxia/pull/709) [`75bbbe8`](https://github.com/softistx/alxia/commit/75bbbe8b0ca01096ce5838f4dbcc48dbfea1c500) Thanks [@SteveGT96](https://github.com/SteveGT96)! - feat(jwt): `ready()` on the JWKS verifier answers whether keys are loaded (a set within `cacheMs`, or stale within `staleMs` after a refetch attempt; with none it fetches and reports the outcome), never throwing, so a readiness check can tell a failed fetch from a success where `refresh()` hides it. `refresh()` is unchanged ([#706](https://github.com/softistx/alxia/issues/706))
+
+### Patch Changes
+
+- [#717](https://github.com/softistx/alxia/pull/717) [`0274c29`](https://github.com/softistx/alxia/commit/0274c29f55203c40634e777d1fbf3bfc9687381e) Thanks [@SteveGT96](https://github.com/SteveGT96)! - fix(jwt): `bearer()` sends `WWW-Authenticate: Bearer error="invalid_token"` when a token was given and refused (any `reason` but `missing`, `claims` included), as RFC 6750 section 3.1 asks; a request with no token keeps the bare `Bearer` ([#715](https://github.com/softistx/alxia/issues/715))
+
 ## 0.6.0
 
 ### Minor Changes

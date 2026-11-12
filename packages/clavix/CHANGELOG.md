@@ -1,0 +1,12 @@
+# @alxia/clavix
+
+## 0.1.0
+
+### Minor Changes
+
+- [#712](https://github.com/softistx/alxia/pull/712) [`3c5d899`](https://github.com/softistx/alxia/commit/3c5d89992a354e94ad07ee2e3ee4232c7a4f8522) Thanks [@SteveGT96](https://github.com/SteveGT96)! - feat(clavix): verify the access tokens Clavix issues in an alxia API: `clavix({ domain, issuers, audience, maxIssuers, warm, probation })` allows an issuer by pattern or list and checks the token with its own keys on the RFC 9068 profile (warm issuers are pinned, a new issuer waits in a bounded probation cache until a token from it verifies, so forged-issuer churn evicts no verified tenant); `bearer()` gives a `ClavixPrincipal` as `user`, `requireScope()` answers a 403 `insufficient_scope`, `ready()` backs a readiness check, `tenantOf()` names a tenant ([#673](https://github.com/softistx/alxia/issues/673))
+
+### Patch Changes
+
+- Updated dependencies [[`0274c29`](https://github.com/softistx/alxia/commit/0274c29f55203c40634e777d1fbf3bfc9687381e), [`75bbbe8`](https://github.com/softistx/alxia/commit/75bbbe8b0ca01096ce5838f4dbcc48dbfea1c500)]:
+  - @alxia/jwt@0.7.0
