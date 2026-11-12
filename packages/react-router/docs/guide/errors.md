@@ -189,7 +189,7 @@ export async function action(run: () => Promise<unknown>) {
 }
 ```
 
-A plain `Error`, a non-object, or a `data()` with no status is not a refusal.
+Any thrown `Response` counts, whatever its status (a route may throw a redirect), so read the status before treating it as an error. A plain `Error`, a non-object, or a `data()` with no status is not a refusal. The `data()` test reads React Router's `type` and `init.status`; its spec builds the value with the real `data()`, so a change there fails it.
 `@alxia/react-router/oauth` re-exports both.
 
 ## The request id
