@@ -36,3 +36,5 @@ import { alxia, health } from '@alxia/core';
 const auth = clavix({ domain: 'clavix.example', audience: 'https://api.example', warm: ['https://acme.clavix.example'] });
 alxia().plugin(health({ checks: { clavix: auth.ready } }));
 ```
+
+Warm issuers share the `maxIssuers` cache with the others (at most `maxIssuers` may be warm): heavy traffic from other tenants can evict one, and the next probe then fetches its keys again.
