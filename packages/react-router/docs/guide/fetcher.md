@@ -86,9 +86,10 @@ const onConfirm = () => run(() => post({ intent: 'delete', id }));
   `error instanceof FetcherPromiseNoAnswer` to tell it from a refusal; an
   action meant to answer nothing should be awaited on `fetcher.state`
   instead.
-- Catch every Promise `run` returns: an abort rejects it, and one nobody
-  handles is an unhandled rejection. Where the caller does not await it:
-  `run(...).catch((e) => { if (!(e instanceof FetcherPromiseAborted)) throw e; })`.
+- Catch every Promise `run` returns: an abort or a missing answer rejects it,
+  and one nobody handles is an unhandled rejection. Where the caller does not
+  await it:
+  `run(...).catch((e) => { if (!(e instanceof FetcherPromiseAborted || e instanceof FetcherPromiseNoAnswer)) throw e; })`.
   The example assumes `fetcherResult`'s shape, `{ ok: false, error: string }`.
 - A `refusal` that throws rejects the Promise with what it threw.
 - A `submit` that throws, or returns a Promise that rejects, rejects the
