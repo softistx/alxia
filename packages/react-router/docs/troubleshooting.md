@@ -8,6 +8,7 @@ a loader, a message React Router or the browser prints, or an error from
 **Thrown or printed**
 
 - [`docs/flows/…: <what is wrong with the front-matter>`](#docsflows-what-is-wrong-with-the-front-matter)
+- [`OidcError: state-mismatch`, `missing-challenge`, `nonce-mismatch`, `invalid-id-token` (`/oidc`)](#oidcerror-state-mismatch-missing-challenge-nonce-mismatch-invalid-id-token-oidc)
 - [`capture file x.1440.light.webp is missing from docs/flows/captures/`](#capture-file-x1440lightwebp-is-missing-from-docsflowscaptures)
 - [`route "x" is covered by no flow: …`](#route-x-is-covered-by-no-flow-cite-it-in-a-flows-routes-or-add-it-to-the-ignore-list)
 - [`…: cites route "x", which is not in the route config`](#-cites-route-x-which-is-not-in-the-route-config)
@@ -2262,6 +2263,46 @@ route's file without its extension, or its `id`; fix the flow or restore the rou
 array (`--routes <file>` for another path). A `routes.ts` that calls
 `flatRoutes()` needs Vite's plugin context and cannot be imported this way: pass
 the routes to `checkHelp({ config })` instead.
+
+### `OidcError: state-mismatch`, `missing-challenge`, `nonce-mismatch`, `invalid-id-token` (`/oidc`)
+
+**When:** `oidc.callback(request)` throws an `OidcError`; its `code` says which
+step refused.
+
+**Why, by code:**
+
+- `missing-challenge` / `challenge-expired`: the `__Host-<name>_flow` cookie did
+  not come back: the sign-in was started on another host or browser, more than
+  ten minutes ago, `SESSION_SECRET` changed in between, or `secure: true` runs
+  over `http://` (the browser drops a `Secure` cookie).
+- `state-mismatch`: a second sign-in tab overwrote the cookie, or the callback
+  was forged.
+- `nonce-mismatch`: the issuer returned an id token for another sign-in.
+- `invalid-id-token`: the message names `jose`'s reason. `aud` is not your
+  `clientId`; `iss` differs from `issuer` (a trailing slash or `http` against
+  `https` counts); `exp` or `iat` is outside `clockToleranceSeconds` (a skewed
+  clock); or the algorithm is not in `algorithms`.
+- `discovery-failed` / `issuer-mismatch`: the issuer's
+  `/.well-known/openid-configuration` is unreachable, or names another
+  `issuer` than the one configured.
+- `token-exchange-failed`: the message holds the issuer's `error`, usually
+  `invalid_client` (wrong secret, or a public client that sent one) or
+  `invalid_grant` (a `redirectUri` that differs from the registered one, or a
+  code used twice).
+
+**Fix:** answer it in the route, clearing the spent challenge with the error's
+headers, and let the user start again:
+
+```ts
+catch (error) {
+	if (error instanceof OidcError) {
+		throw redirect('/sign-in?error=' + error.code, { headers: error.headers });
+	}
+	throw error;
+}
+```
+
+See the [OIDC guide](guide/oidc.md).
 
 ## Types
 

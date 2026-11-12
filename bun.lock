@@ -18,7 +18,7 @@
         "@alxia/compress": "^0.3.16",
         "@alxia/core": "^0.21.1",
         "@alxia/logger": "^0.6.13",
-        "@alxia/react-router": "^0.63.0",
+        "@alxia/react-router": "^0.63.1",
         "@alxia/secure-headers": "^0.5.6",
         "@react-router/serve": "^8.5.0",
         "isbot": "^5.2.2",
@@ -380,7 +380,7 @@
     },
     "packages/react-router": {
       "name": "@alxia/react-router",
-      "version": "0.63.0",
+      "version": "0.63.1",
       "bin": {
         "alxia-react-router": "./dist/cli/index.js",
       },
@@ -400,6 +400,7 @@
         "happy-dom": "^21.0.4",
         "intl-messageformat": "^12.1.4",
         "isbot": "^5.2.2",
+        "jose": "^6",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
         "react-hook-form": "^7.91.0",
@@ -1442,6 +1443,8 @@
     "jiti": ["jiti@2.7.0", "", { "bin": { "jiti": "lib/jiti-cli.mjs" } }, "sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ=="],
 
     "jju": ["jju@1.4.0", "", {}, "sha512-8wb9Yw966OSxApiCt0K3yNJL8pnNeIv+OEq2YMidz4FKP6nonSRoOXc80iXY4JaN2FC11B9qsNmDsm+ZOfMROA=="],
+
+    "jose": ["jose@6.2.17", "", {}, "sha512-wOuK9V1yujQFH5S0ZWmLcDZN7+IKh9bUCC2ZPCf2HDlol3WWHy+PPyNjEI75FXRLMp3vDKQcupP59xhVU95hcg=="],
 
     "js-tokens": ["js-tokens@4.0.0", "", {}, "sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ=="],
 

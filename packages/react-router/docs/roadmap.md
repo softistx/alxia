@@ -49,6 +49,13 @@ number on it. Every release, with each change it made, is in
   `transitioning` flag only when the pathname changes). See the
   [navigation guide](guide/navigation.md).
 
+- **`@alxia/react-router/oidc`: a relying party of an external OpenID Connect
+  issuer.** `oidcClient` gives `signIn`, `callback`, `requireOidcUser` and
+  `logout`: authorization code with PKCE, state and nonce in a `__Host-`
+  challenge cookie, discovery, the id token validated against the issuer's keys
+  (`jose`, an optional peer), a sealed token cookie, a single-flight refresh
+  and RP-initiated logout. See the [OIDC guide](guide/oidc.md).
+
 - **`@alxia/react-router/oauth`: the consent screen of an OAuth server.**
   `oauthConsent` gives a route's `loader` and `action` over the three
   janus-oauth GraphQL calls (passed in as functions): the sign-in round trip,

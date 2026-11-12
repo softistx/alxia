@@ -92,7 +92,7 @@ Vite's preview server, as `bun run start` would: the pages, `/api`, the
 client's files and the app's middlewares. So does React Router's prerendering.
 
 `@alxia/core` and `react-router` 8 are peers, and `vite` 7 or 8 is an
-optional peer, for `/vite`; `react` 19 is an optional peer, for `/pwa/react`, `/fetcher`, `/lists`, `/navigation` and `/oauth/react`. The six `workbox-*`
+optional peer, for `/vite`; `react` 19 is an optional peer, for `/pwa/react`, `/fetcher`, `/lists`, `/navigation` and `/oauth/react`; `jose` 6 is an optional peer, for `/oidc`. The six `workbox-*`
 packages (`workbox-core`, `workbox-expiration`, `workbox-navigation-preload`,
 `workbox-precaching`, `workbox-routing`, `workbox-strategies`) are optional
 peers too, for `/pwa/worker` (the [PWA section](#installable-and-offline-pwa) has the install line). `@alxia/proxy` is an optional peer, for `/mcp` (`bun add @alxia/proxy`). `react-hook-form` (7.55 or later) is an optional peer: `SectionForm`, the form `useSectionSave` and `useRowSave` take from `/fetcher`, is the shape of its `useForm()` result. `/errors` imports `react-router`, a required peer that is already installed. The package declares no dependency.
@@ -1542,6 +1542,40 @@ const apps = await grants.list(caller); // newest first
 const { status } = await grants.revoke(caller, apps[0].id); // 'revoked' | 'already-revoked' | 'step-up'
 ```
 
+## A relying party of an external OpenID Connect issuer
+
+`@alxia/react-router/oidc` signs users in with an issuer you do not own (Keycloak, Authentik, Google, Entra): authorization
+code with PKCE (S256), state and nonce in a short-lived `__Host-` challenge cookie, cached discovery, the code exchange
+(`client_secret_basic` for a confidential client), the id token validated against the issuer's JWKS (`iss`, `aud`, `exp`,
+`nonce`, signature; `jose` is an optional peer: `bun add jose`), a sealed `__Host-` token cookie, a single-flight refresh
+and RP-initiated logout.
+
+```ts
+// app/oidc.server.ts
+import { oidcClient } from '@alxia/react-router/oidc';
+
+export const oidc = oidcClient({
+	issuer: 'https://id.example.com',
+	clientId: 'my-app',
+	clientSecret: process.env.OIDC_CLIENT_SECRET,
+	redirectUri: 'https://app.example.com/auth/callback',
+	scopes: ['profile', 'email', 'offline_access'],
+	secret: process.env.SESSION_SECRET!,
+	name: 'my-app_oidc',
+	secure: !import.meta.env.DEV,
+	postLogoutRedirectUri: 'https://app.example.com/',
+});
+
+// sign-in route:    export const loader = ({ request }) => oidc.signIn(request);
+// callback route:   export const loader = ({ request }) => oidc.callback(request); // throws OidcError
+// protected loader: const { claims, accessToken, headers } = await oidc.requireOidcUser(request);
+// sign-out action:  export const action = ({ request }) => oidc.logout(request);
+```
+
+`requireOidcUser` redirects to `/sign-in?next=…` (a path of this site only) when there is no session; pass its `headers`
+with your answer, they carry the refreshed cookie. See the
+[OIDC guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/oidc.md).
+
 ## Traps
 
 - **A context key made in `app/` reaches the loaders only through the
@@ -1795,6 +1829,13 @@ From `@alxia/react-router/oauth` (`react-router` is its only package import):
 | `followableRedirect(value)` | the normalised address when `http:` or `https:`, else `undefined` |
 | `ConsentAnswer`, `ConsentDecisionIntent` | the types of the action's answer and of `'approve' \| 'deny'` |
 
+From `@alxia/react-router/oidc` (`react-router`, `/session`'s cookies and `jose`, an optional peer):
+
+| export | |
+| --- | --- |
+| `oidcClient(options)`, `OidcOptions`, `OidcClient`, `OidcUser` | `{ signIn(request), callback(request), oidcUser(request), requireOidcUser(request), logout(request), names }`; `oidcUser` is `{ claims, accessToken, idToken, expiresAt, headers }` |
+| `OidcError`, `OidcErrorCode` | what `callback` throws: a `code` and the `headers` that clear the spent challenge |
+
 From `@alxia/react-router/oauth/react` (`react` and `react-router` are its only imports):
 
 | export | |
@@ -1867,6 +1908,7 @@ The `alxia-react-router` bin, run with `bunx`:
 ## Documentation
 
 - [Documentation index](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/README.md): every page, and when to read it.
+- [A relying party of an OIDC issuer](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/oidc.md): `oidcClient`, the routes, the options and the limits.
 - [Flow docs per role](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/help.md): the `docs/flows` format, loading, `useHelpFlows` and the coverage check.
 - [Getting started](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/getting-started.md): a new app, the official template or an existing app.
 - [How it works](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/how-it-works.md): dev, the build and `vite preview`, and what the build sets for Bun.
