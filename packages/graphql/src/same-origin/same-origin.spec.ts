@@ -31,7 +31,7 @@ const post = (
 };
 
 describe('sameOrigin', () => {
-	test('the endpoint\'s own origin passes', async () => {
+	test("the endpoint's own origin passes", async () => {
 		const res = await post(undefined, { origin: 'https://api.example.com' });
 		expect(res.status).toBe(200);
 	});
@@ -77,10 +77,18 @@ describe('sameOrigin', () => {
 	});
 
 	test('allow admits an origin or a host', async () => {
-		const options = { allow: ['https://app.example.com', 'edge.example.com:8443'] };
-		expect((await post(options, { origin: 'https://app.example.com' })).status).toBe(200);
-		expect((await post(options, { origin: 'https://edge.example.com:8443' })).status).toBe(200);
-		expect((await post(options, { origin: 'https://other.example' })).status).toBe(403);
+		const options = {
+			allow: ['https://app.example.com', 'edge.example.com:8443'],
+		};
+		expect(
+			(await post(options, { origin: 'https://app.example.com' })).status,
+		).toBe(200);
+		expect(
+			(await post(options, { origin: 'https://edge.example.com:8443' })).status,
+		).toBe(200);
+		expect(
+			(await post(options, { origin: 'https://other.example' })).status,
+		).toBe(403);
 	});
 
 	test('refuse chooses the answer', async () => {

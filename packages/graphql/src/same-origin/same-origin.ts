@@ -79,7 +79,10 @@ export function sameOrigin(options: SameOriginOptions = {}): Plugin {
 			const origin = request.headers.get('origin');
 			if (origin !== null) {
 				const host = hostOf(origin);
-				if (host === null || (host !== hostOf(request.url) && !allowed.has(host))) {
+				if (
+					host === null ||
+					(host !== hostOf(request.url) && !allowed.has(host))
+				) {
 					endResponse(await refuse(request));
 					return;
 				}
@@ -87,7 +90,9 @@ export function sameOrigin(options: SameOriginOptions = {}): Plugin {
 			if (
 				json &&
 				request.method === 'POST' &&
-				!(request.headers.get('content-type') ?? '').startsWith('application/json')
+				!(request.headers.get('content-type') ?? '').startsWith(
+					'application/json',
+				)
 			) {
 				endResponse(await refuse(request));
 			}
