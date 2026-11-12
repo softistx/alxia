@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import type { AnswerSource } from './use-fetcher-answer';
 import {
 	FetcherPromiseAborted,
+	FetcherPromiseNoAnswer,
 	type FetcherPromiseOptions,
 	useFetcherPromise,
 } from './use-fetcher-promise';
@@ -264,6 +265,61 @@ describe('useFetcherPromise', () => {
 		});
 		await h.render({ state: 'idle', data: { ok: true } });
 		expect(out.error).toBe(boom);
+	});
+
+	test('a submit that ends idle with the same data rejects with FetcherPromiseNoAnswer', async () => {
+		const same = { ok: true };
+		const h = harness({ state: 'idle', data: same });
+		await h.render();
+		let p!: Promise<Answer>;
+		await act(async () => {
+			p = h.run(() => {});
+		});
+		const out = track(p);
+		await h.render({ state: 'submitting', data: same });
+		expect(out.done).toBe(false);
+		await h.render({ state: 'idle', data: same });
+		expect(out.error).toBeInstanceOf(FetcherPromiseNoAnswer);
+		expect(out.error).toBeInstanceOf(Error);
+	});
+
+	test('a submit answered null or undefined rejects with FetcherPromiseNoAnswer, and the next call works', async () => {
+		const h = harness({ state: 'idle', data: undefined });
+		await h.render();
+		let p!: Promise<Answer>;
+		await act(async () => {
+			p = h.run(() => {});
+		});
+		const out = track(p);
+		await h.render({ state: 'submitting', data: undefined });
+		await h.render({ state: 'loading', data: undefined });
+		expect(out.done).toBe(false);
+		await h.render({
+			state: 'idle',
+			data: null as unknown as Answer | undefined,
+		});
+		expect(out.error).toBeInstanceOf(FetcherPromiseNoAnswer);
+		expect(h.refused).toEqual([]);
+
+		let next!: ReturnType<typeof track<Answer>>;
+		await act(async () => {
+			next = track(h.run(() => {}));
+		});
+		await h.render({ state: 'submitting', data: undefined });
+		await h.render({ state: 'idle', data: { ok: true } });
+		expect(next.value).toEqual({ ok: true });
+	});
+
+	test('an idle fetcher with no submission in between never rejects the pending call', async () => {
+		const h = harness({ state: 'idle', data: undefined });
+		await h.render();
+		let p!: Promise<Answer>;
+		await act(async () => {
+			p = h.run(() => {});
+		});
+		const out = track(p);
+		await h.render({ state: 'idle', data: undefined });
+		expect(out.done).toBe(false);
 	});
 
 	test('run is the same function across renders and options', async () => {
