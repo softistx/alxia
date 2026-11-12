@@ -6,9 +6,7 @@ number on it.
 
 ## Now
 
-- **Verify Clavix access tokens in an API.** A multi-tenant issuer
-  allow-list, the RFC 9068 profile, the principal in `ctx.user`,
-  `requireScope`, and readiness.
+Nothing in progress.
 
 ## Next
 
@@ -25,4 +23,8 @@ Nothing scheduled yet.
 
 ## Shipped
 
-Nothing yet.
+### 0.1.0
+
+- **Verify Clavix access tokens in an API.** A multi-tenant issuer allow-list
+  (a domain pattern and listed issuers, with the tenant of each), the RFC 9068
+  profile, the principal as `user`, `requireScope`, and readiness with `warm`.

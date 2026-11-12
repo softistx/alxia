@@ -1,40 +1,83 @@
 # @alxia/clavix
 
-Verify the access tokens Clavix issues in an [alxia](https://www.npmjs.com/package/@alxia/core) API:
-a multi-tenant issuer allow-list on the RFC 9068 profile of `@alxia/jwt`.
+Verify the access tokens Clavix (an OpenID Connect identity provider) issues in an
+[alxia](https://www.npmjs.com/package/@alxia/core) API: a multi-tenant issuer allow-list on the
+RFC 9068 profile of `@alxia/jwt`. A token is checked with the keys of its own issuer, but only an
+issuer you allow is ever fetched from. Routes read a typed principal (`subject`, `tenant`, `scopes`, …)
+and guard themselves with `requireScope`.
 
-This package is in progress and not yet published. See the [roadmap](docs/roadmap.md).
+```sh
+bun add @alxia/clavix @alxia/jwt @alxia/core
+bun add -d typescript
+```
+
+## Example
+
+```ts
+import { alxia, health } from '@alxia/core';
+import { clavix, requireScope } from '@alxia/clavix';
+
+const auth = clavix({
+	domain: 'clavix.example.com', // https://<tenant>.clavix.example.com is allowed
+	audience: 'https://api.example.com',
+	warm: ['https://acme.clavix.example.com'], // /ready waits for these issuers' keys
+});
+
+alxia()
+	.plugin(health({ checks: { clavix: auth.ready } }))
+	.use(auth.bearer())
+	.get('/invoices', requireScope('invoices:read'), ({ user, reply }) =>
+		reply(200, { tenant: user.tenant, subject: user.subject }),
+	)
+	.listen(3000);
+```
+
+A request without a valid token is a 401 `{ error: 'unauthorized', reason }`; a token without the
+scope is a 403 `{ error: 'forbidden', reason: 'insufficient_scope', scope }` with a
+`WWW-Authenticate` challenge.
+
+## Issuers and tenants
+
+An issuer is allowed when it is listed (byte for byte) or is exactly `https://<one label>.<domain>`
+(lowercase ASCII, no port, path, trailing slash or dot). The label is the tenant. A custom domain
+goes in `issuers`, as a list or as `{ issuer: tenant }` to name its tenant.
 
 ```ts
 import { clavix } from '@alxia/clavix';
 
-const verifier = clavix({ domain: 'clavix.example', audience: 'https://api.example' });
-const result = await verifier.verify(token); // { ok: true, claims } or { ok: false, reason }
+clavix({
+	domain: 'clavix.example.com',
+	issuers: { 'https://login.customer.example.org': 'customer' },
+	audience: 'https://api.example.com',
+});
 ```
 
-Guard routes with the verifier's `bearer()`: the routes after it read a `ClavixPrincipal`
-(`subject`, `tenant`, `issuer`, `clientId`, `scopes`, `roles`, `claims`) as `user`.
-`requireScope(...)` answers a 403 `insufficient_scope` with its `WWW-Authenticate` challenge.
+## API
 
-```ts
-import { alxia } from '@alxia/core';
-import { clavix, requireScope } from '@alxia/clavix';
+| Export | What it is |
+| --- | --- |
+| `clavix(options)` | a `ClavixVerifier`: a `Verifier` (`verify(token)`) with `bearer`, `ready` and `tenantOf` |
+| `options.domain` | the deployment's domain; `https://<tenant>.<domain>` is allowed. Give `domain`, `issuers`, or both |
+| `options.issuers` | `string[]` or `Record<issuer, tenant>`: issuers allowed beside the pattern, compared byte for byte. `https`, or `http` on localhost |
+| `options.audience` | required: the API's identifier, which a token's `aud` must contain |
+| `options.maxIssuers` | issuers whose keys are kept at once, the least recently used dropped past it (default 100) |
+| `options.warm` | issuers whose keys `ready` waits for; each must be allowed, at most `maxIssuers` |
+| `cacheMs`, `staleMs`, `refetchMs`, `timeoutMs`, `clockTolerance`, `algorithms` | passed to `createJwt`; defaults as in [`@alxia/jwt`](https://github.com/softistx/alxia/blob/develop/packages/jwt/docs/guide/jwks.md); nothing else reaches it |
+| `auth.bearer({ cookie? })` | the guard: routes after it read a `ClavixPrincipal` as `user`; a token lacking `sub`, `iss` or `client_id` is a 401 `claims` |
+| `auth.ready()` | `Promise<boolean>`, never throws: `true` once every `warm` issuer's keys are loaded (always `true` with none) |
+| `auth.tenantOf(issuer)` | the tenant of an allowed issuer; `undefined` if refused or listed without a tenant |
+| `requireScope(...scopes)` | a guard after `bearer()`: every scope required, else a 403 `insufficient_scope` |
+| `ClavixPrincipal` | `subject`, `tenant`, `issuer`, `clientId`, `scopes`, `roles`, `claims` |
+| `ClavixOptions`, `ClavixVerifier`, `RequireScope`, `InsufficientScopeBody`, `InsufficientScopeProblem` | the types |
 
-const auth = clavix({ domain: 'clavix.example', audience: 'https://api.example' });
+Why a token is refused (`verify` result or the 401 `reason`): `malformed` (not a JWT, no readable
+`iss`, or a required RFC 9068 claim missing), `issuer` (not allowed; nothing is fetched),
+`audience`, `type` (header `typ` is not `at+jwt`), `signature`, `algorithm`, `expired`,
+`not_yet_valid`, `key`, `keys_unavailable`, and from the guard `missing` and `claims`.
 
-alxia()
-	.use(auth.bearer())
-	.get('/invoices', requireScope('invoices:read'), ({ user, reply }) => reply(200, { tenant: user.tenant }));
-```
+## Documentation
 
-Report readiness with `warm`: `ready` resolves once the keys of those issuers are loaded
-(always `true` with none), so `/ready` answers 503 until then.
-
-```ts
-import { alxia, health } from '@alxia/core';
-
-const auth = clavix({ domain: 'clavix.example', audience: 'https://api.example', warm: ['https://acme.clavix.example'] });
-alxia().plugin(health({ checks: { clavix: auth.ready } }));
-```
-
-Warm issuers share the `maxIssuers` cache with the others (at most `maxIssuers` may be warm): heavy traffic from other tenants can evict one, and the next probe then fetches its keys again.
+- [Guide](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/README.md): issuers and tenants, the principal and scopes, readiness and warm-up, security notes.
+- [Troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/troubleshooting.md): an error message, and what to do about it.
+- [Roadmap](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/roadmap.md): what is coming, and what is not planned.
+- [Authenticate requests](https://github.com/softistx/alxia/blob/develop/docs/recipes/authentication.md): the recipe for bearer tokens in general.

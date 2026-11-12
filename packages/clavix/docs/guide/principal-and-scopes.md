@@ -1,0 +1,53 @@
+# The principal and scopes
+
+`auth.bearer()` is `@alxia/jwt`'s bearer guard with a schema: routes after it read a
+`ClavixPrincipal` as `user`.
+
+```ts
+import { alxia } from '@alxia/core';
+import { clavix, requireScope } from '@alxia/clavix';
+
+const auth = clavix({ domain: 'clavix.example.com', audience: 'https://api.example.com' });
+
+alxia()
+	.get('/ping', ({ reply }) => reply(200, 'pong')) // open: declared before the guard
+	.use(auth.bearer())
+	.get('/me', ({ user, reply }) => reply(200, { tenant: user.tenant, roles: user.roles }))
+	.post('/invoices', requireScope('invoices:write'), ({ user, reply }) => reply(201, { by: user.subject }))
+	.listen(3000);
+```
+
+## `ClavixPrincipal`
+
+| Field | From |
+| --- | --- |
+| `subject` | `sub` |
+| `tenant` | the issuer: the slug of a pattern issuer, the mapped name of a listed one |
+| `issuer` | `iss` |
+| `clientId` | `client_id` |
+| `scopes` | `scope` split on spaces, `[]` when absent |
+| `roles` | `roles`, `[]` when absent |
+| `claims` | the verified claims, untouched (`permissions`, `cnf`, …) |
+
+A token whose claims lack `sub`, `iss` or `client_id`, or whose `scope` is not a string or `roles` not
+an array of strings, is a 401 with reason `claims` and the `issues` listed. To read from a cookie
+instead of the header: `auth.bearer({ cookie: 'access_token' })`.
+
+## `requireScope`
+
+`requireScope('a', 'b')` needs every scope and runs after `bearer()`. Without them it answers
+
+```http
+HTTP/1.1 403 Forbidden
+www-authenticate: Bearer error="insufficient_scope", scope="a b"
+
+{"error":"forbidden","reason":"insufficient_scope","scope":"a b"}
+```
+
+Under `alxia({ errors: 'problem' })` it is an RFC 9457 problem with `reason` and `scope` as
+extensions. Scopes are non-empty strings without spaces or quotes; give at least one.
+
+## 401 reasons
+
+`missing` (no token), `malformed`, `issuer`, `audience`, `type`, `signature`, `algorithm`, `expired`,
+`not_yet_valid`, `key`, `keys_unavailable`, `claims`. See [Troubleshooting](../troubleshooting.md).
