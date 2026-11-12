@@ -28,6 +28,7 @@ imported with Web Crypto.
 | `jwks` | | the key set's URL; `https`, or `http` on localhost |
 | `discovery` | | instead of `jwks`, never both: an issuer URL, as a string (not a `URL`), whose `/.well-known/openid-configuration` names the set (`jwks_uri`, which must be `https`); the document must name that same issuer, compared byte for byte, trailing slash included, and `issuer` defaults to it |
 | `issuer`, `audience` | with `jwks`, none; with `discovery`, `issuer` is the discovery URL | checked against `iss` and `aud` |
+| `profile` | none | `'rfc9068'` accepts RFC 9068 JWT access tokens alone ([below](#rfc-9068-access-tokens)) |
 | `clockTolerance` | `5` | seconds of skew allowed on `exp` and `nbf` |
 | `cacheMs` | `600_000` | how long a fetched set is used, when the response has no `Cache-Control: max-age` |
 | `staleMs` | `86_400_000` | how long a set past its lifetime stays usable while the issuer cannot be reached |
@@ -67,6 +68,44 @@ accepted: have the provider put one in, or check it in a schema.
 The token never chooses how it is checked. An attacker who signs an `HS256`
 token with the issuer's RSA public key as the secret is refused at step 1:
 the algorithm-confusion attack has nothing to work with.
+
+## RFC 9068 access tokens
+
+`profile: 'rfc9068'` makes the verifier take JWT access tokens (RFC 9068)
+and nothing else, so an id token signed by the same keys cannot be used as
+an access token:
+
+```ts
+const jwt = createJwt({
+  discovery: 'https://idp.example.com/realms/acme',
+  audience: 'my-api',
+  profile: 'rfc9068',
+});
+const result = await jwt.verify(token);
+if (result.ok) {
+  const { sub, client_id, scope, roles, permissions } = result.claims;
+  const scopes = scope?.split(' ') ?? [];
+}
+```
+
+After the signature, the profile checks, in this order:
+
+1. The header `typ` is `at+jwt` or `application/at+jwt`, in any case. An id
+   token (`typ: JWT`), a token without `typ` and any other value are refused
+   with `reason: 'type'`.
+2. `iss`, `aud`, `exp`, `iat`, `sub`, `client_id` and `jti` are all present
+   and of the right type (strings, `exp` and `iat` numbers, `aud` a string or
+   a non-empty array of strings). A missing or ill-typed one is refused with
+   `reason: 'malformed'`: no other reason names a missing claim, and
+   `issuer` and `audience` stay for a value that differs from yours.
+3. When present, `scope` is a string (space-separated), `roles` and
+   `permissions` arrays of strings, `cnf` an object; otherwise `malformed`.
+4. The usual `exp`, `nbf`, `issuer` and `audience` checks.
+
+`scope`, `roles`, `permissions`, `cnf` and `client_id` are typed on the
+verified claims. Without `profile` nothing changes: `typ` and these claims are
+not looked at. A DPoP-bound token (`cnf.jkt`, RFC 9449) is exposed, not
+proven: the proof header is not checked.
 
 ## Fetching and caching
 

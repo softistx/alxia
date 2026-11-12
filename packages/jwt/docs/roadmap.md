@@ -26,6 +26,16 @@ Nothing scheduled yet.
 
 ## Shipped
 
+### 0.6.0
+
+- **RFC 9068 access tokens.** `createJwt({ jwks | discovery, profile: 'rfc9068' })`
+  accepts JWT access tokens alone: header `typ` `at+jwt` or
+  `application/at+jwt` in any case (an id token's `JWT` or none is refused as
+  `type`), and `iss`, `aud`, `exp`, `iat`, `sub`, `client_id`, `jti` present
+  (else `malformed`). `scope`, `roles`, `permissions`, `cnf` and `client_id`
+  are typed on the claims ([guide](guide/jwks.md#rfc-9068-access-tokens)).
+  DPoP proof checking is not part of it.
+
 ### 0.5.0
 
 - **`ES512`.** ECDSA on P-521 with SHA-512, to sign and verify with a key

@@ -8,6 +8,7 @@ import {
 import { keySource } from './jwks/cache';
 import { keyUrl } from './jwks/url';
 import type { JwksJwt, JwksOptions, VerifyResult } from './jwt';
+import { checkProfile } from './profile';
 import { signatureFits } from './signature';
 import { checkClaims, decodeToken, fail } from './token';
 
@@ -22,6 +23,11 @@ const encoder = new TextEncoder();
 export function createJwksJwt(options: JwksOptions): JwksJwt {
 	if (options.jwks !== undefined && options.discovery !== undefined) {
 		throw new TypeError('createJwt: give jwks or discovery, not both');
+	}
+	if (options.profile !== undefined && options.profile !== 'rfc9068') {
+		throw new TypeError(
+			`createJwt: unknown profile ${String(options.profile)}; the only one is 'rfc9068'`,
+		);
 	}
 	const discovery = options.discovery;
 	const source = keySource({
@@ -40,6 +46,7 @@ export function createJwksJwt(options: JwksOptions): JwksJwt {
 		issuer: options.issuer ?? discovery,
 		audience: options.audience,
 	};
+	const profile = options.profile;
 	const tolerance = options.clockTolerance ?? 5;
 
 	async function verify(token: string): Promise<VerifyResult> {
@@ -70,7 +77,11 @@ export function createJwksJwt(options: JwksOptions): JwksJwt {
 			)
 			.catch(() => false);
 		if (!valid) return fail('signature');
-		const reason = checkClaims(decoded.claims, checks, tolerance);
+		const reason =
+			(profile === undefined
+				? undefined
+				: checkProfile(decoded.header, decoded.claims)) ??
+			checkClaims(decoded.claims, checks, tolerance);
 		return reason === undefined
 			? { ok: true, claims: decoded.claims }
 			: fail(reason);
