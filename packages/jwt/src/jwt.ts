@@ -97,6 +97,14 @@ export interface Verifier {
 export interface JwksJwt extends Verifier {
 	/** Fetches the key set now, unless one was tried within `refetchMs`: warm the cache at startup. */
 	refresh(): Promise<void>;
+	/**
+	 * Whether keys are loaded: `true` while a set is within `cacheMs`; past it,
+	 * a refetch is tried (unless one was tried within `refetchMs`) and the
+	 * stale set still counts until `cacheMs` + `staleMs`; with none, it fetches
+	 * and reports the outcome. Never throws: a readiness check, where
+	 * `refresh()` hides a failed fetch.
+	 */
+	ready(): Promise<boolean>;
 }
 
 /** Options of `createJwt` that verify by a JWKS: Keycloak, Auth0, Ory, Cognito. */

@@ -135,6 +135,21 @@ proven: the proof header is not checked.
 - **Fetch at startup.** `await jwt.refresh()` warms the cache, so the first
   request pays no fetch and a wrong URL shows at boot (it never throws:
   the verifier answers `keys_unavailable` until it can fetch).
+- **Report readiness.** `await jwt.ready()` answers whether keys are loaded:
+  `true` while a set is within `cacheMs`; past it, a refetch is tried
+  (within `refetchMs`) and the stale set still counts until `cacheMs` plus
+  `staleMs`; with none cached it fetches and answers by the result. It is
+  `false` when no key could be had, for instance past that window with the
+  issuer down; `ready()` is the call that reports a failed fetch. It
+  never throws, so it fits a readiness probe, where `refresh()` hides a
+  failed fetch:
+
+  ```ts
+  app.get('/ready', async (c) => {
+    const keys = await jwt.ready();
+    return c.json({ keys }, keys ? 200 : 503);
+  });
+  ```
 
 The fetch is strict: `https` only (plain `http` on localhost, for a local
 provider), no redirects, at most 256 KiB (counted as the body streams in),
