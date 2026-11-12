@@ -107,18 +107,21 @@ describe('janusErrors(), a throttled sign-in', () => {
 
 describe('janusErrors(), MAGIC_LINK_DISABLED (@softistx/janus 0.56+)', () => {
 	it('answers a disabled magic link 404 with its code', async () => {
-		const response = await appThrowing(new MagicLinkDisabledError()).request(
-			'/ask',
-		);
+		const response = await appThrowing(
+			new MagicLinkDisabledError('magic link disabled'),
+		).request('/ask');
 		expect(statusOf('MAGIC_LINK_DISABLED')).toBe(404);
 		expect(response.status).toBe(404);
 		expect(await response.json()).toEqual({ code: 'MAGIC_LINK_DISABLED' });
 	});
 
 	it('answers it as a 404 problem under errors: problem', async () => {
-		const response = await appThrowing(new MagicLinkDisabledError(), {
-			errors: 'problem',
-		}).request('/ask');
+		const response = await appThrowing(
+			new MagicLinkDisabledError('magic link disabled'),
+			{
+				errors: 'problem',
+			},
+		).request('/ask');
 		expect(response.status).toBe(404);
 		expect(response.headers.get('content-type')).toBe(
 			'application/problem+json',
