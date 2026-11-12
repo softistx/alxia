@@ -32,7 +32,7 @@ describe('createJwt with a JWKS', () => {
 			await signWith(key, { sub: 'ada', role: 'admin' }),
 		);
 		expect(result.ok && result.claims).toEqual({ sub: 'ada', role: 'admin' });
-		expect(Object.keys(jwt).sort()).toEqual(['refresh', 'verify']);
+		expect(Object.keys(jwt).sort()).toEqual(['ready', 'refresh', 'verify']);
 	});
 
 	test('a forged payload, a signature of another key and a crit header are refused', async () => {

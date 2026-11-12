@@ -26,6 +26,13 @@ Nothing scheduled yet.
 
 ## Shipped
 
+### 0.7.0
+
+- **Readiness.** `jwt.ready()` on a JWKS verifier answers whether keys are
+  loaded (cached and within `staleMs`, fetching when none), never throwing:
+  a readiness probe can tell a failed fetch from a success
+  ([guide](guide/jwks.md#fetching-and-caching)).
+
 ### 0.6.0
 
 - **RFC 9068 access tokens.** `createJwt({ jwks | discovery, profile: 'rfc9068' })`

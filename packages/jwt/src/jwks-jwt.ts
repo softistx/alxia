@@ -87,5 +87,9 @@ export function createJwksJwt(options: JwksOptions): JwksJwt {
 			: fail(reason);
 	}
 
-	return { verify, refresh: async () => void (await source.refresh()) };
+	return {
+		verify,
+		refresh: async () => void (await source.refresh()),
+		ready: async () => (await source.keys()) !== undefined,
+	};
 }
