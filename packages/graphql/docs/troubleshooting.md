@@ -92,6 +92,26 @@ app that leaves `ws` off never needs it, so it is not installed with
 bun add graphql-ws
 ```
 
+## Same origin
+
+### `Cross-origin requests are not allowed`
+
+A request was answered 403 `FORBIDDEN` by `sameOrigin`. Its `Origin` is not the
+endpoint's host (behind a proxy that rewrites the host, or from a trusted
+sibling or a CORS-enabled origin), or it is a `POST` that is not
+`application/json`. Name the origin, or send JSON:
+
+```ts
+import { sameOrigin } from '@alxia/graphql';
+
+sameOrigin({ allow: ['https://app.example.com'] }); // or { json: false }
+```
+
+### `sameOrigin({ allow }): "…" is neither an origin nor a host`
+
+An `allow` entry is empty or an origin that does not parse. Give
+`https://app.example.com` or `app.example.com`.
+
 ## Types
 
 These are what `tsc` prints. Codes are those with `exactOptionalPropertyTypes`

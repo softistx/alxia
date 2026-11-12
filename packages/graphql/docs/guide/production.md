@@ -381,8 +381,11 @@ graphql(alxia(), {
 
 It compares hosts, not origins, because behind a TLS-terminating proxy
 `request.url` may say `http` while the browser's `Origin` says `https`. Use it
-beside `SameSite` on the cookie; it replaces the `jsonOnly` middleware above
-and, for browsers, the custom header.
+beside `SameSite` on the cookie. For a `POST` it replaces the `jsonOnly`
+middleware above (a 403 instead of a 415). A request with no `Origin`, such as
+a cross-site `GET` navigation, passes, which the custom header would block. An
+origin served by Yoga's `cors` option must also be listed in `allow`, or its
+preflight is refused.
 
 ## Persisted operations, briefly
 

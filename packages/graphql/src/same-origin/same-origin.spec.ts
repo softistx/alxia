@@ -91,6 +91,14 @@ describe('sameOrigin', () => {
 		).toBe(403);
 	});
 
+	test('a bare host in allow is matched without case', async () => {
+		const res = await post(
+			{ allow: ['APP.Example.com'] },
+			{ origin: 'https://app.example.com' },
+		);
+		expect(res.status).toBe(200);
+	});
+
 	test('refuse chooses the answer', async () => {
 		const res = await post(
 			{ refuse: () => new Response('nope', { status: 404 }) },
