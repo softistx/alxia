@@ -349,6 +349,41 @@ export const jsonOnly = defineMiddleware(async ({ request }, next) => {
 });
 ```
 
+`@alxia/graphql` ships the origin check as a Yoga plugin, `sameOrigin`. It
+answers 403 `FORBIDDEN` (no CORS header, `cache-control: no-store`) before
+anything is parsed when the request has an `Origin` that is not the
+endpoint's own host (`Origin: null` included), or when a `POST` is not
+`application/json`. A request with no `Origin`, which is not a browser, passes.
+List it first:
+
+```ts
+import { alxia } from '@alxia/core';
+import { graphql, sameOrigin } from '@alxia/graphql';
+import { createSchema } from 'graphql-yoga';
+
+const schema = createSchema({
+	typeDefs: 'type Query { ping: String }',
+	resolvers: { Query: { ping: () => 'pong' } },
+});
+
+graphql(alxia(), {
+	schema,
+	plugins: [
+		sameOrigin({
+			// Behind a proxy that rewrites the host, or a trusted sibling:
+			allow: ['https://app.example.com'],
+			// json: false lets form-encoded POSTs through; refuse: (request) => Response
+			// chooses the answer.
+		}),
+	],
+});
+```
+
+It compares hosts, not origins, because behind a TLS-terminating proxy
+`request.url` may say `http` while the browser's `Origin` says `https`. Use it
+beside `SameSite` on the cookie; it replaces the `jsonOnly` middleware above
+and, for browsers, the custom header.
+
 ## Persisted operations, briefly
 
 A client that sends only the hash of an operation it registered at build
