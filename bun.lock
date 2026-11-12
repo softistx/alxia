@@ -260,13 +260,13 @@
         "@alxia/i18n": "workspace:^",
         "@alxia/language": "workspace:^",
         "@softistx/i18n": "^3.2.0",
-        "@softistx/janus": "^0.43.0",
+        "@softistx/janus": "^0.56.0",
         "@types/bun": "^1.4.4",
         "zod": "^4.6.5",
       },
       "peerDependencies": {
         "@alxia/core": "workspace:^",
-        "@softistx/janus": ">=0.38.1 <0.44.0",
+        "@softistx/janus": ">=0.38.1 <0.57.0",
         "typescript": "^6.0.3 || ^7.0.0",
       },
     },
@@ -392,7 +392,7 @@
         "@alxia/secure-headers": "workspace:^",
         "@nxgt/graphql-client": "^0.7.0",
         "@react-router/dev": "^8.5.0",
-        "@softistx/janus": "^0.43.0",
+        "@softistx/janus": "^0.56.0",
         "@types/bun": "^1.4.4",
         "@types/react": "^19.3.0",
         "@types/react-dom": "^19.3.0",
@@ -1031,7 +1031,7 @@
 
     "@softistx/image": ["@softistx/image@0.5.0", "https://npm.pkg.github.com/download/@softistx/image/0.5.0/36d85eb2a30f8d5e390fbf5ba2bb564dd6622f02", { "peerDependencies": { "@softistx/s3": "^0.13.0", "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-zFhX6K1shQeO4gLSzlRGbG9z81Et9uk9UDmfb+Ldlq96XWyIVhSAx2cL/a2mssazsNJEotW/yJVvJ75fzY5Svw=="],
 
-    "@softistx/janus": ["@softistx/janus@0.43.0", "https://npm.pkg.github.com/download/@softistx/janus/0.43.0/1e0222e00e8dd32fec56cae6d63f62e2a4a2ff84", { "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-H9cN10AODuttnWyLhFYmhafh5LMQj/mZhWNS6jxkxjGgS4CvGisjL/unrR5GQQOwv2toFDvr/vpeWEZ37CEn7Q=="],
+    "@softistx/janus": ["@softistx/janus@0.56.0", "https://npm.pkg.github.com/download/@softistx/janus/0.56.0/cfed1b4f8fb4c8936c7a03934a7f417f358aa639", { "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-kpO2SJbVwDQSUmmlAWgr/uZgmedxLbupybEVOydVI5xks6El6X6Mo5mZBy2WgDa4Si94dqC8u66xU4kvy2cADQ=="],
 
     "@softistx/mongo": ["@softistx/mongo@0.27.0", "https://npm.pkg.github.com/download/@softistx/mongo/0.27.0/f4039b7167bc2d13fdb571500623af4828e8b0a5", { "peerDependencies": { "mongodb": ">=7.0.0 <8", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" } }, "sha512-HqJ6Ed//rLZ6Rbz6NsMgx2OmrmPl6WYYxSWBpQhCGndAtu7Jz6Cq0PMK48vbHP77mm9nVCU9Ee4UHXPNZlFNlA=="],
 

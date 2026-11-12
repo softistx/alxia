@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'bun:test';
 import { alxia } from '@alxia/core';
-import { JanusError, type JanusErrorCode, statusOf } from '@softistx/janus';
+import {
+	JanusError,
+	type JanusErrorCode,
+	MagicLinkDisabledError,
+	statusOf,
+} from '@softistx/janus';
 import { bodyOf, janusErrors } from './errors';
 
 /**
@@ -97,5 +102,27 @@ describe('janusErrors(), a throttled sign-in', () => {
 			code: 'CREDENTIALS_INVALID',
 			retryAfter: 30,
 		});
+	});
+});
+
+describe('janusErrors(), MAGIC_LINK_DISABLED (@softistx/janus 0.56+)', () => {
+	it('answers a disabled magic link 404 with its code', async () => {
+		const response = await appThrowing(new MagicLinkDisabledError()).request(
+			'/ask',
+		);
+		expect(statusOf('MAGIC_LINK_DISABLED')).toBe(404);
+		expect(response.status).toBe(404);
+		expect(await response.json()).toEqual({ code: 'MAGIC_LINK_DISABLED' });
+	});
+
+	it('answers it as a 404 problem under errors: problem', async () => {
+		const response = await appThrowing(new MagicLinkDisabledError(), {
+			errors: 'problem',
+		}).request('/ask');
+		expect(response.status).toBe(404);
+		expect(response.headers.get('content-type')).toBe(
+			'application/problem+json',
+		);
+		expect((await response.json()).code).toBe('MAGIC_LINK_DISABLED');
 	});
 });
