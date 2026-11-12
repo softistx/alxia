@@ -14,12 +14,10 @@
  * pure bookkeeping and touches no registry. Only the publish step is ours.
  *
  * Output format: every published package prints `New tag: <name>@<version>`
- * (what `changesets/action@v1` parsed) and, when `$CHANGESETS_OUTPUT` is set,
- * appends one NDJSON `git-tag` event for `@v2`. Do not drop either without
- * checking the action version in `.github/workflows/release.yml`. The action
- * then pushes that tag, so it has to *exist*. `changeset publish` creates it;
- * announcing one without creating it fails the release after every package is
- * already on the registry, which is the worst place to fail.
+ * and, when `$CHANGESETS_OUTPUT` is set, appends one NDJSON `git-tag` event.
+ * Both are kept for changesets tooling; the tag is also created locally the
+ * way `changeset publish` would. It runs in CI only, from
+ * `.github/workflows/publish.yml`.
  *
  * Credentials come from `bunfig.toml`, which reads `$NPM_TOKEN` from the
  * environment. Nothing is written to `~/.npmrc`.
@@ -124,14 +122,15 @@ async function main(): Promise<void> {
 			continue;
 		}
 
-		const result = await $`bun publish`.cwd(pkg.dir).quiet().nothrow();
-		const output = `${result.stdout.toString()}${result.stderr.toString()}`;
+		// Output is streamed, not captured: a prompt (2FA) or an error must show
+		// at once. CI authenticates with $NPM_TOKEN only, never a web login.
+		const result = await $`bun publish`.cwd(pkg.dir).nothrow();
 
 		if (result.exitCode === 0) {
 			published++;
 			console.log(`  published ${pkg.name}@${pkg.version}`);
 
-			// `changesets/action` pushes this tag straight after, so create it
+			// the release tags are pushed by hand (`changeset tag`); this one stays local, created
 			// here the way `changeset publish` would. `--force` because a re-run
 			// after a partial failure must not stop on a tag it already made.
 			const tag = `${pkg.name}@${pkg.version}`;
@@ -153,13 +152,6 @@ async function main(): Promise<void> {
 		} else {
 			failed++;
 			console.error(`  FAILED    ${pkg.name}@${pkg.version}`);
-			console.error(
-				output
-					.trim()
-					.split('\n')
-					.map((l) => `            ${l}`)
-					.join('\n'),
-			);
 		}
 	}
 
