@@ -731,7 +731,7 @@ try {
 
 ### `useFetcherPromise: the submission ended without a new answer`
 
-**When:** the Promise `run(submit)` returned rejects with a `FetcherPromiseNoAnswer` (before 0.63.1 it stayed pending forever).
+**When:** the Promise `run(submit)` returned rejects with a `FetcherPromiseNoAnswer` (in earlier versions it stayed pending forever).
 
 **Why:** the fetcher went busy and idle again, but the action answered `null`, `undefined` or the very data the fetcher already held, so there is no new answer to settle the call.
 
