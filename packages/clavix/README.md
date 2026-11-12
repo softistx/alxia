@@ -39,7 +39,7 @@ scope is a 403 `{ error: 'forbidden', reason: 'insufficient_scope', scope }` wit
 ## Issuers and tenants
 
 An issuer is allowed when it is listed (byte for byte) or is exactly `https://<one label>.<domain>`
-(lowercase ASCII, no port, path, trailing slash or dot). The label is the tenant. A custom domain
+(lowercase ASCII, no port, path, trailing slash or dot). The label is the tenant. Keep `domain` dedicated to Clavix tenants (no other host under it: it would be trusted). A custom domain
 goes in `issuers`, as a list or as `{ issuer: tenant }` to name its tenant.
 
 ```ts
