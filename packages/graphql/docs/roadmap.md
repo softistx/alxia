@@ -27,6 +27,7 @@ Nothing scheduled yet.
 
 ### Unreleased
 
+- **`sameOrigin`.** A Yoga plugin for a cookie-authenticated endpoint: a foreign `Origin` (`null` included) and a non-JSON `POST` are answered 403 `FORBIDDEN` before anything is parsed; `allow`, `json` and `refuse` tune it ([guide](guide/production.md#csrf-for-a-cookie-authenticated-api)).
 - **`fieldRateLimit`.** A Yoga plugin that counts every selection of chosen fields (aliases and fragments expanded) and consumes that cost on a limit keyed by the client, answering a 429 `RATE_LIMITED` (or the `code` you pass) with `retryAfter`, the client grouped by its IPv6 network under `ipv6Prefix`; `limitFromStore` adapts an `@alxia/rate-limit` store, `single` refuses a field written twice ([guide](guide/production.md#count-a-field-not-a-request)).
 - **`graphqlExecutor(options)`.** A query or a mutation run in process through the same Yoga setup as `graphql()` (plugins, token and nesting limits, parse cache, error masking), with a server context the caller gives, for an MCP tool or a job ([guide](guide/executor.md)).
 - **A client's `x-request-id` is never believed on Yoga 6.** The endpoint turns Yoga's request id off (`requestId: false`), so the header is neither echoed nor logged; an app that turns it on keeps `trustHeader: false`. Yoga 6's per-request "Request processed" INFO line is off by default too: `logging` defaults to `'warn'` ([troubleshooting](troubleshooting.md#x-request-id-echoed-or-request-processed-logged-on-yoga-6)).

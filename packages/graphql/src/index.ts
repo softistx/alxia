@@ -29,5 +29,6 @@ export {
 	freshPerMutation,
 	oncePerRequest,
 } from './once-per-request';
+export { type SameOriginOptions, sameOrigin } from './same-origin';
 export { renderSandbox, SANDBOX_POLICY, type SandboxOptions } from './sandbox';
 export type { GraphQLWsOptions } from './ws';
