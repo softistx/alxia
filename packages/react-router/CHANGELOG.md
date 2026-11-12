@@ -1,5 +1,15 @@
 # @alxia/react-router
 
+## 0.63.0
+
+### Minor Changes
+
+- [#727](https://github.com/softistx/alxia/pull/727) [`33c19a2`](https://github.com/softistx/alxia/commit/33c19a2f7a8cf4f69b2f609eb04b7f6b3eec2d12) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `sessionCookies` takes `challengeHostPrefix: true` to name the challenge cookie `__Host-<name>` instead of `__Secure-<name>` (with `secure`), so a sibling subdomain cannot plant a cookie of the same name. It needs `challengePath: '/'` and throws a `TypeError` otherwise; off by default.
+
+### Patch Changes
+
+- [#724](https://github.com/softistx/alxia/pull/724) [`5df1172`](https://github.com/softistx/alxia/commit/5df11728d28e76f0b054f85d4e0dfad8b491c7ff) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Develops and tests against `@softistx/janus` 0.56. `signInFlow` and the token-page helpers offer no magic-link sign-in of their own, so nothing changes for an app that disables it (`janus({ magicLink: { enabled: false } })`).
+
 ## 0.62.0
 
 ### Minor Changes
