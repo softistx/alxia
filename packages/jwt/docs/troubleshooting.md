@@ -23,6 +23,7 @@ Problems that show no message are under [Traps](#traps), by symptom.
 - [`TypeError: createJwt: jwks must be an https URL`](#typeerror-createjwt-jwks-must-be-an-https-url)
 - [`TypeError: createJwt: jwks is not a URL: /keys`](#typeerror-createjwt-jwks-is-not-a-url-keys)
 - [`TypeError: createJwt: give jwks or discovery, not both`](#typeerror-createjwt-give-jwks-or-discovery-not-both)
+- [`TypeError: createJwt: unknown profile …; the only one is 'rfc9068'`](#typeerror-createjwt-unknown-profile--the-only-one-is-rfc9068)
 
 **Runtime**
 
@@ -38,6 +39,7 @@ Problems that show no message are under [Traps](#traps), by symptom.
 - [`401 {"error":"unauthorized","reason":"not_yet_valid"}`](#401-errorunauthorizedreasonnot_yet_valid)
 - [`401 {"error":"unauthorized","reason":"issuer"}`](#401-errorunauthorizedreasonissuer)
 - [`401 {"error":"unauthorized","reason":"audience"}`](#401-errorunauthorizedreasonaudience)
+- [`401 {"error":"unauthorized","reason":"type"}`](#401-errorunauthorizedreasontype)
 - [`401 {"error":"unauthorized","reason":"key"}`](#401-errorunauthorizedreasonkey)
 - [`401 {"error":"unauthorized","reason":"keys_unavailable"}`](#401-errorunauthorizedreasonkeys_unavailable)
 - [`401 {"error":"unauthorized","reason":"claims","issues":[…]}`](#401-errorunauthorizedreasonclaimsissues)
@@ -336,6 +338,18 @@ createJwt({ jwks: Bun.env['JWKS_URL']! });
 
 ## Runtime
 
+### `TypeError: createJwt: unknown profile …; the only one is 'rfc9068'`
+
+**When:** `createJwt` gets a `profile` other than `'rfc9068'`.
+
+**Why:** a typo, or a profile this version does not know.
+
+**Fix:** write `profile: 'rfc9068'`, or leave `profile` out.
+
+```ts
+const jwt = createJwt({ discovery, audience: 'my-api', profile: 'rfc9068' });
+```
+
 ### `TypeError: createJwt: give jwks or discovery, not both`
 
 **When:** `createJwt` is given a `jwks` and a `discovery` (TypeScript
@@ -402,7 +416,9 @@ padding: a trailing character a lenient decoder would drop, or unused bits
 set in the last one, would let one token be written several ways.
 Every verifier, by a secret, a key pair, `jwks` or `discovery`, also
 refuses a header with a `crit` member, which names extensions it must
-understand: it implements none (RFC 7515, section 4.1.11).
+understand: it implements none (RFC 7515, section 4.1.11). With `profile: 'rfc9068'`, a token that lacks `iss`, `aud`, `exp`, `iat`, `sub`, `client_id` or
+`jti`, or whose `scope`, `roles`, `permissions` or `cnf` has the wrong shape,
+is refused here too ([guide](guide/jwks.md#rfc-9068-access-tokens)).
 
 **Why:** usually not a JWT at all: an opaque session id, a token missing a part,
 a value still wrapped in quotes or URL-encoded. The header wins over the
@@ -532,6 +548,24 @@ token for several names them all:
 ```ts
 await jwt.sign({ sub: 'ada', aud: ['web', 'mobile'] });
 const web = createJwt({ secret, audience: 'web' }); // accepts it
+```
+
+### `401 {"error":"unauthorized","reason":"type"}`
+
+**When:** a verifier created with `profile: 'rfc9068'` gets a token whose
+header `typ` is not `at+jwt` (or `application/at+jwt`), or has none.
+
+**Why:** the token is not an RFC 9068 access token: most often an id token
+(`typ: JWT`) sent as a bearer, or an access token from a provider that does
+not issue the RFC 9068 format (Keycloak and Auth0 need it switched on).
+
+**Fix:** send the access token, not the id token; or have the provider issue
+RFC 9068 tokens; or drop `profile` if you do not mean to require them. A
+token with `typ: at+jwt` that lacks `iss`, `aud`, `exp`, `iat`, `sub`,
+`client_id` or `jti` is answered `malformed`, not `type`.
+
+```ts
+const jwt = createJwt({ discovery, audience: 'my-api', profile: 'rfc9068' });
 ```
 
 ### `401 {"error":"unauthorized","reason":"key"}`

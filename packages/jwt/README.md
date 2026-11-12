@@ -20,7 +20,7 @@ const token = await jwt.sign({ sub: user.id, role: 'admin' });
 
 const result = await jwt.verify(token);
 if (result.ok) result.claims.sub;
-else result.reason; // 'malformed' | 'algorithm' | 'signature' | 'expired' | 'not_yet_valid' | 'issuer' | 'audience' | 'key' | 'keys_unavailable'
+else result.reason; // 'malformed' | 'algorithm' | 'signature' | 'expired' | 'not_yet_valid' | 'issuer' | 'audience' | 'type' | 'key' | 'keys_unavailable'
 ```
 
 The algorithm is fixed by the options, never read from the token: `alg:
@@ -55,7 +55,7 @@ Web Crypto: `RS256/384/512`, `PS256/384/512`, `ES256/384/512`, `EdDSA`. An unkno
 past its lifetime if the provider is down; with nothing cached the guard fails
 closed (`keys_unavailable`). `alg: none`, every `HS*` token and a key of
 another kind than the algorithm are refused, so a public key cannot be used as
-a secret. Give it to `bearer({ jwt })` as any other. [Guide](https://github.com/softistx/alxia/blob/develop/packages/jwt/docs/guide/jwks.md).
+a secret. `profile: 'rfc9068'` accepts RFC 9068 access tokens alone: header `typ` `at+jwt` (else `type`), and `iss`, `aud`, `exp`, `iat`, `sub`, `client_id`, `jti` present (else `malformed`); `scope`, `roles`, `permissions`, `cnf` and `client_id` are typed on the claims. Give it to `bearer({ jwt })` as any other. [Guide](https://github.com/softistx/alxia/blob/develop/packages/jwt/docs/guide/jwks.md).
 
 ## A guard
 
@@ -82,7 +82,7 @@ missing path gets the 401. Put the guard in a `group` to guard only some routes.
 | --- | --- |
 | `createJwt(options)` | `sign(claims, { expiresIn? })`, `verify(token)` |
 | `JwtOptions` | its options: `algorithm` with `secret`, or with `privateKey` and `publicKey`; `issuer`, `audience`, `expiresIn`, `clockTolerance` |
-| `createJwt({ jwks \| discovery, … })` | a verifier by an issuer's key set (`JwksJwt`): `verify(token)`, `refresh()`; options `JwksOptions`: `issuer`, `audience`, `clockTolerance`, `cacheMs`, `staleMs`, `refetchMs`, `timeoutMs`, `algorithms` |
+| `createJwt({ jwks \| discovery, … })` | a verifier by an issuer's key set (`JwksJwt`): `verify(token)`, `refresh()`; options `JwksOptions`: `issuer`, `audience`, `clockTolerance`, `cacheMs`, `staleMs`, `refetchMs`, `timeoutMs`, `algorithms`, `profile` |
 | `bearer({ jwt, schema?, cookie? })` | the guard: a middleware that gives `user`, or answers the 401 |
 | `BearerOptions` | its options: `jwt` (any `Verifier`), `schema`, `cookie` |
 | `base64url(bytes)` | bytes as base64url |

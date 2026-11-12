@@ -28,6 +28,16 @@ export interface JwtClaims {
 	readonly nbf?: number;
 	readonly iat?: number;
 	readonly jti?: string;
+	/** RFC 9068 (`profile: 'rfc9068'`): the client the token was issued to. */
+	readonly client_id?: string;
+	/** RFC 9068 (`profile: 'rfc9068'`): the granted scopes, space-separated. */
+	readonly scope?: string;
+	/** RFC 9068 (`profile: 'rfc9068'`): the subject's roles. */
+	readonly roles?: readonly string[];
+	/** RFC 9068 (`profile: 'rfc9068'`): the subject's permissions. */
+	readonly permissions?: readonly string[];
+	/** RFC 9068 (`profile: 'rfc9068'`): the confirmation claim, `jkt` for a DPoP key (RFC 9449; not checked here). */
+	readonly cnf?: { readonly jkt?: string; readonly [member: string]: unknown };
 	readonly [claim: string]: unknown;
 }
 
@@ -69,6 +79,8 @@ export type VerifyResult =
 				| 'not_yet_valid'
 				| 'issuer'
 				| 'audience'
+				/** `profile: 'rfc9068'` only: the header `typ` is not `at+jwt` (an id token's `JWT`, or none). */
+				| 'type'
 				/** JWKS only: no key for the token's `kid`, or none it may use. */
 				| 'key'
 				/** JWKS only: the issuer's keys cannot be had and none is cached within the grace period. */
@@ -100,6 +112,13 @@ export type JwksOptions = Pick<
 	readonly refetchMs?: number;
 	/** Milliseconds a fetch may take. 5 000 by default. */
 	readonly timeoutMs?: number;
+	/**
+	 * `'rfc9068'` accepts RFC 9068 JWT access tokens alone: the header `typ`
+	 * must be `at+jwt` or `application/at+jwt` (any case), else `type`; `iss`,
+	 * `aud`, `exp`, `iat`, `sub`, `client_id` and `jti` must be there, else
+	 * `malformed`. Without it, `typ` and those claims are not looked at.
+	 */
+	readonly profile?: 'rfc9068';
 	/** The algorithms accepted, from the asymmetric ones Web Crypto supports; all of them by default. */
 	readonly algorithms?: readonly JwksAlgorithm[];
 } & (
