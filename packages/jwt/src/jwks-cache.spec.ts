@@ -221,4 +221,45 @@ describe('the cache', () => {
 		expect((await jwt.verify(await signWith(key))).ok).toBe(true);
 		expect(server.hits['/jwks.json']).toBe(1);
 	});
+
+	test('ready() is false while the issuer fails and true once it recovers', async () => {
+		const server = serve();
+		server.failing = true;
+		const jwt = createJwt({ jwks: server.jwksUrl, refetchMs: 10_000 });
+		await jwt.refresh();
+		expect(await jwt.ready()).toBe(false);
+		expect(server.hits['/jwks.json']).toBe(1);
+		server.failing = false;
+		later(10_001);
+		expect(await jwt.ready()).toBe(true);
+		expect(await jwt.ready()).toBe(true);
+		expect(server.hits['/jwks.json']).toBe(2);
+	});
+
+	test('ready() fetches when nothing is cached, and never throws', async () => {
+		const server = serve();
+		const jwt = createJwt({ jwks: server.jwksUrl });
+		expect(await jwt.ready()).toBe(true);
+		expect(server.hits['/jwks.json']).toBe(1);
+		const gone = serve();
+		const url = gone.jwksUrl;
+		gone.stop();
+		expect(await createJwt({ jwks: url }).ready()).toBe(false);
+	});
+
+	test('ready() stays true in the stale window and turns false past staleMs with the issuer down', async () => {
+		const server = serve();
+		const jwt = createJwt({
+			jwks: server.jwksUrl,
+			cacheMs: 60_000,
+			staleMs: 120_000,
+			refetchMs: 1_000,
+		});
+		expect(await jwt.ready()).toBe(true);
+		server.failing = true;
+		later(61_000);
+		expect(await jwt.ready()).toBe(true);
+		later(120_000);
+		expect(await jwt.ready()).toBe(false);
+	});
 });

@@ -628,6 +628,9 @@ const jwt = createJwt({ jwks: Bun.env['JWKS_URL']! });
 await jwt.refresh();
 ```
 
+`refresh()` never throws; `await jwt.ready()` answers `false` when no key
+could be had, which a readiness probe can report.
+
 ### `401 {"error":"unauthorized","reason":"claims","issues":[…]}`
 
 **When:** the token verifies, but the guard's `schema` refuses its claims.
