@@ -44,6 +44,17 @@ export interface ClavixVerifier extends Verifier {
 	tenantOf(issuer: string): string | undefined;
 }
 
+/** The options handed on to `createJwt`: nothing else of `options` reaches it. */
+const PASSTHROUGH = [
+	'audience',
+	'cacheMs',
+	'staleMs',
+	'refetchMs',
+	'timeoutMs',
+	'clockTolerance',
+	'algorithms',
+] as const;
+
 const isObject = (value: unknown): value is Record<string, unknown> =>
 	value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -95,7 +106,12 @@ export function clavix(options: ClavixOptions): ClavixVerifier {
 				: normaliseDomain(options.domain),
 		listed: listIssuers(options.issuers ?? []),
 	};
-	const { domain: _, issuers: __, maxIssuers: ___, ...passthrough } = options;
+	const passthrough = Object.fromEntries(
+		PASSTHROUGH.filter((name) => options[name] !== undefined).map((name) => [
+			name,
+			options[name],
+		]),
+	);
 	const verifiers = new Lru<Verifier>(max);
 
 	return {
@@ -109,7 +125,7 @@ export function clavix(options: ClavixOptions): ClavixVerifier {
 			let verifier = verifiers.get(issuer);
 			if (verifier === undefined) {
 				verifier = createJwt({
-					...passthrough,
+					...(passthrough as Pick<ClavixOptions, 'audience'>),
 					discovery: issuer,
 					profile: 'rfc9068',
 				});
