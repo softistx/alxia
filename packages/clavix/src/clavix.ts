@@ -15,6 +15,7 @@ import {
 } from './issuers';
 import { Lru } from './lru';
 import { type ClavixPrincipal, principalSchema } from './principal';
+import { unverifiedIssuer } from './unverified-issuer';
 
 export interface ClavixOptions
 	extends Pick<
@@ -40,12 +41,24 @@ export interface ClavixOptions
 	readonly issuers?: readonly string[] | Readonly<Record<string, string>>;
 	/** The API's identifier, which a token's `aud` must contain. */
 	readonly audience: string;
-	/** Issuers whose keys are kept at once; the least recently used is dropped past it. 100 by default. */
+	/**
+	 * Issuers whose keys are kept at once, once a token from them has
+	 * verified; the least recently used is dropped past it. 100 by default.
+	 * `warm` issuers are not counted.
+	 */
 	readonly maxIssuers?: number;
 	/**
+	 * Issuers met but not yet proven, kept in a small cache of their own: one
+	 * moves to the `maxIssuers` cache only when a token from it verifies, so
+	 * forged issuers can only push each other out. `min(maxIssuers, 16)` by
+	 * default.
+	 */
+	readonly probation?: number;
+	/**
 	 * Issuers whose keys `ready` waits for, each allowed by the same rules as
-	 * a token's issuer (a TypeError otherwise), at most `maxIssuers` of them.
-	 * Left out, `ready` is always ready.
+	 * a token's issuer (a TypeError otherwise). They are pinned: never
+	 * evicted, and not counted against `maxIssuers`. Left out, `ready` is
+	 * always ready.
 	 */
 	readonly warm?: readonly string[];
 }
@@ -69,7 +82,10 @@ export interface ClavixVerifier extends Verifier {
 	/**
 	 * A guard, as `@alxia/jwt`'s `bearer()` (same 401s and cookie mode): the
 	 * routes after it read a `ClavixPrincipal` as `user`. A token whose claims
-	 * lack `sub`, `iss` or `client_id` is a 401 with reason `claims`.
+	 * are malformed (no `sub`, `iss` or `client_id`, a bad `scope`, `roles`,
+	 * `permissions` or `cnf`) is a 401 `malformed`, refused by the RFC 9068
+	 * profile before the principal is built; reason `claims` is only for a
+	 * listed issuer with no tenant (give `{ issuer: tenant }`).
 	 */
 	bearer(options?: {
 		/** Reads the token from this cookie when no `Authorization` header carries one. */
@@ -88,27 +104,16 @@ const PASSTHROUGH = [
 	'algorithms',
 ] as const;
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-	value !== null && typeof value === 'object' && !Array.isArray(value);
-
-/** The `iss` of a token's payload, read WITHOUT verifying anything: it only picks whose keys to verify with. */
-function unverifiedIssuer(token: string): string | undefined {
-	const parts = token.split('.');
-	const payload = parts[1];
-	if (parts.length !== 3 || payload === undefined) return undefined;
-	if (!/^[A-Za-z0-9_-]+$/.test(payload)) return undefined;
-	try {
-		const claims: unknown = JSON.parse(
-			new TextDecoder('utf-8', { fatal: true }).decode(
-				Buffer.from(payload, 'base64url'),
-			),
-		);
-		return isObject(claims) && typeof claims['iss'] === 'string'
-			? claims['iss']
-			: undefined;
-	} catch {
-		return undefined;
+/** The defined `keys` of `source`, typed as such. */
+function pick<T extends object, K extends keyof T>(
+	source: T,
+	keys: readonly K[],
+): Pick<T, K> {
+	const picked: Partial<Pick<T, K>> = {};
+	for (const key of keys) {
+		if (source[key] !== undefined) picked[key] = source[key];
 	}
+	return picked as Pick<T, K>;
 }
 
 /**
@@ -132,39 +137,43 @@ export function clavix(options: ClavixOptions): ClavixVerifier {
 	if (!Number.isInteger(max) || max < 1) {
 		throw new TypeError('clavix: maxIssuers must be a positive integer');
 	}
+	const listed = listIssuers(options.issuers ?? []);
+	if (options.domain === undefined && listed.size === 0) {
+		throw new TypeError('clavix: give domain, issuers, or both');
+	}
 	const rules: IssuerRules = {
 		domain:
 			options.domain === undefined
 				? undefined
 				: normaliseDomain(options.domain),
-		listed: listIssuers(options.issuers ?? []),
+		listed,
 	};
-	const passthrough = Object.fromEntries(
-		PASSTHROUGH.filter((name) => options[name] !== undefined).map((name) => [
-			name,
-			options[name],
-		]),
-	);
-	const warm = options.warm ?? [];
-	if (warm.length > max) {
-		throw new TypeError('clavix: warm lists more issuers than maxIssuers');
+	const probationSize = options.probation ?? Math.min(max, 16);
+	if (!Number.isInteger(probationSize) || probationSize < 1) {
+		throw new TypeError('clavix: probation must be a positive integer');
 	}
-	const verifiers = new Lru<JwksJwt>(max);
+	const passthrough = pick(options, PASSTHROUGH);
+	const create = (issuer: string): JwksJwt =>
+		createJwt({ ...passthrough, discovery: issuer, profile: 'rfc9068' });
 
-	for (const issuer of warm) {
+	// Pinned: never evicted, not counted in `max`.
+	const pinned = new Map<string, JwksJwt>();
+	for (const issuer of options.warm ?? []) {
 		if (resolveIssuer(rules, issuer) === undefined) {
 			throw new TypeError(`clavix: warm issuer ${issuer} is not allowed`);
 		}
+		pinned.set(issuer, create(issuer));
 	}
+	// Proven issuers, then issuers met but not yet proven by a verified token.
+	const proven = new Lru<JwksJwt>(max);
+	const probation = new Lru<JwksJwt>(probationSize);
 	const verifierOf = (issuer: string): JwksJwt => {
-		let verifier = verifiers.get(issuer);
+		const known = pinned.get(issuer) ?? proven.get(issuer);
+		if (known !== undefined) return known;
+		let verifier = probation.get(issuer);
 		if (verifier === undefined) {
-			verifier = createJwt({
-				...(passthrough as Pick<ClavixOptions, 'audience'>),
-				discovery: issuer,
-				profile: 'rfc9068',
-			});
-			verifiers.set(issuer, verifier);
+			verifier = create(issuer);
+			probation.set(issuer, verifier);
 		}
 		return verifier;
 	};
@@ -175,9 +184,9 @@ export function clavix(options: ClavixOptions): ClavixVerifier {
 	const self: ClavixVerifier = {
 		tenantOf,
 		ready: async () =>
-			(
-				await Promise.all(warm.map((issuer) => verifierOf(issuer).ready()))
-			).every(Boolean),
+			(await Promise.all([...pinned.values()].map((v) => v.ready()))).every(
+				Boolean,
+			),
 		bearer: (guard) =>
 			bearer({
 				jwt: self,
@@ -190,7 +199,14 @@ export function clavix(options: ClavixOptions): ClavixVerifier {
 			if (resolveIssuer(rules, issuer) === undefined) {
 				return { ok: false, reason: 'issuer' };
 			}
-			return verifierOf(issuer).verify(token);
+			const verifier = verifierOf(issuer);
+			const result = await verifier.verify(token);
+			// one verified token proves the issuer: it leaves probation
+			if (result.ok && probation.get(issuer) === verifier) {
+				probation.delete(issuer);
+				proven.set(issuer, verifier);
+			}
+			return result;
 		},
 	};
 	return self;

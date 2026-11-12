@@ -11,8 +11,8 @@ startup (`verify` never throws), or the body of a 401 or 403.
 - [`TypeError: clavix: domain must be an ASCII DNS name such as "clavix.example", got …`](#typeerror-clavix-domain-must-be-an-ascii-dns-name-such-as-clavixexample-got-)
 - [`TypeError: clavix: issuer is not a URL: …`](#typeerror-clavix-issuer-is-not-a-url-)
 - [`TypeError: clavix: issuer must be an https URL: …`](#typeerror-clavix-issuer-must-be-an-https-url-)
+- [`TypeError: clavix: probation must be a positive integer`](#typeerror-clavix-probation-must-be-a-positive-integer)
 - [`TypeError: clavix: the tenant of … is empty`](#typeerror-clavix-the-tenant-of--is-empty)
-- [`TypeError: clavix: warm lists more issuers than maxIssuers`](#typeerror-clavix-warm-lists-more-issuers-than-maxissuers)
 - [`TypeError: clavix: warm issuer … is not allowed`](#typeerror-clavix-warm-issuer--is-not-allowed)
 - [`TypeError: requireScope: give scopes, each a non-empty token without spaces or quotes`](#typeerror-requirescope-give-scopes-each-a-non-empty-token-without-spaces-or-quotes)
 
@@ -37,7 +37,8 @@ startup (`verify` never throws), or the body of a 401 or 403.
 
 ### `TypeError: clavix: give domain, issuers, or both`
 
-Neither `domain` nor `issuers` was given, so no issuer could ever be allowed.
+Neither `domain` nor `issuers` was given, or `issuers` is empty (`[]` or `{}`) with no `domain`, so no
+issuer could ever be allowed.
 
 ```ts
 import { clavix } from '@alxia/clavix';
@@ -81,14 +82,14 @@ An entry of `issuers` does not parse as a URL. Give the full issuer, as the toke
 An entry of `issuers` is not `https`. Only `http` on `localhost`, `127.0.0.1` or `[::1]` is accepted,
 for tests.
 
+### `TypeError: clavix: probation must be a positive integer`
+
+`probation` was `0`, negative, fractional or `NaN`. Leave it out for `min(maxIssuers, 16)`, or give an
+integer of 1 or more.
+
 ### `TypeError: clavix: the tenant of … is empty`
 
 In the `{ issuer: tenant }` form a tenant is `''`. Name it, or use the array form for an issuer with no tenant.
-
-### `TypeError: clavix: warm lists more issuers than maxIssuers`
-
-`warm` has more entries than the key cache holds, so they could never all be loaded. Raise `maxIssuers`
-or shorten `warm`.
 
 ### `TypeError: clavix: warm issuer … is not allowed`
 
@@ -141,15 +142,16 @@ No `Authorization: Bearer <token>` header (and no cookie, when `bearer({ cookie 
 
 ### 401 reason `malformed`
 
-The value is not a three-part JWT, its payload is not JSON with a string `iss`, or an RFC 9068 claim
-(`iss`, `aud`, `exp`, `iat`, `sub`, `client_id`, `jti`) is missing. Check the header sends
+The value is not a three-part JWT, its payload is not JSON with a string `iss`, an RFC 9068 claim
+(`iss`, `aud`, `exp`, `iat`, `sub`, `client_id`, `jti`) is missing or empty, or `scope`, `roles`,
+`permissions` or `cnf` has the wrong shape (the profile refuses these first, so they are never `claims`). Check the header sends
 `Authorization: Bearer <token>` with nothing else around the token.
 
 ### 401 reason `claims`
 
-The signature held, but the principal could not be built: `sub`, `iss` or `client_id` is empty, `scope`
-is not a string, `roles` is not an array of strings, or the issuer has no tenant (listed in `issuers`
-as an array). The body's `issues` names each. Use `{ issuer: tenant }` for such an issuer.
+The token is valid, but its issuer has no tenant: it is listed in `issuers` as an array. The body's
+`issues` points at `iss`. Use `{ issuer: tenant }` for such an issuer. Missing or badly shaped claims
+are `malformed`, not `claims`.
 
 ### 401 reason `expired` or `not_yet_valid`
 
@@ -176,6 +178,5 @@ and `WWW-Authenticate` repeats them. The client must request the scope from Clav
 
 ### `/ready` stays 503 or flips back
 
-`ready` is `false` while a `warm` issuer's keys are not loaded, and again after one is evicted by
-traffic from other tenants (they share `maxIssuers`). Raise `maxIssuers`, shorten `warm`, and check
-the issuer's discovery URL is reachable. See [Readiness and warm-up](guide/readiness.md).
+`ready` is `false` while a `warm` issuer's keys are not loaded. Warm issuers are pinned and never
+evicted, so check the issuer's discovery URL is reachable. See [Readiness and warm-up](guide/readiness.md).

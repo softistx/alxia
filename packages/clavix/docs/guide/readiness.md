@@ -21,12 +21,11 @@ within `staleMs`), `false` otherwise, and never throws. Calling it is what loads
 probe itself warms them. With no `warm` issuer it is always `true`: a probe cannot wait for tenants it
 does not know.
 
-Every warm issuer must be allowed by the same rules as a token's issuer, and there may be at most
-`maxIssuers` of them; `clavix` throws a `TypeError` at startup otherwise.
+Every warm issuer must be allowed by the same rules as a token's issuer; `clavix` throws a `TypeError`
+at startup otherwise.
 
-## The eviction caveat
+## Pinned issuers
 
-Warm issuers share the `maxIssuers` cache with all the others. Traffic from other tenants can push a
-warm issuer out; the next `ready()` fetches its keys again and, if the fetch fails, answers `false`
-until it succeeds. Keep `maxIssuers` comfortably above the number of tenants you serve, or keep `warm`
-short.
+Warm issuers are pinned: their key sets live outside the `maxIssuers` cache and the probation cache,
+are never evicted, and are not counted against `maxIssuers`. Traffic from other tenants, forged
+issuers included, cannot push them out. Keep `warm` to the issuers you must serve at once.

@@ -34,12 +34,16 @@ export async function signWith(
 }
 
 /** Tenants under `/<tenant>`, each with discovery and a JWKS of its own. */
-export function issuerServer(tenantKeys: Map<string, object[]>) {
+export function issuerServer(
+	tenantKeys: Map<string, object[]>,
+	onRequest?: (pathname: string) => void,
+) {
 	const server = Bun.serve({
 		port: 0,
 		hostname: '127.0.0.1',
 		fetch(request) {
 			const url = new URL(request.url);
+			onRequest?.(url.pathname);
 			const [, tenant, ...rest] = url.pathname.split('/');
 			const keys = tenantKeys.get(tenant ?? '');
 			if (keys === undefined) return new Response('no', { status: 404 });

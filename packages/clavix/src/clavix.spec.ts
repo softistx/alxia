@@ -1,39 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { issuerServer, signWith, type TestKey, testKey } from '../test/issuer';
 import { clavix } from './clavix';
-
-interface TestKey {
-	readonly kid: string;
-	readonly pair: CryptoKeyPair;
-	readonly jwk: JsonWebKey & { kid: string };
-}
-
-const encoder = new TextEncoder();
-const part = (value: unknown) =>
-	Buffer.from(encoder.encode(JSON.stringify(value))).toString('base64url');
-
-async function testKey(kid: string): Promise<TestKey> {
-	const pair = (await crypto.subtle.generateKey(
-		{ name: 'ECDSA', namedCurve: 'P-256' },
-		true,
-		['sign', 'verify'],
-	)) as CryptoKeyPair;
-	const jwk = await crypto.subtle.exportKey('jwk', pair.publicKey);
-	return { kid, pair, jwk: { ...jwk, kid } };
-}
-
-async function signWith(
-	key: TestKey,
-	claims: Record<string, unknown>,
-	header: Record<string, unknown>,
-): Promise<string> {
-	const input = `${part({ alg: 'ES256', kid: key.kid, typ: 'JWT', ...header })}.${part(claims)}`;
-	const signature = await crypto.subtle.sign(
-		{ name: 'ECDSA', hash: 'SHA-256' },
-		key.pair.privateKey,
-		encoder.encode(input),
-	);
-	return `${input}.${Buffer.from(signature).toString('base64url')}`;
-}
 
 const AUD = 'https://api.test';
 const now = Math.floor(Date.now() / 1000);
@@ -44,27 +11,10 @@ const tenantKeys = new Map<string, object[]>();
 let key: TestKey;
 let rotated: TestKey;
 let other: TestKey;
-const server = Bun.serve({
-	port: 0,
-	hostname: '127.0.0.1',
-	fetch(request) {
-		const url = new URL(request.url);
-		hits.push(url.pathname);
-		const [, tenant, ...rest] = url.pathname.split('/');
-		const keys = tenantKeys.get(tenant ?? '');
-		if (keys === undefined) return new Response('no', { status: 404 });
-		const base = `${url.origin}/${tenant}`;
-		const path = `/${rest.join('/')}`;
-		if (path === '/.well-known/openid-configuration') {
-			return Response.json({ issuer: base, jwks_uri: `${base}/jwks.json` });
-		}
-		if (path === '/jwks.json') return Response.json({ keys });
-		return new Response('no', { status: 404 });
-	},
-});
+const { server, issuerOf } = issuerServer(tenantKeys, (path) =>
+	hits.push(path),
+);
 afterAll(() => void server.stop(true));
-const issuerOf = (tenant: string) =>
-	`http://127.0.0.1:${server.port}/${tenant}`;
 
 beforeAll(async () => {
 	key = await testKey('k1');
@@ -96,6 +46,16 @@ const verifier = (extra: Record<string, unknown> = {}) =>
 describe('clavix', () => {
 	test('needs a domain or issuers, and an audience', () => {
 		expect(() => clavix({ audience: AUD })).toThrow(TypeError);
+		// an empty allow-list allows nothing
+		expect(() => clavix({ issuers: [], audience: AUD })).toThrow(
+			'give domain, issuers, or both',
+		);
+		expect(() => clavix({ issuers: {}, audience: AUD })).toThrow(
+			'give domain, issuers, or both',
+		);
+		expect(() =>
+			clavix({ issuers: [], domain: 'clavix.example', audience: AUD }),
+		).not.toThrow();
 		expect(() => clavix({ domain: 'clavix.example' } as never)).toThrow(
 			TypeError,
 		);
@@ -277,5 +237,97 @@ describe('clavix', () => {
 		expect(v.tenantOf('https://id.acme.test')).toBe('acme');
 		expect(v.tenantOf('https://evil.test')).toBeUndefined();
 		expect(v.tenantOf('https://a.b.clavix.example')).toBeUndefined();
+	});
+
+	test('two concurrent verifications of a new issuer make one discovery request', async () => {
+		const v = verifier();
+		const a = await signWith(key, claims('acme'), at);
+		hits.length = 0;
+		const results = await Promise.all([v.verify(a), v.verify(a)]);
+		expect(results.map((r) => r.ok)).toEqual([true, true]);
+		expect(
+			hits.filter((p) => p === '/acme/.well-known/openid-configuration'),
+		).toHaveLength(1);
+	});
+
+	test('forged-issuer churn cannot evict a warm or a verified issuer', async () => {
+		const real = globalThis.fetch;
+		const asked: string[] = [];
+		const stubbed: Record<string, string> = {
+			'https://warm.clavix.test': 'acme',
+			'https://good.clavix.test': 'globex',
+		};
+		globalThis.fetch = (async (
+			input: RequestInfo | URL,
+			init?: RequestInit,
+		) => {
+			const url = new URL(input instanceof Request ? input.url : String(input));
+			const tenant = stubbed[url.origin];
+			if (url.origin.endsWith('.clavix.test')) {
+				if (url.pathname.endsWith('openid-configuration'))
+					asked.push(url.origin);
+			}
+			if (tenant === undefined) {
+				return url.origin.endsWith('.clavix.test')
+					? new Response('no', { status: 404 })
+					: real(input, init);
+			}
+			const body = (await (
+				await real(`${issuerOf(tenant)}${url.pathname}`, init)
+			).json()) as Record<string, unknown>;
+			return Response.json(
+				'issuer' in body
+					? { issuer: url.origin, jwks_uri: `${url.origin}/jwks.json` }
+					: body,
+			);
+		}) as typeof fetch;
+		const discoveries = (origin: string) =>
+			asked.filter((o) => o === origin).length;
+		try {
+			const v = clavix({
+				domain: 'clavix.test',
+				audience: AUD,
+				warm: ['https://warm.clavix.test'],
+				maxIssuers: 2,
+				probation: 4,
+				refetchMs: 0,
+			});
+			expect(await v.ready()).toBe(true);
+			const good = await signWith(
+				other,
+				claims('globex', { iss: 'https://good.clavix.test' }),
+				at,
+			);
+			expect((await v.verify(good)).ok).toBe(true); // promoted
+			for (let i = 0; i < 50; i++) {
+				const forged = await signWith(
+					key,
+					claims('acme', { iss: `https://forged-${i}.clavix.test` }),
+					at,
+				);
+				expect((await v.verify(forged)).ok).toBe(false);
+			}
+			expect(await v.ready()).toBe(true);
+			expect(discoveries('https://warm.clavix.test')).toBe(1);
+			expect((await v.verify(good)).ok).toBe(true);
+			expect(discoveries('https://good.clavix.test')).toBe(1);
+		} finally {
+			globalThis.fetch = real;
+		}
+	});
+
+	test('an issuer that never verified is not promoted, and probation is bounded', async () => {
+		const v = verifier({ maxIssuers: 1, probation: 1 });
+		const bad = await signWith(key, claims('globex'), at); // wrong key: key
+		hits.length = 0;
+		await v.verify(bad);
+		await v.verify(bad);
+		const count = () =>
+			hits.filter((p) => p === '/globex/.well-known/openid-configuration')
+				.length;
+		expect(count()).toBe(1); // still on probation, keys cached
+		await v.verify(await signWith(key, claims('acme'), at)); // pushes globex out
+		await v.verify(bad);
+		expect(count()).toBe(2);
 	});
 });
