@@ -3,6 +3,7 @@ import {
 	type Bearer,
 	bearer,
 	createJwt,
+	type JwksJwt,
 	type JwksOptions,
 	type Verifier,
 } from '@alxia/jwt';
@@ -41,6 +42,12 @@ export interface ClavixOptions
 	readonly audience: string;
 	/** Issuers whose keys are kept at once; the least recently used is dropped past it. 100 by default. */
 	readonly maxIssuers?: number;
+	/**
+	 * Issuers whose keys `ready` waits for, each allowed by the same rules as
+	 * a token's issuer (a TypeError otherwise), at most `maxIssuers` of them.
+	 * Left out, `ready` is always ready.
+	 */
+	readonly warm?: readonly string[];
 }
 
 export interface ClavixVerifier extends Verifier {
@@ -50,6 +57,15 @@ export interface ClavixVerifier extends Verifier {
 	 * for a listed issuer given without a tenant.
 	 */
 	tenantOf(issuer: string): string | undefined;
+	/**
+	 * A readiness check for `health({ checks: { clavix: auth.ready } })`:
+	 * resolves `true` once the keys of every `warm` issuer are loaded (a set
+	 * within `cacheMs`, or stale within `staleMs`), `false` otherwise, and
+	 * never throws. With no `warm` issuer it is always `true`: keys are then
+	 * fetched on a tenant's first token, and a probe cannot wait for tenants
+	 * it does not know.
+	 */
+	ready(): Promise<boolean>;
 	/**
 	 * A guard, as `@alxia/jwt`'s `bearer()` (same 401s and cookie mode): the
 	 * routes after it read a `ClavixPrincipal` as `user`. A token whose claims
@@ -129,13 +145,39 @@ export function clavix(options: ClavixOptions): ClavixVerifier {
 			options[name],
 		]),
 	);
-	const verifiers = new Lru<Verifier>(max);
+	const warm = options.warm ?? [];
+	if (warm.length > max) {
+		throw new TypeError('clavix: warm lists more issuers than maxIssuers');
+	}
+	const verifiers = new Lru<JwksJwt>(max);
+
+	for (const issuer of warm) {
+		if (resolveIssuer(rules, issuer) === undefined) {
+			throw new TypeError(`clavix: warm issuer ${issuer} is not allowed`);
+		}
+	}
+	const verifierOf = (issuer: string): JwksJwt => {
+		let verifier = verifiers.get(issuer);
+		if (verifier === undefined) {
+			verifier = createJwt({
+				...(passthrough as Pick<ClavixOptions, 'audience'>),
+				discovery: issuer,
+				profile: 'rfc9068',
+			});
+			verifiers.set(issuer, verifier);
+		}
+		return verifier;
+	};
 
 	const tenantOf = (issuer: string) => resolveIssuer(rules, issuer)?.tenant;
 	const schema = principalSchema(tenantOf);
 
 	const self: ClavixVerifier = {
 		tenantOf,
+		ready: async () =>
+			(
+				await Promise.all(warm.map((issuer) => verifierOf(issuer).ready()))
+			).every(Boolean),
 		bearer: (guard) =>
 			bearer({
 				jwt: self,
@@ -148,16 +190,7 @@ export function clavix(options: ClavixOptions): ClavixVerifier {
 			if (resolveIssuer(rules, issuer) === undefined) {
 				return { ok: false, reason: 'issuer' };
 			}
-			let verifier = verifiers.get(issuer);
-			if (verifier === undefined) {
-				verifier = createJwt({
-					...(passthrough as Pick<ClavixOptions, 'audience'>),
-					discovery: issuer,
-					profile: 'rfc9068',
-				});
-				verifiers.set(issuer, verifier);
-			}
-			return verifier.verify(token);
+			return verifierOf(issuer).verify(token);
 		},
 	};
 	return self;

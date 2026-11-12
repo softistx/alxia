@@ -26,3 +26,13 @@ alxia()
 	.use(auth.bearer())
 	.get('/invoices', requireScope('invoices:read'), ({ user, reply }) => reply(200, { tenant: user.tenant }));
 ```
+
+Report readiness with `warm`: `ready` resolves once the keys of those issuers are loaded
+(always `true` with none), so `/ready` answers 503 until then.
+
+```ts
+import { alxia, health } from '@alxia/core';
+
+const auth = clavix({ domain: 'clavix.example', audience: 'https://api.example', warm: ['https://acme.clavix.example'] });
+alxia().plugin(health({ checks: { clavix: auth.ready } }));
+```
