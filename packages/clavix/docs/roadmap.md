@@ -14,7 +14,8 @@ Nothing scheduled yet.
 
 ## Later
 
-Nothing scheduled yet.
+- **Reserved labels.** Keep names such as `www`, `status` or `docs` from being
+  accepted as a tenant under `domain`.
 
 ## Not planned
 

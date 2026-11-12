@@ -60,10 +60,11 @@ clavix({
 | `options.domain` | the deployment's domain; `https://<tenant>.<domain>` is allowed. Give `domain`, `issuers`, or both |
 | `options.issuers` | `string[]` or `Record<issuer, tenant>`: issuers allowed beside the pattern, compared byte for byte. `https`, or `http` on localhost |
 | `options.audience` | required: the API's identifier, which a token's `aud` must contain |
-| `options.maxIssuers` | issuers whose keys are kept at once, the least recently used dropped past it (default 100) |
-| `options.warm` | issuers whose keys `ready` waits for; each must be allowed, at most `maxIssuers` |
+| `options.maxIssuers` | verified issuers whose keys are kept at once, the least recently used dropped past it (default 100) |
+| `options.probation` | issuers not yet verified, kept in a cache of their own and promoted after one verified token (default `min(maxIssuers, 16)`) |
+| `options.warm` | issuers whose keys `ready` waits for; each must be allowed; pinned, never evicted, not counted in `maxIssuers` |
 | `cacheMs`, `staleMs`, `refetchMs`, `timeoutMs`, `clockTolerance`, `algorithms` | passed to `createJwt`; defaults as in [`@alxia/jwt`](https://github.com/softistx/alxia/blob/develop/packages/jwt/docs/guide/jwks.md); nothing else reaches it |
-| `auth.bearer({ cookie? })` | the guard: routes after it read a `ClavixPrincipal` as `user`; a token lacking `sub`, `iss` or `client_id` is a 401 `claims` |
+| `auth.bearer({ cookie? })` | the guard: routes after it read a `ClavixPrincipal` as `user`; a malformed token is a 401 `malformed`, and `claims` only means the issuer has no tenant |
 | `auth.ready()` | `Promise<boolean>`, never throws: `true` once every `warm` issuer's keys are loaded (always `true` with none) |
 | `auth.tenantOf(issuer)` | the tenant of an allowed issuer; `undefined` if refused or listed without a tenant |
 | `requireScope(...scopes)` | a guard after `bearer()`: every scope required, else a 403 `insufficient_scope` |
@@ -71,7 +72,7 @@ clavix({
 | `ClavixOptions`, `ClavixVerifier`, `RequireScope`, `InsufficientScopeBody`, `InsufficientScopeProblem` | the types |
 
 Why a token is refused (`verify` result or the 401 `reason`): `malformed` (not a JWT, no readable
-`iss`, or a required RFC 9068 claim missing), `issuer` (not allowed; nothing is fetched),
+`iss`, a required RFC 9068 claim missing or empty, or a `scope`, `roles`, `permissions` or `cnf` of the wrong shape), `issuer` (not allowed; nothing is fetched),
 `audience`, `type` (header `typ` is not `at+jwt`), `signature`, `algorithm`, `expired`,
 `not_yet_valid`, `key`, `keys_unavailable`, and from the guard `missing` and `claims`.
 

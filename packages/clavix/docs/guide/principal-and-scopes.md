@@ -29,8 +29,10 @@ alxia()
 | `roles` | `roles`, `[]` when absent |
 | `claims` | the verified claims, untouched (`permissions`, `cnf`, …) |
 
-A token whose claims lack `sub`, `iss` or `client_id`, or whose `scope` is not a string or `roles` not
-an array of strings, is a 401 with reason `claims` and the `issues` listed. To read from a cookie
+A token with a missing or empty `sub`, `iss` or `client_id`, or a `scope`, `roles`, `permissions` or
+`cnf` of the wrong shape, is a 401 `malformed`: the RFC 9068 profile refuses it before the principal is
+built. Reason `claims` (with the `issues` listed, `iss` first) is only for an issuer that has no
+tenant, one listed as an array: use `{ issuer: tenant }`. To read from a cookie
 instead of the header: `auth.bearer({ cookie: 'access_token' })`.
 
 ## `requireScope`

@@ -88,10 +88,11 @@ describe('ready', () => {
 		).not.toThrow();
 		expect(() =>
 			clavix({
-				...base,
+				issuers: [issuerOf('acme'), issuerOf('globex')],
+				audience: AUD,
 				maxIssuers: 1,
 				warm: [issuerOf('acme'), issuerOf('globex')],
 			}),
-		).toThrow(TypeError);
+		).not.toThrow(); // pinned issuers are not counted against maxIssuers
 	});
 });

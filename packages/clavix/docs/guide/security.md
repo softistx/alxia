@@ -11,15 +11,22 @@ whose keys to verify with; an attacker cannot make a token valid by choosing it.
 
 With `domain`, any `https://<label>.<domain>` is allowed. If the domain has wildcard DNS, an attacker
 can mint valid-shaped issuers (`https://r4nd0m.clavix.example.com`) in unlimited number. Each unknown
-one costs a discovery fetch, and many of them churn the LRU of `maxIssuers` key sets, evicting real
-tenants' keys. Each fetch is bounded by `timeoutMs` and the memory by `maxIssuers`; the number of fetches is not,
-hence the mitigations below. There is no bypass: a token from such an issuer verifies only if that host really
+one costs a discovery fetch. Those issuers cannot evict real tenants: a new issuer waits in a small
+probation cache (`probation`, `min(maxIssuers, 16)` by default) and moves to the `maxIssuers` cache only
+after a token from it verifies, and `warm` issuers are pinned outside both. Forged issuers only push
+each other out of probation. Each fetch is bounded by `timeoutMs` and the memory by the two caches; the
+number of fetches is not, hence the mitigations below. A genuine new tenant whose first token arrives
+during a flood may have to be fetched again. There is no bypass: a token from such an issuer verifies only if that host really
 serves keys for it, which the attacker cannot do under your domain.
+
+Dedicate `domain` to Clavix tenants: no other host may live under it. A third-party `status.` or
+`docs.` host, or a dangling CNAME someone can claim, would be a trusted issuer. Host those names
+elsewhere, or list the issuers you trust in `issuers` and leave `domain` out.
 
 Mitigations:
 
 - list tenants in `issuers` instead of `domain` when they are few and known;
-- keep `maxIssuers` above the real tenant count, so churn costs fetches, not correctness;
+- keep `maxIssuers` above the real tenant count, and put the tenants you cannot afford to refetch in `warm`;
 - restrict the API's outbound network (egress) to the Clavix hosts;
 - rate-limit unauthenticated requests upstream.
 

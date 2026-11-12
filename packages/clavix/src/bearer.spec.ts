@@ -208,4 +208,21 @@ describe('requireScope()', () => {
 		expect(() => requireScope('a"b')).toThrow(TypeError);
 		expect(() => requireScope('é')).toThrow(TypeError);
 	});
+
+	test('a valid token from a listed issuer with no tenant is 401 claims, on iss', async () => {
+		const untenanted = clavix({ issuers: [issuerOf('acme')], audience: AUD });
+		const guarded = alxia()
+			.use(untenanted.bearer())
+			.get('/me', ({ reply }) => reply(200, { ok: true }));
+		const response = await guarded.request('/me', {
+			headers: { authorization: await bearerOf() },
+		});
+		expect(response.status).toBe(401);
+		const body = (await response.json()) as {
+			reason?: string;
+			issues?: { path: unknown[] }[];
+		};
+		expect(body.reason).toBe('claims');
+		expect(body.issues?.[0]?.path).toEqual(['iss']);
+	});
 });
