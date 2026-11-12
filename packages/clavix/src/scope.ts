@@ -47,7 +47,7 @@ export type RequireScope = Middleware<
 export function requireScope(...scopes: readonly string[]): RequireScope {
 	if (
 		scopes.length === 0 ||
-		scopes.some((s) => s === '' || /[\s"\\]/.test(s))
+		scopes.some((s) => !/^[\x21\x23-\x5B\x5D-\x7E]+$/.test(s))
 	) {
 		throw new TypeError(
 			'requireScope: give scopes, each a non-empty token without spaces or quotes',

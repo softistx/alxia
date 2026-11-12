@@ -206,5 +206,6 @@ describe('requireScope()', () => {
 		expect(() => requireScope()).toThrow(TypeError);
 		expect(() => requireScope('a b')).toThrow(TypeError);
 		expect(() => requireScope('a"b')).toThrow(TypeError);
+		expect(() => requireScope('é')).toThrow(TypeError);
 	});
 });
