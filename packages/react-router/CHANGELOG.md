@@ -1,5 +1,18 @@
 # @alxia/react-router
 
+## 0.61.0
+
+### Minor Changes
+
+- [#702](https://github.com/softistx/alxia/pull/702) [`ab894eb`](https://github.com/softistx/alxia/commit/ab894ebbc84f867709c37fc2ccd791a05fbbfc73) Thanks [@SteveGT96](https://github.com/SteveGT96)! - feat(react-router): new `/navigation` subpath with `useFocusOnNavigate` (focus the page heading after a client navigation) and `useRouteTransition` (a fade flag only when the pathname changes) ([#695](https://github.com/softistx/alxia/issues/695))
+
+- [`0a5d57b`](https://github.com/softistx/alxia/commit/0a5d57b2f3bab827d623dd2a16a9330e0b432576) Thanks [@SteveGT96](https://github.com/SteveGT96)! - feat(react-router): `/pwa` gains `fontPrecachePattern` (the `precacheAssets` regex for hashed woff2 files from a list of family stems) and `themeColorHex` / `themeColors` (a theme's hex or oklch colour tokens as the hex a manifest and a `theme-color` meta need) ([#696](https://github.com/softistx/alxia/issues/696))
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @alxia/proxy@0.4.12
+
 ## 0.60.0
 
 ### Minor Changes
