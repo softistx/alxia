@@ -130,7 +130,7 @@ async function main(): Promise<void> {
 			published++;
 			console.log(`  published ${pkg.name}@${pkg.version}`);
 
-			// `changesets/action` pushes this tag straight after, so create it
+			// the release tags are pushed by hand (`changeset tag`); this one stays local, created
 			// here the way `changeset publish` would. `--force` because a re-run
 			// after a partial failure must not stop on a tag it already made.
 			const tag = `${pkg.name}@${pkg.version}`;
