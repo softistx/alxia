@@ -830,7 +830,7 @@ browser carrying the user's cookies.
 
 The reference origin is the request's own, so a host that serves several
 tenants on several hostnames needs no setting. Behind a TLS-terminating
-proxy, pass the public one, or the `jsonActions()` instance you already have:
+proxy (see [the origin behind a proxy](#the-origin-behind-a-proxy)), pass the public one, or the `jsonActions()` instance you already have:
 
 ```ts
 requireSameSite(request, { origin: () => process.env.APP_ORIGIN });

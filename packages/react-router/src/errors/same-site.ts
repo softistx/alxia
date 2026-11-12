@@ -1,5 +1,6 @@
 import { data } from 'react-router';
 import { isCrossSite } from './cross-site';
+import type { JsonActions } from './json-actions';
 
 /** Refuses a request from another site with a 403; reads headers only. */
 export type SiteCheck = (request: Request) => void;
@@ -75,7 +76,7 @@ export interface SameSiteOptions {
  */
 export function requireSameSite(
 	request: Request,
-	from?: object | SameSiteOptions,
+	from?: JsonActions | SameSiteOptions,
 ): void {
 	if (from && hasSiteCheck(from)) {
 		refuseCrossSite(from, request);

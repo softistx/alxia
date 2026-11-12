@@ -26,6 +26,7 @@ import {
 	type RouteErrorData,
 	type RouteErrorOptions,
 	requestIdOf,
+	requireSameSite,
 	routeError,
 	type StandardSchemaV1,
 	useJsonFetcher,
@@ -262,3 +263,12 @@ export const failure = apiCallFailure(new Error('x'), {
 	requestId: 'r-1',
 	passedThrough: new Set([404]),
 });
+
+export function sameSite(request: Request) {
+	requireSameSite(request);
+	requireSameSite(request, { origin: 'https://app.example.com' });
+	requireSameSite(request, { origin: () => undefined });
+	requireSameSite(request, json);
+	// @ts-expect-error origin is a string or a getter
+	requireSameSite(request, { origin: 5 });
+}

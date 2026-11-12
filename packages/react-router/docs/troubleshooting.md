@@ -1660,7 +1660,7 @@ shows.
 
 ### `Cross-site request refused`
 
-**When:** an action reads its body with `readJson` or `readInput` (from
+**When:** an action calls `requireSameSite(request)` (a native form post), reads its body with `readJson` or `readInput` (from
 `jsonActions()`), or runs one of `/session`'s steps (`signInStep`,
 `readCodeInput`, `linkArgs`, `spendToken`, `landByLink`, `afterReset`,
 `requestLink`, the step-up's `request` and `confirm`, `landReplacing`,
@@ -1671,7 +1671,7 @@ text. The session steps refuse before they read the body.
 `Sec-Fetch-Site` that is neither `same-origin` nor `none`. That is what a
 post from another site looks like, so it is refused before the body is read.
 The usual honest cause is that the app's origin is not the one the request
-reaches: see [Behind a TLS proxy every action answers 403](#behind-a-tls-proxy-every-action-answers-403).
+reaches: see [Behind a TLS proxy every action answers 403](#behind-a-tls-proxy-every-action-answers-403). `requireSameSite(request, { origin })` takes the public origin like `jsonActions({ origin })`.
 
 **Fix:** if the post comes from another site, nothing: the refusal is the
 point. If it comes from your own page, give `jsonActions` the origin your
@@ -2948,7 +2948,7 @@ return Response.json(
 Every action that reads JSON answers 403 `Cross-site request refused`
 in production, yet works under `react-router dev` and in the specs.
 
-**Why:** `jsonActions()` compares the browser's `Origin` (`https://app.example.com`)
+**Why:** `jsonActions()` (and `requireSameSite(request)` without `origin`) compares the browser's `Origin` (`https://app.example.com`)
 with the origin of `request.url`. Behind a proxy that terminates TLS the
 app is asked over plain HTTP on an internal host (`http://10.0.0.5:3000`),
 so no post matches. See also
