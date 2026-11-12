@@ -93,6 +93,7 @@ a loader, a message React Router or the browser prints, or an error from
 - [`<api>: <operation> (request <id>) aborted`](#api-operation-request-id-aborted)
 - [`TypeError: sessionCookies(): the … name "…" is not a cookie name (an RFC 6265 token: …). Pass a name such as "my-app_session".`](#typeerror-sessioncookies-the--name--is-not-a-cookie-name-an-rfc-6265-token--pass-a-name-such-as-my-app_session)
 - [`TypeError: sessionCookies(): the … name "…" already carries a prefix. Pass the base name: the package adds __Host- (session) or __Secure- (challenge) when secure is true.`](#typeerror-sessioncookies-the--name--already-carries-a-prefix-pass-the-base-name-the-package-adds-__host--session-or-__secure--challenge-when-secure-is-true)
+- [`TypeError: sessionCookies(): challengeHostPrefix needs challengePath: "/" ...`](#typeerror-sessioncookies-challengehostprefix-needs-challengepath--a-__host--cookie-must-have-path-got-)
 - [`TypeError: sessionCookies(): challengeSeconds must be a positive integer; got ….`](#typeerror-sessioncookies-challengeseconds-must-be-a-positive-integer-got-)
 - [`TypeError: sessionCookies(): challengePath must start with "/" and hold no ";" or control character; got ….`](#typeerror-sessioncookies-challengepath-must-start-with--and-hold-no--or-control-character-got-)
 - [`TypeError: sessionCookies(): sameSite must be "lax", "strict" or "none"; got ….`](#typeerror-sessioncookies-samesite-must-be-lax-strict-or-none-got-)
@@ -1954,6 +1955,18 @@ TypeError: sessionCookies(): the session name "__Host-my-app_session" already ca
 **Why:** the name starts with `__Host-` or `__Secure-`. The package adds the prefix itself when `secure` is `true` and drops it when `secure` is `false` (development over plain HTTP, where a prefixed cookie would be refused); a name that carries it would be doubled or stuck in development.
 
 **Fix:** pass the base name: `'my-app_session'`, not `'__Host-my-app_session'`. The name the browser sees is in `cookies.names`. If the app reads or clears the cookie elsewhere by its full name, read it from `cookies.names.session`.
+
+### `TypeError: sessionCookies(): challengeHostPrefix needs challengePath: "/" (a __Host- cookie must have Path=/); got ….`
+
+```
+TypeError: sessionCookies(): challengeHostPrefix needs challengePath: "/" (a __Host- cookie must have Path=/); got "/sign-in".
+```
+
+**When:** the server starts, or the module that calls `sessionCookies` is imported.
+
+**Why:** `challengeHostPrefix: true` names the challenge `__Host-<name>`, and browsers refuse a `__Host-` cookie that is not `Path=/`. The default `challengePath` is `/sign-in`.
+
+**Fix:** pass `challengePath: '/'` with it: `sessionCookies({ session, challenge, challengePath: '/', challengeHostPrefix: true, secure })`.
 
 ### `TypeError: sessionCookies(): challengeSeconds must be a positive integer; got ….`
 
