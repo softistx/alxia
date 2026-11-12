@@ -1,5 +1,6 @@
 import { data } from 'react-router';
 import { isCrossSite } from './cross-site';
+import type { JsonActions } from './json-actions';
 
 /** Refuses a request from another site with a 403; reads headers only. */
 export type SiteCheck = (request: Request) => void;
@@ -48,4 +49,38 @@ export const hasSiteCheck = (actions: object): boolean =>
 export function refuseCrossSite(actions: object, request: Request): void {
 	const check = (actions as Record<symbol, unknown>)[SITE_CHECK];
 	(typeof check === 'function' ? (check as SiteCheck) : siteCheck())(request);
+}
+
+/** Options of {@link requireSameSite}. */
+export interface SameSiteOptions {
+	/**
+	 * The origin a request must come from, such as `https://app.example.com`:
+	 * required behind a TLS-terminating proxy, where the request's own URL
+	 * says `http:`. A getter is read at each request. Else the request's own
+	 * origin, which is right for a host that serves several tenants.
+	 */
+	origin?: string | (() => string | undefined);
+}
+
+/**
+ * The same-site guard for any POST, a native form or JSON: throws a 403
+ * `Cross-site request refused` for an `Origin` that is not the app's own
+ * (`Origin: null` and a foreign origin included) and for a `Sec-Fetch-Site`
+ * that is neither `same-origin` nor `none`. A request with no `Origin` and no
+ * `Sec-Fetch-Site` (a non-browser client, an old browser) goes on, as it does
+ * for `readJson`: CSRF is a browser attack, and a browser sends one of them.
+ * It reads headers only, never the body, so the form can still be read after.
+ *
+ * Pass a `jsonActions()` instance to apply its configured origin, or
+ * `{ origin }`; else the request's own origin is the reference.
+ */
+export function requireSameSite(
+	request: Request,
+	from?: JsonActions | SameSiteOptions,
+): void {
+	if (from && hasSiteCheck(from)) {
+		refuseCrossSite(from, request);
+		return;
+	}
+	siteCheck((from as SameSiteOptions | undefined)?.origin)(request);
 }

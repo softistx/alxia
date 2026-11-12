@@ -1,5 +1,5 @@
 import type { JsonActions } from '../errors/json-actions';
-import { refuseCrossSite } from '../errors/same-site';
+import { requireSameSite } from '../errors/same-site';
 
 /**
  * What every step that signs in, out, spends or mails runs first: a native
@@ -10,5 +10,5 @@ import { refuseCrossSite } from '../errors/same-site';
  */
 export function samesitePost(json: JsonActions, request: Request): void {
 	json.requireJsonPost(request);
-	refuseCrossSite(json, request);
+	requireSameSite(request, json);
 }
