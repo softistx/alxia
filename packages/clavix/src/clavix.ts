@@ -1,0 +1,137 @@
+import { createJwt, type JwksOptions, type Verifier } from '@alxia/jwt';
+import {
+	type IssuerRules,
+	listIssuers,
+	normaliseDomain,
+	resolveIssuer,
+} from './issuers';
+import { Lru } from './lru';
+
+export interface ClavixOptions
+	extends Pick<
+		JwksOptions,
+		| 'audience'
+		| 'cacheMs'
+		| 'staleMs'
+		| 'refetchMs'
+		| 'timeoutMs'
+		| 'clockTolerance'
+		| 'algorithms'
+	> {
+	/**
+	 * The deployment's domain: an issuer `https://<tenant>.<domain>` is
+	 * allowed, with exactly one DNS label in front of it.
+	 */
+	readonly domain?: string;
+	/**
+	 * Issuers allowed beside the pattern (custom domains, a test issuer): a
+	 * list, or `{ issuer: tenant }` to name the tenant each one stands for.
+	 * Compared byte for byte.
+	 */
+	readonly issuers?: readonly string[] | Readonly<Record<string, string>>;
+	/** The API's identifier, which a token's `aud` must contain. */
+	readonly audience: string;
+	/** Issuers whose keys are kept at once; the least recently used is dropped past it. 100 by default. */
+	readonly maxIssuers?: number;
+}
+
+export interface ClavixVerifier extends Verifier {
+	/**
+	 * The tenant of an issuer the options allow: the slug of a pattern issuer,
+	 * the mapped name of a listed one. `undefined` for a refused issuer, and
+	 * for a listed issuer given without a tenant.
+	 */
+	tenantOf(issuer: string): string | undefined;
+}
+
+/** The options handed on to `createJwt`: nothing else of `options` reaches it. */
+const PASSTHROUGH = [
+	'audience',
+	'cacheMs',
+	'staleMs',
+	'refetchMs',
+	'timeoutMs',
+	'clockTolerance',
+	'algorithms',
+] as const;
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+	value !== null && typeof value === 'object' && !Array.isArray(value);
+
+/** The `iss` of a token's payload, read WITHOUT verifying anything: it only picks whose keys to verify with. */
+function unverifiedIssuer(token: string): string | undefined {
+	const parts = token.split('.');
+	const payload = parts[1];
+	if (parts.length !== 3 || payload === undefined) return undefined;
+	if (!/^[A-Za-z0-9_-]+$/.test(payload)) return undefined;
+	try {
+		const claims: unknown = JSON.parse(
+			new TextDecoder('utf-8', { fatal: true }).decode(
+				Buffer.from(payload, 'base64url'),
+			),
+		);
+		return isObject(claims) && typeof claims['iss'] === 'string'
+			? claims['iss']
+			: undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+/**
+ * A verifier of the access tokens Clavix issues, for any tenant: a token is
+ * checked with the keys of its own issuer, but only an issuer the options
+ * allow is ever fetched from.
+ *
+ * ```ts
+ * const verifier = clavix({ domain: 'clavix.example', audience: 'https://api.example' });
+ * const result = await verifier.verify(token);
+ * ```
+ */
+export function clavix(options: ClavixOptions): ClavixVerifier {
+	if (options.domain === undefined && options.issuers === undefined) {
+		throw new TypeError('clavix: give domain, issuers, or both');
+	}
+	if (typeof options.audience !== 'string' || options.audience === '') {
+		throw new TypeError('clavix: audience is required');
+	}
+	const max = options.maxIssuers ?? 100;
+	if (!Number.isInteger(max) || max < 1) {
+		throw new TypeError('clavix: maxIssuers must be a positive integer');
+	}
+	const rules: IssuerRules = {
+		domain:
+			options.domain === undefined
+				? undefined
+				: normaliseDomain(options.domain),
+		listed: listIssuers(options.issuers ?? []),
+	};
+	const passthrough = Object.fromEntries(
+		PASSTHROUGH.filter((name) => options[name] !== undefined).map((name) => [
+			name,
+			options[name],
+		]),
+	);
+	const verifiers = new Lru<Verifier>(max);
+
+	return {
+		tenantOf: (issuer) => resolveIssuer(rules, issuer)?.tenant,
+		async verify(token) {
+			const issuer = unverifiedIssuer(token);
+			if (issuer === undefined) return { ok: false, reason: 'malformed' };
+			if (resolveIssuer(rules, issuer) === undefined) {
+				return { ok: false, reason: 'issuer' };
+			}
+			let verifier = verifiers.get(issuer);
+			if (verifier === undefined) {
+				verifier = createJwt({
+					...(passthrough as Pick<ClavixOptions, 'audience'>),
+					discovery: issuer,
+					profile: 'rfc9068',
+				});
+				verifiers.set(issuer, verifier);
+			}
+			return verifier.verify(token);
+		},
+	};
+}
