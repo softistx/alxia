@@ -64,7 +64,9 @@ describe('bearer() with a JWKS key', () => {
 		expect(await reason()).toBe('missing');
 		const refused = await get(await signWith(key, claims({ aud: 'web' })));
 		expect(refused.status).toBe(401);
-		expect(refused.headers.get('www-authenticate')).toBe('Bearer');
+		expect(refused.headers.get('www-authenticate')).toBe(
+			'Bearer error="invalid_token"',
+		);
 	});
 
 	test('answers 401 keys_unavailable, never 200, when the issuer cannot be reached', async () => {

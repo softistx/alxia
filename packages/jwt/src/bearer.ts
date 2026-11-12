@@ -101,7 +101,13 @@ function refuse(
 	reason: UnauthorizedBody['reason'],
 	issues?: readonly ValidationIssue[],
 ): Reply<401, UnauthorizedBody | UnauthorizedProblem> {
-	const challenge = { headers: { 'www-authenticate': 'Bearer' } };
+	// RFC 6750 section 3.1: a refused token is `invalid_token`, no token is a bare challenge.
+	const challenge = {
+		headers: {
+			'www-authenticate':
+				reason === 'missing' ? 'Bearer' : 'Bearer error="invalid_token"',
+		},
+	};
 	const why = issues === undefined ? { reason } : { reason, issues };
 	if (errorFormat(ctx) === 'problem') {
 		const detail =

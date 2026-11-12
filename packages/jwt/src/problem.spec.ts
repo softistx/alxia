@@ -46,6 +46,9 @@ describe('bearer, errors: problem', () => {
 			reason: 'claims',
 		});
 		expect(body.issues[0].path).toEqual(['role']);
+		expect(response.headers.get('www-authenticate')).toBe(
+			'Bearer error="invalid_token"',
+		);
 	});
 
 	test('the default stays the json body', async () => {

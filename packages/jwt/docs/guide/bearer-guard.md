@@ -107,8 +107,10 @@ them.
 
 ## The 401
 
-Every refusal is a `401` with a `WWW-Authenticate: Bearer` header and this
-body:
+Every refusal is a `401` with a `WWW-Authenticate` header and this body. The
+header is a bare `Bearer` when the request carried no token (`missing`), and
+`Bearer error="invalid_token"` when a token was given and refused, as RFC 6750
+section 3.1 asks:
 
 ```ts
 interface UnauthorizedBody {

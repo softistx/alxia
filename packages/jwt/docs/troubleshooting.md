@@ -383,7 +383,8 @@ const token = await issuer.sign({ sub: 'ada' });
 ## Responses
 
 What the guard answers when a request to a route after it carries no valid
-token. Every one is a `401` with `WWW-Authenticate: Bearer`; the body is
+token. Every one is a `401` with `WWW-Authenticate: Bearer` (`Bearer error="invalid_token"`
+for every `reason` but `missing`, RFC 6750 section 3.1); the body is
 `UnauthorizedBody` ([The bearer guard](guide/bearer-guard.md#the-401)). The
 same `reason`s, without `missing` and `claims`, are what `jwt.verify`
 resolves to.
