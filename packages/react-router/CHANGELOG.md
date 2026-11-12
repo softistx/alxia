@@ -1,5 +1,11 @@
 # @alxia/react-router
 
+## 0.63.1
+
+### Patch Changes
+
+- [#731](https://github.com/softistx/alxia/pull/731) [`4ebe6a0`](https://github.com/softistx/alxia/commit/4ebe6a0e65daef50cbdcf27fa56f09a050dfd83f) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `useFetcherPromise` no longer hangs when a submission ends, the fetcher idle again, without a new answer (the action answered `null`, `undefined` or the same data): the Promise now rejects with the new `FetcherPromiseNoAnswer`.
+
 ## 0.63.0
 
 ### Minor Changes
