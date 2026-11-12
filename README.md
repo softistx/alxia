@@ -80,6 +80,7 @@ app.listen(3000); // in a test, in process: await app.request('/users/1')
 | [`@alxia/language`](packages/language) | the request's language, typed: query, cookie, path, `Accept-Language` |
 | [`@alxia/compress`](packages/compress) | zstd, Brotli, gzip, deflate: negotiated and streamed |
 | [`@alxia/jwt`](packages/jwt) | JWTs on Web Crypto, and a typed bearer guard |
+| [`@alxia/clavix`](packages/clavix) | Verify the access tokens Clavix issues: a multi-tenant issuer allow-list (in progress) |
 | [`@alxia/logger`](packages/logger) | a request id, structured logs, `Server-Timing` |
 | [`@alxia/env`](packages/env) | environment variables, validated and typed at startup |
 | [`@alxia/records`](packages/records) | referential integrity and hard delete: a registry of what points at what, and a one-transaction purge that refuses while a referrer holds the record, over ports for the database and the audit log |
