@@ -11,7 +11,7 @@ Two subpaths, so a page never loads the server side:
 
 | subpath | holds | imports |
 | --- | --- | --- |
-| `@alxia/react-router/oauth` | `oauthConsent`, `consentShouldRevalidate`, `oauthGrants`, `requestIdOf`, `followableRedirect`, the `ConsentAnswer` and `RevokeResult` types | `react-router` (its only package) |
+| `@alxia/react-router/oauth` | `oauthConsent`, `consentShouldRevalidate`, `oauthGrants`, `requestIdOf`, `followableRedirect`, `isRouteRefusal`, `routeRefusalStatus`, the `RouteRefusal`, `DataRefusal`, `ConsentAnswer` and `RevokeResult` types | `react-router` (its only package) |
 | `@alxia/react-router/oauth/react` | `useConsent` | `react`, `react-router` |
 
 ## The route's server side
@@ -185,6 +185,26 @@ export async function action({ request }: Route.ActionArgs) {
   `oauthConsent`.
 - `oauthGrants` does not check the viewer or the request: run your sign-in step
   first, as the example does, and your same-site check on the action.
+
+## Recognising a refusal
+
+The action throws React Router `data(body, { status })` values: a 400 for a bad
+request, and whatever status your `viewer` callback throws (a 401). Test a caught
+value with `isRouteRefusal`, and read the status with `routeRefusalStatus`
+(both also exported from `@alxia/react-router/errors`):
+
+```ts
+import { routeRefusalStatus } from '@alxia/react-router/oauth';
+
+export async function action({ request }: { request: Request }) {
+	try {
+		return await consent.action(request, 'en');
+	} catch (value) {
+		if (routeRefusalStatus(value) === 401) return { signedOut: true };
+		throw value;
+	}
+}
+```
 
 ## The pure helpers
 
