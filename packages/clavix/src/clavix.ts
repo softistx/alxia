@@ -1,4 +1,11 @@
-import { createJwt, type JwksOptions, type Verifier } from '@alxia/jwt';
+import type { StandardSchemaV1 } from '@alxia/core';
+import {
+	type Bearer,
+	bearer,
+	createJwt,
+	type JwksOptions,
+	type Verifier,
+} from '@alxia/jwt';
 import {
 	type IssuerRules,
 	listIssuers,
@@ -6,6 +13,7 @@ import {
 	resolveIssuer,
 } from './issuers';
 import { Lru } from './lru';
+import { type ClavixPrincipal, principalSchema } from './principal';
 
 export interface ClavixOptions
 	extends Pick<
@@ -42,6 +50,15 @@ export interface ClavixVerifier extends Verifier {
 	 * for a listed issuer given without a tenant.
 	 */
 	tenantOf(issuer: string): string | undefined;
+	/**
+	 * A guard, as `@alxia/jwt`'s `bearer()` (same 401s and cookie mode): the
+	 * routes after it read a `ClavixPrincipal` as `user`. A token whose claims
+	 * lack `sub`, `iss` or `client_id` is a 401 with reason `claims`.
+	 */
+	bearer(options?: {
+		/** Reads the token from this cookie when no `Authorization` header carries one. */
+		readonly cookie?: string;
+	}): Bearer<StandardSchemaV1<unknown, ClavixPrincipal>>;
 }
 
 /** The options handed on to `createJwt`: nothing else of `options` reaches it. */
@@ -114,8 +131,17 @@ export function clavix(options: ClavixOptions): ClavixVerifier {
 	);
 	const verifiers = new Lru<Verifier>(max);
 
-	return {
-		tenantOf: (issuer) => resolveIssuer(rules, issuer)?.tenant,
+	const tenantOf = (issuer: string) => resolveIssuer(rules, issuer)?.tenant;
+	const schema = principalSchema(tenantOf);
+
+	const self: ClavixVerifier = {
+		tenantOf,
+		bearer: (guard) =>
+			bearer({
+				jwt: self,
+				schema,
+				...(guard?.cookie === undefined ? {} : { cookie: guard.cookie }),
+			}),
 		async verify(token) {
 			const issuer = unverifiedIssuer(token);
 			if (issuer === undefined) return { ok: false, reason: 'malformed' };
@@ -134,4 +160,5 @@ export function clavix(options: ClavixOptions): ClavixVerifier {
 			return verifier.verify(token);
 		},
 	};
+	return self;
 }

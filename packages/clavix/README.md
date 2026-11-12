@@ -11,3 +11,18 @@ import { clavix } from '@alxia/clavix';
 const verifier = clavix({ domain: 'clavix.example', audience: 'https://api.example' });
 const result = await verifier.verify(token); // { ok: true, claims } or { ok: false, reason }
 ```
+
+Guard routes with the verifier's `bearer()`: the routes after it read a `ClavixPrincipal`
+(`subject`, `tenant`, `issuer`, `clientId`, `scopes`, `roles`, `claims`) as `user`.
+`requireScope(...)` answers a 403 `insufficient_scope` with its `WWW-Authenticate` challenge.
+
+```ts
+import { alxia } from '@alxia/core';
+import { clavix, requireScope } from '@alxia/clavix';
+
+const auth = clavix({ domain: 'clavix.example', audience: 'https://api.example' });
+
+alxia()
+	.use(auth.bearer())
+	.get('/invoices', requireScope('invoices:read'), ({ user, reply }) => reply(200, { tenant: user.tenant }));
+```
