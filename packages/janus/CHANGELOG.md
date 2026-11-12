@@ -1,5 +1,11 @@
 # @alxia/janus
 
+## 0.4.6
+
+### Patch Changes
+
+- [#724](https://github.com/softistx/alxia/pull/724) [`5df1172`](https://github.com/softistx/alxia/commit/5df11728d28e76f0b054f85d4e0dfad8b491c7ff) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Peers `@softistx/janus` `>=0.38.1 <0.57.0` (was `<0.44.0`) and is tested against 0.56. janus 0.56's `MAGIC_LINK_DISABLED` (a `magicLink: { enabled: false }` instance refusing `magicLink.request`, `prepare` and `confirm`) is answered 404 by `janusErrors()` with the code alone; a spec covers it.
+
 ## 0.4.5
 
 ### Patch Changes
