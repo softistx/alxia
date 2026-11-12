@@ -11,7 +11,7 @@ Two subpaths, so a page never loads the server side:
 
 | subpath | holds | imports |
 | --- | --- | --- |
-| `@alxia/react-router/oauth` | `oauthConsent`, `consentShouldRevalidate`, `oauthGrants`, `requestIdOf`, `followableRedirect`, `isRouteRefusal`, `routeRefusalStatus`, the `ConsentAnswer` and `RevokeResult` types | `react-router` (its only package) |
+| `@alxia/react-router/oauth` | `oauthConsent`, `consentShouldRevalidate`, `oauthGrants`, `requestIdOf`, `followableRedirect`, `isRouteRefusal`, `routeRefusalStatus`, the `RouteRefusal`, `DataRefusal`, `ConsentAnswer` and `RevokeResult` types | `react-router` (its only package) |
 | `@alxia/react-router/oauth/react` | `useConsent` | `react`, `react-router` |
 
 ## The route's server side
