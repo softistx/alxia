@@ -1,0 +1,14 @@
+# @alxia/clavix documentation
+
+The [package README](../README.md) is the short version. This folder is the long one.
+
+## Guide
+
+| Page | Read it when |
+| --- | --- |
+| [Issuers and tenants](guide/issuers-and-tenants.md) | choosing `domain` or `issuers`, mapping a custom domain to a tenant, or reading why an issuer was refused |
+| [The principal and scopes](guide/principal-and-scopes.md) | reading `user` in a route, guarding a route with `requireScope`, or reading the 401 and 403 |
+| [Readiness and warm-up](guide/readiness.md) | wiring `/ready`, choosing `warm` issuers, or sizing `maxIssuers` |
+| [Security notes](guide/security.md) | exposing the API to many tenants, wildcard DNS, DPoP, step-up |
+| [Troubleshooting](troubleshooting.md) | something went wrong and you have the message |
+| [Roadmap](roadmap.md) | wondering what is coming, and what is not planned |
