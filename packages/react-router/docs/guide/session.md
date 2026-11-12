@@ -298,6 +298,22 @@ signed in; `'none'` needs `secure: true` and throws a `TypeError` without it.
 Pass the base names. The package adds the prefix itself and refuses a name
 that already has one.
 
+An app served on per-tenant subdomains passes `challengeHostPrefix: true` with
+`challengePath: '/'`: the challenge is then named `__Host-my-app_challenge`
+(`Secure`, `Path=/`, no `Domain`), which a sibling subdomain cannot shadow.
+Without `challengePath: '/'` it throws a `TypeError`; with `secure: false`
+there is no prefix.
+
+```ts
+sessionCookies({
+	session: 'my-app_session',
+	challenge: 'my-app_challenge',
+	challengePath: '/',
+	challengeHostPrefix: true,
+	secure: !import.meta.env.DEV,
+});
+```
+
 ### What is written
 
 The bytes are, in this order:
@@ -319,6 +335,8 @@ is, so adopting the package does not sign anyone out.
   most five minutes (`challengeSeconds`), or less when the API's challenge
   ends sooner. A sibling subdomain can plant a `__Secure-` cookie (it has no
   `Path` lock), which makes a code fail; it never yields a session.
+  `challengeHostPrefix: true` (with `challengePath: '/'`) names it `__Host-`
+  and closes that.
 - **The expiry in the value** only decides when the cookie is set again: the
   API alone decides whether a session is valid. A forged expiry gains nothing.
 
