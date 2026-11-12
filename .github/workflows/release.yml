@@ -6,7 +6,7 @@ name: Release
 # .changeset/ into version bumps, and nothing more: publishing is publish.yml.
 #
 # It opens a "Version Packages" pull request rather than publishing straight
-# from develop; merging that PR is what releases. That keeps the version bump
+# from develop; merging that PR releases nothing by itself: the tag push does (publish.yml). That keeps the version bump
 # and the changelog reviewable, and keeps an accidental merge from publishing.
 
 on:

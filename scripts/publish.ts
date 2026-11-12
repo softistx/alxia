@@ -14,11 +14,10 @@
  * pure bookkeeping and touches no registry. Only the publish step is ours.
  *
  * Output format: every published package prints `New tag: <name>@<version>`
- * (what `changesets/action@v1` parsed) and, when `$CHANGESETS_OUTPUT` is set,
- * appends one NDJSON `git-tag` event for `@v2`. Do not drop either without
- * checking `.github/workflows/publish.yml`. The tag has to *exist*. `changeset publish` creates it;
- * announcing one without creating it fails the release after every package is
- * already on the registry, which is the worst place to fail.
+ * and, when `$CHANGESETS_OUTPUT` is set, appends one NDJSON `git-tag` event.
+ * Both are kept for changesets tooling; the tag is also created locally the
+ * way `changeset publish` would. It runs in CI only, from
+ * `.github/workflows/publish.yml`.
  *
  * Credentials come from `bunfig.toml`, which reads `$NPM_TOKEN` from the
  * environment. Nothing is written to `~/.npmrc`.

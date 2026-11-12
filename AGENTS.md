@@ -470,7 +470,7 @@ Merging to `develop` opens a "Version packages" PR; merging it publishes
 nothing (see "Publishing" below). @softistx/janus* is private on GitHub Packages: `bun install` reads
 `$GITHUB_TOKEN` (`read:packages`; locally `export GITHUB_TOKEN=$(gh auth token)`),
 and CI passes the org secret `PACKAGES_TOKEN` as `GITHUB_TOKEN`
-at job level in every job of `ci.yml`, `nightly.yml` and `release.yml` (installs and
+at job level in every job of `ci.yml`, `nightly.yml`, `release.yml` and `publish.yml` (installs and
 `verify:artifacts`; the changesets action's own API calls keep the job token). Floor,
 newest and `nxgt:outdated` checks are scoped to `@nxgt/*` and skip it (the janus floor is its lock's version; extending them to GitHub Packages is open). `verify:artifacts` asks GitHub Packages for the scope, with the same token. A public `@alxia/janus` thus has a private peer (owner decision, 2026-11-04). Registry configuration lives in
 `bunfig.toml`, never in `.npmrc`; publishing reads `$NPM_TOKEN`. Every
