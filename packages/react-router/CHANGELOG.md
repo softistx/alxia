@@ -1,5 +1,11 @@
 # @alxia/react-router
 
+## 0.62.0
+
+### Minor Changes
+
+- [#725](https://github.com/softistx/alxia/pull/725) [`0dfaaa5`](https://github.com/softistx/alxia/commit/0dfaaa5c4150ba235cb3cd915c0e62cd028778f0) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `/errors` exports `requireSameSite(request, from?)`, the same-site guard for any POST, a native form or JSON. It throws the 403 `Cross-site request refused` of `readJson` for `Origin: null`, a foreign `Origin` and a `Sec-Fetch-Site` of `cross-site` or `same-site`, reads headers only, and lets a request with neither header through. The reference origin is the request's own (right for multi-tenant hosts), or `{ origin }` (a string or getter), or a `jsonActions()` instance. The session steps' `samesitePost` is built on it.
+
 ## 0.61.0
 
 ### Minor Changes
