@@ -35,6 +35,52 @@ describe('the names', () => {
 	});
 });
 
+describe('challengeHostPrefix', () => {
+	const host = (extra: object = {}) =>
+		sessionCookies({
+			session: 'my-app_session',
+			challenge: 'code',
+			secure: true,
+			challengePath: '/',
+			challengeHostPrefix: true,
+			...extra,
+		});
+
+	test('names the challenge __Host- and writes Secure, Path=/, no Domain', () => {
+		const cookies = host();
+		expect(cookies.names.challenge).toBe('__Host-code');
+		const header = cookies.commitChallenge('abc', undefined, NOW);
+		expect(header.startsWith('__Host-code=abc;')).toBe(true);
+		expect(attributes(header)).toContain('Secure');
+		expect(attributes(header)).toContain('Path=/');
+		expect(header).not.toContain('Domain');
+		expect(cookies.destroyChallenge().startsWith('__Host-code=;')).toBe(true);
+		expect(cookies.challengeOf(withCookie('__Host-code=xyz'))).toBe('xyz');
+	});
+
+	test('is off by default: __Secure-', () => {
+		expect(
+			sessionCookies({
+				session: 's',
+				challenge: 'code',
+				secure: true,
+				challengePath: '/',
+			}).names.challenge,
+		).toBe('__Secure-code');
+	});
+
+	test('not secure: no prefix', () => {
+		expect(host({ secure: false }).names.challenge).toBe('code');
+	});
+
+	test('refuses a challengePath other than /', () => {
+		expect(() => host({ challengePath: '/sign-in' })).toThrow(TypeError);
+		expect(() => host({ challengePath: undefined })).toThrow(
+			'challengeHostPrefix needs challengePath: "/"',
+		);
+	});
+});
+
 describe('the session cookie, byte for byte', () => {
 	test('secure', () => {
 		expect(production().commit('t0k/=;', END, NOW)).toBe(

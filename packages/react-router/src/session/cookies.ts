@@ -36,6 +36,7 @@ export interface SessionCookiesWithoutChallengeOptions
 	extends SessionCookiesBaseOptions {
 	readonly challenge?: undefined;
 	readonly challengePath?: undefined;
+	readonly challengeHostPrefix?: undefined;
 	readonly challengeSeconds?: undefined;
 }
 
@@ -48,6 +49,14 @@ export interface SessionCookiesOptions extends SessionCookiesBaseOptions {
 	readonly challenge: string;
 	/** Where the browser sends the challenge. `'/sign-in'` by default. */
 	readonly challengePath?: string | undefined;
+	/**
+	 * Name the challenge cookie `__Host-<name>` instead of `__Secure-<name>`
+	 * (with `secure`). `__Host-` also forbids a `Domain`, so a sibling
+	 * subdomain cannot plant a cookie of the same name: pick it for an app on
+	 * per-tenant subdomains. It needs `Path=/`, so `challengePath: '/'` must
+	 * be passed too, else a `TypeError`. `false` by default.
+	 */
+	readonly challengeHostPrefix?: boolean | undefined;
 	/** The most the challenge lives. 300, `@softistx/janus`'s lifetime, by default. */
 	readonly challengeSeconds?: number | undefined;
 }
@@ -157,6 +166,7 @@ export function sessionCookies(
 	options: SessionCookiesBaseOptions & {
 		readonly challenge?: string | undefined;
 		readonly challengePath?: string | undefined;
+		readonly challengeHostPrefix?: boolean | undefined;
 		readonly challengeSeconds?: number | undefined;
 	},
 ): SessionCookies<boolean>;
@@ -164,6 +174,7 @@ export function sessionCookies(
 	options: SessionCookiesBaseOptions & {
 		readonly challenge?: string | undefined;
 		readonly challengePath?: string | undefined;
+		readonly challengeHostPrefix?: boolean | undefined;
 		readonly challengeSeconds?: number | undefined;
 	},
 ): SessionCookies<boolean> {
@@ -171,6 +182,7 @@ export function sessionCookies(
 		secure,
 		sameSite = 'lax',
 		challengePath = '/sign-in',
+		challengeHostPrefix = false,
 		challengeSeconds = 5 * 60,
 	} = options;
 	checkSameSite('sessionCookies():', sameSite, secure);
@@ -187,6 +199,13 @@ export function sessionCookies(
 			`sessionCookies(): challengePath must start with "/" and hold no ";" or control character; got ${JSON.stringify(challengePath)}.`,
 		);
 	}
+	if (challengeHostPrefix && options.challenge !== undefined) {
+		if (options.challengePath !== '/') {
+			throw new TypeError(
+				`sessionCookies(): challengeHostPrefix needs challengePath: "/" (a __Host- cookie must have Path=/); got ${JSON.stringify(options.challengePath)}.`,
+			);
+		}
+	}
 	// `__Host-` holds only with `Path=/` and no `Domain`: the session cookie
 	// sets neither option.
 	const session = secure ? `__Host-${options.session}` : options.session;
@@ -194,7 +213,7 @@ export function sessionCookies(
 		options.challenge === undefined
 			? undefined
 			: secure
-				? `__Secure-${options.challenge}`
+				? `${challengeHostPrefix ? '__Host-' : '__Secure-'}${options.challenge}`
 				: options.challenge;
 	const clear = (name: string, path?: string) =>
 		serializeCookie(name, '', {
