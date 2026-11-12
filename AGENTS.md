@@ -466,8 +466,8 @@ retired range alone. npm can take minutes to serve a
 version just published while `@alxia/create` is already visible: it then
 writes the newest release of the same minor, whose `^` range still takes
 the new one.
-Merging to `develop` opens a "Version packages" PR; merging that publishes
-with `bun publish`, in dependency order. @softistx/janus* is private on GitHub Packages: `bun install` reads
+Merging to `develop` opens a "Version packages" PR; merging it publishes
+nothing (see "Publishing" below). @softistx/janus* is private on GitHub Packages: `bun install` reads
 `$GITHUB_TOKEN` (`read:packages`; locally `export GITHUB_TOKEN=$(gh auth token)`),
 and CI passes the org secret `PACKAGES_TOKEN` as `GITHUB_TOKEN`
 at job level in every job of `ci.yml`, `nightly.yml` and `release.yml` (installs and
@@ -475,6 +475,17 @@ at job level in every job of `ci.yml`, `nightly.yml` and `release.yml` (installs
 newest and `nxgt:outdated` checks are scoped to `@nxgt/*` and skip it (the janus floor is its lock's version; extending them to GitHub Packages is open). `verify:artifacts` asks GitHub Packages for the scope, with the same token. A public `@alxia/janus` thus has a private peer (owner decision, 2026-11-04). Registry configuration lives in
 `bunfig.toml`, never in `.npmrc`; publishing reads `$NPM_TOKEN`. Every
 package is public and MIT, with its own copy of `LICENSE`.
+
+### Publishing
+
+Publishing runs in CI only, in `.github/workflows/publish.yml` (a `v*` or
+`<pkg>@<ver>` tag, a published GitHub release, or `workflow_dispatch`), with
+the org secret `NPM_TOKEN` and no `environment: npm`. `release.yml` only opens
+the Version PR. A release: merge the Version PR, then from an up-to-date
+`develop` run `bunx changeset tag && git push --follow-tags` with your own
+credentials (a tag pushed by `GITHUB_TOKEN` triggers nothing). Then check each
+version on npm. `scripts/publish.ts` skips versions already there, so a re-run
+is safe. Never publish locally.
 
 ## Conventions
 

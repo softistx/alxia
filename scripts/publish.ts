@@ -16,8 +16,7 @@
  * Output format: every published package prints `New tag: <name>@<version>`
  * (what `changesets/action@v1` parsed) and, when `$CHANGESETS_OUTPUT` is set,
  * appends one NDJSON `git-tag` event for `@v2`. Do not drop either without
- * checking the action version in `.github/workflows/release.yml`. The action
- * then pushes that tag, so it has to *exist*. `changeset publish` creates it;
+ * checking `.github/workflows/publish.yml`. The tag has to *exist*. `changeset publish` creates it;
  * announcing one without creating it fails the release after every package is
  * already on the registry, which is the worst place to fail.
  *
@@ -124,8 +123,9 @@ async function main(): Promise<void> {
 			continue;
 		}
 
-		const result = await $`bun publish`.cwd(pkg.dir).quiet().nothrow();
-		const output = `${result.stdout.toString()}${result.stderr.toString()}`;
+		// Output is streamed, not captured: a prompt (2FA) or an error must show
+		// at once. CI authenticates with $NPM_TOKEN only, never a web login.
+		const result = await $`bun publish`.cwd(pkg.dir).nothrow();
 
 		if (result.exitCode === 0) {
 			published++;
@@ -153,13 +153,6 @@ async function main(): Promise<void> {
 		} else {
 			failed++;
 			console.error(`  FAILED    ${pkg.name}@${pkg.version}`);
-			console.error(
-				output
-					.trim()
-					.split('\n')
-					.map((l) => `            ${l}`)
-					.join('\n'),
-			);
 		}
 	}
 
