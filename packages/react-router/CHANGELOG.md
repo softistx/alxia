@@ -1,5 +1,13 @@
 # @alxia/react-router
 
+## 0.66.0
+
+### Minor Changes
+
+- [#740](https://github.com/softistx/alxia/pull/740) [`28ae4cb`](https://github.com/softistx/alxia/commit/28ae4cb5514dc2d47eb28bf1611411b2ef82276f) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `@alxia/react-router/lists` adds `connectionPage(wanted, pageSize, fetchPage, { maxFirst })`, a loader's numbered page (`?page=3`) over a GraphQL connection paged by cursor: it walks `fetchPage(first, after)` from the start along `endCursor`, never asking more than `maxFirst` rows (default `100`), answers `{ rows, total, page, pageCount, skip }` with the page's rows alone, and gives the last page when the one wanted is past it.
+
+- [#742](https://github.com/softistx/alxia/pull/742) [`916af47`](https://github.com/softistx/alxia/commit/916af471e3616a196df1055bde90575479009f9c) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `oidcClient` takes `tokenParams`, extra parameters of the token request (for example `{ resource: 'https://api.example' }`, RFC 8707), sent beside `authorizationParams` on the code exchange and on every refresh. The parameters the flow owns (`grant_type`, `code`, `redirect_uri`, `code_verifier`, `refresh_token`, `scope`) win over them.
+
 ## 0.65.0
 
 ### Minor Changes
