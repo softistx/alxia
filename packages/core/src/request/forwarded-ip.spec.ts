@@ -233,3 +233,153 @@ describe('as the ip option', () => {
 		expect(await response.text()).toBe('203.0.113.9');
 	});
 });
+
+describe('secret', () => {
+	const SECRET = 'a-shared-secret-of-32-characters!';
+	const options = {
+		trusted: ['10.0.0.0/8'],
+		secret: { header: 'x-proxy-secret', value: SECRET },
+	};
+	const forwarded = { 'x-forwarded-for': '203.0.113.9' };
+
+	test('the forwarded address is honoured when the header matches', () => {
+		expect(read(options, { ...forwarded, 'x-proxy-secret': SECRET })).toBe(
+			'203.0.113.9',
+		);
+	});
+
+	test('a wrong header is the socket address', () => {
+		expect(
+			read(options, { ...forwarded, 'x-proxy-secret': `${SECRET}x` }),
+		).toBe('10.0.0.1');
+		expect(read(options, { ...forwarded, 'x-proxy-secret': 'short' })).toBe(
+			'10.0.0.1',
+		);
+	});
+
+	test('a missing header is the socket address', () => {
+		expect(read(options, forwarded)).toBe('10.0.0.1');
+	});
+
+	test('an unset, empty, short or padded value throws at declaration', () => {
+		for (const value of [
+			undefined,
+			'',
+			'   ',
+			'short',
+			` ${SECRET}`,
+			`${SECRET}\n`,
+		])
+			expect(() =>
+				forwardedIp({
+					trusted: 1,
+					secret: { header: 'x-proxy-secret', value: value as string },
+				}),
+			).toThrow(/^forwardedIp: secret\.value /);
+		expect(() =>
+			forwardedIp({
+				trusted: 1,
+				secret: { header: 'x-proxy-secret', value: [] },
+			}),
+		).toThrow('forwardedIp: secret.value');
+	});
+
+	test('the types refuse an unset value', () => {
+		const unset: string | undefined = process.env['NO_SUCH_PROXY_SECRET'];
+		const never = () => {
+			forwardedIp({
+				trusted: 1,
+				// @ts-expect-error value is required
+				secret: { header: 'x-proxy-secret', value: undefined },
+			});
+			forwardedIp({
+				trusted: 1,
+				// @ts-expect-error a string | undefined variable is not a value
+				secret: { header: 'x-proxy-secret', value: unset },
+			});
+		};
+		expect(never).toThrow('forwardedIp: secret.value');
+	});
+
+	test('a bad header throws, the error quoting no value', () => {
+		for (const header of ['host', 'forwarded', 'x-forwarded-for', 'a b', ''])
+			expect(() =>
+				forwardedIp({ trusted: 1, secret: { header, value: SECRET } }),
+			).toThrow('forwardedIp: secret.header');
+		expect(() =>
+			forwardedIp({
+				trusted: 1,
+				header: 'x-real-ip',
+				secret: { header: 'X-Real-IP', value: SECRET },
+			}),
+		).toThrow('forwardedIp: secret.header');
+		try {
+			forwardedIp({ trusted: 1, secret: { header: 'host', value: SECRET } });
+		} catch (error) {
+			expect(String(error)).not.toContain(SECRET);
+		}
+	});
+
+	test('a list accepts each value during a rotation', () => {
+		const rotating = {
+			trusted: ['10.0.0.0/8'],
+			secret: { header: 'x-proxy-secret', value: [SECRET, `${SECRET}-next`] },
+		};
+		for (const value of [SECRET, `${SECRET}-next`])
+			expect(read(rotating, { ...forwarded, 'x-proxy-secret': value })).toBe(
+				'203.0.113.9',
+			);
+		expect(read(rotating, forwarded)).toBe('10.0.0.1');
+	});
+
+	test('works with the forwarded header', () => {
+		const rfc = { ...options, header: 'forwarded' };
+		const header = { forwarded: 'for=203.0.113.9' };
+		expect(read(rfc, { ...header, 'x-proxy-secret': SECRET })).toBe(
+			'203.0.113.9',
+		);
+		expect(read(rfc, header)).toBe('10.0.0.1');
+	});
+
+	test('through an app: ctx.ip honours the secret', async () => {
+		const server = {
+			requestIP: () => ({ address: '10.0.0.1' }),
+		} as unknown as Bun.Server<unknown>;
+		const app = alxia({ ip: forwardedIp(options) }).get('/ip', (ctx) =>
+			ctx.reply(200, ctx.ip ?? 'none'),
+		);
+		const ask = async (headers: Record<string, string>) =>
+			await (
+				await app.fetch(new Request('http://localhost/ip', { headers }), server)
+			).text();
+		expect(await ask({ ...forwarded, 'x-proxy-secret': SECRET })).toBe(
+			'203.0.113.9',
+		);
+		expect(await ask(forwarded)).toBe('10.0.0.1');
+	});
+
+	test('an untrusted socket is its own address, whatever the header', () => {
+		expect(
+			read(options, { ...forwarded, 'x-proxy-secret': SECRET }, '192.0.2.5'),
+		).toBe('192.0.2.5');
+	});
+
+	test('where appliesTo is false the header is not asked for', () => {
+		const only = {
+			...options,
+			secret: {
+				...options.secret,
+				appliesTo: (url: URL) => url.pathname.startsWith('/internal/'),
+			},
+		};
+		const at = (path: string, headers: Record<string, string>) =>
+			forwardedIp(only)(new Request(`http://localhost${path}`, { headers }), {
+				requestIP: () => ({ address: '10.0.0.1' }),
+			} as unknown as Bun.Server<unknown>);
+		expect(at('/public', forwarded)).toBe('203.0.113.9');
+		expect(at('/internal/x', forwarded)).toBe('10.0.0.1');
+		expect(at('/internal/x', { ...forwarded, 'x-proxy-secret': SECRET })).toBe(
+			'203.0.113.9',
+		);
+	});
+});

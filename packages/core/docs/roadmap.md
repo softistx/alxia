@@ -45,6 +45,7 @@ Nothing scheduled yet.
 
 ### Unreleased
 
+- **A shared secret for `forwardedIp`.** `forwardedIp({ trusted, secret: { header, value, appliesTo? } })` honours the forwarded address only from a proxy that sends the secret (validated at declaration like `trustProxy({ secret })`, never forwarded upstream by `@alxia/proxy`), on every route or those `appliesTo` names ([Serving](guide/serving.md#the-clients-address-ip)).
 - **`parseTrustedProxies`.** Reads an env list such as `cloudflare,172.16.0.0/12` into the entries `trustProxy` takes, validated, with the `cloudflare` keyword ([Serving](guide/serving.md#behind-cloudflare-and-a-reverse-proxy)).
 - **`health()` in text, and liveness alone.** `format: 'text'` answers `ok` /
   `unavailable`, `ready: false` mounts `GET /health` alone, and `live` checks

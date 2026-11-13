@@ -179,7 +179,7 @@ const app = alxia({ ip: forwardedIp({ trusted: 1 }) }) // one proxy in front
 > any header it likes. Ranges are the defence, since they believe the header
 > from a proxy's address alone; a count of hops cannot tell.
 
-### `forwardedIp({ header, trusted })`
+### `forwardedIp({ header, trusted, secret })`
 
 ```ts
 function forwardedIp(options: ForwardedIpOptions): (request: Request, server: Bun.Server<unknown> | undefined) => string | undefined;
@@ -190,6 +190,7 @@ function forwardedIp(options: ForwardedIpOptions): (request: Request, server: Bu
 | `trusted` | `number \| string \| string[] \| (address: string) => boolean` | required | the proxies in front of the app (below) |
 | `header` | `string` | `'x-forwarded-for'` | the header they append to; `'forwarded'` reads RFC 7239's `for=` |
 | `canonical` | `boolean` | `true` | the address in its one text ([below](#one-text-per-address)); `false`, as written |
+| `secret` | `{ header: string; value: string \| string[]; appliesTo?: (url: URL) => boolean }` | none | a header only the proxy sets: the forwarded address is believed only when it holds `value` (16 characters or more, a list during a rotation), required and checked when `forwardedIp` is declared; `appliesTo` limits the check to the URLs it accepts (all by default) |
 
 `trusted` names the proxies one of two ways:
 
@@ -208,6 +209,65 @@ function forwardedIp(options: ForwardedIpOptions): (request: Request, server: Bu
 alxia({ ip: forwardedIp({ trusted: ['10.0.0.0/8', 'fd00::/8'] }) });
 alxia({ ip: forwardedIp({ header: 'forwarded', trusted: 1 }) }); // for="[2001:db8::17]:4711"
 ```
+
+A route reachable both through a proxy and from a server-side BFF can ask
+the BFF to prove itself. With `secret`, the forwarded address is honoured
+only from a trusted connection whose `secret.header` holds `secret.value`
+(compared as SHA-256 digests with `timingSafeEqual`, so neither the value
+nor its length leaks); a wrong or missing header answers the connection's
+address. The `secret` is checked when `forwardedIp` is declared, as
+`trustProxy`'s is: an empty or unset `value` (a variable the platform did
+not set), a short one or one with a space at an end throws
+`forwardedIp: secret.value …`, so the check is never off by accident. Declare
+the variable with `@alxia/env`, `secret: true`. To go without a secret, say
+so at the call site:
+
+```ts
+alxia({
+	ip: forwardedIp({
+		trusted: ['10.0.0.0/8'],
+		secret: { header: 'x-proxy-secret', value: env.PROXY_SECRET },
+	}),
+});
+
+// Without a secret, e.g. in development: leave the option out.
+forwardedIp({
+	trusted: ['10.0.0.0/8'],
+	...(env.PROXY_SECRET
+		? { secret: { header: 'x-proxy-secret', value: env.PROXY_SECRET } }
+		: {}),
+});
+```
+
+`@alxia/proxy` never forwards the secret header upstream: the secret proves
+the proxy to this app, not to the next one. Pass `forwardedIp(...)` directly
+as the `ip` option: a wrapper (`ip: (r, s) => forwardedIp(o)(r, s)`) loses
+the mark that names the header, and `@alxia/proxy` would then forward the
+secret.
+
+To demand the secret on some routes only, give `appliesTo` a test of the
+URL (decided on `new URL(request.url)`, whose path Bun normalises before
+routing but does not percent-decode or case-fold). Where it answers `false`
+the secret is not asked for and plain `trusted` behaviour holds, for the
+routes reached straight through the reverse proxy. **Fail closed**: demand
+the secret everywhere except a list of public paths, rather than listing
+the private ones, since a path written another way (`/%69nternal/`,
+`/Internal/`) is not the one a prefix test names:
+
+```ts
+forwardedIp({
+	trusted: ['10.0.0.0/8'],
+	secret: {
+		header: 'x-proxy-secret',
+		value: env.PROXY_SECRET,
+		appliesTo: (url) => !PUBLIC_PATHS.has(url.pathname), // fail closed
+	},
+});
+```
+
+The header must not be `host`, `forwarded`, an `x-forwarded-*` header nor
+the `header` option. [`trustProxy`](#trustproxy-trusted-secret-header-untrusted-allow-refusal-canonical-) takes the same `secret`
+and also accepts a list of values for a rotation.
 
 The connection's address is the answer when the header is missing, when a
 hop count is larger than the entries, and when the entry chosen is
@@ -300,7 +360,7 @@ function trustProxy(options: TrustProxyOptions): ProxyTrust;
 
 | Option | Type | Default | Effect |
 | --- | --- | --- | --- |
-| `trusted` | `number \| string \| string[] \| (address: string) => boolean` | required | the proxies in front of the app, as for [`forwardedIp`](#forwardedip-header-trusted-) |
+| `trusted` | `number \| string \| string[] \| (address: string) => boolean` | required | the proxies in front of the app, as for [`forwardedIp`](#forwardedip-header-trusted-secret-) |
 | `secret` | `{ header: string; value: string \| string[] }` | none | a header only the proxies set: the proxy is believed only when `trusted` AND the secret hold ([below](#trusting-a-proxy-by-secret)) |
 | `header` | `string` | `'x-forwarded-for'` | `'x-forwarded-for'`: the address from it, the scheme from `X-Forwarded-Proto`, the host from `X-Forwarded-Host`, its port from `X-Forwarded-Port` ([below](#the-port)); `'forwarded'`: all three from RFC 7239's `for=`, `proto=` and `host=`; another name: the address from that header, the rest from `X-Forwarded-*` |
 | `untrusted` | `'ignore' \| 'refuse' \| 'refuse-all'` | `'ignore'` | what a request from a connection that is no proxy gets: its forwarding headers ignored, refused when it carries one, or refused whatever it carries ([below](#refusing-an-untrusted-peer)) |
