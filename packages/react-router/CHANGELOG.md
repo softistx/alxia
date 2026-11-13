@@ -1,5 +1,11 @@
 # @alxia/react-router
 
+## 0.64.0
+
+### Minor Changes
+
+- [#735](https://github.com/softistx/alxia/pull/735) [`76f60b7`](https://github.com/softistx/alxia/commit/76f60b731f46b93671a12d5886bd25f7e6b208d4) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `isRouteRefusal(value)` and `routeRefusalStatus(value)` to `/errors`, re-exported from `/oauth`, so an app recognises the refusals `oauthConsent` throws (a React Router `data(body, { status })` value or a `Response`) and reads their status without checking React Router's internals.
+
 ## 0.63.1
 
 ### Patch Changes

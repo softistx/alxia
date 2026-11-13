@@ -72,6 +72,12 @@ export {
 	type RouteErrorOptions,
 	routeError,
 } from './route-error';
+export {
+	type DataRefusal,
+	isRouteRefusal,
+	type RouteRefusal,
+	routeRefusalStatus,
+} from './route-refusal';
 export { requireSameSite, type SameSiteOptions } from './same-site';
 export {
 	type SectionActionOptions,
