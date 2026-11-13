@@ -98,7 +98,7 @@ export async function loader({ request }: { request: Request }) {
 
 `OidcError.code` is one of `discovery-failed`, `missing-challenge`, `challenge-expired`,
 `provider-error`, `issuer-mismatch`, `state-mismatch`, `missing-code`,
-`token-exchange-failed`, `invalid-id-token`, `nonce-mismatch` or `refresh-failed`;
+`token-exchange-failed`, `invalid-id-token`, `nonce-mismatch`, `refresh-failed` or `token-cookie-too-large`;
 [Troubleshooting](../troubleshooting.md#the-returned-state-is-not-the-one-this-sign-in-sent-and-the-other-oidcerror-messages-oidc)
 explains each.
 
@@ -145,8 +145,10 @@ issuer's id tokens; the package's own spec does exactly that.
 ## Limits
 
 - The three tokens live in one cookie, which browsers cap at about 4 KB. A
-  large access token or a long id token (many claims or groups) can pass it;
-  ask the issuer for fewer claims or a shorter access token.
+  large access token or a long id token (many claims or groups) can pass it: the package then throws an `OidcError` with the code
+  `token-cookie-too-large` instead of letting the browser drop the cookie. A
+  typical set (a JWT access token, a 300-character refresh token and an id
+  token with a dozen groups) is about 3 KB. Ask the issuer for fewer claims or a shorter access token.
 - A refresh that fails (revoked, expired refresh token) with an access token
   already ended signs the user out; with one still valid, the request goes on
   and the next one tries again.

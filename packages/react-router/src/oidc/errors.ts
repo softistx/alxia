@@ -10,7 +10,8 @@ export type OidcErrorCode =
 	| 'token-exchange-failed'
 	| 'invalid-id-token'
 	| 'nonce-mismatch'
-	| 'refresh-failed';
+	| 'refresh-failed'
+	| 'token-cookie-too-large';
 
 /**
  * What `callback` throws. `headers` holds the `Set-Cookie` that clears the

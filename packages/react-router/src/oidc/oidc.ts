@@ -240,14 +240,19 @@ export function oidcClient(options: OidcOptions): OidcClient {
 		const lifetime = stored.refreshToken
 			? sessionSeconds
 			: Math.max(0, (stored.expiresAt - now()) / 1000);
-		setCookie(
-			headers,
-			cookies.commit(
-				await tokenSeal.seal(stored),
-				new Date(now() + lifetime * 1000),
-				now(),
-			),
+		const cookie = cookies.commit(
+			await tokenSeal.seal(stored),
+			new Date(now() + lifetime * 1000),
+			now(),
 		);
+		// A browser silently drops a cookie over 4096 bytes: fail loudly instead.
+		if (cookie.length > 4096) {
+			throw new OidcError(
+				'token-cookie-too-large',
+				`The token cookie is ${cookie.length} bytes, over the 4096 a browser keeps. Ask the issuer for fewer claims or a shorter access token.`,
+			);
+		}
+		setCookie(headers, cookie);
 	}
 
 	const toSignIn = (request: Request, headers: Headers): never => {
