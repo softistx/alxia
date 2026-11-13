@@ -190,7 +190,7 @@ function forwardedIp(options: ForwardedIpOptions): (request: Request, server: Bu
 | `trusted` | `number \| string \| string[] \| (address: string) => boolean` | required | the proxies in front of the app (below) |
 | `header` | `string` | `'x-forwarded-for'` | the header they append to; `'forwarded'` reads RFC 7239's `for=` |
 | `canonical` | `boolean` | `true` | the address in its one text ([below](#one-text-per-address)); `false`, as written |
-| `secret` | `{ header: string; value: string \| undefined }` | none | a header only the proxy sets: the forwarded address is believed only when it holds `value` (16 characters or more); `undefined` or `''` turns the check off |
+| `secret` | `{ header: string; value: string \| undefined; appliesTo?: (url: URL) => boolean }` | none | a header only the proxy sets: the forwarded address is believed only when it holds `value` (16 characters or more); `undefined` or `''` turns the check off; `appliesTo` limits the check to the URLs it accepts (all by default) |
 
 `trusted` names the proxies one of two ways:
 
@@ -228,8 +228,25 @@ alxia({
 });
 ```
 
+To demand the secret on some routes only, give `appliesTo` a test of the
+URL (decided on `new URL(request.url)`, whose path Bun normalises before
+routing). Where it answers `false` the secret is not asked for and plain
+`trusted` behaviour holds, for the routes reached straight through the
+reverse proxy:
+
+```ts
+forwardedIp({
+	trusted: ['10.0.0.0/8'],
+	secret: {
+		header: 'x-proxy-secret',
+		value: process.env.PROXY_SECRET,
+		appliesTo: (url) => url.pathname.startsWith('/internal/'),
+	},
+});
+```
+
 The header must not be `host`, `forwarded`, an `x-forwarded-*` header nor
-the `header` option. [`trustProxy`](#trustproxy-trusted-secret-header-untrusted-allow-refusal-canonical) takes the same `secret`
+the `header` option. [`trustProxy`](#trustproxy-trusted-secret-header-untrusted-allow-refusal-canonical-) takes the same `secret`
 and also accepts a list of values for a rotation.
 
 The connection's address is the answer when the header is missing, when a
@@ -323,7 +340,7 @@ function trustProxy(options: TrustProxyOptions): ProxyTrust;
 
 | Option | Type | Default | Effect |
 | --- | --- | --- | --- |
-| `trusted` | `number \| string \| string[] \| (address: string) => boolean` | required | the proxies in front of the app, as for [`forwardedIp`](#forwardedip-header-trusted-) |
+| `trusted` | `number \| string \| string[] \| (address: string) => boolean` | required | the proxies in front of the app, as for [`forwardedIp`](#forwardedip-header-trusted-secret-) |
 | `secret` | `{ header: string; value: string \| string[] }` | none | a header only the proxies set: the proxy is believed only when `trusted` AND the secret hold ([below](#trusting-a-proxy-by-secret)) |
 | `header` | `string` | `'x-forwarded-for'` | `'x-forwarded-for'`: the address from it, the scheme from `X-Forwarded-Proto`, the host from `X-Forwarded-Host`, its port from `X-Forwarded-Port` ([below](#the-port)); `'forwarded'`: all three from RFC 7239's `for=`, `proto=` and `host=`; another name: the address from that header, the rest from `X-Forwarded-*` |
 | `untrusted` | `'ignore' \| 'refuse' \| 'refuse-all'` | `'ignore'` | what a request from a connection that is no proxy gets: its forwarding headers ignored, refused when it carries one, or refused whatever it carries ([below](#refusing-an-untrusted-peer)) |

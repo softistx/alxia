@@ -10,6 +10,12 @@ export interface ForwardedIpSecret {
 	 * environment variable) turns the check off: `trusted` alone decides.
 	 */
 	readonly value: string | undefined;
+	/**
+	 * Where the secret is demanded: a test of the request's URL (its path is
+	 * normalised before routing). `false` reads the header as without a
+	 * `secret`. Every request by default.
+	 */
+	readonly appliesTo?: (url: URL) => boolean;
 }
 
 export type { TrustedProxies } from './trust';
@@ -64,24 +70,26 @@ export function forwardedIp(
 	request: Request,
 	server: Bun.Server<unknown> | undefined,
 ) => string | undefined {
-	const read = proxyReader(
-		{
-			trusted: options.trusted,
-			...(options.header === undefined ? {} : { header: options.header }),
-			...(options.canonical === undefined
-				? {}
-				: { canonical: options.canonical }),
-			...(options.secret === undefined || !options.secret.value
-				? {}
-				: {
-						secret: {
-							header: options.secret.header,
-							value: options.secret.value,
-						},
-					}),
-		},
+	const base = {
+		trusted: options.trusted,
+		...(options.header === undefined ? {} : { header: options.header }),
+		...(options.canonical === undefined
+			? {}
+			: { canonical: options.canonical }),
+	};
+	const plain = proxyReader(base, 'forwardedIp', false);
+	const { secret } = options;
+	if (secret === undefined || !secret.value) {
+		return (request, server) => plain(request, server).ip;
+	}
+	const guarded = proxyReader(
+		{ ...base, secret: { header: secret.header, value: secret.value } },
 		'forwardedIp',
 		false,
 	);
-	return (request, server) => read(request, server).ip;
+	const { appliesTo } = secret;
+	return (request, server) =>
+		(appliesTo === undefined || appliesTo(new URL(request.url))
+			? guarded
+			: plain)(request, server).ip;
 }

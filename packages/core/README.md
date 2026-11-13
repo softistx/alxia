@@ -373,13 +373,17 @@ alxia()
 ([Serving](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/serving.md#the-clients-address-ip)) — and `server` the Bun server, when there is one. `HEAD` runs the `GET` route.
 
 To believe the header only from a proxy that proves itself, add a shared `secret`
-(an unset `value` leaves `trusted` alone to decide):
+(`appliesTo` limits it to some URLs; an unset `value` leaves `trusted` alone to decide):
 
 ```ts
 alxia({
 	ip: forwardedIp({
 		trusted: ['10.0.0.0/8'],
-		secret: { header: 'x-proxy-secret', value: process.env.PROXY_SECRET },
+		secret: {
+			header: 'x-proxy-secret',
+			value: process.env.PROXY_SECRET,
+			appliesTo: (url) => url.pathname.startsWith('/internal/'), // optional: all requests by default
+		},
 	}),
 });
 ```

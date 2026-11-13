@@ -279,4 +279,23 @@ describe('secret', () => {
 			read(options, { ...forwarded, 'x-proxy-secret': SECRET }, '192.0.2.5'),
 		).toBe('192.0.2.5');
 	});
+
+	test('where appliesTo is false the header is not asked for', () => {
+		const only = {
+			...options,
+			secret: {
+				...options.secret,
+				appliesTo: (url: URL) => url.pathname.startsWith('/internal/'),
+			},
+		};
+		const at = (path: string, headers: Record<string, string>) =>
+			forwardedIp(only)(new Request(`http://localhost${path}`, { headers }), {
+				requestIP: () => ({ address: '10.0.0.1' }),
+			} as unknown as Bun.Server<unknown>);
+		expect(at('/public', forwarded)).toBe('203.0.113.9');
+		expect(at('/internal/x', forwarded)).toBe('10.0.0.1');
+		expect(at('/internal/x', { ...forwarded, 'x-proxy-secret': SECRET })).toBe(
+			'203.0.113.9',
+		);
+	});
 });
