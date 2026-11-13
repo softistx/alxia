@@ -2,7 +2,12 @@
 
 import type { BaseContext, Empty } from '@alxia/core';
 import { isMediaKindName, isMediaSize, type MediaKey } from './key';
-import { checkRenditions, essenceOf, isExactType } from './kind-check';
+import {
+	ANY_TYPE,
+	checkRenditions,
+	essenceOf,
+	isExactType,
+} from './kind-check';
 import type { MediaVerdict } from './refusal';
 import type { MediaRenditions } from './rendition';
 import { canSniff } from './sniff';
@@ -29,8 +34,15 @@ interface KindBase<Requires extends object> {
 	 * (`<name>/<key>`). Lower-case words and digits joined by hyphens.
 	 */
 	readonly name: string;
-	/** The content types an upload may have, exact (`image/png`), no wildcard. */
-	readonly accept: readonly string[];
+	/**
+	 * The content types an upload may have, exact (`image/png`), no partial
+	 * wildcard. `'*'` alone takes any type: a type with a known signature is
+	 * checked against it, any other is stored as declared (`application/octet-stream`
+	 * when the upload declares none), and a file whose type is not an
+	 * inline-safe one (image, audio, video, PDF, plain text) is served as
+	 * `application/octet-stream` with `Content-Disposition: attachment`.
+	 */
+	readonly accept: readonly string[] | typeof ANY_TYPE;
 	/** The most bytes an upload may have. */
 	readonly maxBytes: number;
 	/**
@@ -126,6 +138,7 @@ export type MediaKindInput<Requires extends object = Empty> =
 /** A kind, as `mediaRoutes` takes it. */
 export interface MediaKind<Requires extends object = Empty> {
 	readonly name: string;
+	/** The accepted types, or `['*']` for a kind that takes any. */
 	readonly accept: readonly string[];
 	readonly maxBytes: number;
 	readonly public: boolean;
@@ -183,11 +196,13 @@ export function defineMediaKind<Requires extends object = Empty>(
 			`${where}: maxBytes must be a whole number of bytes, 1 or more`,
 		);
 	}
-	if (input.accept.length === 0) {
+	const any = input.accept === ANY_TYPE;
+	const types = any ? [] : (input.accept as readonly string[]);
+	if (!any && (!Array.isArray(types) || types.length === 0)) {
 		throw new TypeError(`${where}: accept lists no content type`);
 	}
 	const sniff = input.sniff ?? true;
-	const accept = input.accept.map((type) => {
+	const accept = types.map((type) => {
 		const essence = essenceOf(type);
 		if (!isExactType(type)) {
 			throw new TypeError(
@@ -231,7 +246,7 @@ export function defineMediaKind<Requires extends object = Empty>(
 	}
 	return {
 		name: input.name,
-		accept: [...new Set(accept)],
+		accept: any ? [ANY_TYPE] : [...new Set(accept)],
 		maxBytes: input.maxBytes,
 		public: isPublic,
 		sniff,

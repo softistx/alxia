@@ -2,6 +2,7 @@
 
 import type { OpenedObject } from '@softistx/s3';
 import type { MediaKind } from './kind';
+import { acceptsAny } from './kind-check';
 
 /** A year: a key is fresh per upload, so what is under it never changes. */
 const YEAR = 31_536_000;
@@ -11,6 +12,12 @@ const UNTYPED = new Set(['application/octet-stream', 'binary/octet-stream']);
 
 /** The types a browser may show in the page itself; the others are downloaded. */
 const INLINE = new Set(['application/pdf']);
+
+/** Whether a type of a kind that takes any is safe to show in the page: not a script carrier. */
+const isInlineSafe = (type: string) =>
+	(/^(image|audio|video)\//.test(type) && type !== 'image/svg+xml') ||
+	type === 'application/pdf' ||
+	type === 'text/plain';
 
 /**
  * The type a file is served as: the one stored if the kind accepts it (or,
@@ -24,6 +31,11 @@ export function servedType(
 ): { type: string; known: boolean } {
 	const essence = (stored ?? '').split(';')[0]?.trim().toLowerCase() ?? '';
 	const made = sized ? (kind.renditions?.types ?? []) : [];
+	if (acceptsAny(kind.accept)) {
+		return essence !== '' && isInlineSafe(essence)
+			? { type: essence, known: true }
+			: { type: 'application/octet-stream', known: false };
+	}
 	if (
 		essence !== '' &&
 		(kind.accept.includes(essence) || made.includes(essence))

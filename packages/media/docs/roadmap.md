@@ -37,6 +37,9 @@ Nothing scheduled yet.
 
 ### 0.3.0
 
+- `accept: '*'`: a kind that stores any content type (known signatures sniffed,
+  the rest as declared), with only inline-safe types shown in the page.
+
 - Opt-in hooks for tenant-scoped, cropped pictures: `crop` on `withImageRendition`,
   `keepOriginal: false`, `keyPrefix`, refusals of your own from the `authorize*`
   callbacks, refusal parameters and the `uploaded` response hook.

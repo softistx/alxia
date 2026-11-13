@@ -330,6 +330,50 @@ describe('refusals', () => {
 		expect(word.status).toBe(200);
 	});
 
+	test("accept: '*' stores any type, sniffs the known ones, and serves the unsafe ones as a download", async () => {
+		const any = alxia()
+			.derive(({ request }) => ({ viewer: request.headers.get('x-viewer') }))
+			.plugin(
+				mediaRoutes(
+					[
+						defineMediaKind<Viewer>({
+							name: 'files',
+							accept: '*',
+							maxBytes: 4 * KiB,
+							authorizeWrite: () => true,
+							public: true,
+						}),
+					],
+					{ bucket: media.bucket },
+				),
+			);
+		const zip = new Uint8Array([0x50, 0x4b, 3, 4, 1, 2, 3, 4]);
+		const stored = await put(zip, { 'content-type': 'application/zip' }, any);
+		expect(stored.status).toBe(200);
+		const { key: zipKey } = (await stored.json()) as { key: string };
+		const zipRead = await any.request(`/media/files/${zipKey}`);
+		expect(zipRead.headers.get('content-type')).toBe(
+			'application/octet-stream',
+		);
+		expect(zipRead.headers.get('content-disposition')).toBe('attachment');
+
+		const untyped = await put(zip, { 'content-type': '' }, any);
+		expect(untyped.status).toBe(200);
+
+		// A known signature is still checked, a wrong one refused.
+		const html = new TextEncoder().encode('<!doctype html><script>1</script>');
+		expect(
+			(await put(html, { 'content-type': 'application/pdf' }, any)).status,
+		).toBe(415);
+
+		// An inline-safe type is served as stored.
+		const shown = await put(png(), {}, any);
+		const { key: pngKey } = (await shown.json()) as { key: string };
+		const pngRead = await any.request(`/media/files/${pngKey}`);
+		expect(pngRead.headers.get('content-type')).toBe('image/png');
+		expect(pngRead.headers.get('content-disposition')).toBeNull();
+	});
+
 	test('413 on a declared length over the limit, with the limit', async () => {
 		const res = await put(png(4 * KiB + 1));
 		expect(res.status).toBe(413);

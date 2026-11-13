@@ -13,6 +13,16 @@ const TYPE = /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/;
 export const isExactType = (type: string) =>
 	TYPE.test(essenceOf(type)) && essenceOf(type) === type;
 
+/** The `accept` that takes every content type. */
+export const ANY_TYPE = '*';
+
+/** Whether a kind's `accept` takes every content type. */
+export const acceptsAny = (accept: readonly string[]) =>
+	accept.length === 1 && accept[0] === ANY_TYPE;
+
+/** Whether `type` is a well-formed content type, whatever it is. */
+export const isWellFormedType = (type: string) => TYPE.test(type);
+
 export function checkRenditions(
 	where: string,
 	sizes: readonly string[],

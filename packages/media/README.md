@@ -98,7 +98,7 @@ they read, and `plugin` refuses an app that does not give it).
 | option | |
 | --- | --- |
 | `name` | a URL segment and the bucket folder: lower-case words and digits joined by hyphens, starting with a letter |
-| `accept` | the content types an upload may have, exact (`image/png`), no wildcard |
+| `accept` | the content types an upload may have, exact (`image/png`), no partial wildcard (`image/*`). `'*'` alone takes any type, for a general file manager: a type with a known signature is sniffed, any other is stored as declared (`application/octet-stream` when the upload declares none), and a file that is not an image, audio, video, PDF or `text/plain` (SVG excluded) is served `application/octet-stream` with `Content-Disposition: attachment`. With `'*'`, `sniff: true` behaves as `'known'` and `sniff: false` checks none |
 | `maxBytes` | the most bytes an upload may have: a safe integer, 1 or more |
 | `authorizeWrite(ctx)` | may the caller upload; `false` is a 403, or answer a refusal of your own (`{ code, status }`, see Refusals) |
 | `authorizeRead(ctx, key)` | may the caller read this key; `false` is a **404**, the answer for a file that is not there, or a refusal of your own. Or `public: true` for a kind anyone may read |
@@ -112,7 +112,7 @@ they read, and `plugin` refuses an app that does not give it).
 | `sniff` | `true` by default: the first bytes must be those of the declared type, and a type with no known signature is refused at declaration. `'known'` checks the types that have a signature and takes the others in `accept` as declared (a kind mixing PDF and docx). `false` checks none |
 
 `defineMediaKind` throws where it is declared on a bad name, an empty
-`accept`, a wildcard, a `maxBytes` that is not a safe integer of 1 or more, a
+`accept` (`accept: '*'` is the one wildcard allowed, `image/*` still throws), a `maxBytes` that is not a safe integer of 1 or more, a
 type this package cannot sniff (without `sniff: 'known'` or `sniff: false`), a `sizes` entry that
 is not a name, or a private kind with no `authorizeRead` (give it, or
 `public: true`). The types refuse the last one too, and `public: true`
@@ -128,7 +128,7 @@ handling (a `500` by default), as any handler's would. `authorizeWrite` and
 
 1. `authorizeWrite`: 403.
 2. `throttle`: 429.
-3. The `Content-Type` is in `accept`: 415.
+3. The `Content-Type` is in `accept`: 415. With `accept: '*'` any well-formed type passes, and no `Content-Type` is stored as `application/octet-stream`.
 4. The declared `Content-Length` is within `maxBytes`: 413, before the body is read.
 5. `quota`, given that declared length: 403, or the refusal of your own. Still before the body is read.
 6. The body is not empty: 400.
@@ -164,7 +164,9 @@ it never changes), `ETag`, `Accept-Ranges: bytes`, `X-Content-Type-Options:
 nosniff`, `Cross-Origin-Resource-Policy: same-origin` (`cross-origin` for a
 public kind), `Content-Security-Policy: sandbox; default-src 'none'`, and
 `Content-Disposition: inline` for a PDF. A stored type the kind does not accept
-is served as `application/octet-stream` with `attachment`.
+is served as `application/octet-stream` with `attachment`. A kind with
+`accept: '*'` serves only images (not SVG), audio, video, PDF and `text/plain`
+as stored; every other type is that download.
 
 If an earlier middleware sets `Cache-Control: no-store` on every response,
 exempt the media prefix: `no-store` would defeat the year of caching.

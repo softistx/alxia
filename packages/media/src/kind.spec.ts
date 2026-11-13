@@ -11,6 +11,14 @@ const ok = {
 	authorizeRead: () => true,
 };
 
+describe('defineMediaKind accept: "*"', () => {
+	test('declares a kind that takes any type, with the default sniff', () => {
+		const kind = defineMediaKind({ ...ok, accept: '*' });
+		expect(kind.accept).toEqual(['*']);
+		expect(kind.sniff).toBe(true);
+	});
+});
+
 describe('defineMediaKind', () => {
 	test('normalises a kind', () => {
 		const kind = defineMediaKind({ ...ok, accept: ['image/png', 'image/png'] });

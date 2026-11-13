@@ -89,7 +89,8 @@ export const scans = defineMediaKind({
 
 `accept` is empty, so no upload could ever pass. List the exact types the kind
 takes (`['image/png', 'image/jpeg']`). A kind that is only read (its files are
-written elsewhere) still lists the types it serves.
+written elsewhere) still lists the types it serves. A kind that must store
+any file (a file manager) declares `accept: '*'`.
 
 ### `TypeError: defineMediaKind(…): the size … is not a name`
 
@@ -157,7 +158,14 @@ browser as anything but its stored type.
 ### `TypeError: defineMediaKind(…): … is not an exact content type`
 
 `accept` lists exact types: `image/png`, not `image/*`, not
-`image/png; charset=…`, not `IMAGE/PNG`. List each type.
+`image/png; charset=…`, not `IMAGE/PNG`. List each type, or give
+`accept: '*'` (the string alone, not `['*']` among others) to take any type.
+
+### A file stored under `accept: '*'` downloads instead of showing
+
+By design: only images (not SVG), audio, video, PDF and `text/plain` are shown
+in the page; any other type, HTML and SVG included, is served as
+`application/octet-stream` with `Content-Disposition: attachment`.
 
 ### `TypeError: mediaRoutes(): the kind … is given twice`
 
