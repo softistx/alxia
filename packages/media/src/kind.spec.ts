@@ -23,6 +23,7 @@ describe('defineMediaKind', () => {
 			sizes: [],
 			authorizeDelete: undefined,
 			throttle: undefined,
+			quota: undefined,
 		});
 	});
 

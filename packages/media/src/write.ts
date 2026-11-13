@@ -101,7 +101,7 @@ export async function upload(
 }
 
 /**
- * The permission, throttle, type and declared length checks, in that order,
+ * The permission, throttle, type, declared length and quota checks, in that order,
  * before a byte of the body is read.
  */
 async function admitted(
@@ -126,12 +126,21 @@ async function admitted(
 		throw new MediaRefusal('unsupported_type', { accept: kind.accept });
 	}
 	const header = request.headers.get('content-length');
-	if (header === null) return { type, declared: undefined };
-	if (!/^\d+$/.test(header.trim())) throw new MediaRefusal('size_mismatch');
-	const declared = Number(header.trim());
-	if (declared === 0) throw new MediaRefusal('empty_body');
-	if (declared > kind.maxBytes) {
-		throw new MediaRefusal('too_large', { limit: kind.maxBytes });
+	let declared: number | undefined;
+	if (header !== null) {
+		if (!/^\d+$/.test(header.trim())) throw new MediaRefusal('size_mismatch');
+		declared = Number(header.trim());
+		if (declared === 0) throw new MediaRefusal('empty_body');
+		if (declared > kind.maxBytes) {
+			throw new MediaRefusal('too_large', { limit: kind.maxBytes });
+		}
+	}
+	if (kind.quota !== undefined) {
+		const over = refusalOfVerdict(
+			await kind.quota(ctx, { declared, type }),
+			new MediaRefusal('forbidden'),
+		);
+		if (over !== undefined) throw over;
 	}
 	return { type, declared };
 }

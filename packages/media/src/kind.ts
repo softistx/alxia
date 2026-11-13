@@ -11,6 +11,14 @@ export { essenceOf };
 
 type MaybePromise<T> = T | Promise<T>;
 
+/** What an upload declares before its body is read: the `quota` hook is given it. */
+export interface MediaUploadIntent {
+	/** The `Content-Length` the request declared, in bytes; `undefined` when it declared none. */
+	readonly declared: number | undefined;
+	/** The request's content type, without parameters (`image/png`). */
+	readonly type: string;
+}
+
 /** What a kind's callbacks read: the request's context, and what the app's middlewares added before the routes. */
 export type MediaContext<Requires extends object = Empty> = BaseContext &
 	Requires;
@@ -57,6 +65,19 @@ interface KindBase<Requires extends object> {
 	readonly throttle?: (
 		ctx: MediaContext<Requires>,
 	) => MaybePromise<ThrottleDecision>;
+	/**
+	 * Called once the upload is permitted, throttled, of an accepted type and
+	 * within `maxBytes` by its declared length, and still before a byte of the
+	 * body is read: refuse an upload over the account's storage quota here.
+	 * `upload.declared` is the declared `Content-Length` (`undefined` when the
+	 * request declared none); `ctx.request` is the request. `true` lets it
+	 * through, `false` is a 403, a `MediaDenial` is answered as it says
+	 * (`{ code: 'quota_exceeded', status: 402 }`).
+	 */
+	readonly quota?: (
+		ctx: MediaContext<Requires>,
+		upload: MediaUploadIntent,
+	) => MaybePromise<MediaVerdict>;
 	/**
 	 * Named renditions stored beside the file (`<kind>/<key>/<size>`), served
 	 * by `GET <prefix>/<kind>/<key>/<size>`. A `GET` never makes one: the
@@ -145,6 +166,12 @@ export interface MediaKind<Requires extends object = Empty> {
 		| undefined;
 	readonly throttle:
 		| ((ctx: MediaContext<Requires>) => MaybePromise<ThrottleDecision>)
+		| undefined;
+	readonly quota:
+		| ((
+				ctx: MediaContext<Requires>,
+				upload: MediaUploadIntent,
+		  ) => MaybePromise<MediaVerdict>)
 		| undefined;
 }
 
@@ -239,5 +266,6 @@ export function defineMediaKind<Requires extends object = Empty>(
 		authorizeRead: input.authorizeRead ?? (() => true),
 		authorizeDelete: input.authorizeDelete,
 		throttle: input.throttle,
+		quota: input.quota,
 	};
 }

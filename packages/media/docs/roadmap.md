@@ -31,6 +31,10 @@ Nothing scheduled yet.
 
 ### Unreleased
 
+- `quota(ctx, { declared, type })` on a kind: refuse an upload over a storage
+  quota from its declared `Content-Length`, before the body is read
+  (softistx/alxia#757).
+
 Lands with 0.3.0.
 
 - Opt-in hooks for tenant-scoped, cropped pictures: `crop` on `withImageRendition`,
