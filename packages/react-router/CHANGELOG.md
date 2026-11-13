@@ -1,5 +1,19 @@
 # @alxia/react-router
 
+## 0.68.0
+
+### Minor Changes
+
+- [#754](https://github.com/softistx/alxia/pull/754) [`bf810db`](https://github.com/softistx/alxia/commit/bf810db2162699be6f2bd20c287dd5317ca50372) Thanks [@SteveGT96](https://github.com/SteveGT96)! - A link route can answer a `fetch` caller with its redirects as data. `@alxia/react-router/session` exports `handOver(response)` and `handingOver(action)`: `handOver` turns a 3xx with a `Location` into a 200 `{ redirect: location }` (`replace: true` for a `replace()` redirect), keeping the other headers (the cookies); `handingOver` wraps an action and does it, for a returned or a thrown redirect (the 302 `linkArgs` throws for a refused token), only when the request carries the `X-Alxia-Link: json` header, so a native form post or a `<Form>` keeps its redirect. `@alxia/react-router/session/model` exports `postLinkRequest(path, email, options?)` and `postLinkArgs(path, body, fields, options?)`, which send that header (`LINK_JSON_HEADER`) and return the refusal shape of a promise-based auth form (`{ form, retryAfter, ...fields }`, or `undefined` when accepted or a redirect is followed); the options are `fetch`, `navigate(location, { replace })` and `unreachable` (the failure message), with the types `LinkPostRefusal` and `LinkPostOptions`. Additive.
+
+- [#752](https://github.com/softistx/alxia/pull/752) [`4b80c49`](https://github.com/softistx/alxia/commit/4b80c497f267721e3a3643fc88f4f0a4ddf432fd) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `@alxia/react-router/api-keys` lists a user's API keys, creates one behind a step-up (the secret is answered once, `no-store`) and revokes one. `oauthConsent` takes `choices` and `requireBound`, so a consent page can bind the grant to what the user picks: the loader answers `{ pending, viewer, choices }`, the action passes the posted `bound: { type, id }` to `approve`, and `useConsent`'s `approve(bound)` posts it. `mcpRelay` now reads its paths from `MCP_RELAY_PATHS` of `@alxia/core`, which `/mcp` imports at runtime.
+
+### Patch Changes
+
+- Updated dependencies [[`4b80c49`](https://github.com/softistx/alxia/commit/4b80c497f267721e3a3643fc88f4f0a4ddf432fd)]:
+  - @alxia/core@0.23.0
+  - @alxia/proxy@0.4.14
+
 ## 0.67.1
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @alxia/create
 
+## 0.7.2
+
+### Patch Changes
+
+- [#752](https://github.com/softistx/alxia/pull/752) [`4b80c49`](https://github.com/softistx/alxia/commit/4b80c497f267721e3a3643fc88f4f0a4ddf432fd) Thanks [@SteveGT96](https://github.com/SteveGT96)! - New projects start on the new `@alxia/core` and `@alxia/react-router` versions.
+
 ## 0.7.1
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @alxia/core
 
+## 0.23.0
+
+### Minor Changes
+
+- [#752](https://github.com/softistx/alxia/pull/752) [`4b80c49`](https://github.com/softistx/alxia/commit/4b80c497f267721e3a3643fc88f4f0a4ddf432fd) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `requireProxySecret({ paths, secret })` keeps some paths for a relay: a request to one of them without the relay's shared secret header answers 403 `{ error: 'proxy_secret_required' }` (a problem under `errors: 'problem'`), and every other path goes on. The secret is validated when declared, like `trustProxy({ secret })`'s. `MCP_RELAY_PATHS` lists the MCP and OAuth paths a UI host relays to its API, and `OAUTH_LIMITED_PATHS` the four OAuth endpoints a reverse proxy rate-limits.
+
 ## 0.22.0
 
 ### Minor Changes

@@ -1,5 +1,12 @@
 # @alxia/janus
 
+## 0.4.8
+
+### Patch Changes
+
+- Updated dependencies [[`4b80c49`](https://github.com/softistx/alxia/commit/4b80c497f267721e3a3643fc88f4f0a4ddf432fd)]:
+  - @alxia/core@0.23.0
+
 ## 0.4.7
 
 ### Patch Changes
