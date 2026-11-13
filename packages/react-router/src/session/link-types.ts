@@ -67,6 +67,14 @@ export type RequestLinkAnswer = {
 	fieldErrors?: { email?: string };
 };
 
+/** A refusal a token page shows: the form's, with the wait of a throttled spend. */
+export type SpentRefusal = FormErrors & {
+	/** The API held the spend back for asking too often (a 429). */
+	throttled?: true;
+	/** A throttled spend: the seconds to wait (a whole number from 0), when the API says. */
+	retryAfter?: number;
+};
+
 export type Spent<T> =
 	| { readonly ok: true; readonly value: T }
 	/** An end state of the page: the token no longer works. */
@@ -74,7 +82,7 @@ export type Spent<T> =
 	/** The page stays, with the form's refusal. */
 	| {
 			readonly ok: false;
-			readonly refusal: FormErrors;
+			readonly refusal: SpentRefusal;
 			readonly status: number;
 	  };
 
@@ -107,7 +115,10 @@ export interface AuthLinks<L extends string, C = undefined> {
 		request: Request,
 		path: string,
 	): Promise<InferOutput<S>>;
-	/** Posts a link's token with `run`: its value, else what the page answers. A post that is not a same-site JSON one is refused first. */
+	/**
+	 * Posts a link's token with `run`: its value, else what the page answers. A
+	 * wait (`codes.mailThrottled`) stays on the page as a 429 with
+	 * `throttled: true` and `retryAfter`, as `requestLink`'s. A post that is not a same-site JSON one is refused first. */
 	spendToken<T>(
 		run: () => Promise<T>,
 		options: SpendOptions<L>,

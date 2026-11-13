@@ -1393,9 +1393,12 @@ export async function action({ request }: Route.ActionArgs) {
   call that spends the token, after the same guard on `request`. It returns `{ ok: true, value }`, or what the page answers:
   an API code in `states` ends the page on that state (the redirect replaces
   the token's history entry); refused `fields` stay under the form fields the
-  page shows; any other refusal, a wait or an unreachable API, is the form's
-  message with the API's status. `answerOf(spent)` turns the refusal into the
-  action's answer. Anything that is not an API refusal is rethrown.
+  page shows; a wait (`codes.mailThrottled`, one code or a list, as for
+  `requestLink`) stays on the page as a 429 whose refusal carries
+  `throttled: true` and `retryAfter` (the seconds, when the API gives them), so
+  `useLinkPost()` can count it down; any other refusal or an unreachable API is
+  the form's message with the API's status. `answerOf(spent)` turns the
+  refusal into the action's answer, `retryAfter` included. Anything that is not an API refusal is rethrown.
 - `statePath(path, state)` is `path?state=…`: the token page in an end state,
   with no token. `ended(path, state, headers?)` is the redirect to it, replacing
   the token's history entry (React Router's `replace`), so Back never opens
