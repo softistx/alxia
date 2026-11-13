@@ -81,6 +81,25 @@ export function issuerClient(config: {
 				`${url} lacks authorization_endpoint, token_endpoint or jwks_uri.`,
 			);
 		}
+		for (const key of [
+			'authorization_endpoint',
+			'token_endpoint',
+			'jwks_uri',
+		]) {
+			const endpoint = new URL(String(body[key]));
+			const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(
+				endpoint.hostname,
+			);
+			if (
+				endpoint.protocol !== 'https:' &&
+				!(loopback && endpoint.protocol === 'http:')
+			) {
+				throw new OidcError(
+					'discovery-failed',
+					`${url} gives a ${key} that is not https.`,
+				);
+			}
+		}
 		if (body['issuer'] !== issuer) {
 			throw new OidcError(
 				'issuer-mismatch',

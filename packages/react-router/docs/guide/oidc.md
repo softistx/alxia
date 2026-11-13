@@ -107,7 +107,7 @@ always pass it with the answer. `oidcUser(request)` is the same without the
 redirect: it answers `null` for a signed-out visitor.
 
 ```ts
-// app/routes/sign-out.ts: an action, so a link cannot sign the user out
+// app/routes/sign-out.ts: an action (a same-site POST), never a loader, so a link or an image cannot sign the user out
 import { oidc } from '~/oidc.server';
 export const action = ({ request }: { request: Request }) => oidc.logout(request);
 ```
@@ -150,5 +150,6 @@ issuer's id tokens; the package's own spec does exactly that.
 - A refresh that fails (revoked, expired refresh token) with an access token
   already ended signs the user out; with one still valid, the request goes on
   and the next one tries again.
+- The package refuses a discovery document whose endpoints are not `https:` (loopback `http:` is accepted for development).
 - There is no back-channel logout or session check; `logout` ends the local
   session and the issuer's.

@@ -24,6 +24,7 @@ interface Fake {
 	refreshRotates: boolean;
 	endSession: boolean;
 	refreshFails: boolean;
+	refreshOmitsIdToken: boolean;
 }
 
 /** An issuer in process: discovery, keys and a token endpoint. */
@@ -37,6 +38,7 @@ function issuer(over: Partial<Fake> = {}) {
 		refreshRotates: true,
 		endSession: true,
 		refreshFails: false,
+		refreshOmitsIdToken: false,
 		...over,
 	};
 	let issued = 0;
@@ -86,7 +88,11 @@ function issuer(over: Partial<Fake> = {}) {
 				token_type: 'Bearer',
 				expires_in: fake.expiresIn,
 				refresh_token: refresh,
-				id_token: await sign({}),
+				...(!(
+					body.get('grant_type') === 'refresh_token' && fake.refreshOmitsIdToken
+				) && {
+					id_token: await sign({}),
+				}),
 			});
 		}
 		return new Response('not found', { status: 404 });
@@ -456,6 +462,18 @@ describe('requireOidcUser and refresh', () => {
 		expect(fake.tokenCalls.at(-1)?.body.get('refresh_token')).toBe('refresh-2');
 	});
 
+	test('a refresh without an id token keeps the stored one though it expired', async () => {
+		const { fake, oidc, cookie } = await signedIn({ expiresIn: 120 });
+		fake.refreshOmitsIdToken = true;
+		fake.clock += 4_000_000; // the id token (1 h) and the access token ended
+		const user = await oidc.requireOidcUser(
+			new Request(`${APP}/`, { headers: { cookie } }),
+		);
+		expect(user.accessToken).toBe('access-2');
+		expect(user.claims.sub).toBe('user-1');
+		expect(user.headers.getSetCookie()[0]).toStartWith('__Host-app_oidc=');
+	});
+
 	test('a failed refresh with an expired access token signs out', async () => {
 		const { fake, oidc, cookie } = await signedIn({ expiresIn: 120 });
 		fake.refreshFails = true;
@@ -510,6 +528,20 @@ describe('oidc logout', () => {
 });
 
 describe('oidcClient options', () => {
+	test('discovery endpoints must be https (loopback excepted)', async () => {
+		const { fake, handle } = issuer();
+		const plain = relyingParty(fake, async (url, init) => {
+			const response = await handle(url, init);
+			if (!url.endsWith('openid-configuration')) return response;
+			const body = (await response.json()) as Record<string, string>;
+			return Response.json({ ...body, token_endpoint: 'http://id.test/token' });
+		});
+		const error = (await thrown(
+			plain.signIn(new Request(`${APP}/sign-in`)),
+		)) as OidcError;
+		expect(error.code).toBe('discovery-failed');
+	});
+
 	test('a short secret throws', () => {
 		expect(() =>
 			relyingParty(issuer().fake, issuer().handle, { secret: 'short' }),

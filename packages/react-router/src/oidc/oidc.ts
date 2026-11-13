@@ -193,18 +193,31 @@ export function oidcClient(options: OidcOptions): OidcClient {
 		nonce: string | undefined,
 		previous?: Stored,
 	): Promise<{ stored: Stored; claims: JWTPayload }> {
-		const idToken = response.id_token ?? previous?.idToken;
+		if (!response.id_token && previous) {
+			// A refresh may omit the id token (OIDC Core 12.2): keep the one verified
+			// at sign-in, in the sealed cookie, though it has expired since.
+			const kept = decodeJwt(previous.idToken);
+			return {
+				claims: kept,
+				stored: {
+					idToken: previous.idToken,
+					accessToken: response.access_token,
+					refreshToken: response.refresh_token ?? previous.refreshToken,
+					expiresAt:
+						typeof response.expires_in === 'number'
+							? now() + response.expires_in * 1000
+							: now() + 300_000,
+				},
+			};
+		}
+		const idToken = response.id_token;
 		if (!idToken) {
 			throw new OidcError(
 				'invalid-id-token',
 				'The token endpoint sent no id token.',
 			);
 		}
-		const claims = await issuerApi.verifyIdToken(
-			idToken,
-			clientId,
-			response.id_token ? nonce : undefined,
-		);
+		const claims = await issuerApi.verifyIdToken(idToken, clientId, nonce);
 		if (previous && decodeJwt(previous.idToken).sub !== claims.sub) {
 			throw new OidcError('invalid-id-token', 'A refresh changed the user.');
 		}
