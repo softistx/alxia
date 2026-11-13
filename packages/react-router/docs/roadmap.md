@@ -40,8 +40,9 @@ number on it. Every release, with each change it made, is in
   `useSearchChange` (set or delete search parameters and drop the cursor),
   `useSameRouteLoading` (another search of the same page is loading) and
   `usePagedRows` (append the pages a load-more asks of the same loader, start
-  over on a new first page, keep the rows when a page fails). See the
-  [lists guide](guide/lists.md).
+  over on a new first page, keep the rows when a page fails), and
+  `connectionPage`, a loader's numbered page (`?page=3`) over a cursor-paged
+  connection. See the [lists guide](guide/lists.md).
 
 - **`@alxia/react-router/navigation`: focus and fade on navigation.**
   `useFocusOnNavigate` (focus the page heading after a client `PUSH` or `POP`

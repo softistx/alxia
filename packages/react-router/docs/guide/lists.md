@@ -3,7 +3,8 @@
 A list screen of a BFF keeps its state in the address bar: `?q=ana&status=open`
 for a search and filters, `?after=<cursor>` for the page. The loader reads it;
 the screen changes it. `@alxia/react-router/lists` holds the three hooks every
-such screen needs. `react` and `react-router` are its only imports, so it adds
+such screen needs, and two loader helpers: `orFailed` for a failed cursor page
+and `connectionPage` for numbered pages over a cursor connection. `react` and `react-router` are its only imports, so it adds
 no peer beyond those, and every hook renders on the server.
 
 ```tsx
@@ -138,3 +139,56 @@ export function loader({ request }: Route.LoaderArgs) {
 ```
 
 `isFailedPage(loaderData)` narrows the answer when a component reads it.
+
+## Numbered pages over a cursor connection: `connectionPage`
+
+A table with numbered pages (`?page=3`) over a GraphQL connection paged by
+cursor (`first`/`after`, `pageInfo.endCursor`, `totalCount`) has no cursor for
+page 3: the loader must walk the cursors of pages 1 and 2 itself, keep `first`
+under the API's cap, and fall back to the last page when the address asks for
+one past it. `connectionPage(wanted, pageSize, fetchPage, options?)` does that
+walk on the server:
+
+```ts
+import { connectionPage } from '@alxia/react-router/lists';
+
+export async function loader({ request }: Route.LoaderArgs) {
+	const asked = Number(new URL(request.url).searchParams.get('page') ?? 1);
+	const wanted = Number.isInteger(asked) && asked >= 1 ? asked : 1;
+	const { rows, total, page, pageCount } = await connectionPage(
+		wanted,
+		20,
+		async (first, after) => {
+			const { users } = await api.users({ first, after });
+			return { rows: users.nodes, connection: users };
+		},
+		{ maxFirst: 100 },
+	);
+	return { users: rows, total, page, pageCount };
+}
+```
+
+- `fetchPage(first, after)` reads at most `first` rows after the cursor
+  `after` (`null` for the start) and answers `{ rows, connection }`, where
+  `connection` carries `totalCount` and `pageInfo: { hasNextPage, endCursor }`.
+- It is called from the start, following `endCursor`, until the wanted page is
+  filled or the connection ends. No call asks more than `maxFirst` rows
+  (default `100`, `DEFAULT_MAX_FIRST`): page 7 of 50 rows asks `100, 100, 100, 50`.
+- The answer is `{ rows, total, page, pageCount, skip }`: `rows` holds the
+  served page's rows alone (at most `pageSize`, the earlier pages are
+  dropped), `total` the last `totalCount`, `pageCount` is
+  `ceil(total / pageSize)` and at least `1`, `skip` is `(page - 1) * pageSize`.
+- **A page past the last** gives the last page (`page` is then smaller than
+  `wanted`), from the rows already read: no second walk. An empty connection
+  is page 1 of 1 with no rows. Redirect to `?page=<page>` when the address
+  should say so.
+- The walk stops when `hasNextPage` is false, when `endCursor` is missing or
+  repeats, or when a call answers no rows, so a connection that misreports
+  itself cannot loop.
+- `wanted`, `pageSize` and `maxFirst` must be integers of at least 1, or it
+  throws a `RangeError`: validate `?page=` before calling it, as above.
+  `fetchPage`'s errors pass through.
+
+Each request walks from the start, so page `n` costs about
+`n * pageSize / maxFirst` calls. Keep it for tables a person pages through;
+a long list reads better with `usePagedRows` and a cursor in the address.

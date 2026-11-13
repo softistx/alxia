@@ -1,9 +1,18 @@
 /**
  * `@alxia/react-router/lists`: the hooks of a list screen whose state is the
- * URL (a search, filters, a cursor). `react` and `react-router` are its only
- * imports, and every hook renders on the server.
+ * URL (a search, filters, a cursor), and their loader helpers (`orFailed`,
+ * `connectionPage`). `react` and `react-router` are its only imports, and
+ * every hook renders on the server.
  */
 
+export {
+	type ConnectionPage,
+	type ConnectionPageOptions,
+	type ConnectionSlice,
+	connectionPage,
+	DEFAULT_MAX_FIRST,
+	type FetchConnectionPage,
+} from './connection-page';
 export {
 	FAILED,
 	type FailedPage,
