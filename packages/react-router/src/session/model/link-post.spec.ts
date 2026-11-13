@@ -72,4 +72,18 @@ describe('postLinkArgs', () => {
 		expect(out).toMatchObject({ password: 'Short' });
 		expect(out).not.toHaveProperty('other');
 	});
+
+	test('unreachable words the failure in the app’s language', async () => {
+		const out = await postLinkArgs('/x', {}, ['password'], {
+			fetch: answering({}),
+			unreachable: 'Une erreur est survenue.',
+		});
+		expect(out?.form).toBe('Une erreur est survenue.');
+		const down = await postLinkArgs('/x', {}, ['password'], {
+			fetch: (() =>
+				Promise.reject(new Error('net'))) as unknown as typeof fetch,
+			unreachable: 'Hors ligne.',
+		});
+		expect(down?.form).toBe('Hors ligne.');
+	});
 });

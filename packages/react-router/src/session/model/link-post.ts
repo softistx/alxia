@@ -9,6 +9,8 @@ export interface LinkPostOptions {
 	readonly fetch?: typeof fetch | undefined;
 	/** Where a `{ redirect }` answer leads; `window.location.assign` by default. */
 	readonly navigate?: ((location: string) => void) | undefined;
+	/** The form's message for a failed call or an answer with no shape; English by default. */
+	readonly unreachable?: string | undefined;
 }
 
 const text = (value: unknown): string | undefined =>
@@ -31,6 +33,7 @@ export async function postLinkArgs<const F extends string>(
 	options: LinkPostOptions = {},
 ): Promise<LinkPostRefusal<F> | undefined> {
 	const send = options.fetch ?? fetch;
+	const unreachable = options.unreachable ?? UNREACHABLE;
 	let answer: Record<string, unknown> | undefined;
 	let ok = false;
 	try {
@@ -46,7 +49,7 @@ export async function postLinkArgs<const F extends string>(
 			answer = parsed as Record<string, unknown>;
 		}
 	} catch {
-		return { form: UNREACHABLE } as LinkPostRefusal<F>;
+		return { form: unreachable } as LinkPostRefusal<F>;
 	}
 	const redirect = text(answer?.['redirect']);
 	if (ok && redirect !== undefined) {
@@ -68,7 +71,7 @@ export async function postLinkArgs<const F extends string>(
 		}
 	}
 	if (refusal['form'] === undefined && !fields.some((f) => refusal[f])) {
-		refusal['form'] = UNREACHABLE;
+		refusal['form'] = unreachable;
 	}
 	return refusal as LinkPostRefusal<F>;
 }

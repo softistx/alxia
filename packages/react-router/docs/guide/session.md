@@ -1495,7 +1495,8 @@ answer is accepted (`sent`) or a `{ redirect }` is followed
 (`window.location.assign`, or `options.navigate`), else
 `{ form, retryAfter, ...fields }`, `fields` naming the `fieldErrors` to carry
 over. A network failure or an answer with no shape is the form's message,
-never a success. `postLinkRequest` posts `{ input: { email } }` and carries
+never a success; `unreachable` in the options words that message in the
+app's language (English by default). `postLinkRequest` posts `{ input: { email } }` and carries
 `email`.
 
 ```ts
