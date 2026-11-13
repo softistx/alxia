@@ -1903,4 +1903,6 @@ The types of `/session`:
   `codes` (`AuthLinksCodes`: `mailThrottled`), `wording`, `start`, `resetDone`
   and `invalidState`. `AuthLinks` is what it returns.
 - `Spent<T>` is what `spendToken` returns, `LinkStayed` is the `data(...)` a
-  refusal answers with, and `SpendOptions` is its second argument.
+  refusal answers with, `SpentRefusal` is a refusal that stays on the page
+  (`FormErrors` plus `throttled?` and `retryAfter?`), and `SpendOptions` is
+  its second argument.
