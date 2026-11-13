@@ -1,5 +1,13 @@
 # @alxia/clavix
 
+## 0.1.1
+
+### Patch Changes
+
+- Updated dependencies [[`fa03394`](https://github.com/softistx/alxia/commit/fa03394392e18c77e9d92e9e63fb17253c220487)]:
+  - @alxia/core@0.22.0
+  - @alxia/jwt@0.7.1
+
 ## 0.1.0
 
 ### Minor Changes
