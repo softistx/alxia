@@ -96,6 +96,12 @@ export async function loader({ request }: { request: Request }) {
 }
 ```
 
+`OidcError.code` is one of `discovery-failed`, `missing-challenge`, `challenge-expired`,
+`provider-error`, `issuer-mismatch`, `state-mismatch`, `missing-code`,
+`token-exchange-failed`, `invalid-id-token`, `nonce-mismatch` or `refresh-failed`;
+[Troubleshooting](../troubleshooting.md#the-returned-state-is-not-the-one-this-sign-in-sent-and-the-other-oidcerror-messages-oidc)
+explains each.
+
 `headers` carries a `Set-Cookie` only when the tokens were just refreshed;
 always pass it with the answer. `oidcUser(request)` is the same without the
 redirect: it answers `null` for a signed-out visitor.
