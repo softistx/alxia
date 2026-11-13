@@ -1634,6 +1634,30 @@ parameter, until a location carries a new one: a navigation that has no such
 parameter does not clear it, since the drop removed it. Without `drop` the
 value is exactly the current location's parameter, `null` when it is gone.
 
+### `useLinkPost`
+
+Posts JSON to the page's own action and resolves the refusal a sign-in or
+link form takes, so a page does not repeat the `useJsonFetcher` +
+`useFetcherPromise` glue. `send(body)` resolves `{ form?, retryAfter?, email? }`
+built from the answer's `formError`, `retryAfter` and `fieldErrors.email`, or
+`undefined` when nothing was refused or a navigation aborted the post (a
+`FetcherPromiseAborted`); any other failure rejects. `busy` is true while the
+post is in flight. `refusalOf(answer)` is the pure mapping, for an answer you
+already hold.
+
+```tsx
+import { useLinkPost } from '@alxia/react-router/session/react';
+
+export default function Confirm() {
+	const { send, busy } = useLinkPost();
+	const confirm = async (link: string) => {
+		const refusal = await send({ link });
+		if (refusal) setRefusal(refusal); // { form: 'Link expired', retryAfter: 30 }
+	};
+	// <ConfirmLink busy={busy} onConfirm={() => confirm(link)} />
+}
+```
+
 ### `useCodeField` and `useOnRefusal`
 
 A form that asks for one code (an authenticator app's, a recovery code) and
