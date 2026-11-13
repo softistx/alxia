@@ -233,3 +233,50 @@ describe('as the ip option', () => {
 		expect(await response.text()).toBe('203.0.113.9');
 	});
 });
+
+describe('secret', () => {
+	const SECRET = 'a-shared-secret-of-32-characters!';
+	const options = {
+		trusted: ['10.0.0.0/8'],
+		secret: { header: 'x-proxy-secret', value: SECRET },
+	};
+	const forwarded = { 'x-forwarded-for': '203.0.113.9' };
+
+	test('the forwarded address is honoured when the header matches', () => {
+		expect(read(options, { ...forwarded, 'x-proxy-secret': SECRET })).toBe(
+			'203.0.113.9',
+		);
+	});
+
+	test('a wrong header is the socket address', () => {
+		expect(
+			read(options, { ...forwarded, 'x-proxy-secret': `${SECRET}x` }),
+		).toBe('10.0.0.1');
+		expect(read(options, { ...forwarded, 'x-proxy-secret': 'short' })).toBe(
+			'10.0.0.1',
+		);
+	});
+
+	test('a missing header is the socket address', () => {
+		expect(read(options, forwarded)).toBe('10.0.0.1');
+	});
+
+	test('an unset or empty value leaves the behaviour unchanged', () => {
+		for (const value of [undefined, ''])
+			expect(
+				read(
+					{
+						trusted: ['10.0.0.0/8'],
+						secret: { header: 'x-proxy-secret', value },
+					},
+					forwarded,
+				),
+			).toBe('203.0.113.9');
+	});
+
+	test('an untrusted socket is its own address, whatever the header', () => {
+		expect(
+			read(options, { ...forwarded, 'x-proxy-secret': SECRET }, '192.0.2.5'),
+		).toBe('192.0.2.5');
+	});
+});

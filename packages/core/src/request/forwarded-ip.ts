@@ -1,6 +1,17 @@
 import type { TrustedProxies } from './trust';
 import { proxyReader } from './trust-proxy';
 
+/** A header only the proxy sets, and the value it must hold. */
+export interface ForwardedIpSecret {
+	/** The header's name: not `host`, `forwarded`, nor any `x-forwarded-*`. */
+	readonly header: string;
+	/**
+	 * The secret, 16 characters or more. `undefined` or `''` (an unset
+	 * environment variable) turns the check off: `trusted` alone decides.
+	 */
+	readonly value: string | undefined;
+}
+
 export type { TrustedProxies } from './trust';
 
 export interface ForwardedIpOptions {
@@ -21,6 +32,13 @@ export interface ForwardedIpOptions {
 	 * (`false`). A `trusted` function is given the same.
 	 */
 	readonly canonical?: boolean;
+	/**
+	 * A shared secret the proxy sends in a header. With a `value`, the
+	 * forwarded address is honoured only from a trusted connection whose
+	 * header holds it (SHA-256 digests compared with `timingSafeEqual`);
+	 * otherwise the answer is the socket's address.
+	 */
+	readonly secret?: ForwardedIpSecret;
 }
 
 /**
@@ -38,6 +56,7 @@ export interface ForwardedIpOptions {
  * @example
  * alxia({ ip: forwardedIp({ trusted: 1 }) });
  * alxia({ ip: forwardedIp({ header: 'forwarded', trusted: ['10.0.0.0/8'] }) });
+ * alxia({ ip: forwardedIp({ trusted: ['10.0.0.0/8'], secret: { header: 'x-proxy-secret', value: env.PROXY_SECRET } }) });
  */
 export function forwardedIp(
 	options: ForwardedIpOptions,
@@ -52,6 +71,14 @@ export function forwardedIp(
 			...(options.canonical === undefined
 				? {}
 				: { canonical: options.canonical }),
+			...(options.secret === undefined || !options.secret.value
+				? {}
+				: {
+						secret: {
+							header: options.secret.header,
+							value: options.secret.value,
+						},
+					}),
 		},
 		'forwardedIp',
 		false,

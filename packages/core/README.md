@@ -372,6 +372,18 @@ alxia()
 `ip` is the client's address — behind a proxy, `alxia({ ip: forwardedIp({ trusted: 1 }) })` reads it
 ([Serving](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/serving.md#the-clients-address-ip)) — and `server` the Bun server, when there is one. `HEAD` runs the `GET` route.
 
+To believe the header only from a proxy that proves itself, add a shared `secret`
+(an unset `value` leaves `trusted` alone to decide):
+
+```ts
+alxia({
+	ip: forwardedIp({
+		trusted: ['10.0.0.0/8'],
+		secret: { header: 'x-proxy-secret', value: process.env.PROXY_SECRET },
+	}),
+});
+```
+
 Behind a proxy that terminates TLS, declare the proxies once with `proxy`:
 `ctx.ip` is the client's, and `originalUrl(ctx)` the URL it asked for,
 scheme and host as your proxy said them, from a trusted connection alone;
@@ -1026,7 +1038,7 @@ joins middlewares past the 8 a call types:
 
 | export | |
 | --- | --- |
-| `forwardedIp({ header?, trusted, canonical? })`, `ForwardedIpOptions`, `TrustedProxies` | the `ip` option for an app behind proxies: the client from `X-Forwarded-For` or `Forwarded`, read from the right past `trusted` hops or CIDR ranges, never the first entry the client writes; the connection's address when the header does not name it; canonical unless `canonical: false` |
+| `forwardedIp({ header?, trusted, canonical?, secret? })`, `ForwardedIpSecret`, `ForwardedIpOptions`, `TrustedProxies` | the `ip` option for an app behind proxies: the client from `X-Forwarded-For` or `Forwarded`, read from the right past `trusted` hops or CIDR ranges, never the first entry the client writes; the connection's address when the header does not name it; canonical unless `canonical: false`; with `secret: { header, value }` the header is believed only when the proxy sends that shared secret (SHA-256 digests, `timingSafeEqual`), the connection's address otherwise, and `value: undefined` changes nothing |
 | `trustProxy({ trusted, secret?, header?, untrusted?, allow?, refusal?, canonical? })`, `proxySecretHeader(ctx)`, `ProxySecret`, `TrustProxyOptions`, `StrictProxyOptions`, `SecretStrictProxyOptions`, `ProxyAllow`, `ProxyTrust`, `Forwarded`, `ProxyRefusal`, `ProxyRefusalAnswer`, `RefusedRequest`, `Origin` | the `proxy` option: the proxies in front of the app, declared once, for `ctx.ip` and the scheme, host and port (`X-Forwarded-Port`) the client asked for, read from a trusted connection alone and checked (`http`/`https`, a bare `host[:port]`); `untrusted: 'refuse'` answers 403 to forwarding headers from any other connection, `'refuse-all'` (`StrictProxyOptions`) to every request from one but what `allow` (CIDR ranges or a `(request, peer) => boolean`) lets through; `refusal` (`ProxyRefusalAnswer`, given a `RefusedRequest`) answers that 403 as the app says, a `Response` that stays a 403 |
 | `canonicalIp(address)` | an address's one text, as `ctx.ip` gives it: brackets and port dropped, IPv4-mapped as IPv4, IPv6 as RFC 5952 writes it, a zone id kept; what is no address as given |
 | `originalUrl(ctx)` | a copy of `ctx.url` with the scheme and host the trusted proxy said, under `proxy`; `ctx.url`'s own otherwise |

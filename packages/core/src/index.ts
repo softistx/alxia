@@ -83,6 +83,7 @@ export {
 } from './request/cloudflare-ranges';
 export {
 	type ForwardedIpOptions,
+	type ForwardedIpSecret,
 	forwardedIp,
 	type TrustedProxies,
 } from './request/forwarded-ip';
