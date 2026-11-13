@@ -1,5 +1,11 @@
 # @alxia/react-router
 
+## 0.69.0
+
+### Minor Changes
+
+- [#763](https://github.com/softistx/alxia/pull/763) [`1356117`](https://github.com/softistx/alxia/commit/13561172e68c751e3dbb11d33be2dd0b9dda4f05) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `@alxia/react-router/session/react` exports `useLinkPost()` and the pure `refusalOf(answer)`. `send(body)` posts JSON to the page's action and resolves the form refusal `{ form, retryAfter, email }` (from `formError`, `retryAfter` and `fieldErrors.email`), or `undefined` when nothing was refused or a navigation aborted the post. `LinkAnswer` and `LinkRefusal` are exported.
+
 ## 0.68.0
 
 ### Minor Changes
