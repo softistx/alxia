@@ -1,5 +1,13 @@
 # @alxia/media
 
+## 0.7.0
+
+### Minor Changes
+
+- [#762](https://github.com/softistx/alxia/pull/762) [`bed5376`](https://github.com/softistx/alxia/commit/bed53765dad55f4a6707050ddd9119c685019eb3) Thanks [@SteveGT96](https://github.com/SteveGT96)! - A kind can take any content type: `defineMediaKind({ accept: '*', … })`. A type with a known signature is still sniffed, any other is stored as declared (`application/octet-stream` when none is), and only the types the package can sniff (raster images, audio, video, PDF) and `text/plain` are served in the page, by exact name (SVG and `+xml` types are not); every other file is served as `application/octet-stream` with `Content-Disposition: attachment`.
+
+- [#760](https://github.com/softistx/alxia/pull/760) [`283efe0`](https://github.com/softistx/alxia/commit/283efe08a80322bd88168bb779df0847868287c0) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `defineMediaKind` takes a `quota(ctx, { declared, type })` hook. It is given the request's declared `Content-Length` (`undefined` when none) and the kind's context after the type and `maxBytes` checks and before a byte of the body is read, so an upload over a storage quota is refused (`false` is a 403, a `MediaDenial` its own code and status) with nothing stored. `MediaUploadIntent` is exported.
+
 ## 0.6.3
 
 ### Patch Changes
