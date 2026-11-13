@@ -133,6 +133,7 @@ only, never an absolute URL.
 | `clockToleranceSeconds` | 30 | accepted clock difference on `exp` and `iat` |
 | `algorithms` | `RS256 PS256 ES256 EdDSA` | accepted id token algorithms |
 | `authorizationParams` | none | extra authorization parameters, e.g. `{ prompt: 'login' }` |
+| `tokenParams` | none | extra token request parameters, sent on the code exchange and on every refresh, e.g. `{ resource: 'https://api.example' }` (RFC 8707); the flow's own parameters win; `client_id` and `client_secret` are ignored |
 | `fetch`, `now` | global `fetch`, `Date.now` | for tests |
 
 ## Testing
