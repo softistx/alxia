@@ -4,8 +4,10 @@ import type { AnyReply } from '@alxia/core';
 import { S3Error } from '@softistx/s3';
 import { collected, joined, readHead, resumed } from './body';
 import type { MediaBucket } from './bucket';
+import { admitted } from './checks';
 import { isMediaKey, type MediaPlace, newMediaKey } from './key';
-import { essenceOf, type MediaContext, type MediaKind } from './kind';
+import type { MediaContext, MediaKind } from './kind';
+import { acceptsAny } from './kind-check';
 import { MediaRefusal, refusalOfVerdict } from './refusal';
 import { removeAll, storeRenditions } from './rendition';
 import { canSniff, SNIFF_BYTES, sniffs } from './sniff';
@@ -100,51 +102,6 @@ export async function upload(
 	}
 }
 
-/**
- * The permission, throttle, type, declared length and quota checks, in that order,
- * before a byte of the body is read.
- */
-async function admitted(
-	ctx: MediaContext<object>,
-	kind: MediaKind<object>,
-): Promise<{ type: string; declared: number | undefined }> {
-	const denied = refusalOfVerdict(
-		await kind.authorizeWrite(ctx),
-		new MediaRefusal('forbidden'),
-	);
-	if (denied !== undefined) throw denied;
-	if (kind.throttle !== undefined) {
-		const decision = await kind.throttle(ctx);
-		if (decision === false) throw new MediaRefusal('throttled');
-		if (typeof decision === 'number') {
-			throw new MediaRefusal('throttled', { retryAfter: decision });
-		}
-	}
-	const { request } = ctx;
-	const type = essenceOf(request.headers.get('content-type') ?? '');
-	if (!kind.accept.includes(type)) {
-		throw new MediaRefusal('unsupported_type', { accept: kind.accept });
-	}
-	const header = request.headers.get('content-length');
-	let declared: number | undefined;
-	if (header !== null) {
-		if (!/^\d+$/.test(header.trim())) throw new MediaRefusal('size_mismatch');
-		declared = Number(header.trim());
-		if (declared === 0) throw new MediaRefusal('empty_body');
-		if (declared > kind.maxBytes) {
-			throw new MediaRefusal('too_large', { limit: kind.maxBytes });
-		}
-	}
-	if (kind.quota !== undefined) {
-		const over = refusalOfVerdict(
-			await kind.quota(ctx, { declared, type }),
-			new MediaRefusal('forbidden'),
-		);
-		if (over !== undefined) throw over;
-	}
-	return { type, declared };
-}
-
 /** The whole body, held in memory: what `head` read plus the rest, refused past `maxBytes`. */
 async function held(
 	head: Awaited<ReturnType<typeof readHead>>,
@@ -191,7 +148,10 @@ async function storeBody(
 	try {
 		const head = await readHead(reader, SNIFF_BYTES, timeoutMs);
 		if (head.length === 0) throw new MediaRefusal('empty_body');
-		const checked = kind.sniff === 'known' ? canSniff(type) : kind.sniff;
+		const checked =
+			kind.sniff === 'known' || acceptsAny(kind.accept)
+				? kind.sniff !== false && canSniff(type)
+				: kind.sniff;
 		if (checked && !sniffs(type, joined(head.chunks, head.length))) {
 			throw new MediaRefusal('unsupported_type', { accept: kind.accept });
 		}

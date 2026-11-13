@@ -2,10 +2,15 @@
 
 import type { BaseContext, Empty } from '@alxia/core';
 import { isMediaKindName, isMediaSize, type MediaKey } from './key';
-import { checkRenditions, essenceOf, isExactType } from './kind-check';
+import {
+	type ANY_TYPE,
+	acceptsAny,
+	checkAccept,
+	checkRenditions,
+	essenceOf,
+} from './kind-check';
 import type { MediaVerdict } from './refusal';
 import type { MediaRenditions } from './rendition';
-import { canSniff } from './sniff';
 
 export { essenceOf };
 
@@ -29,8 +34,15 @@ interface KindBase<Requires extends object> {
 	 * (`<name>/<key>`). Lower-case words and digits joined by hyphens.
 	 */
 	readonly name: string;
-	/** The content types an upload may have, exact (`image/png`), no wildcard. */
-	readonly accept: readonly string[];
+	/**
+	 * The content types an upload may have, exact (`image/png`), no partial
+	 * wildcard. `'*'` alone takes any type: a type with a known signature is
+	 * checked against it, any other is stored as declared (`application/octet-stream`
+	 * when the upload declares none), and a file whose type is not an
+	 * inline-safe one (image, audio, video, PDF, plain text) is served as
+	 * `application/octet-stream` with `Content-Disposition: attachment`.
+	 */
+	readonly accept: readonly string[] | typeof ANY_TYPE;
 	/** The most bytes an upload may have. */
 	readonly maxBytes: number;
 	/**
@@ -126,6 +138,7 @@ export type MediaKindInput<Requires extends object = Empty> =
 /** A kind, as `mediaRoutes` takes it. */
 export interface MediaKind<Requires extends object = Empty> {
 	readonly name: string;
+	/** The accepted types, or `['*']` for a kind that takes any. */
 	readonly accept: readonly string[];
 	readonly maxBytes: number;
 	readonly public: boolean;
@@ -183,24 +196,8 @@ export function defineMediaKind<Requires extends object = Empty>(
 			`${where}: maxBytes must be a whole number of bytes, 1 or more`,
 		);
 	}
-	if (input.accept.length === 0) {
-		throw new TypeError(`${where}: accept lists no content type`);
-	}
 	const sniff = input.sniff ?? true;
-	const accept = input.accept.map((type) => {
-		const essence = essenceOf(type);
-		if (!isExactType(type)) {
-			throw new TypeError(
-				`${where}: ${JSON.stringify(type)} is not an exact content type (no wildcard, no parameters)`,
-			);
-		}
-		if (sniff === true && !canSniff(essence)) {
-			throw new TypeError(
-				`${where}: no signature is known for ${essence}; pass sniff: 'known' to check only the types that have one, or sniff: false to take it unverified`,
-			);
-		}
-		return essence;
-	});
+	const accept = checkAccept(where, input.accept, sniff);
 	const sizes = input.sizes ?? [];
 	for (const size of sizes) {
 		if (!isMediaSize(size)) {
@@ -208,6 +205,11 @@ export function defineMediaKind<Requires extends object = Empty>(
 				`${where}: the size ${JSON.stringify(size)} is not a name`,
 			);
 		}
+	}
+	if (acceptsAny(accept) && (sizes.length > 0 || input.renditions)) {
+		throw new TypeError(
+			`${where}: accept: '*' takes no sizes or renditions, they need the types they are made from`,
+		);
 	}
 	checkRenditions(where, sizes, input.renditions);
 	if (input.keepOriginal === false && input.renditions === undefined) {

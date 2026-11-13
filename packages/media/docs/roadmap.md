@@ -34,6 +34,9 @@ Nothing scheduled yet.
 - `quota(ctx, { declared, type })` on a kind: refuse an upload over a storage
   quota from its declared `Content-Length`, before the body is read
   (softistx/alxia#757).
+- `accept: '*'`: a kind that stores any content type (known signatures sniffed,
+  the rest as declared), with only the sniffable types and `text/plain` shown
+  in the page and every other file a download (softistx/alxia#756).
 
 ### 0.3.0
 
