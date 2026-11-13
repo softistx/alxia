@@ -1,6 +1,6 @@
 {
 	"name": "@alxia/clavix",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Verify the access tokens Clavix issues in an alxia API: a multi-tenant issuer allow-list on the RFC 9068 profile of @alxia/jwt",
 	"license": "MIT",
 	"type": "module",

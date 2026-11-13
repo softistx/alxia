@@ -1,5 +1,13 @@
 # @alxia/i18n
 
+## 0.5.3
+
+### Patch Changes
+
+- Updated dependencies [[`fa03394`](https://github.com/softistx/alxia/commit/fa03394392e18c77e9d92e9e63fb17253c220487)]:
+  - @alxia/core@0.22.0
+  - @alxia/language@0.3.18
+
 ## 0.5.2
 
 ### Patch Changes
