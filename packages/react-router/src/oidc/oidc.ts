@@ -46,7 +46,7 @@ export interface OidcOptions {
 	/**
 	 * Extra parameters of the token request, sent on the code exchange and on every refresh,
 	 * e.g. `{ resource: 'https://api.example' }` (RFC 8707). The parameters the flow owns
-	 * (`grant_type`, `code`, `redirect_uri`, `code_verifier`, `refresh_token`, `scope`) win over these.
+	 * (`grant_type`, `code`, `redirect_uri`, `code_verifier`, `refresh_token`, `scope`) win over these, and `client_id` and `client_secret` are ignored.
 	 */
 	readonly tokenParams?: Readonly<Record<string, string>> | undefined;
 	/** The `fetch` used for discovery, the keys and the token endpoint; global `fetch` by default. */
@@ -163,6 +163,12 @@ export function oidcClient(options: OidcOptions): OidcClient {
 			'oidcClient(): secret must be a string of at least 32 characters.',
 		);
 	}
+	// Client credentials travel by the client's authentication method, never as extras.
+	const {
+		client_id: _id,
+		client_secret: _secret,
+		...extraTokenParams
+	} = options.tokenParams ?? {};
 	const now = options.now ?? Date.now;
 	const scopes = [
 		...new Set(['openid', ...(options.scopes ?? ['profile', 'email'])]),
@@ -280,7 +286,7 @@ export function oidcClient(options: OidcOptions): OidcClient {
 				document.token_endpoint,
 				client,
 				{
-					...options.tokenParams,
+					...extraTokenParams,
 					grant_type: 'refresh_token',
 					refresh_token: key,
 					scope: scopes.join(' '),
@@ -420,7 +426,7 @@ export function oidcClient(options: OidcOptions): OidcClient {
 					document.token_endpoint,
 					client,
 					{
-						...options.tokenParams,
+						...extraTokenParams,
 						grant_type: 'authorization_code',
 						code,
 						redirect_uri: redirectUri,

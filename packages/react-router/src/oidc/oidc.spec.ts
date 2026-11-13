@@ -469,10 +469,16 @@ describe('requireOidcUser and refresh', () => {
 				tokenParams: {
 					resource: 'https://app.example/api',
 					grant_type: 'bogus',
+					redirect_uri: 'https://evil.example/cb',
+					client_secret: 'leak',
 				},
 			},
 		);
 		expect(fake.tokenCalls[0]?.grant).toBe('authorization_code');
+		expect(fake.tokenCalls[0]?.body.get('redirect_uri')).toBe(
+			`${APP}/auth/callback`,
+		);
+		expect(fake.tokenCalls[0]?.body.has('client_secret')).toBe(false);
 		expect(fake.tokenCalls[0]?.body.get('resource')).toBe(
 			'https://app.example/api',
 		);
