@@ -127,6 +127,11 @@ number on it. Every release, with each change it made, is in
 
 ### Unreleased
 
+- **`@alxia/react-router/lists`: a connection's nodes.** `nodesOf` returns
+  the nodes of a GraphQL connection's `edges { node }` in order, and `[]` for
+  a missing connection, so a loader stops unwrapping it by hand. See the
+  [lists guide](guide/lists.md#a-connections-nodes-nodesof).
+
 - **`@alxia/react-router/lists`: numbered pages over a cursor connection.**
   `connectionPage` serves a loader's `?page=3` over a GraphQL connection paged
   by cursor: it walks `first`/`after` from the start under the API's cap and
