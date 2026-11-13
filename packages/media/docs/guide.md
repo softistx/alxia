@@ -138,6 +138,42 @@ default, like any handler's. `authorizeWrite` and `throttle` run before a byte
 of the body is read, so a throw there stores nothing. Return `false` for a
 caller you mean to refuse.
 
+### A storage quota, before the body
+
+`throttle` counts uploads; it does not know how big this one is. `quota` is
+given the **declared `Content-Length`** and the request's context, after the
+permission, the throttle, the type and the `maxBytes` checks, and before a byte
+of the body is read, so an upload over the account's storage is refused with
+nothing stored and nothing to delete afterwards:
+
+```ts
+import { defineMediaKind } from '@alxia/media';
+
+declare function usedBytes(tenantId: string): Promise<number>;
+const LIMIT = 5 * 1024 * 1024 * 1024;
+
+export const files = defineMediaKind<{ tenant: { id: string } }>({
+	name: 'files',
+	accept: ['application/pdf'],
+	maxBytes: 50 * 1024 * 1024,
+	authorizeWrite: () => true,
+	authorizeRead: () => true,
+	quota: async ({ tenant }, { declared }) => {
+		// A body with no declared length is held in memory up to maxBytes,
+		// so count the worst case rather than nothing.
+		const needed = declared ?? 50 * 1024 * 1024;
+		if ((await usedBytes(tenant.id)) + needed <= LIMIT) return true;
+		return { code: 'quota_exceeded', status: 402 };
+	},
+});
+```
+
+`true` lets the upload through, `false` is a 403, and a `{ code, status }`
+refusal is answered as it says. The request itself is `ctx.request` when you
+need a header of your own. The declared length is the client's claim: the body
+is still refused if it is longer or shorter, so the claim can only make the
+check stricter than the truth, never let a larger file through.
+
 ## Uploads: memory and deadlines
 
 A body that declares its `Content-Length` streams into the bucket: whatever

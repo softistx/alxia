@@ -39,6 +39,7 @@ TypeScript error.
 - [`400 size_mismatch` or `400 interrupted`](#400-size_mismatch-or-400-interrupted)
 - [`408 stalled`](#408-stalled)
 - [`429 throttled`](#429-throttled)
+- [A `quota` refusal](#a-quota-refusal)
 - [`503 unavailable` after a long upload](#503-unavailable-after-a-long-upload)
 - [`422 unprocessable`](#422-unprocessable)
 - [`400 invalid_crop`](#400-invalid_crop)
@@ -346,6 +347,15 @@ for clients that legitimately pause longer.
 The kind's `throttle` refused. `Retry-After` carries the seconds when it
 returned a number. The permission was already checked, so only callers who may
 upload spend the budget.
+
+### A `quota` refusal
+
+The kind's `quota` refused: `403 forbidden` for `false`, or the code and status
+of the `MediaDenial` it answered (`402 quota_exceeded`, say). It runs after the
+`415` and `413` checks, so a wrong type or a file over `maxBytes` never reaches
+it, and before the body is read. Its `declared` is `undefined` for a chunked
+upload with no `Content-Length`: decide there whether to count `maxBytes` or to
+refuse. A `quota` that throws is a `500`, and stores nothing.
 
 ### `503 unavailable` after a long upload
 

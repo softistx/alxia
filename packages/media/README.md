@@ -104,6 +104,7 @@ they read, and `plugin` refuses an app that does not give it).
 | `authorizeRead(ctx, key)` | may the caller read this key; `false` is a **404**, the answer for a file that is not there, or a refusal of your own. Or `public: true` for a kind anyone may read |
 | `authorizeDelete(ctx, key)` | optional; declaring it mounts `DELETE`; `false` is a 403; `{ code: 'in_use', status: 409 }` refuses with that code and status |
 | `throttle(ctx)` | optional, called after `authorizeWrite` and before a byte is read: `true`/nothing lets it through, `false` is a 429, a number is a 429 with that `Retry-After` |
+| `quota(ctx, { declared, type })` | optional, called after the type and the declared-length checks and before a byte is read: `declared` is the request's `Content-Length` (`undefined` when it sent none), `ctx.request` the request. `true` lets it through, `false` is a 403, `{ code: 'quota_exceeded', status: 402 }` refuses with that code and status |
 | `sizes` | optional names of renditions stored beside the file |
 | `renditions` | optional `{ types, make }`: what each upload is made into, stored under its `sizes` before the `PUT` answers. `withImageRendition` gives one. Its optional `keyExtension` (a file extension) ends every rendition key in it, for a bucket that stores `<size>.webp`; `withImageRendition({ keyExtension: true })` takes the format's |
 | `keepOriginal` | `true` by default. `false` stores the renditions alone: the upload is held in memory (up to `maxBytes`), made into its sizes and never written, so its EXIF/GPS never reaches the bucket; `GET <kind>/<key>` is then a 404. Needs `renditions` |
@@ -121,7 +122,7 @@ content type`, and `renditions type … is not an exact content type`.
 
 A callback that **throws** is not a refusal: its error goes to the app's error
 handling (a `500` by default), as any handler's would. `authorizeWrite` and
-`throttle` run before a byte of the body is read, so nothing is stored.
+`throttle` and `quota` run before a byte of the body is read, so nothing is stored.
 
 ## What an upload checks, in order
 
@@ -129,9 +130,10 @@ handling (a `500` by default), as any handler's would. `authorizeWrite` and
 2. `throttle`: 429.
 3. The `Content-Type` is in `accept`: 415.
 4. The declared `Content-Length` is within `maxBytes`: 413, before the body is read.
-5. The body is not empty: 400.
-6. The first bytes are the type's (PNG, JPEG, GIF, WebP, AVIF, PDF, MP3, AAC (`audio/aac`, ADTS), Ogg, WAV, MP4 audio (`audio/mp4`), MP4 video, QuickTime (`video/quicktime`, brand `qt  `), WebM): 415. With `sniff: 'known'` a type outside this list is not checked; with `sniff: false` none is.
-7. For a kind with `renditions`, once the file is stored: its renditions are
+5. `quota`, given that declared length: 403, or the refusal of your own. Still before the body is read.
+6. The body is not empty: 400.
+7. The first bytes are the type's (PNG, JPEG, GIF, WebP, AVIF, PDF, MP3, AAC (`audio/aac`, ADTS), Ogg, WAV, MP4 audio (`audio/mp4`), MP4 video, QuickTime (`video/quicktime`, brand `qt  `), WebM): 415. With `sniff: 'known'` a type outside this list is not checked; with `sniff: false` none is.
+8. For a kind with `renditions`, once the file is stored: its renditions are
    made and stored. A picture that cannot be made into them is 422 (or 415),
    and the file is removed.
 
@@ -315,7 +317,7 @@ JPEG and WebP. See the [guide](https://github.com/softistx/alxia/blob/develop/pa
 | `newMediaKey`, `isMediaKey`, `mediaObjectKey`, `mediaPlace`, `isMediaKindName`, `MediaKey`, `MediaPlace` | keys, and whether a string is a valid kind name |
 | `MediaRefusal`, `isMediaRefusal`, `MEDIA_REFUSAL_STATUS` | the refusal class, its guard across package copies, and the status of each code |
 | `MEDIA_SIGNATURES` | the content types this package sniffs, each with its signature check |
-| `MediaKindInput`, `MediaKind`, `MediaContext`, `ThrottleDecision` | what `defineMediaKind` takes and gives, what the callbacks read, what `throttle` answers |
+| `MediaKindInput`, `MediaKind`, `MediaContext`, `ThrottleDecision`, `MediaUploadIntent` | what `defineMediaKind` takes and gives, what the callbacks read, what `throttle` answers, what `quota` is given (`declared`, `type`) |
 | `MediaRoutesOptions`, `MediaBucket`, `MediaUpload`, `MediaUploaded` | the options of `mediaRoutes`, the bucket it takes, what a `PUT` answers, what the `uploaded` hook is given |
 | `MediaDenial`, `MediaVerdict` | the refusal an `authorize*` callback may answer (`{ code, status?, params? }`), and `boolean \| MediaDenial` |
 | `MediaRefusalCode`, `MediaRefusalDetails`, `MediaRefusalStatus` | a refusal's code, its extras, its status |

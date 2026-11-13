@@ -101,7 +101,7 @@ export async function upload(
 }
 
 /**
- * The permission, throttle, type and declared length checks, in that order,
+ * The permission, throttle, type, declared length and quota checks, in that order,
  * before a byte of the body is read.
  */
 async function admitted(
@@ -126,12 +126,21 @@ async function admitted(
 		throw new MediaRefusal('unsupported_type', { accept: kind.accept });
 	}
 	const header = request.headers.get('content-length');
-	if (header === null) return { type, declared: undefined };
-	if (!/^\d+$/.test(header.trim())) throw new MediaRefusal('size_mismatch');
-	const declared = Number(header.trim());
-	if (declared === 0) throw new MediaRefusal('empty_body');
-	if (declared > kind.maxBytes) {
-		throw new MediaRefusal('too_large', { limit: kind.maxBytes });
+	let declared: number | undefined;
+	if (header !== null) {
+		if (!/^\d+$/.test(header.trim())) throw new MediaRefusal('size_mismatch');
+		declared = Number(header.trim());
+		if (declared === 0) throw new MediaRefusal('empty_body');
+		if (declared > kind.maxBytes) {
+			throw new MediaRefusal('too_large', { limit: kind.maxBytes });
+		}
+	}
+	if (kind.quota !== undefined) {
+		const over = refusalOfVerdict(
+			await kind.quota(ctx, { declared, type }),
+			new MediaRefusal('forbidden'),
+		);
+		if (over !== undefined) throw over;
 	}
 	return { type, declared };
 }
@@ -162,7 +171,8 @@ async function held(
  * Stores the request's body as a new file of `kind`. In order: the caller
  * may write, the kind's throttle lets it through (before a byte is read),
  * the type is one the kind accepts, the declared length is within the
- * limit, the first bytes are the type's. A body that declares its length
+ * limit, the kind's quota (given that declared length, still before a byte
+ * is read) lets it through, the first bytes are the type's. A body that declares its length
  * streams straight into the bucket; one that does not is held in memory up
  * to the kind's `maxBytes` (and refused past it), because the bucket needs
  * the length before the first byte; so is every body of a kind with

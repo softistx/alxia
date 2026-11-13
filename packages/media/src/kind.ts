@@ -9,18 +9,19 @@ import { canSniff } from './sniff';
 
 export { essenceOf };
 
-type MaybePromise<T> = T | Promise<T>;
+import type {
+	MaybePromise,
+	MediaQuota,
+	MediaThrottle,
+	MediaUploadIntent,
+	ThrottleDecision,
+} from './kind-callbacks';
+
+export type { MediaUploadIntent, ThrottleDecision };
 
 /** What a kind's callbacks read: the request's context, and what the app's middlewares added before the routes. */
 export type MediaContext<Requires extends object = Empty> = BaseContext &
 	Requires;
-
-/**
- * What a kind's `throttle` answers: `true` (or nothing) lets the upload
- * through; `false` refuses it 429; a number refuses it 429 with that many
- * seconds in `Retry-After`.
- */
-export type ThrottleDecision = boolean | number | undefined | void;
 
 interface KindBase<Requires extends object> {
 	/**
@@ -54,9 +55,13 @@ interface KindBase<Requires extends object> {
 	 * Called once the upload is permitted, before a byte of the body is read:
 	 * count it against the account's limit here. See `ThrottleDecision`.
 	 */
-	readonly throttle?: (
-		ctx: MediaContext<Requires>,
-	) => MaybePromise<ThrottleDecision>;
+	readonly throttle?: MediaThrottle<MediaContext<Requires>>;
+	/**
+	 * Called after the type and declared-length checks, before a byte of the
+	 * body is read: refuse an upload over a storage quota here. See
+	 * `MediaQuota`; `false` is a 403, a `MediaDenial` is answered as it says.
+	 */
+	readonly quota?: MediaQuota<MediaContext<Requires>>;
 	/**
 	 * Named renditions stored beside the file (`<kind>/<key>/<size>`), served
 	 * by `GET <prefix>/<kind>/<key>/<size>`. A `GET` never makes one: the
@@ -143,9 +148,8 @@ export interface MediaKind<Requires extends object = Empty> {
 				key: MediaKey,
 		  ) => MaybePromise<MediaVerdict>)
 		| undefined;
-	readonly throttle:
-		| ((ctx: MediaContext<Requires>) => MaybePromise<ThrottleDecision>)
-		| undefined;
+	readonly throttle: MediaThrottle<MediaContext<Requires>> | undefined;
+	readonly quota: MediaQuota<MediaContext<Requires>> | undefined;
 }
 
 /**
@@ -239,5 +243,6 @@ export function defineMediaKind<Requires extends object = Empty>(
 		authorizeRead: input.authorizeRead ?? (() => true),
 		authorizeDelete: input.authorizeDelete,
 		throttle: input.throttle,
+		quota: input.quota,
 	};
 }

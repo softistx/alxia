@@ -13,6 +13,7 @@ export {
 	type MediaContext,
 	type MediaKind,
 	type MediaKindInput,
+	type MediaUploadIntent,
 	type ThrottleDecision,
 } from './kind';
 export {
