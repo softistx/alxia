@@ -11,6 +11,8 @@ export { essenceOf };
 
 import type {
 	MaybePromise,
+	MediaQuota,
+	MediaThrottle,
 	MediaUploadIntent,
 	ThrottleDecision,
 } from './kind-callbacks';
@@ -53,22 +55,13 @@ interface KindBase<Requires extends object> {
 	 * Called once the upload is permitted, before a byte of the body is read:
 	 * count it against the account's limit here. See `ThrottleDecision`.
 	 */
-	readonly throttle?: (
-		ctx: MediaContext<Requires>,
-	) => MaybePromise<ThrottleDecision>;
+	readonly throttle?: MediaThrottle<MediaContext<Requires>>;
 	/**
-	 * Called once the upload is permitted, throttled, of an accepted type and
-	 * within `maxBytes` by its declared length, and still before a byte of the
-	 * body is read: refuse an upload over the account's storage quota here.
-	 * `upload.declared` is the declared `Content-Length` (`undefined` when the
-	 * request declared none); `ctx.request` is the request. `true` lets it
-	 * through, `false` is a 403, a `MediaDenial` is answered as it says
-	 * (`{ code: 'quota_exceeded', status: 402 }`).
+	 * Called after the type and declared-length checks, before a byte of the
+	 * body is read: refuse an upload over a storage quota here. See
+	 * `MediaQuota`; `false` is a 403, a `MediaDenial` is answered as it says.
 	 */
-	readonly quota?: (
-		ctx: MediaContext<Requires>,
-		upload: MediaUploadIntent,
-	) => MaybePromise<MediaVerdict>;
+	readonly quota?: MediaQuota<MediaContext<Requires>>;
 	/**
 	 * Named renditions stored beside the file (`<kind>/<key>/<size>`), served
 	 * by `GET <prefix>/<kind>/<key>/<size>`. A `GET` never makes one: the
@@ -155,15 +148,8 @@ export interface MediaKind<Requires extends object = Empty> {
 				key: MediaKey,
 		  ) => MaybePromise<MediaVerdict>)
 		| undefined;
-	readonly throttle:
-		| ((ctx: MediaContext<Requires>) => MaybePromise<ThrottleDecision>)
-		| undefined;
-	readonly quota:
-		| ((
-				ctx: MediaContext<Requires>,
-				upload: MediaUploadIntent,
-		  ) => MaybePromise<MediaVerdict>)
-		| undefined;
+	readonly throttle: MediaThrottle<MediaContext<Requires>> | undefined;
+	readonly quota: MediaQuota<MediaContext<Requires>> | undefined;
 }
 
 /**
