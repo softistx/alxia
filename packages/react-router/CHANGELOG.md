@@ -1,5 +1,11 @@
 # @alxia/react-router
 
+## 0.65.0
+
+### Minor Changes
+
+- [#737](https://github.com/softistx/alxia/pull/737) [`72cac54`](https://github.com/softistx/alxia/commit/72cac549fd5636c9d712f642b685646546cc9162) Thanks [@SteveGT96](https://github.com/SteveGT96)! - New subpath `@alxia/react-router/oidc`: a BFF as the relying party of an external OpenID Connect issuer. `oidcClient({ issuer, clientId, clientSecret?, redirectUri, secret, name, secure, … })` gives `signIn` (authorization code + PKCE S256, state and nonce in a short-lived `__Host-` challenge cookie), `callback` (state check, code exchange with `client_secret_basic`, id token validated against the issuer's JWKS: `iss`, `aud`, `exp`, `nonce`), `oidcUser` and `requireOidcUser` (a sealed `__Host-` token cookie, single-flight refresh before expiry, a redirect to sign-in with a safe `next`) and `logout` (RP-initiated, with `id_token_hint`). `jose` 6 is a new optional peer, for `/oidc`.
+
 ## 0.64.0
 
 ### Minor Changes
