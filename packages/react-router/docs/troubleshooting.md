@@ -563,6 +563,20 @@ build, whatever `NODE_ENV` says; only an explicit `mode` changes it.
 reactRouter(app, { build, client: 'build/client', mode: 'production' });
 ```
 
+### A promise-based form shows a success after a refused token, or "unreachable" on a link route
+
+**When:** a page posts to a mail-link route with `fetch` and the form either
+accepts a refused token or shows its fallback message.
+
+**Why:** `linkArgs` and the link helpers answer with a 302, and `fetch`
+follows it and reads the next page. Or the route has a component: React
+Router then answers a `fetch` POST with the page's HTML, not the action's JSON.
+
+**Fix:** make the route a resource route (an `action` and no default
+export), wrap the action in `handingOver`, and post with `postLinkArgs` or
+`postLinkRequest`, which send the `X-Alxia-Link: json` header it looks for.
+See [the guide](guide/session.md#a-page-that-posts-with-fetch).
+
 ### ``You made a POST request to "/" but did not provide an `action` for route "root", so there is no way to handle the request.``
 
 React Router prints it, and answers `405`.

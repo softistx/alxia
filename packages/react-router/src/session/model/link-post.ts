@@ -4,11 +4,20 @@ export type LinkPostRefusal<F extends string = string> = {
 	retryAfter?: number | undefined;
 } & { [K in F]?: string | undefined };
 
+/** The request header that asks a link route for its redirects as data; `postLinkArgs` sends it. */
+export const LINK_JSON_HEADER = 'x-alxia-link';
+
 export interface LinkPostOptions {
 	/** The `fetch` to use; the global one by default. */
 	readonly fetch?: typeof fetch | undefined;
-	/** Where a `{ redirect }` answer leads; `window.location.assign` by default. */
-	readonly navigate?: ((location: string) => void) | undefined;
+	/**
+	 * Where a `{ redirect }` answer leads; `location.assign`, or
+	 * `location.replace` when the answer says `replace` (the token page's
+	 * entry must not stay in the history), by default.
+	 */
+	readonly navigate?:
+		| ((location: string, how: { readonly replace: boolean }) => void)
+		| undefined;
 	/** The form's message for a failed call or an answer with no shape; English by default. */
 	readonly unreachable?: string | undefined;
 }
@@ -39,7 +48,10 @@ export async function postLinkArgs<const F extends string>(
 	try {
 		const response = await send(path, {
 			method: 'POST',
-			headers: { 'content-type': 'application/json' },
+			headers: {
+				'content-type': 'application/json',
+				[LINK_JSON_HEADER]: 'json',
+			},
 			body: JSON.stringify(body),
 			credentials: 'same-origin',
 		});
@@ -53,7 +65,14 @@ export async function postLinkArgs<const F extends string>(
 	}
 	const redirect = text(answer?.['redirect']);
 	if (ok && redirect !== undefined) {
-		(options.navigate ?? ((to) => globalThis.location.assign(to)))(redirect);
+		const replace = answer?.['replace'] === true;
+		(
+			options.navigate ??
+			((to, how) =>
+				how.replace
+					? globalThis.location.replace(to)
+					: globalThis.location.assign(to))
+		)(redirect, { replace });
 		return undefined;
 	}
 	if (ok && answer?.['sent'] === true) return undefined;

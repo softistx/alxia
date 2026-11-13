@@ -1471,38 +1471,68 @@ out of any `Referer`.
 A link route's redirects (an end state, a refused token) are 302s: `fetch`
 follows them and reads the next page, so a promise-based form (material's
 `EmailRequestForm`, `NewPasswordForm`) would show a success. Wrap the action
-in `handingOver` and every redirect, returned or thrown (`linkArgs` throws a
-302 for a code the schema refuses), becomes a 200 `{ redirect: location }`
-with its other headers (the cookies) kept. `handOver(response)` does it for
-one response. Other answers pass through.
+in `handingOver`: for a request that carries the `X-Alxia-Link: json` header
+(`postLinkArgs` sends it), every redirect, returned or thrown (`linkArgs`
+throws a 302 for a code the schema refuses), becomes a 200
+`{ redirect: location }` with its other headers (the cookies) kept, and
+`replace: true` when the redirect replaces the history entry (the token's).
+A native form post or a `<Form>` has no header, so it keeps its redirect.
+`handOver(response)` does the swap for one response, whatever the request.
+Other answers pass through.
+
+The route must be a resource route (a module with an `action` and no default
+export). On a route that has a component, React Router answers a `fetch`
+POST with the page's HTML and the action's data inside it, which the page
+cannot read as JSON; the form would show its "unreachable" message.
 
 ```ts
 import { handingOver } from '@alxia/react-router/session';
 import { z } from 'zod';
 
-const schema = z.object({ token: z.string().min(1).max(200) });
+// app/routes/forgot.ts: the request for the mail
+export const action = handingOver(async ({ request }: { request: Request }) =>
+	links.requestLink(() => sendResetMail(request), { request, language: 'en' }),
+);
 
+// app/routes/reset.ts: the new password, a token spent
+const schema = z.object({
+	token: z.string().min(1).max(200),
+	password: z.string().min(8),
+});
 export const action = handingOver(async ({ request }: { request: Request }) => {
-	await links.linkArgs(schema, request, '/reset');
-	return links.requestLink(async () => undefined, { request, language: 'en' });
+	const { token, password } = await links.linkArgs(schema, request, '/reset');
+	const spent = await links.spendToken(() => resetPassword(token, password), {
+		request,
+		language: 'en',
+		path: '/reset',
+		fields: ['password'],
+		states: { 'auth.errors.invalid-token': 'invalid' },
+	});
+	return spent.ok ? links.afterReset(request) : links.answerOf(spent);
 });
 ```
 
-On the page, `postLinkRequest(path, email)` and `postLinkArgs(path, body,
-fields)` (from `@alxia/react-router/session/model`, no import at all) post
-the JSON and return what the form's `onSubmit` takes: `undefined` when the
-answer is accepted (`sent`) or a `{ redirect }` is followed
-(`window.location.assign`, or `options.navigate`), else
-`{ form, retryAfter, ...fields }`, `fields` naming the `fieldErrors` to carry
-over. A network failure or an answer with no shape is the form's message,
-never a success; `unreachable` in the options words that message in the
-app's language (English by default). `postLinkRequest` posts `{ input: { email } }` and carries
-`email`.
+On the page, `postLinkRequest(path, email, options?)` and
+`postLinkArgs(path, body, fields, options?)`, from
+`@alxia/react-router/session/model` (a module that pulls in no other module
+and is safe in a component), post the JSON and return what the form's
+`onSubmit` takes: `undefined` when the answer is accepted (`sent`) or a
+`{ redirect }` is followed, else `{ form, retryAfter, ...fields }`, `fields`
+naming the `fieldErrors` to carry over. A refused answer (status 400 and up)
+is never followed. `postLinkRequest` posts `{ input: { email } }` and carries
+`email`. The options:
+
+- `fetch`: the `fetch` to use, the global one by default.
+- `navigate(location, { replace })`: where a `{ redirect }` leads;
+  `location.assign`, or `location.replace` when the answer says `replace`.
+- `unreachable`: the form's message for a failed call or an answer with no
+  shape, in the app's language (English by default); it is never a success.
 
 ```ts
 import { postLinkArgs, postLinkRequest } from '@alxia/react-router/session/model';
 
-export const onRequest = (email: string) => postLinkRequest('/forgot', email);
+export const onRequest = (email: string) =>
+	postLinkRequest('/forgot', email, { unreachable: 'Une erreur est survenue.' });
 export const onReset = (token: string, password: string) =>
 	postLinkArgs('/reset', { token, password }, ['password']);
 ```

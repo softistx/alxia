@@ -1,4 +1,5 @@
 export {
+	LINK_JSON_HEADER,
 	type LinkPostOptions,
 	type LinkPostRefusal,
 	postLinkArgs,

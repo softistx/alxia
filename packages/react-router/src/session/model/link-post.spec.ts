@@ -86,4 +86,43 @@ describe('postLinkArgs', () => {
 		});
 		expect(down?.form).toBe('Hors ligne.');
 	});
+
+	test('replace follows with location.replace semantics', async () => {
+		const seen: [string, boolean][] = [];
+		await postLinkArgs('/x', {}, [], {
+			fetch: answering({ redirect: '/sign-in', replace: true }),
+			navigate: (l, { replace }) => seen.push([l, replace]),
+		});
+		expect(seen).toEqual([['/sign-in', true]]);
+	});
+
+	test('a refused answer carrying { redirect } or { sent } is not followed', async () => {
+		const to: string[] = [];
+		const redirected = await postLinkArgs('/x', {}, ['password'], {
+			fetch: answering({ redirect: '/x' }, 500),
+			navigate: (l) => to.push(l),
+		});
+		expect(to).toEqual([]);
+		expect(redirected?.form).toBeTruthy();
+		const sent = await postLinkArgs('/x', {}, ['password'], {
+			fetch: answering({ sent: true }, 500),
+		});
+		expect(sent?.form).toBeTruthy();
+	});
+
+	test('posts JSON with the marker header, POST and same-origin credentials', async () => {
+		let seen: RequestInit | undefined;
+		await postLinkArgs('/x', { a: 1 }, [], {
+			fetch: (async (_u: string, init: RequestInit) => {
+				seen = init;
+				return Response.json({ sent: true });
+			}) as unknown as typeof fetch,
+		});
+		expect(seen?.method).toBe('POST');
+		expect(seen?.credentials).toBe('same-origin');
+		expect(seen?.headers).toEqual({
+			'content-type': 'application/json',
+			'x-alxia-link': 'json',
+		});
+	});
 });
