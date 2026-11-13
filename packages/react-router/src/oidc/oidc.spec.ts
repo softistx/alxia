@@ -462,6 +462,27 @@ describe('requireOidcUser and refresh', () => {
 		expect(fake.tokenCalls.at(-1)?.body.get('refresh_token')).toBe('refresh-2');
 	});
 
+	test('tokenParams ride on the code exchange and the refresh, and never override the flow', async () => {
+		const { fake, oidc, cookie } = await signedIn(
+			{ expiresIn: 120 },
+			{
+				tokenParams: {
+					resource: 'https://app.example/api',
+					grant_type: 'bogus',
+				},
+			},
+		);
+		expect(fake.tokenCalls[0]?.grant).toBe('authorization_code');
+		expect(fake.tokenCalls[0]?.body.get('resource')).toBe(
+			'https://app.example/api',
+		);
+		fake.clock += 90_000;
+		await oidc.requireOidcUser(new Request(`${APP}/`, { headers: { cookie } }));
+		const refresh = fake.tokenCalls.at(-1);
+		expect(refresh?.grant).toBe('refresh_token');
+		expect(refresh?.body.get('resource')).toBe('https://app.example/api');
+	});
+
 	test('a refresh without an id token keeps the stored one though it expired', async () => {
 		const { fake, oidc, cookie } = await signedIn({ expiresIn: 120 });
 		fake.refreshOmitsIdToken = true;
