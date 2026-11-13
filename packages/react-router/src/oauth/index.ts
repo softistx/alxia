@@ -14,7 +14,11 @@ export {
 	type RouteRefusal,
 	routeRefusalStatus,
 } from '../errors/route-refusal';
-export type { ConsentAnswer, ConsentDecisionIntent } from './answer';
+export type {
+	ConsentAnswer,
+	ConsentBound,
+	ConsentDecisionIntent,
+} from './answer';
 export {
 	type ConsentInput,
 	type ConsentOptions,

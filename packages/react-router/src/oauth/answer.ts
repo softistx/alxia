@@ -2,6 +2,16 @@
 export type ConsentDecisionIntent = 'approve' | 'deny';
 
 /**
+ * What a grant is bound to: the one workspace, account or tenant the viewer
+ * chose in the consent page's picker, as janus stores it (`{ type, id }`).
+ * A type only, as the answer is.
+ */
+export interface ConsentBound {
+	readonly type: string;
+	readonly id: string;
+}
+
+/**
  * What the consent action answers a page's fetcher, and what the page's
  * `useConsent` reads. A type only: it is erased from both bundles.
  */

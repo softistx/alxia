@@ -1478,6 +1478,7 @@ throws a 302 for a code the schema refuses), becomes a 200
 `replace: true` when the redirect replaces the history entry (the token's).
 A native form post or a `<Form>` has no header, so it keeps its redirect.
 `handOver(response)` does the swap for one response, whatever the request.
+Other answers pass through.
 
 The route must be a resource route (a module with an `action` and no default
 export), at a path of its own: `/forgot/submit` beside the `/forgot` page,
@@ -1501,13 +1502,13 @@ import { handingOver } from '@alxia/react-router/session';
 import { redirect } from 'react-router';
 import { z } from 'zod';
 
-// app/routes/forgot.submit.ts: the request for the mail
+// app/routes/forgot_.submit.ts: the request for the mail
 export const loader = () => redirect('/forgot');
 export const action = handingOver(async ({ request }: { request: Request }) =>
 	links.requestLink(() => sendResetMail(request), { request, language: 'en' }),
 );
 
-// app/routes/reset.submit.ts: the new password, a token spent
+// app/routes/reset_.submit.ts: the new password, a token spent
 const schema = z.object({
 	token: z.string().min(1).max(200),
 	password: z.string().min(8),

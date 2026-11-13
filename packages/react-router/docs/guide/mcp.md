@@ -5,7 +5,8 @@ app is a BFF, so it relays the API's MCP server and OAuth endpoints instead of
 exposing the API itself. `@alxia/react-router/mcp` is that relay.
 
 It imports `@alxia/proxy`, an optional peer of the package that your app
-installs (`bun add @alxia/proxy`) and, for types only, `@alxia/core`.
+installs (`bun add @alxia/proxy`), and `@alxia/core` (a required peer) for the
+list of paths it relays, `MCP_RELAY_PATHS`.
 
 ## Relay the endpoints
 
@@ -37,16 +38,59 @@ export default createServer({
 
 ## The paths
 
-Exactly these, whatever the method:
+Exactly `MCP_RELAY_PATHS` of `@alxia/core`, whatever the method:
 
 - `/mcp`
 - `/.well-known/oauth-authorization-server`
 - `/.well-known/oauth-protected-resource/mcp`
 - `/oauth/authorize`, `/oauth/token`, `/oauth/register`, `/oauth/revoke`
 
+The API and your deploy read the same list, so the three never drift apart
+(see the next section).
+
 `/oauth/consent` is a page of your app (see [the consent screen](oauth.md)) and
 is **not** relayed. Neither is any other path (`/mcp/`, `/mcp/x`,
 `/oauth/other`): they fall through to your routes.
+
+## Let the API accept them from the relay alone
+
+The API serves these paths on its own address too. Make it refuse any request
+that did not come through the relay, with the same secret the relay sets:
+
+```ts
+// the API
+import { alxia, forwardedIp, MCP_RELAY_PATHS, requireProxySecret } from '@alxia/core';
+
+// unset in development: the API then serves those paths to anyone, as it does without a relay
+const value = process.env.API_PROXY_SECRET;
+const secret = value ? { header: 'x-app-proxy-secret', value } : undefined;
+
+const api = alxia({ ip: forwardedIp({ trusted: 1, ...(secret && { secret }) }) });
+
+export const app = secret
+	? api.use(requireProxySecret({ paths: MCP_RELAY_PATHS, secret }))
+	: api;
+```
+
+A request to one of the paths without the header answers 403
+`{ "error": "proxy_secret_required" }`. Using the same header and value as
+`forwardedIp`'s `secret` means one secret proves the relay for both its
+forwarded address and its paths. See
+[Serving: paths only the relay reaches](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/serving.md#paths-only-the-relay-reaches).
+
+## Rate-limit the OAuth endpoints
+
+`/oauth/register` and `/oauth/authorize` answer anonymous callers. A reverse
+proxy in front of the app can limit them by path with `OAUTH_LIMITED_PATHS`
+of `@alxia/core`, the four OAuth endpoints (`/oauth/consent` is your page and
+is not among them):
+
+```ts
+import { OAUTH_LIMITED_PATHS } from '@alxia/core';
+
+// one rule per path, in the proxy's own configuration language
+for (const path of OAUTH_LIMITED_PATHS) console.log(`limit ${path}`);
+```
 
 ## What the API receives
 

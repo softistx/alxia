@@ -53,6 +53,19 @@ describe('/oauth/react', () => {
 	});
 });
 
+describe('/api-keys', () => {
+	test('imports react-router alone: no core, no node: module, no bun', async () => {
+		const imports = await importsOf(join(DIST, 'api-keys/index.js'));
+		expect([...new Set(imports)]).toEqual(['react-router']);
+	});
+
+	test('shares no chunk with the main entry', async () => {
+		const keys = await filesOf(join(DIST, 'api-keys/index.js'));
+		const main = await filesOf(join(DIST, 'index.js'));
+		expect([...keys].filter((file) => main.has(file))).toEqual([]);
+	});
+});
+
 describe('/oauth', () => {
 	test('imports react-router alone: no core, no node: module, no bun', async () => {
 		const imports = await importsOf(join(DIST, 'oauth/index.js'));

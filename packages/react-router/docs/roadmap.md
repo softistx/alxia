@@ -76,7 +76,7 @@ number on it. Every release, with each change it made, is in
 
 ## Next
 
-- **MCP relay** (`@alxia/react-router/mcp`): an app serves an API's MCP and OAuth endpoints on its own origin, relayed as a `beforeAll` plugin. The relay forwards the client address and a shared secret, strips cookies and session credentials, streams responses, caps body sizes and hardens the response headers.
+Nothing queued; see Later.
 
 ## Later
 
@@ -127,6 +127,20 @@ number on it. Every release, with each change it made, is in
 
 ### Unreleased
 
+- **`@alxia/react-router/api-keys`: a user's API keys.** `apiKeys` lists
+  them newest first, creates one with a secret shown once (never cached),
+  revokes one (an unknown key counts as revoked) and answers a step-up for
+  the page to replay. See the [API keys guide](guide/api-keys.md).
+
+- **Bind an OAuth grant to what the user picks.** `oauthConsent` takes
+  `choices` (what the picker offers) and `requireBound`, passes the posted
+  `bound: { type, id }` to `approve`, and `useConsent`'s `approve(bound)`
+  posts it. See the [OAuth guide](guide/oauth.md#binding-the-grant-to-something-the-user-picks).
+
+- **`mcpRelay` reads core's `MCP_RELAY_PATHS`.** The relay, the API's
+  `requireProxySecret` and a deploy's rate limits share one list. See the
+  [MCP guide](guide/mcp.md#let-the-api-accept-them-from-the-relay-alone).
+
 - **`@alxia/react-router/session`: a mail-link route for `fetch`.**
   `handingOver` answers a request that asks for it (`postLinkArgs` does) with
   a link route's redirects as `{ redirect, replace? }` data, cookies kept, and
@@ -175,6 +189,12 @@ number on it. Every release, with each change it made, is in
   once when the user comes back to the page after being away for at least
   `minHiddenMs` (30 s by default), with no timer. See [Fresh data on
   return](guide/fetcher.md#fresh-data-on-return-userevalidateonfocusoptions).
+
+### 0.52.0
+
+- **MCP relay** (`@alxia/react-router/mcp`): an app serves an API's MCP and
+  OAuth endpoints on its own origin, relayed as a `beforeAll` plugin. See the
+  [MCP guide](guide/mcp.md).
 
 ### 0.41.0
 

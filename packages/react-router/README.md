@@ -95,7 +95,7 @@ client's files and the app's middlewares. So does React Router's prerendering.
 optional peer, for `/vite`; `react` 19 is an optional peer, for `/pwa/react`, `/fetcher`, `/lists`, `/navigation` and `/oauth/react`; `jose` 6 is an optional peer, for `/oidc`. The six `workbox-*`
 packages (`workbox-core`, `workbox-expiration`, `workbox-navigation-preload`,
 `workbox-precaching`, `workbox-routing`, `workbox-strategies`) are optional
-peers too, for `/pwa/worker` (the [PWA section](#installable-and-offline-pwa) has the install line). `@alxia/proxy` is an optional peer, for `/mcp` (`bun add @alxia/proxy`). `react-hook-form` (7.55 or later) is an optional peer: `SectionForm`, the form `useSectionSave` and `useRowSave` take from `/fetcher`, is the shape of its `useForm()` result. `/errors` imports `react-router`, a required peer that is already installed. The package declares no dependency.
+peers too, for `/pwa/worker` (the [PWA section](#installable-and-offline-pwa) has the install line). `@alxia/proxy` is an optional peer, for `/mcp` (`bun add @alxia/proxy`); `/mcp` also reads `@alxia/core`'s `MCP_RELAY_PATHS`. `react-hook-form` (7.55 or later) is an optional peer: `SectionForm`, the form `useSectionSave` and `useRowSave` take from `/fetcher`, is the shape of its `useForm()` result. `/errors` imports `react-router`, a required peer that is already installed. The package declares no dependency.
 
 Its `typescript` peer is 6 or 7. The template's TypeScript 5.9 typechecks,
 but `bun add` warns about it; `bun add -d typescript@^6` silences the
@@ -1195,7 +1195,8 @@ on the app's own origin, so an MCP client only ever talks to the BFF.
 `/oauth/token`, `/oauth/register`, `/oauth/revoke`,
 `/.well-known/oauth-authorization-server` and
 `/.well-known/oauth-protected-resource/mcp` to the API. `/oauth/consent` (your
-consent route) and every other path stay the app's.
+consent route) and every other path stay the app's. The list is `MCP_RELAY_PATHS` of `@alxia/core`, which the API can guard with
+`requireProxySecret` so it accepts them from the relay alone ([MCP guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/mcp.md#let-the-api-accept-them-from-the-relay-alone)).
 
 The relay runs on `@alxia/proxy`, an optional peer the app installs:
 `bun add @alxia/proxy` (without it, see
@@ -1536,7 +1537,7 @@ const consent = oauthConsent({
 	deny: async ({ id }, caller) => (await execute(DenyOAuthRequestMutation, { id }, caller)).denyOAuthRequest,
 });
 
-export const loader = ({ request }: Route.LoaderArgs) => consent.loader(request); // { pending, viewer }, no-store
+export const loader = ({ request }: Route.LoaderArgs) => consent.loader(request); // { pending, viewer, choices }, no-store
 export const action = ({ context, request }: Route.ActionArgs) => consent.action(request, alxiaOf(context).language);
 export const shouldRevalidate = consentShouldRevalidate;
 
@@ -1549,7 +1550,7 @@ export default function Consent({ loaderData }: Route.ComponentProps) {
 	});
 	return (
 		<>
-			<button type="button" disabled={Boolean(pending)} onClick={approve}>Allow</button>
+			<button type="button" disabled={Boolean(pending)} onClick={() => approve()}>Allow</button>
 			<button type="button" disabled={Boolean(pending)} onClick={deny}>Deny</button>
 			{expired ? <p role="alert">This request has expired.</p> : null}
 			{error ? <p role="alert">{error}</p> : null}
@@ -1558,6 +1559,11 @@ export default function Consent({ loaderData }: Route.ComponentProps) {
 	);
 }
 ```
+
+When the grant belongs to something the viewer picks (a workspace), give `choices` (the loader answers them) and
+`requireBound`, and the page calls `approve({ type, id })`; `approve` of `oauthConsent` receives it as `bound`
+([binding a grant](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/oauth.md#binding-the-grant-to-something-the-user-picks)).
+Call `approve` from an arrow function, not as `onClick={approve}`.
 
 A decision lands as a hard navigation to the client's callback (only `http:` and `https:` are followed); a session not
 confirmed lately opens the shared step-up and the decision is posted again by itself. See the
@@ -1577,6 +1583,35 @@ const grants = oauthGrants({
 const apps = await grants.list(caller); // newest first
 const { status } = await grants.revoke(caller, apps[0].id); // 'revoked' | 'already-revoked' | 'step-up'
 ```
+
+## A user's API keys
+
+`@alxia/react-router/api-keys` (`react-router` is its only import) lists a user's API keys, creates one behind a step-up and
+revokes one. A creation answers the secret once, `no-store`; a revocation of a key the API no longer knows counts as done.
+
+```ts
+// app/routes/account/keys.tsx
+import { alxiaOf } from '@alxia/react-router';
+import { apiKeys } from '@alxia/react-router/api-keys';
+import { jsonActions } from '@alxia/react-router/errors';
+import type { Route } from './+types/keys';
+
+const keys = apiKeys({
+	errors, // your createApiErrors(...)
+	list: async (caller) => (await execute(ApiKeysQuery, {}, caller)).apiKeys,
+	create: async (caller, input: { name: string }) =>
+		(await execute(CreateApiKeyMutation, { input }, caller)).createApiKey, // { secret, apiKey }
+	revoke: (caller, id) => execute(RevokeApiKeyMutation, { id }, caller),
+});
+const { readJson } = jsonActions(); // the same-site check, then the JSON body
+
+export const loader = async ({ request }: Route.LoaderArgs) => ({ keys: await keys.list(sessionCaller(request)) }); // newest first
+export const action = async ({ context, request }: Route.ActionArgs) =>
+	keys.create(sessionCaller(request), (await readJson(request)) as { name: string }, alxiaOf(context).language);
+```
+
+The page replays a refused creation with `useStepUpReplay` and shows the secret from its fetcher, once. See the
+[API keys guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/api-keys.md).
 
 ## A relying party of an external OpenID Connect issuer
 
@@ -1863,7 +1898,7 @@ From `@alxia/react-router/oauth` (`react-router` is its only package import):
 
 | export | |
 | --- | --- |
-| `oauthConsent({ json, errors, viewer, caller, find, approve, deny, notFound?, stepUpRequired? })`, `ConsentOptions`, `ConsentRoute`, `ConsentRedirect`, `ConsentInput` | `{ loader(request), action(request, language) }` for the consent route: the loader answers `{ pending, viewer }` with `Cache-Control: no-store` (a 404 with `pending: null` for an unknown request); the action approves or denies the posted JSON and answers a `ConsentAnswer` |
+| `oauthConsent({ json, errors, viewer, caller, find, approve, deny, choices?, requireBound?, notFound?, stepUpRequired? })`, `ConsentOptions`, `ConsentRoute`, `ConsentRedirect`, `ConsentInput`, `ConsentBound` | `{ loader(request), action(request, language) }` for the consent route: the loader answers `{ pending, viewer, choices }` with `Cache-Control: no-store` (a 404 with `pending: null` for an unknown request); the action approves or denies the posted JSON and answers a `ConsentAnswer` |
 | `oauthGrants({ list, revoke, scopes?, notFound?, stepUpRequired? })`, `GrantsOptions`, `GrantsRoute`, `GrantScope`, `GrantScopeInfo` (each takes the key type `K extends string`, inferred from `scopes`), `GrantLike`, `ListedGrant`, `RevokeResult` | `{ list(ctx), revoke(ctx, id) }` for the connected apps: grants newest first with mapped scopes; `revoke` answers `revoked`, `already-revoked` or `step-up` |
 | `consentShouldRevalidate(args)` | the route's `shouldRevalidate`: `false` after a submission, React Router's default otherwise |
 | `requestIdOf(url)` | the `request_id` (else `request`) of an authorization link, trimmed; `undefined` when empty |
@@ -1878,11 +1913,18 @@ From `@alxia/react-router/oidc` (`react-router`, `/session`'s cookies and `jose`
 | `oidcClient(options)`, `OidcOptions`, `OidcClient`, `OidcUser` | `{ signIn(request), callback(request), oidcUser(request), requireOidcUser(request), logout(request), names }`; `oidcUser` is `{ claims, accessToken, idToken, expiresAt, headers }` |
 | `OidcError`, `OidcErrorCode` | what `callback` throws: a `code` and the `headers` that clear the spent challenge |
 
+From `@alxia/react-router/api-keys` (`react-router` is its only import):
+
+| export | |
+| --- | --- |
+| `apiKeys({ errors, list, create, revoke, notFound?, stepUpRequired? })`, `ApiKeysOptions`, `ApiKeysRoute`, `ApiKeyLike`, `CreatedApiKey` | `{ list(ctx), create(ctx, input, language), revoke(ctx, id, language) }`: the keys newest first; a creation answers `CreateKeyAnswer` (`{ ok: true, intent: 'create-key', secret, apiKey }`, `no-store`, or a refusal with `stepUp`); a revocation answers `RevokeKeyAnswer` (an unknown key is `alreadyRevoked`) |
+| `CreateKeyAnswer`, `RevokeKeyAnswer` | what the page's fetcher reads |
+
 From `@alxia/react-router/oauth/react` (`react` and `react-router` are its only imports):
 
 | export | |
 | --- | --- |
-| `useConsent(requestId, { request, confirm, go?, action? })`, `UseConsentOptions` | `{ approve, deny, pending, expired, error, dialogProps }`: posts the decision as JSON, replays it after the shared step-up (`useStepUpReplay`), follows the callback with a hard navigation (`go`) and holds `pending` until the page is left |
+| `useConsent(requestId, { request, confirm, go?, action? })`, `UseConsentOptions` | `{ approve(bound?), deny, pending, expired, error, dialogProps }`: posts the decision as JSON (`approve`'s `bound`, a `ConsentBound`, with it), replays it after the shared step-up (`useStepUpReplay`), follows the callback with a hard navigation (`go`) and holds `pending` until the page is left |
 
 From `@alxia/react-router/link` (`react` and `react-router` are its only imports; it renders on the server):
 
@@ -1907,7 +1949,7 @@ From `@alxia/react-router/mcp` (needs `@alxia/proxy`, installed by the app):
 
 | export | |
 | --- | --- |
-| `mcpRelay({ api, secret: { header, value }, timeout? })`, `McpRelayOptions` | a `beforeAll` plugin relaying the MCP and OAuth paths to `api`; see the guide |
+| `mcpRelay({ api, secret: { header, value }, timeout? })`, `McpRelayOptions` | a `beforeAll` plugin relaying the paths of `MCP_RELAY_PATHS` (`@alxia/core`) to `api`; see the guide |
 
 From `@alxia/react-router/subscription` (no import, no peer):
 
@@ -1966,6 +2008,7 @@ The `alxia-react-router` bin, run with `bunx`:
 - [Focus and fade on navigation](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/navigation.md): `useFocusOnNavigate`, `useRouteTransition`: focus on the page heading after a client navigation, a fade only when the pathname changes.
 - [The consent screen of an OAuth server](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/oauth.md): `oauthConsent`, a loader and an action over the janus-oauth GraphQL, and `useConsent`: the decision, the step-up replay and the callback.
 - [MCP and OAuth through the BFF](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/mcp.md): `mcpRelay`, the paths it relays, what it strips and sets on each side, the body limits and the errors.
+- [A user's API keys](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/api-keys.md): `apiKeys`, a list, a creation whose secret shows once and a revocation, with the step-up replayed by the page.
 - [Subscriptions for a BFF](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/subscriptions.md): exposing a GraphQL subscription to the browser through a resource route: the allow-list, the session's bearer, the headers, the heartbeat, abort and rate limits.
 - [Troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/troubleshooting.md): each message, and the traps that print none.
 - [Roadmap](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/roadmap.md): what is coming, and what is not planned.

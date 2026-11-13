@@ -73,6 +73,7 @@ describe('oauthConsent loader', () => {
 		expect(answer.data).toEqual({
 			pending: { id: 'r1' },
 			viewer: { name: 'Ada' },
+			choices: [],
 		});
 		const headers = new Headers(answer.init?.headers);
 		expect(headers.get('Cache-Control')).toBe('no-store');
@@ -112,6 +113,35 @@ describe('oauthConsent loader', () => {
 		).rejects.toBeInstanceOf(ApiError);
 	});
 
+	test('with choices, the picker’s options come with a pending request, read with its caller and viewer', async () => {
+		const seen: unknown[] = [];
+		const route = oauthConsent({
+			json: jsonActions(),
+			errors,
+			viewer: async () => ({ viewer: { name: 'Ada' } }),
+			caller: () => 'caller',
+			find: async (id: string) => (id === 'r1' ? { id } : null),
+			approve: async () => ({ redirectTo: 'https://client.test/cb' }),
+			deny: async () => ({ redirectTo: 'https://client.test/cb' }),
+			choices: async (caller, viewer) => {
+				seen.push([caller, viewer]);
+				return [{ type: 'tenant', id: 't1', label: 'Acme' }];
+			},
+		});
+		const answer = await route.loader(
+			new Request('https://app.test/oauth/consent?request_id=r1'),
+		);
+		expect(answer.data.choices).toEqual([
+			{ type: 'tenant', id: 't1', label: 'Acme' },
+		]);
+		expect(seen).toEqual([['caller', { name: 'Ada' }]]);
+		const none = await route.loader(
+			new Request('https://app.test/oauth/consent?request_id=gone'),
+		);
+		expect(none.data.choices).toEqual([]);
+		expect(seen).toHaveLength(1);
+	});
+
 	test('a guest leaves through the redirect the viewer step throws', async () => {
 		const redirect = new Response(null, { status: 302 });
 		const route = build({
@@ -139,6 +169,50 @@ describe('oauthConsent action', () => {
 			redirectTo: 'https://client.test/cb?code=1',
 		});
 		expect(calls).toEqual(['approve r1 a,b']);
+	});
+
+	test('approve passes on the bound the picker chose', async () => {
+		const given: unknown[] = [];
+		const answer = await build({
+			approve: async (input) => {
+				given.push(input);
+				return { redirectTo: 'https://client.test/cb?code=1' };
+			},
+		}).action(
+			post({
+				intent: 'approve',
+				id: 'r1',
+				bound: { type: 'tenant', id: 't1', extra: 'dropped' },
+			}),
+			'en',
+		);
+		expect(answer).toMatchObject({ ok: true, intent: 'approve' });
+		expect(given).toEqual([{ id: 'r1', bound: { type: 'tenant', id: 't1' } }]);
+	});
+
+	test('requireBound refuses an approval without a bound, never a denial', async () => {
+		const route = build({ requireBound: true });
+		const thrown = await route
+			.action(post({ intent: 'approve', id: 'r1' }), 'en')
+			.catch((e) => e);
+		expect(thrown.init.status).toBe(400);
+		const calls: Calls = [];
+		const denied = await build({ requireBound: true }, calls).action(
+			post({ intent: 'deny', id: 'r1' }),
+			'en',
+		);
+		expect(denied).toMatchObject({ ok: true, intent: 'deny' });
+		expect(calls).toEqual(['deny r1']);
+	});
+
+	test('a deny ignores a bound, even a malformed one', async () => {
+		const calls: Calls = [];
+		const denied = await build({}, calls).action(
+			post({ intent: 'deny', id: 'r1', bound: 'junk' }),
+			'en',
+		);
+		expect(denied).toMatchObject({ ok: true, intent: 'deny' });
+		expect(calls).toEqual(['deny r1']);
 	});
 
 	test('deny answers its callback', async () => {
@@ -220,6 +294,10 @@ describe('oauthConsent action', () => {
 			{ intent: 'steal', id: 'r1' },
 			{ intent: 'approve', id: '' },
 			{ intent: 'approve', id: 'r1', scopes: [1] },
+			{ intent: 'approve', id: 'r1', bound: 't1' },
+			{ intent: 'approve', id: 'r1', bound: { type: 'tenant' } },
+			{ intent: 'approve', id: 'r1', bound: { type: '', id: 't1' } },
+			{ intent: 'approve', id: 'r1', bound: null },
 		]) {
 			const thrown = await route.action(post(body), 'en').catch((e) => e);
 			expect(thrown.init.status).toBe(400);
