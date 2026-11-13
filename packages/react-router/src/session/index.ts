@@ -41,6 +41,7 @@ export type {
 	RequestLinkAnswer,
 	SpendOptions,
 	Spent,
+	SpentRefusal,
 } from './link-types';
 export { authLinks } from './links';
 export {

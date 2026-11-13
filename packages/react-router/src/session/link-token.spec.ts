@@ -117,6 +117,48 @@ describe('spendToken', () => {
 		);
 		expect(links.answerOf(refused(spent))).toBeInstanceOf(Response);
 	});
+
+	test('a throttled spend carries the wait, as a requested link does', async () => {
+		const spent = refused(
+			await spend(() =>
+				Promise.reject(api('MAIL_THROTTLED', 429, { retryAfter: 42 })),
+			),
+		);
+		expect(spent).toEqual({
+			ok: false,
+			refusal: {
+				formError: 'en: MAIL_THROTTLED',
+				throttled: true,
+				retryAfter: 42,
+			},
+			status: 429,
+		});
+		const answered = body(links.answerOf(spent));
+		expect(answered.init.status).toBe(429);
+		expect(answered.data['retryAfter']).toBe(42);
+	});
+
+	test('a throttled spend with no seconds still says it is throttled', async () => {
+		const spent = refused(
+			await spend(() => Promise.reject(api('MAIL_THROTTLED', 429))),
+		);
+		expect(spent).toMatchObject({
+			refusal: { throttled: true },
+			status: 429,
+		});
+		expect('retryAfter' in (spent as { refusal: object }).refusal).toBe(false);
+	});
+
+	test('the configured throttle codes count too', async () => {
+		const { links } = linksFor({ codes: { mailThrottled: ['auth.per-mail'] } });
+		const spent = refused(
+			await links.spendToken(
+				() => Promise.reject(api('auth.per-mail', 429, { retryAfter: 7 })),
+				{ request: posting(), language: 'en', path: PATH, states: {} },
+			),
+		);
+		expect(spent).toMatchObject({ refusal: { retryAfter: 7 }, status: 429 });
+	});
 });
 
 describe('linkArgs', () => {

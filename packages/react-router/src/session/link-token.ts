@@ -1,13 +1,15 @@
 import { data, replace } from 'react-router';
-import { isApiErrorLike } from '../errors/api-error';
-import type { FormErrors } from '../errors/form-errors';
+import { isApiErrorLike, retryAfterOf } from '../errors/api-error';
 import type { InferOutput, StandardSchemaV1 } from '../errors/standard-schema';
+import { MAIL_THROTTLED } from './codes';
 import { samesitePost } from './guard';
 import type {
+	AuthLinksCodes,
 	LinkStayed,
 	LinksContext,
 	SpendOptions,
 	Spent,
+	SpentRefusal,
 } from './link-types';
 import { sitePath } from './model/site-path';
 
@@ -74,6 +76,14 @@ export async function linkArgs<S extends StandardSchemaV1>(
 	throw data('Bad link request', { status: 400 });
 }
 
+/** The codes that are a wait: the configured one or list, else janus's. */
+export const throttleCodes = (
+	codes: AuthLinksCodes | undefined,
+): readonly string[] => {
+	const configured = codes?.mailThrottled ?? MAIL_THROTTLED;
+	return typeof configured === 'string' ? [configured] : configured;
+};
+
 export async function spendToken<L extends string, C, T>(
 	options: LinksContext<L, C>,
 	run: () => Promise<T>,
@@ -91,6 +101,19 @@ export async function spendToken<L extends string, C, T>(
 		if (isApiErrorLike(error)) {
 			const state = error.code ? states[error.code] : undefined;
 			if (state) return { ok: false, response: stateRedirect(path, state) };
+			if (throttleCodes(options.codes).includes(error.code ?? '')) {
+				// A wait: the page counts it down, as for `requestLink`.
+				const retryAfter = retryAfterOf(error);
+				return {
+					ok: false,
+					refusal: {
+						formError: message,
+						throttled: true,
+						...(retryAfter === undefined ? {} : { retryAfter }),
+					},
+					status: 429,
+				};
+			}
 			const fields = errors.fieldErrors(error, language);
 			const named = Object.keys(fields);
 			// A refusal under a field the page does not show would say nothing.
@@ -107,4 +130,4 @@ export const answerOf = (
 ): Response | LinkStayed =>
 	'response' in spent
 		? spent.response
-		: data<FormErrors>(spent.refusal, { status: spent.status });
+		: data<SpentRefusal>(spent.refusal, { status: spent.status });
