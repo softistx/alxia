@@ -284,6 +284,23 @@ describe('secret', () => {
 		).toThrow('forwardedIp: secret.value');
 	});
 
+	test('the types refuse an unset value', () => {
+		const unset: string | undefined = process.env['NO_SUCH_PROXY_SECRET'];
+		const never = () => {
+			forwardedIp({
+				trusted: 1,
+				// @ts-expect-error value is required
+				secret: { header: 'x-proxy-secret', value: undefined },
+			});
+			forwardedIp({
+				trusted: 1,
+				// @ts-expect-error a string | undefined variable is not a value
+				secret: { header: 'x-proxy-secret', value: unset },
+			});
+		};
+		expect(never).toThrow('forwardedIp: secret.value');
+	});
+
 	test('a bad header throws, the error quoting no value', () => {
 		for (const header of ['host', 'forwarded', 'x-forwarded-for', 'a b', ''])
 			expect(() =>

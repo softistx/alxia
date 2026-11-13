@@ -240,7 +240,10 @@ forwardedIp({
 ```
 
 `@alxia/proxy` never forwards the secret header upstream: the secret proves
-the proxy to this app, not to the next one.
+the proxy to this app, not to the next one. Pass `forwardedIp(...)` directly
+as the `ip` option: a wrapper (`ip: (r, s) => forwardedIp(o)(r, s)`) loses
+the mark that names the header, and `@alxia/proxy` would then forward the
+secret.
 
 To demand the secret on some routes only, give `appliesTo` a test of the
 URL (decided on `new URL(request.url)`, whose path Bun normalises before
