@@ -141,6 +141,13 @@ Nothing queued; see Later.
   `requireProxySecret` and a deploy's rate limits share one list. See the
   [MCP guide](guide/mcp.md#let-the-api-accept-them-from-the-relay-alone).
 
+- **`@alxia/react-router/session`: a mail-link route for `fetch`.**
+  `handingOver` answers a request that asks for it (`postLinkArgs` does) with
+  a link route's redirects as `{ redirect, replace? }` data, cookies kept, and
+  `postLinkRequest` and `postLinkArgs` of `/session/model` return a
+  promise-based auth form's refusal, so no app writes the glue. See the
+  [session guide](guide/session.md#a-page-that-posts-with-fetch).
+
 - **`@alxia/react-router/lists`: a connection's nodes.** `nodesOf` returns
   the nodes of a GraphQL connection's `edges { node }` in order, and `[]` for
   a missing connection, so a loader stops unwrapping it by hand. See the

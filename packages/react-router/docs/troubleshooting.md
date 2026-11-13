@@ -565,6 +565,25 @@ build, whatever `NODE_ENV` says; only an explicit `mode` changes it.
 reactRouter(app, { build, client: 'build/client', mode: 'production' });
 ```
 
+### A link form shows "Something went wrong. Try again.", or a success after a refused token
+
+**When:** a page posts to a mail-link route with `fetch` and the form shows
+"Something went wrong. Try again." (or the app's own `unreachable` option
+text of `postLinkRequest` / `postLinkArgs`), or shows success after a
+refused token.
+
+**Why:** `linkArgs` and the link helpers answer with a 302, and `fetch`
+follows it and reads the next page. Or the route has a component: React
+Router then answers a `fetch` POST with the page's HTML, not the action's JSON.
+
+**Fix:** make the route a resource route (an `action` and no default
+export), wrap the action in `handingOver`, and post with `postLinkArgs` or
+`postLinkRequest`, which send the `X-Alxia-Link: json` header it looks for.
+Give it a path of its own (`/reset/submit` beside the `/reset` page, since
+two routes cannot serve one path), and a `loader` that redirects to the
+page for the GET a native post is sent back to. See
+[the guide](guide/session.md#a-page-that-posts-with-fetch).
+
 ### ``You made a POST request to "/" but did not provide an `action` for route "root", so there is no way to handle the request.``
 
 React Router prints it, and answers `405`.

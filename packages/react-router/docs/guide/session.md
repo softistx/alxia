@@ -1466,6 +1466,93 @@ site, as a GET that spends nothing; the token is no further from the user than
 it was in the address bar, and the page's `TOKEN_PAGE_HEADERS` still keep it
 out of any `Referer`.
 
+### A page that posts with `fetch`
+
+A link route's redirects (an end state, a refused token) are 302s: `fetch`
+follows them and reads the next page, so a promise-based form (material's
+`EmailRequestForm`, `NewPasswordForm`) would show a success. Wrap the action
+in `handingOver`: for a request that carries the `X-Alxia-Link: json` header
+(`postLinkArgs` sends it), every redirect, returned or thrown (`linkArgs`
+throws a 302 for a code the schema refuses), becomes a 200
+`{ redirect: location }` with its other headers (the cookies) kept, and
+`replace: true` when the redirect replaces the history entry (the token's).
+A native form post or a `<Form>` has no header, so it keeps its redirect.
+`handOver(response)` does the swap for one response, whatever the request.
+Other answers pass through.
+
+The route must be a resource route (a module with an `action` and no default
+export), at a path of its own: `/forgot/submit` beside the `/forgot` page,
+`/reset/submit` beside `/reset`. On a route that has a component, React
+Router answers a `fetch` POST with the page's HTML and the action's data
+inside it, which the page cannot read as JSON; the form would show its
+"unreachable" message. Keep the page's own path (`/reset`) as the `path` of
+`linkArgs` and `spendToken`, so the end states and the sign-in still land on
+the page. The `reset` loader forwards the query because a post made before
+hydration is sent back with its `?token=...`. To keep a flat-route file
+name from nesting under `forgot.tsx` / `reset.tsx`, name the files
+`forgot_.submit.ts` / `reset_.submit.ts`.
+
+A post that is not JSON (a form submitted before the page hydrated) is
+redirected by the helpers to the URL it was posted to, which is now the
+resource route. Give the route a `loader` that sends that GET back to the
+page, or let the form post only after hydration.
+
+```ts
+import { handingOver } from '@alxia/react-router/session';
+import { redirect } from 'react-router';
+import { z } from 'zod';
+
+// app/routes/forgot_.submit.ts: the request for the mail
+export const loader = () => redirect('/forgot');
+export const action = handingOver(async ({ request }: { request: Request }) =>
+	links.requestLink(() => sendResetMail(request), { request, language: 'en' }),
+);
+
+// app/routes/reset_.submit.ts: the new password, a token spent
+const schema = z.object({
+	token: z.string().min(1).max(200),
+	password: z.string().min(8),
+});
+export const loader = ({ request }: { request: Request }) =>
+	redirect('/reset' + new URL(request.url).search);
+export const action = handingOver(async ({ request }: { request: Request }) => {
+	const { token, password } = await links.linkArgs(schema, request, '/reset');
+	const spent = await links.spendToken(() => resetPassword(token, password), {
+		request,
+		language: 'en',
+		path: '/reset',
+		fields: ['password'],
+		states: { 'auth.errors.invalid-token': 'invalid' },
+	});
+	return spent.ok ? links.afterReset(request) : links.answerOf(spent);
+});
+```
+
+On the page, `postLinkRequest(path, email, options?)` and
+`postLinkArgs(path, body, fields, options?)`, from
+`@alxia/react-router/session/model` (a module that pulls in no other module
+and is safe in a component), post the JSON and return what the form's
+`onSubmit` takes: `undefined` when the answer is accepted (`sent`) or a
+`{ redirect }` is followed, else `{ form, retryAfter, ...fields }`, `fields`
+naming the `fieldErrors` to carry over. A refused answer (status 400 and up)
+is never followed. `postLinkRequest` posts `{ input: { email } }` and carries
+`email`. The options:
+
+- `fetch`: the `fetch` to use, the global one by default.
+- `navigate(location, { replace })`: where a `{ redirect }` leads;
+  `location.assign`, or `location.replace` when the answer says `replace`.
+- `unreachable`: the form's message for a failed call or an answer with no
+  shape, in the app's language (English by default); it is never a success.
+
+```ts
+import { postLinkArgs, postLinkRequest } from '@alxia/react-router/session/model';
+
+export const onRequest = (email: string) =>
+	postLinkRequest('/forgot/submit', email, { unreachable: 'Une erreur est survenue.' });
+export const onReset = (token: string, password: string) =>
+	postLinkArgs('/reset/submit', { token, password }, ['password']);
+```
+
 ## The page's hooks
 
 `@alxia/react-router/session/react` holds the client pieces every app

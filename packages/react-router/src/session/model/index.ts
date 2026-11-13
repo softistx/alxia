@@ -1,4 +1,11 @@
 export {
+	LINK_JSON_HEADER,
+	type LinkPostOptions,
+	type LinkPostRefusal,
+	postLinkArgs,
+	postLinkRequest,
+} from './link-post';
+export {
 	SIGN_IN_PATHS,
 	type SignInPaths,
 	secondFactorPath,

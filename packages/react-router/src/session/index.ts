@@ -31,6 +31,7 @@ export type {
 	SignInFormError,
 	SignInStayed,
 } from './flow-types';
+export { handingOver, handOver } from './link-json';
 export { TOKEN_PAGE_HEADERS } from './link-token';
 export type {
 	AuthLinks,
