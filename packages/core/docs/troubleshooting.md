@@ -99,7 +99,7 @@ a trap that prints nothing is headed by its symptom.
 - [`ctx.ip` is the proxy's address, or one a client chose](#ctxip-is-the-proxys-address-or-one-a-client-chose)
 - [``trustProxy: untrusted: 'refuse' needs the proxies named by address (CIDR ranges or a function) or a secret, not a bare hop count``](#trustproxy-untrusted-refuse-needs-the-proxies-named-by-address-cidr-ranges-or-a-function-or-a-secret-not-a-bare-hop-count), ``… untrusted: 'refuse-all' needs …``, and ``trustProxy: untrusted must be 'ignore', 'refuse' or 'refuse-all', not "…"``
 - [``trustProxy: allow is for untrusted: 'refuse-all' alone; under '…' a request with no forwarding header passes already``](#trustproxy-allow-is-for-untrusted-refuse-all-alone-under--a-request-with-no-forwarding-header-passes-already), and ``trustProxy: allow must be CIDR ranges or a function (request, peer) => boolean``
-- [`trustProxy: secret must be { header, value }, …`](#trustproxy-secret-must-be--header-value--the-header-the-proxy-sets-and-its-value), `secret.header must be a valid header name`, `secret.header must not be host, forwarded, …` and `secret.value must be a string, … of 16 characters or more`, [`secret.value must not start or end with a space`](#trustproxy-secretvalue-must-not-start-or-end-with-a-space-a-header-value-is-trimmed-so-it-could-never-match)
+- [`trustProxy: secret must be { header, value }, …`](#trustproxy-secret-must-be--header-value--the-header-the-proxy-sets-and-its-value), `secret.header must be a valid header name`, `secret.header must not be host, forwarded, …` and `secret.value must be a string, … of 16 characters or more`, the same messages under `forwardedIp:` for `forwardedIp({ secret })`, [`secret.value must not start or end with a space`](#trustproxy-secretvalue-must-not-start-or-end-with-a-space-a-header-value-is-trimmed-so-it-could-never-match)
 - [`403 {"error":"untrusted_proxy"}` with the right secret](#403-erroruntrusted_proxy-with-the-right-secret)
 - [A `trusted` function that throws answers 500](#a-trusted-function-that-throws-answers-500), and an `allow` that throws refuses
 - [`trustProxy: canonical must be true or false`](#trustproxy-canonical-must-be-true-or-false), and `forwardedIp: canonical must be true or false`
@@ -2205,7 +2205,7 @@ alxia({
 
 ### `trustProxy: secret must be { header, value }, the header the proxy sets and its value`
 
-**When:** `trustProxy({ secret })` is declared with something else than `{ header, value }`; or, as `trustProxy: secret.header must be a valid header name`, with a header that is no token; or, as `trustProxy: secret.header must not be host, forwarded, an x-forwarded-* header nor the header option`, with one the proxy contract owns; or, as `trustProxy: secret.value must be a string, or a non-empty list of them, of 16 characters or more`, with a short, empty or missing value. The message never quotes the value.
+**When:** `trustProxy({ secret })` or `forwardedIp({ secret })` (the messages then start with `forwardedIp:`) is declared with something else than `{ header, value }`; or, as `trustProxy: secret.header must be a valid header name`, with a header that is no token; or, as `trustProxy: secret.header must not be host, forwarded, an x-forwarded-* header nor the header option`, with one the proxy contract owns; or, as `trustProxy: secret.value must be a string, or a non-empty list of them, of 16 characters or more`, with a short, empty or missing value. The message never quotes the value.
 
 **Why:** the secret is checked once, when the option is made, so a weak or ambiguous one fails at startup, not on a request. A forwarding header cannot be the secret's, since the proxy reads those.
 
@@ -2220,11 +2220,22 @@ alxia({
 });
 ```
 
-An empty `PROXY_SECRET` (a variable the platform did not set) is this error: declare it with `@alxia/env`, `secret: true`, so the app does not start without it.
+An empty `PROXY_SECRET` (a variable the platform did not set) is this error: declare it with `@alxia/env`, `secret: true`, so the app does not start without it. `forwardedIp` fails the same way, on purpose: an unset secret never turns the check off. To go without one, leave `secret` out:
+
+```ts
+alxia({
+	ip: forwardedIp({
+		trusted: ['10.0.0.0/8'],
+		...(env.PROXY_SECRET
+			? { secret: { header: 'x-proxy-secret', value: env.PROXY_SECRET } }
+			: {}),
+	}),
+});
+```
 
 ### `trustProxy: secret.value must not start or end with a space: a header value is trimmed, so it could never match`
 
-**When:** a `trustProxy({ secret })` value (or one of a rotation's list) has a space, tab or newline at either end, typically a secret read from a file or set with `echo`. The message never quotes the value.
+**When:** a `trustProxy({ secret })` or `forwardedIp({ secret })` value (or one of a rotation's list) has a space, tab or newline at either end, typically a secret read from a file or set with `echo`. The message never quotes the value.
 
 **Why:** a header value is trimmed on the way in, so the proxy's copy could never equal one with spaces at its ends: every request would be `wrong`. It is refused when the option is made, not on the first request.
 

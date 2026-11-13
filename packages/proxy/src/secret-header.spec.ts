@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { alxia, trustProxy } from '@alxia/core';
+import { alxia, forwardedIp, trustProxy } from '@alxia/core';
 import { socketUpstream } from '../test/sockets';
 import { raw, serve, upstream } from '../test/upstream';
 import { proxy } from './index';
@@ -65,6 +65,31 @@ describe('the proxy secret header on a proxied socket', () => {
 		expect(answer.startsWith('HTTP/1.1 101')).toBe(true);
 		expect(state.upgraded).toHaveLength(1);
 		const headers = state.upgraded[0]?.headers ?? {};
+		expect(headers[secret.header]).toBeUndefined();
+		expect(JSON.stringify(headers)).not.toContain(secret.value);
+		expect(headers['x-kept']).toBe('yes');
+	});
+});
+
+describe('the forwardedIp secret header', () => {
+	test('is never forwarded either', async () => {
+		const up = upstream();
+		const app = alxia({
+			ip: forwardedIp({ trusted: ['10.0.0.0/8'], secret }),
+		}).use(proxy(up.url));
+		const response = await app.fetch(
+			new Request('http://app.internal:3000/', {
+				headers: {
+					'x-forwarded-for': '203.0.113.9',
+					[secret.header]: secret.value,
+					'x-kept': 'yes',
+				},
+			}),
+			server('10.0.0.1'),
+		);
+		const { headers } = (await response.json()) as {
+			headers: Record<string, string>;
+		};
 		expect(headers[secret.header]).toBeUndefined();
 		expect(JSON.stringify(headers)).not.toContain(secret.value);
 		expect(headers['x-kept']).toBe('yes');

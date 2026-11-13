@@ -44,7 +44,10 @@ export async function serve(
 		Object.assign(ctx, {
 			ip: forwarded === undefined ? runtime.ip(request, server) : forwarded.ip,
 			[ORIGIN]: forwarded?.origin,
-			[SECRET_HEADER]: forwarded?.secretHeader,
+			[SECRET_HEADER]:
+				forwarded === undefined
+					? (runtime.ip as { [SECRET_HEADER]?: string })[SECRET_HEADER]
+					: forwarded.secretHeader,
 		});
 		if (forwarded?.refused === true)
 			return await untrustedProxy(ctx, forwarded.refusal, forwarded.answer);

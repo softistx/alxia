@@ -190,7 +190,7 @@ function forwardedIp(options: ForwardedIpOptions): (request: Request, server: Bu
 | `trusted` | `number \| string \| string[] \| (address: string) => boolean` | required | the proxies in front of the app (below) |
 | `header` | `string` | `'x-forwarded-for'` | the header they append to; `'forwarded'` reads RFC 7239's `for=` |
 | `canonical` | `boolean` | `true` | the address in its one text ([below](#one-text-per-address)); `false`, as written |
-| `secret` | `{ header: string; value: string \| undefined; appliesTo?: (url: URL) => boolean }` | none | a header only the proxy sets: the forwarded address is believed only when it holds `value` (16 characters or more); `undefined` or `''` turns the check off; `appliesTo` limits the check to the URLs it accepts (all by default) |
+| `secret` | `{ header: string; value: string \| string[]; appliesTo?: (url: URL) => boolean }` | none | a header only the proxy sets: the forwarded address is believed only when it holds `value` (16 characters or more, a list during a rotation), required and checked when `forwardedIp` is declared; `appliesTo` limits the check to the URLs it accepts (all by default) |
 
 `trusted` names the proxies one of two ways:
 
@@ -215,32 +215,49 @@ the BFF to prove itself. With `secret`, the forwarded address is honoured
 only from a trusted connection whose `secret.header` holds `secret.value`
 (compared as SHA-256 digests with `timingSafeEqual`, so neither the value
 nor its length leaks); a wrong or missing header answers the connection's
-address. An unset environment variable (`value: undefined`) leaves the
-behaviour as it was, so the option can be wired before the secret is
-deployed:
+address. The `secret` is checked when `forwardedIp` is declared, as
+`trustProxy`'s is: an empty or unset `value` (a variable the platform did
+not set), a short one or one with a space at an end throws
+`forwardedIp: secret.value …`, so the check is never off by accident. Declare
+the variable with `@alxia/env`, `secret: true`. To go without a secret, say
+so at the call site:
 
 ```ts
 alxia({
 	ip: forwardedIp({
 		trusted: ['10.0.0.0/8'],
-		secret: { header: 'x-proxy-secret', value: process.env.PROXY_SECRET },
+		secret: { header: 'x-proxy-secret', value: env.PROXY_SECRET },
 	}),
+});
+
+// Without a secret, e.g. in development: leave the option out.
+forwardedIp({
+	trusted: ['10.0.0.0/8'],
+	...(env.PROXY_SECRET
+		? { secret: { header: 'x-proxy-secret', value: env.PROXY_SECRET } }
+		: {}),
 });
 ```
 
+`@alxia/proxy` never forwards the secret header upstream: the secret proves
+the proxy to this app, not to the next one.
+
 To demand the secret on some routes only, give `appliesTo` a test of the
 URL (decided on `new URL(request.url)`, whose path Bun normalises before
-routing). Where it answers `false` the secret is not asked for and plain
-`trusted` behaviour holds, for the routes reached straight through the
-reverse proxy:
+routing but does not percent-decode or case-fold). Where it answers `false`
+the secret is not asked for and plain `trusted` behaviour holds, for the
+routes reached straight through the reverse proxy. **Fail closed**: demand
+the secret everywhere except a list of public paths, rather than listing
+the private ones, since a path written another way (`/%69nternal/`,
+`/Internal/`) is not the one a prefix test names:
 
 ```ts
 forwardedIp({
 	trusted: ['10.0.0.0/8'],
 	secret: {
 		header: 'x-proxy-secret',
-		value: process.env.PROXY_SECRET,
-		appliesTo: (url) => url.pathname.startsWith('/internal/'),
+		value: env.PROXY_SECRET,
+		appliesTo: (url) => !PUBLIC_PATHS.has(url.pathname), // fail closed
 	},
 });
 ```
