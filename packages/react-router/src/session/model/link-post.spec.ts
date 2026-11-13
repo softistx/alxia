@@ -125,4 +125,28 @@ describe('postLinkArgs', () => {
 			'x-alxia-link': 'json',
 		});
 	});
+
+	test('the default navigate calls location.replace or location.assign', async () => {
+		const real = Object.getOwnPropertyDescriptor(globalThis, 'location');
+		const calls: string[] = [];
+		Object.defineProperty(globalThis, 'location', {
+			configurable: true,
+			value: {
+				assign: (to: string) => calls.push(`assign ${to}`),
+				replace: (to: string) => calls.push(`replace ${to}`),
+			},
+		});
+		try {
+			await postLinkArgs('/x', {}, [], {
+				fetch: answering({ redirect: '/a', replace: true }),
+			});
+			await postLinkArgs('/x', {}, [], {
+				fetch: answering({ redirect: '/b' }),
+			});
+		} finally {
+			if (real) Object.defineProperty(globalThis, 'location', real);
+			else Reflect.deleteProperty(globalThis, 'location');
+		}
+		expect(calls).toEqual(['replace /a', 'assign /b']);
+	});
 });

@@ -1481,24 +1481,36 @@ A native form post or a `<Form>` has no header, so it keeps its redirect.
 Other answers pass through.
 
 The route must be a resource route (a module with an `action` and no default
-export). On a route that has a component, React Router answers a `fetch`
-POST with the page's HTML and the action's data inside it, which the page
-cannot read as JSON; the form would show its "unreachable" message.
+export), at a path of its own: `/forgot/submit` beside the `/forgot` page,
+`/reset/submit` beside `/reset`. On a route that has a component, React
+Router answers a `fetch` POST with the page's HTML and the action's data
+inside it, which the page cannot read as JSON; the form would show its
+"unreachable" message. Keep the page's own path (`/reset`) as the `path` of
+`linkArgs` and `spendToken`, so the end states and the sign-in still land on
+the page.
+
+A post that is not JSON (a form submitted before the page hydrated) is
+redirected by the helpers to the URL it was posted to, which is now the
+resource route. Give the route a `loader` that sends that GET back to the
+page, or let the form post only after hydration.
 
 ```ts
 import { handingOver } from '@alxia/react-router/session';
+import { redirect } from 'react-router';
 import { z } from 'zod';
 
-// app/routes/forgot.ts: the request for the mail
+// app/routes/forgot.submit.ts: the request for the mail
+export const loader = () => redirect('/forgot');
 export const action = handingOver(async ({ request }: { request: Request }) =>
 	links.requestLink(() => sendResetMail(request), { request, language: 'en' }),
 );
 
-// app/routes/reset.ts: the new password, a token spent
+// app/routes/reset.submit.ts: the new password, a token spent
 const schema = z.object({
 	token: z.string().min(1).max(200),
 	password: z.string().min(8),
 });
+export const loader = () => redirect('/reset');
 export const action = handingOver(async ({ request }: { request: Request }) => {
 	const { token, password } = await links.linkArgs(schema, request, '/reset');
 	const spent = await links.spendToken(() => resetPassword(token, password), {
@@ -1532,9 +1544,9 @@ is never followed. `postLinkRequest` posts `{ input: { email } }` and carries
 import { postLinkArgs, postLinkRequest } from '@alxia/react-router/session/model';
 
 export const onRequest = (email: string) =>
-	postLinkRequest('/forgot', email, { unreachable: 'Une erreur est survenue.' });
+	postLinkRequest('/forgot/submit', email, { unreachable: 'Une erreur est survenue.' });
 export const onReset = (token: string, password: string) =>
-	postLinkArgs('/reset', { token, password }, ['password']);
+	postLinkArgs('/reset/submit', { token, password }, ['password']);
 ```
 
 ## The page's hooks

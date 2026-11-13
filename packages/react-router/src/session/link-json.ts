@@ -6,7 +6,8 @@ import { LINK_JSON_HEADER } from './model/link-post';
  * would show a success. A redirect becomes a 200 `{ redirect: location }`
  * with its other headers (the cookies) kept (not `Location`, nor the body's
  * `Content-*` headers); a React Router `replace()` redirect adds
- * `replace: true`. Any other response is returned as it is.
+ * `replace: true`; `X-Remix-Reload-Document` is dropped, the page decides how
+ * it navigates. Any other response is returned as it is.
  */
 export function handOver(response: Response): Response {
 	const location = response.headers.get('location');
@@ -20,6 +21,7 @@ export function handOver(response: Response): Response {
 		'content-type',
 		'content-encoding',
 		'x-remix-replace',
+		'x-remix-reload-document',
 	]) {
 		headers.delete(name);
 	}

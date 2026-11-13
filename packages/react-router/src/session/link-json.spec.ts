@@ -29,11 +29,17 @@ describe('handOver', () => {
 					'content-length': '0',
 					'content-type': 'text/html',
 					'content-encoding': 'gzip',
+					'x-remix-reload-document': 'true',
 				},
 			}),
 		);
 		expect(await out.json()).toEqual({ redirect: '/x', replace: true });
-		for (const name of ['content-encoding', 'x-remix-replace']) {
+		for (const name of [
+			'content-length',
+			'content-encoding',
+			'x-remix-replace',
+			'x-remix-reload-document',
+		]) {
 			expect(out.headers.get(name)).toBeNull();
 		}
 		expect(out.headers.get('content-type')).toContain('application/json');
@@ -98,6 +104,11 @@ describe('handingOver', () => {
 		)({ request: post('a') })) as Response;
 		expect(out.status).toBe(200);
 		expect(await out.json()).toEqual({ redirect: 'http://localhost/next' });
+	});
+
+	test('an action that does not take a request is a type error', () => {
+		// @ts-expect-error the action must take { request }
+		handingOver((_: { other: 1 }) => 1);
 	});
 
 	test('a value is passed through and a thrown error rethrown', async () => {

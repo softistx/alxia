@@ -575,7 +575,10 @@ Router then answers a `fetch` POST with the page's HTML, not the action's JSON.
 **Fix:** make the route a resource route (an `action` and no default
 export), wrap the action in `handingOver`, and post with `postLinkArgs` or
 `postLinkRequest`, which send the `X-Alxia-Link: json` header it looks for.
-See [the guide](guide/session.md#a-page-that-posts-with-fetch).
+Give it a path of its own (`/reset/submit` beside the `/reset` page, since
+two routes cannot serve one path), and a `loader` that redirects to the
+page for the GET a native post is sent back to. See
+[the guide](guide/session.md#a-page-that-posts-with-fetch).
 
 ### ``You made a POST request to "/" but did not provide an `action` for route "root", so there is no way to handle the request.``
 
