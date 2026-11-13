@@ -29,7 +29,7 @@ Nothing scheduled yet.
 
 ## Shipped
 
-### Unreleased, lands with 0.7.0
+### 0.7.0
 
 - `quota(ctx, { declared, type })` on a kind: refuse an upload over a storage
   quota from its declared `Content-Length`, before the body is read
