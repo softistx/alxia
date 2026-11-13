@@ -88,6 +88,61 @@ describe('connectionPage', () => {
 		expect(calls).toEqual([{ first: 100, after: null }]);
 	});
 
+	test('a page past the last over several calls reads no further than the last page', async () => {
+		const short = api(450);
+		const result = await connectionPage(99, 20, short.fetchPage);
+		expect(result).toMatchObject({
+			page: 23,
+			pageCount: 23,
+			skip: 440,
+			total: 450,
+		});
+		expect(result.rows).toEqual(Array.from({ length: 10 }, (_, i) => 441 + i));
+		expect(short.calls.map((call) => call.first)).toEqual([
+			100, 100, 100, 100, 60,
+		]);
+
+		const full = await connectionPage(99, 20, api(460).fetchPage);
+		expect(full).toMatchObject({ page: 23, pageCount: 23 });
+		expect(full.rows).toHaveLength(20);
+		expect(full.rows[19]).toBe(460);
+	});
+
+	test('a connection that ends early is counted from the rows read', async () => {
+		const all = Array.from({ length: 30 }, (_, i) => i + 1);
+		const overstated = await connectionPage(4, 10, async (first, after) => {
+			const start = after === null ? 0 : Number(after);
+			const rows = all.slice(start, start + first);
+			return {
+				rows,
+				connection: {
+					totalCount: 100,
+					pageInfo: {
+						hasNextPage: false,
+						endCursor: String(start + rows.length),
+					},
+				},
+			};
+		});
+		expect(overstated).toMatchObject({
+			page: 3,
+			pageCount: 3,
+			skip: 20,
+			total: 100,
+		});
+		expect(overstated.rows[0]).toBe(21);
+
+		const missing = await connectionPage(2, 10, async () => ({
+			rows: all.slice(0, 15),
+			connection: {
+				totalCount: null as unknown as number,
+				pageInfo: { hasNextPage: false },
+			},
+		}));
+		expect(missing).toMatchObject({ total: 15, page: 2, pageCount: 2 });
+		expect(missing.rows).toEqual(all.slice(10, 15));
+	});
+
 	test('an empty connection is page 1 of 1 with no rows', async () => {
 		const { fetchPage } = api(0);
 		expect(await connectionPage(4, 20, fetchPage)).toEqual({
@@ -112,13 +167,18 @@ describe('connectionPage', () => {
 			};
 		});
 		expect(calls).toBe(1);
-		expect(result).toMatchObject({ rows: [], page: 2, total: 30 });
+		expect(result).toMatchObject({
+			rows: [],
+			page: 1,
+			pageCount: 1,
+			total: 30,
+		});
 
 		const noCursor = await connectionPage(2, 2, async () => ({
 			rows: [1, 2],
 			connection: { totalCount: 10, pageInfo: { hasNextPage: true } },
 		}));
-		expect(noCursor.rows).toEqual([]);
+		expect(noCursor).toMatchObject({ rows: [1, 2], page: 1, pageCount: 1 });
 
 		let repeated = 0;
 		await connectionPage(5, 2, async () => {

@@ -184,7 +184,10 @@ export async function loader({ request }: Route.LoaderArgs) {
   should say so.
 - The walk stops when `hasNextPage` is false, when `endCursor` is missing or
   repeats, or when a call answers no rows, so a connection that misreports
-  itself cannot loop.
+  itself cannot loop. A walk that stopped before the wanted page was filled
+  has read every row there is: `pageCount` (and the clamp to the last page)
+  then counts those rows, whatever `totalCount` claimed, and `total` falls
+  back to them when `totalCount` is not a number.
 - `wanted`, `pageSize` and `maxFirst` must be integers of at least 1, or it
   throws a `RangeError`: validate `?page=` before calling it, as above.
   `fetchPage`'s errors pass through.

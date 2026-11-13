@@ -581,6 +581,19 @@ await app.request('/?index', { method: 'POST', body: new URLSearchParams({ step:
 
 The single-fetch form is `POST /_.data?index`.
 
+### `RangeError: connectionPage(): wanted must be an integer of at least 1; got …`
+
+`connectionPage` (`/lists`) was given a `wanted` page, a `pageSize` or a
+`maxFirst` (the message names which) that is not a whole number of at least 1.
+It is most often an unchecked `?page=`: `Number('abc')` is `NaN`, and `?page=0`
+or `?page=-2` reach the loader as they are. Check the parameter first:
+
+```ts
+const asked = Number(new URL(request.url).searchParams.get('page') ?? 1);
+const wanted = Number.isInteger(asked) && asked >= 1 ? asked : 1;
+const result = await connectionPage(wanted, 20, fetchPage);
+```
+
 ### `TypeError: socialRoutes(): paths.base must be a path of this site with no query or fragment, starting with a single "/"; got …`
 
 `paths.base`, `paths.signIn` or `paths.secondFactor` (the message names which)
