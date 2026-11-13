@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { alxia, trustProxy } from '@alxia/core';
+import {
+	alxia,
+	MCP_RELAY_PATHS,
+	requireProxySecret,
+	trustProxy,
+} from '@alxia/core';
 import { mcpRelay } from './index';
 
 const secret = { header: 'x-app-proxy-secret', value: 'k3y-0f-sixteen+chars' };
@@ -80,6 +85,26 @@ describe('the relayed paths', () => {
 		expect(up.seen.map((s) => [s.method, s.path])).toEqual(
 			RELAYED.map(([method, path]) => [method, path.replace(/\?.*/, '')]),
 		);
+	});
+
+	test('they are MCP_RELAY_PATHS of @alxia/core, the list the API guards', () => {
+		expect(RELAYED.map(([, path]) => path.replace(/\?.*/, '')).sort()).toEqual(
+			[...MCP_RELAY_PATHS].sort(),
+		);
+	});
+
+	test('the API guarded by requireProxySecret accepts what the relay sends, and nothing sent around it', async () => {
+		const guarded = alxia()
+			.use(requireProxySecret({ paths: MCP_RELAY_PATHS, secret }))
+			.all('/*', (ctx) => ctx.reply(200, 'api'));
+		const server = Bun.serve({ port: 0, fetch: (r) => guarded.fetch(r) });
+		servers.push(server);
+		const url = `http://localhost:${server.port}`;
+		const app = bff(url);
+		for (const [method, path] of RELAYED) {
+			expect((await ask(app, path, { method })).status).toBe(200);
+		}
+		expect((await fetch(`${url}/mcp`, { method: 'POST' })).status).toBe(403);
 	});
 
 	test('/oauth/consent and every other path are the app, not the API', async () => {

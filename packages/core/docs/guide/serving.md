@@ -629,6 +629,88 @@ believed, whatever address it comes from.
 - Keep it in a secret store and in `@alxia/env` with `secret: true`, which
   prints it as `***`.
 
+### Paths only the relay reaches
+
+Some paths an API serves only to its own backend-for-frontend: an MCP
+server and its OAuth endpoints, relayed to the browser's origin by the UI
+host. `requireProxySecret` refuses a request to them that does not carry the
+relay's shared secret, so a client that finds the API's address cannot skip
+the relay.
+
+```ts
+import { alxia, forwardedIp, MCP_RELAY_PATHS, requireProxySecret } from '@alxia/core';
+import { env } from './env';
+
+const secret = { header: 'x-app-proxy-secret', value: env.PROXY_SECRET };
+
+const app = alxia({ ip: forwardedIp({ trusted: 1, secret }) })
+	.use(requireProxySecret({ paths: MCP_RELAY_PATHS, secret }))
+	.get('/mcp', (ctx) => ctx.reply(200, { ok: true }));
+```
+
+A request to a guarded path without the header, or with another value,
+answers 403, the same answer for both:
+
+```json
+{ "error": "proxy_secret_required" }
+```
+
+Under `errors: 'problem'` it is a problem with status 403 and the detail
+`This path is reached through the application only`. Every other path goes
+on.
+
+| Option | Type | Default | Effect |
+| --- | --- | --- | --- |
+| `paths` | `` readonly `/${string}`[] `` | required | The guarded paths, such as `MCP_RELAY_PATHS`. A literal path: no `:`, `*`, `?`, `#` or `%`, no trailing `/` |
+| `secret` | `{ header, value }` | required | The header the relay sets and its value, 16 characters or more; `value` may be a list for a [rotation](#trusting-a-proxy-by-secret) |
+
+- **A path covers what is under it**, segment by segment: `/mcp` covers
+  `/mcp/` and `/mcp/x`, not `/mcpx`. The path is read as the router reads it:
+  decoded, empty segments collapsed, without case.
+- **Give it to `use()` before the routes it guards.** It is an ordinary
+  middleware: it runs on every request no route matches, so an unrouted
+  guarded path is refused 403 before it is a 404 and never tells an outsider
+  whether it exists, and on the routes declared after it. A route declared
+  before it, or mounted by a plugin before it, is not guarded.
+- **Under `errors: 'problem'`** the 403 is a problem whose `code` is
+  `proxy_secret_required`.
+- **The secret is checked once, when the middleware is made.** An unset
+  variable throws instead of turning the check off. The messages are those
+  of [`trustProxy({ secret })`](#trusting-a-proxy-by-secret), under the
+  `requireProxySecret:` prefix. The value is compared as SHA-256 digests with
+  `timingSafeEqual`, and every accepted value is compared.
+- **Without a secret (development), leave the middleware out** rather than
+  passing an empty value:
+
+```ts
+const app = alxia().use(
+	...(env.PROXY_SECRET
+		? [requireProxySecret({ paths: MCP_RELAY_PATHS, secret: { header: 'x-app-proxy-secret', value: env.PROXY_SECRET } })]
+		: []),
+);
+```
+
+Use the same header and value as `forwardedIp`'s `secret` (as above): one
+secret then proves the relay for both its forwarded address and its paths.
+The UI host's relay sets the header on every request it sends
+(`mcpRelay`'s `secret`, see the
+[MCP guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/mcp.md)).
+
+`MCP_RELAY_PATHS` is `/mcp`, `/oauth/authorize`, `/oauth/token`,
+`/oauth/register`, `/oauth/revoke`, `/.well-known/oauth-authorization-server`
+and `/.well-known/oauth-protected-resource/mcp`. `OAUTH_LIMITED_PATHS` is the
+four `/oauth/*` endpoints among them: the ones a reverse proxy in front of
+the UI host rate-limits, since two take anonymous callers. `/oauth/consent`
+is the UI's own page and is in neither.
+
+```ts
+import { MCP_RELAY_PATHS, OAUTH_LIMITED_PATHS } from '@alxia/core';
+import type { McpRelayPath, OAuthLimitedPath } from '@alxia/core';
+
+const limited: readonly OAuthLimitedPath[] = OAUTH_LIMITED_PATHS;
+const relayed: readonly McpRelayPath[] = MCP_RELAY_PATHS;
+```
+
 ### Behind Cloudflare and a reverse proxy
 
 This is for proxied DNS records pointing at an open origin. Behind a

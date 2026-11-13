@@ -391,6 +391,21 @@ alxia({
 Without a secret (development), leave the option out:
 `...(env.PROXY_SECRET ? { secret: { header: 'x-proxy-secret', value: env.PROXY_SECRET } } : {})`.
 
+To serve some paths to the proxy alone (an app's own backend-for-frontend relaying an MCP server, say), refuse the requests that lack the same secret:
+
+```ts
+import { alxia, forwardedIp, MCP_RELAY_PATHS, requireProxySecret } from '@alxia/core';
+
+const secret = { header: 'x-proxy-secret', value: env.PROXY_SECRET };
+
+const app = alxia({ ip: forwardedIp({ trusted: 1, secret }) }).use(
+	requireProxySecret({ paths: MCP_RELAY_PATHS, secret }),
+);
+```
+
+A request to `/mcp`, `/oauth/token`, … without the header answers `403 {"error":"proxy_secret_required"}`; every other path goes on
+([Paths only the relay reaches](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/serving.md#paths-only-the-relay-reaches)).
+
 Behind a proxy that terminates TLS, declare the proxies once with `proxy`:
 `ctx.ip` is the client's, and `originalUrl(ctx)` the URL it asked for,
 scheme and host as your proxy said them, from a trusted connection alone;
@@ -1046,6 +1061,8 @@ joins middlewares past the 8 a call types:
 | export | |
 | --- | --- |
 | `forwardedIp({ header?, trusted, canonical?, secret? })`, `ForwardedIpSecret`, `ForwardedIpOptions`, `TrustedProxies` | the `ip` option for an app behind proxies: the client from `X-Forwarded-For` or `Forwarded`, read from the right past `trusted` hops or CIDR ranges, never the first entry the client writes; the connection's address when the header does not name it; canonical unless `canonical: false`; with `secret: { header, value }` the header is believed only when the proxy sends that shared secret (SHA-256 digests, `timingSafeEqual`), the connection's address otherwise, never forwarded upstream by `@alxia/proxy`; `value` is required and validated like `trustProxy`'s |
+| `requireProxySecret({ paths, secret })`, `RequireProxySecretOptions`, `RequireProxySecretMiddleware` | a `use()` middleware: a request to one of `paths` (each covers itself and what is under it) without `secret.header` set to `secret.value` (or one of a list) answers 403 `{ error: 'proxy_secret_required' }`, a problem under `errors: 'problem'`; other paths go on; `secret` is validated at declaration like `trustProxy`'s |
+| `MCP_RELAY_PATHS`, `McpRelayPath`, `OAUTH_LIMITED_PATHS`, `OAuthLimitedPath` | the paths a UI host relays to its API for an MCP client (`/mcp`, four OAuth endpoints, two well-known documents), and the four OAuth endpoints a reverse proxy rate-limits (`/oauth/consent` is not one) |
 | `trustProxy({ trusted, secret?, header?, untrusted?, allow?, refusal?, canonical? })`, `proxySecretHeader(ctx)`, `ProxySecret`, `TrustProxyOptions`, `StrictProxyOptions`, `SecretStrictProxyOptions`, `ProxyAllow`, `ProxyTrust`, `Forwarded`, `ProxyRefusal`, `ProxyRefusalAnswer`, `RefusedRequest`, `Origin` | the `proxy` option: the proxies in front of the app, declared once, for `ctx.ip` and the scheme, host and port (`X-Forwarded-Port`) the client asked for, read from a trusted connection alone and checked (`http`/`https`, a bare `host[:port]`); `untrusted: 'refuse'` answers 403 to forwarding headers from any other connection, `'refuse-all'` (`StrictProxyOptions`) to every request from one but what `allow` (CIDR ranges or a `(request, peer) => boolean`) lets through; `refusal` (`ProxyRefusalAnswer`, given a `RefusedRequest`) answers that 403 as the app says, a `Response` that stays a 403 |
 | `canonicalIp(address)` | an address's one text, as `ctx.ip` gives it: brackets and port dropped, IPv4-mapped as IPv4, IPv6 as RFC 5952 writes it, a zone id kept; what is no address as given |
 | `originalUrl(ctx)` | a copy of `ctx.url` with the scheme and host the trusted proxy said, under `proxy`; `ctx.url`'s own otherwise |

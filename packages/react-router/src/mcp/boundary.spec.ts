@@ -3,9 +3,9 @@ import { join } from 'node:path';
 import { DIST, filesOf, importsOf } from '../../test/boundary';
 
 describe('/mcp', () => {
-	test('imports @alxia/proxy alone', async () => {
+	test('imports @alxia/core and @alxia/proxy alone', async () => {
 		const imports = await importsOf(join(DIST, 'mcp/index.js'));
-		expect(imports).toEqual(['@alxia/proxy']);
+		expect(imports.sort()).toEqual(['@alxia/core', '@alxia/proxy']);
 	});
 
 	test('shares no chunk with the main entry', async () => {

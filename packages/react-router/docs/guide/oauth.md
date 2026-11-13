@@ -11,7 +11,7 @@ Two subpaths, so a page never loads the server side:
 
 | subpath | holds | imports |
 | --- | --- | --- |
-| `@alxia/react-router/oauth` | `oauthConsent`, `consentShouldRevalidate`, `oauthGrants`, `requestIdOf`, `followableRedirect`, `isRouteRefusal`, `routeRefusalStatus`, the `RouteRefusal`, `DataRefusal`, `ConsentAnswer` and `RevokeResult` types | `react-router` (its only package) |
+| `@alxia/react-router/oauth` | `oauthConsent`, `consentShouldRevalidate`, `oauthGrants`, `requestIdOf`, `followableRedirect`, `isRouteRefusal`, `routeRefusalStatus`, the `RouteRefusal`, `DataRefusal`, `ConsentAnswer` and `RevokeResult` and `ConsentBound` types | `react-router` (its only package) |
 | `@alxia/react-router/oauth/react` | `useConsent` | `react`, `react-router` |
 
 ## The route's server side
@@ -56,12 +56,12 @@ What each half does:
 - **`loader(request)`** runs `viewer` first (a thrown redirect sends a guest to
   sign in and back, request id included), reads the request id from
   `?request_id=` (else `?request=`), asks `find`, and answers
-  `{ pending, viewer }` with `Cache-Control: no-store` and the headers `viewer`
+  `{ pending, viewer, choices }` with `Cache-Control: no-store` and the headers `viewer`
   gave (a refreshed cookie). No id, a `null` answer, or an API refusal that
   `notFound` accepts (a 404 by default) answers `pending: null` with a 404
   status: render your expired state. Any other failure is thrown.
 - **`action(request, language)`** takes the JSON `{ intent: 'approve' | 'deny',
-  id, scopes? }` the page posts (`json.requireJsonPost` and `readJson` run
+  id, scopes?, bound? }` the page posts (`json.requireJsonPost` and `readJson` run
   first: another site is a 403, a bad body a 400), calls `approve` or `deny`,
   and answers a `ConsentAnswer`: `{ ok: true, intent, id, redirectTo }` with the
   callback address (only `http:` and `https:` are followed, any other is
@@ -75,8 +75,83 @@ What each half does:
   browser is on its way to the callback.
 
 Options that differ from the defaults: `notFound(error)` (which refusals mean
-"unknown request", a 404 by default) and `stepUpRequired` (the API's code,
-`STEP_UP_REQUIRED` by default).
+"unknown request", a 404 by default), `stepUpRequired` (the API's code,
+`STEP_UP_REQUIRED` by default), and `choices` and `requireBound`, below.
+
+## Binding the grant to something the user picks
+
+A client's grant often belongs to one of the viewer's workspaces. Give
+`choices` and the loader offers them, beside a pending request; the page posts
+the one chosen as `bound`, and `approve` passes it to your API.
+
+```ts
+// app/routes/oauth/consent.tsx
+const consent = oauthConsent({
+	json,
+	errors,
+	viewer: (request) => requireViewer(request),
+	caller: (request) => sessionCaller(request),
+	find: async (id, caller) => (await execute(OAuthRequestQuery, { id }, caller)).oauthRequest,
+	// the workspaces the viewer may bind a grant to, loaded for a pending request only
+	choices: async (caller, viewer) =>
+		(await execute(WorkspacesQuery, { userId: viewer.id }, caller)).workspaces,
+	requireBound: true,
+	approve: async ({ id, scopes, bound }, caller) =>
+		(await execute(ApproveOAuthRequestMutation, { id, scopes, bound }, caller)).approveOAuthRequest,
+	deny: async ({ id }, caller) =>
+		(await execute(DenyOAuthRequestMutation, { id }, caller)).denyOAuthRequest,
+});
+```
+
+| Option | Type | Default | Effect |
+| --- | --- | --- | --- |
+| `choices` | `(caller, viewer) => Promise<readonly Choice[]>` | none | What the picker offers; the loader answers it as `choices`, `[]` without a pending request or without this option |
+| `requireBound` | `boolean` | `false` | An approval without a `bound` is a 400. A denial never needs one: what it carries is not read |
+
+`bound` is `{ type, id }`, two non-empty strings (the `ConsentBound` type); a
+`bound` of another shape is a 400 too. `oauthConsent` does not check that the
+viewer may bind the grant there: your API does, when `approve` calls it.
+
+On the page, `approve` takes the choice:
+
+```tsx
+import { useState } from 'react';
+import { useConsent } from '@alxia/react-router/oauth/react';
+import type { Route } from './+types/consent';
+
+export default function Consent({ loaderData }: Route.ComponentProps) {
+	const { pending: request, choices } = loaderData;
+	const [workspace, setWorkspace] = useState(choices[0]?.id ?? '');
+	if (!request) return <Expired />;
+	const { approve, deny, pending, dialogProps } = useConsent(request.id, {
+		request: stepUpRequestChannel,
+		confirm: stepUpConfirmChannel,
+	});
+	return (
+		<>
+			<select value={workspace} onChange={(event) => setWorkspace(event.target.value)}>
+				{choices.map((choice) => (
+					<option key={choice.id} value={choice.id}>{choice.name}</option>
+				))}
+			</select>
+			<button
+				type="button"
+				disabled={Boolean(pending) || workspace === ''}
+				onClick={() => approve({ type: 'workspace', id: workspace })}
+			>
+				Allow
+			</button>
+			<button type="button" disabled={Boolean(pending)} onClick={deny}>Deny</button>
+			<StepUpDialog {...dialogProps} />
+		</>
+	);
+}
+```
+
+Call `approve` from an arrow function, as above. `onClick={approve}` hands it
+the click event, which binds nothing: the hook sends no `bound`, and under
+`requireBound` the action answers 400. The step-up's replay sends the same
+`bound` again.
 
 ## The page's hook
 
@@ -92,7 +167,7 @@ export default function Consent({ loaderData }: Route.ComponentProps) {
 	});
 	return (
 		<>
-			<Card request={request} pending={pending} error={error} onAllow={approve} onDeny={deny} />
+			<Card request={request} pending={pending} error={error} onAllow={() => approve()} onDeny={deny} />
 			<StepUpDialog {...dialogProps} />
 		</>
 	);
@@ -102,7 +177,8 @@ export default function Consent({ loaderData }: Route.ComponentProps) {
 `useConsent(requestId, { request, confirm, go?, action? })` posts the decision
 as JSON to the page's action (or `action`), and returns:
 
-- `approve()` and `deny()`: ignored while a decision is in flight or the
+- `approve(bound?)` and `deny()`: `approve` takes the picker's `{ type, id }`
+  ([above](#binding-the-grant-to-something-the-user-picks)). Both are ignored while a decision is in flight or the
   browser is leaving.
 - `pending`: the decision in flight (`'approve'` or `'deny'`, `true` while a
   step-up is open before one was chosen), otherwise `false`. After a decision

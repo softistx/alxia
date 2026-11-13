@@ -4,7 +4,11 @@ import type { ApiErrors } from '../errors/api-errors';
 import { fetcherRefusal } from '../errors/fetcher-result';
 import type { JsonActions } from '../errors/json-actions';
 import { STEP_UP_REQUIRED } from '../session/step-up-codes';
-import type { ConsentAnswer, ConsentDecisionIntent } from './answer';
+import type {
+	ConsentAnswer,
+	ConsentBound,
+	ConsentDecisionIntent,
+} from './answer';
 import { followableRedirect, requestIdOf } from './model';
 
 /** Where a decided request sends the browser, as `OAuthDecision` of `@softistx/janus-oauth/graphql` has it. */
@@ -18,6 +22,8 @@ export interface ConsentInput {
 	readonly id: string;
 	/** The scopes allowed; all the asked ones when absent. */
 	readonly scopes?: readonly string[] | undefined;
+	/** What the grant is bound to, when the page has a picker; never on a denial. */
+	readonly bound?: ConsentBound | undefined;
 }
 
 export interface ConsentOptions<
@@ -25,6 +31,7 @@ export interface ConsentOptions<
 	Caller,
 	Viewer,
 	Pending extends object,
+	Choice extends object = never,
 > {
 	/** The app's `jsonActions()`: the same-site and JSON checks of the action. */
 	readonly json: Pick<JsonActions, 'readJson' | 'requireJsonPost'>;
@@ -42,9 +49,13 @@ export interface ConsentOptions<
 	caller(request: Request): Caller;
 	/** `oauthRequest(id)`: the pending request, or `null` when the API has none. */
 	find(id: string, caller: Caller): Promise<Pending | null | undefined>;
-	/** `approveOAuthRequest(id, scopes)`. */
+	/** `approveOAuthRequest(id, scopes, bound)`: `bound` is there when the page posted one. */
 	approve(
-		input: { readonly id: string; readonly scopes?: readonly string[] },
+		input: {
+			readonly id: string;
+			readonly scopes?: readonly string[];
+			readonly bound?: ConsentBound;
+		},
 		caller: Caller,
 	): Promise<ConsentRedirect>;
 	/** `denyOAuthRequest(id)`. */
@@ -59,26 +70,45 @@ export interface ConsentOptions<
 	notFound?(error: ApiErrorLike): boolean;
 	/** The API's step-up code. Default `STEP_UP_REQUIRED`. */
 	stepUpRequired?: string;
+	/**
+	 * What the page's picker offers to bind the grant to (the viewer's
+	 * workspaces), loaded beside a pending request and answered as the
+	 * loader's `choices`. Without it, `choices` is empty.
+	 */
+	choices?(caller: Caller, viewer: Viewer): Promise<readonly Choice[]>;
+	/**
+	 * Whether an approval must name what the grant is bound to: one without
+	 * `bound` is then a 400. `false` by default. The API still checks the
+	 * viewer may bind it there.
+	 */
+	readonly requireBound?: boolean;
 }
 
 export interface ConsentRoute<
 	L extends string,
 	Viewer,
 	Pending extends object,
+	Choice extends object = never,
 > {
 	/**
-	 * The route's loader: the viewer and the pending request (`null` for an
+	 * The route's loader: the viewer, the pending request (`null` for an
 	 * unknown one or none in the address, answered with a 404 so the page shows
-	 * its expired state). Never cached: it names a one-time request.
+	 * its expired state) and the picker's `choices` (empty without a pending
+	 * request or a `choices` option). Never cached: it names a one-time
+	 * request.
 	 */
-	loader(
-		request: Request,
-	): Promise<
-		ReturnType<typeof data<{ pending: Pending | null; viewer: Viewer }>>
+	loader(request: Request): Promise<
+		ReturnType<
+			typeof data<{
+				pending: Pending | null;
+				viewer: Viewer;
+				choices: readonly Choice[];
+			}>
+		>
 	>;
 	/**
-	 * The route's action: approves or denies the JSON `{ intent, id, scopes? }`
-	 * and answers a `ConsentAnswer` for the page's fetcher.
+	 * The route's action: approves or denies the JSON `{ intent, id, scopes?,
+	 * bound? }` and answers a `ConsentAnswer` for the page's fetcher.
 	 */
 	action(
 		request: Request,
@@ -90,7 +120,23 @@ const isStrings = (value: unknown): value is string[] =>
 	Array.isArray(value) &&
 	value.every((item) => typeof item === 'string' && item.length > 0);
 
-function inputOf(body: unknown): ConsentInput {
+const isText = (value: unknown): value is string =>
+	typeof value === 'string' && value.length > 0;
+
+// Kept twice: `react/use-consent.ts` has the page's copy, which drops what is
+// no bound (a click event) where this one refuses it; `/oauth/react` shares
+// no chunk with `/oauth` (src/pwa/boundary.spec.ts).
+function boundOf(value: unknown): ConsentBound | undefined {
+	if (value === undefined) return undefined;
+	const { type, id } = (
+		typeof value === 'object' && value !== null ? value : {}
+	) as Record<string, unknown>;
+	if (!isText(type) || !isText(id))
+		throw data('Bad consent request', { status: 400 });
+	return { type, id };
+}
+
+function inputOf(body: unknown, requireBound: boolean): ConsentInput {
 	const raw = (typeof body === 'object' && body !== null ? body : {}) as Record<
 		string,
 		unknown
@@ -98,13 +144,17 @@ function inputOf(body: unknown): ConsentInput {
 	const { intent, id, scopes } = raw;
 	if (
 		(intent !== 'approve' && intent !== 'deny') ||
-		typeof id !== 'string' ||
-		id.length === 0 ||
+		!isText(id) ||
 		(scopes !== undefined && !isStrings(scopes))
 	) {
 		throw data('Bad consent request', { status: 400 });
 	}
-	return { intent, id, scopes };
+	// A denial binds nothing: what it carries is not read.
+	if (intent === 'deny') return { intent, id, scopes };
+	const bound = boundOf(raw['bound']);
+	if (requireBound && bound === undefined)
+		throw data('Bad consent request', { status: 400 });
+	return { intent, id, scopes, bound };
 }
 
 /**
@@ -113,6 +163,10 @@ function inputOf(body: unknown): ConsentInput {
  * `@softistx/janus-oauth/graphql`): a loader and an action for one route, the
  * GraphQL calls passed in. The page reads `useConsent`
  * (`@alxia/react-router/oauth/react`).
+ *
+ * With `choices`, the loader also answers what the page's picker offers
+ * (the viewer's workspaces), and the page posts the one chosen as `bound`,
+ * which `approve` passes on; `requireBound` refuses an approval without one.
  *
  * @example
  * const consent = oauthConsent({ json, errors, viewer, caller, find, approve, deny });
@@ -124,9 +178,10 @@ export function oauthConsent<
 	Caller,
 	Viewer,
 	Pending extends object,
+	Choice extends object = never,
 >(
-	options: ConsentOptions<L, Caller, Viewer, Pending>,
-): ConsentRoute<L, Viewer, Pending> {
+	options: ConsentOptions<L, Caller, Viewer, Pending, Choice>,
+): ConsentRoute<L, Viewer, Pending, Choice> {
 	const notFound =
 		options.notFound ?? ((error: ApiErrorLike) => error.status === 404);
 	const stepUpCode = options.stepUpRequired ?? STEP_UP_REQUIRED;
@@ -137,22 +192,29 @@ export function oauthConsent<
 		headers.set('Cache-Control', 'no-store');
 		const id = requestIdOf(new URL(request.url));
 		let pending: Pending | null = null;
+		let choices: readonly Choice[] = [];
 		if (id) {
+			const caller = options.caller(request);
 			try {
-				pending = (await options.find(id, options.caller(request))) ?? null;
+				pending = (await options.find(id, caller)) ?? null;
 			} catch (error) {
 				if (!(isApiErrorLike(error) && notFound(error))) throw error;
 			}
+			if (pending && options.choices)
+				choices = await options.choices(caller, viewer);
 		}
 		return data(
-			{ pending, viewer },
+			{ pending, viewer, choices },
 			pending ? { headers } : { status: 404, headers },
 		);
 	}
 
 	async function action(request: Request, language: L) {
 		options.json.requireJsonPost(request);
-		const input = inputOf(await options.json.readJson(request));
+		const input = inputOf(
+			await options.json.readJson(request),
+			options.requireBound === true,
+		);
 		const about = { intent: input.intent, id: input.id } as const;
 		const caller = options.caller(request);
 		try {
@@ -162,6 +224,7 @@ export function oauthConsent<
 							{
 								id: input.id,
 								...(input.scopes && { scopes: input.scopes }),
+								...(input.bound && { bound: input.bound }),
 							},
 							caller,
 						)

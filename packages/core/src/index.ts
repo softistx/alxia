@@ -92,6 +92,17 @@ export type { Origin } from './request/origin';
 export type { ProxySecret } from './request/proxy-secret';
 export type { BodyParser } from './request/read';
 export {
+	MCP_RELAY_PATHS,
+	type McpRelayPath,
+	OAUTH_LIMITED_PATHS,
+	type OAuthLimitedPath,
+} from './request/relay-paths';
+export {
+	type RequireProxySecretMiddleware,
+	type RequireProxySecretOptions,
+	requireProxySecret,
+} from './request/require-proxy-secret';
+export {
 	type Forwarded,
 	type ProxyAllow,
 	type ProxyRefusal,

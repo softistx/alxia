@@ -5,7 +5,28 @@ import {
 	type StepUpReplayOptions,
 	useStepUpReplay,
 } from '../../session/react/step-up';
-import type { ConsentAnswer, ConsentDecisionIntent } from '../answer';
+import type {
+	ConsentAnswer,
+	ConsentBound,
+	ConsentDecisionIntent,
+} from '../answer';
+
+/**
+ * `bound` when it is one: `approve` given straight to `onClick` receives
+ * the click event, which binds nothing.
+ * Kept twice: `../consent.ts` has the server's copy, which refuses what this
+ * one drops; `/oauth/react` shares no chunk with `/oauth`.
+ */
+function boundOf(value: unknown): ConsentBound | undefined {
+	if (typeof value !== 'object' || value === null) return undefined;
+	const { type, id } = value as { type?: unknown; id?: unknown };
+	return typeof type === 'string' &&
+		type !== '' &&
+		typeof id === 'string' &&
+		id !== ''
+		? { type, id }
+		: undefined;
+}
 
 export interface UseConsentOptions
 	extends Pick<
@@ -30,9 +51,13 @@ export interface UseConsentOptions
  * (`go`), and the card stays pending until the page is left. A request the
  * API no longer knows is `expired`; any other refusal is the `error`.
  *
+ * `approve(bound)` posts what the page's picker chose (one of the loader's
+ * `choices`), and the step-up's replay sends it again.
+ *
  * @example
  * const { approve, deny, pending, expired, error, dialogProps } =
  * 	useConsent(request.id, { request: stepUpRequest, confirm: stepUpConfirm });
+ * <Button onClick={() => approve({ type: 'tenant', id: chosen })}>Allow</Button>
  */
 export function useConsent(
 	requestId: string,
@@ -43,6 +68,8 @@ export function useConsent(
 	});
 	const busy = fetcher.state !== 'idle';
 	const last = useRef<ConsentDecisionIntent | undefined>(undefined);
+	// The picker's choice of the decision in flight, sent again by the replay.
+	const lastBound = useRef<ConsentBound | undefined>(undefined);
 	const [error, setError] = useState<string | undefined>(undefined);
 	const [expired, setExpired] = useState(false);
 	const [leaving, setLeaving] = useState(false);
@@ -55,21 +82,28 @@ export function useConsent(
 		setExpired(false);
 		setLeaving(false);
 		last.current = undefined;
+		lastBound.current = undefined;
 	}
 
-	const send = (intent: ConsentDecisionIntent) =>
-		fetcher.submit(
-			{ intent, id: requestId },
+	const send = (intent: ConsentDecisionIntent) => {
+		const bound = intent === 'approve' ? lastBound.current : undefined;
+		return fetcher.submit(
+			// a literal, not the `ConsentBound` interface: a JSON body needs an index signature
+			bound
+				? { intent, id: requestId, bound: { type: bound.type, id: bound.id } }
+				: { intent, id: requestId },
 			{
 				method: 'post',
 				encType: 'application/json',
 				...(action ? { action } : {}),
 			},
 		);
+	};
 
-	const decide = (intent: ConsentDecisionIntent) => {
+	const decide = (intent: ConsentDecisionIntent, bound?: unknown) => {
 		if (busy || leaving) return;
 		last.current = intent;
+		lastBound.current = boundOf(bound);
 		setError(undefined);
 		void send(intent);
 	};
@@ -103,7 +137,8 @@ export function useConsent(
 	// transition, so a render follows it.
 	const pending = busy || leaving || dialogProps.open;
 	return {
-		approve: () => decide('approve'),
+		/** Allows the client; `bound`, the picker's choice, binds the grant to it. */
+		approve: (bound?: ConsentBound) => decide('approve', bound),
 		deny: () => decide('deny'),
 		/** What the card spins: the decision in flight, held until the page is left. */
 		pending: pending ? (last.current ?? true) : (false as const),
