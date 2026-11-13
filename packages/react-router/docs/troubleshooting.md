@@ -563,10 +563,12 @@ build, whatever `NODE_ENV` says; only an explicit `mode` changes it.
 reactRouter(app, { build, client: 'build/client', mode: 'production' });
 ```
 
-### A promise-based form shows a success after a refused token, or "unreachable" on a link route
+### A link form shows "Something went wrong. Try again.", or a success after a refused token
 
-**When:** a page posts to a mail-link route with `fetch` and the form either
-accepts a refused token or shows its fallback message.
+**When:** a page posts to a mail-link route with `fetch` and the form shows
+"Something went wrong. Try again." (or the app's own `unreachable` option
+text of `postLinkRequest` / `postLinkArgs`), or shows success after a
+refused token.
 
 **Why:** `linkArgs` and the link helpers answer with a 302, and `fetch`
 follows it and reads the next page. Or the route has a component: React

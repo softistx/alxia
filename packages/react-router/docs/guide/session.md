@@ -1478,7 +1478,6 @@ throws a 302 for a code the schema refuses), becomes a 200
 `replace: true` when the redirect replaces the history entry (the token's).
 A native form post or a `<Form>` has no header, so it keeps its redirect.
 `handOver(response)` does the swap for one response, whatever the request.
-Other answers pass through.
 
 The route must be a resource route (a module with an `action` and no default
 export), at a path of its own: `/forgot/submit` beside the `/forgot` page,
@@ -1487,7 +1486,10 @@ Router answers a `fetch` POST with the page's HTML and the action's data
 inside it, which the page cannot read as JSON; the form would show its
 "unreachable" message. Keep the page's own path (`/reset`) as the `path` of
 `linkArgs` and `spendToken`, so the end states and the sign-in still land on
-the page.
+the page. The `reset` loader forwards the query because a post made before
+hydration is sent back with its `?token=...`. To keep a flat-route file
+name from nesting under `forgot.tsx` / `reset.tsx`, name the files
+`forgot_.submit.ts` / `reset_.submit.ts`.
 
 A post that is not JSON (a form submitted before the page hydrated) is
 redirected by the helpers to the URL it was posted to, which is now the
@@ -1510,7 +1512,8 @@ const schema = z.object({
 	token: z.string().min(1).max(200),
 	password: z.string().min(8),
 });
-export const loader = () => redirect('/reset');
+export const loader = ({ request }: { request: Request }) =>
+	redirect('/reset' + new URL(request.url).search);
 export const action = handingOver(async ({ request }: { request: Request }) => {
 	const { token, password } = await links.linkArgs(schema, request, '/reset');
 	const spent = await links.spendToken(() => resetPassword(token, password), {
