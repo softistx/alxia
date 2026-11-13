@@ -1,5 +1,11 @@
 # @alxia/react-router
 
+## 0.67.0
+
+### Minor Changes
+
+- [#745](https://github.com/softistx/alxia/pull/745) [`5df43b6`](https://github.com/softistx/alxia/commit/5df43b6a80ae68de04799fce9adefef751d99767) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `@alxia/react-router/lists` adds `nodesOf(connection)`, the nodes of a GraphQL connection's `edges { node }` in order as a new array: `[]` for a `null` or `undefined` connection or `edges`, a `null` edge or node skipped, the node type inferred from the connection (`EdgesConnection`).
+
 ## 0.66.0
 
 ### Minor Changes
