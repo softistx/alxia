@@ -101,6 +101,25 @@ describe('useConsent', () => {
 		expect(posted).toHaveLength(1);
 	});
 
+	test('approve(bound) posts the picker’s choice; a click event given as bound binds nothing', async () => {
+		const chosen = await mount([approved]);
+		await act(async () =>
+			chosen.probe.hook?.approve({ type: 'tenant', id: 't1' }),
+		);
+		await chosen.settle();
+		expect(chosen.posted).toEqual([
+			{ intent: 'approve', id: 'r1', bound: { type: 'tenant', id: 't1' } },
+		]);
+		const clicked = await mount([approved]);
+		const click = { type: 'click', target: {} } as unknown as {
+			type: string;
+			id: string;
+		};
+		await act(async () => clicked.probe.hook?.approve(click));
+		await clicked.settle();
+		expect(clicked.posted).toEqual([{ intent: 'approve', id: 'r1' }]);
+	});
+
 	test('an expired request is expired, and frees the card', async () => {
 		const { probe, went, settle } = await mount([
 			{

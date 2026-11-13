@@ -1,4 +1,5 @@
 import { type ApiErrorLike, isApiErrorLike } from '../errors/api-error';
+import { newestFirst } from '../lists/newest-first';
 import { STEP_UP_REQUIRED } from '../session/step-up-codes';
 
 /**
@@ -76,15 +77,6 @@ export interface GrantsRoute<
 	list(ctx: Ctx): Promise<ListedGrant<G, K>[]>;
 	/** Revokes one grant; see `RevokeResult`. */
 	revoke(ctx: Ctx, id: string): Promise<RevokeResult>;
-}
-
-/** Newest first by `createdAt`, without touching the input. */
-function newestFirst<T extends { createdAt: string }>(
-	items: readonly T[],
-): T[] {
-	return [...items].sort(
-		(a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt),
-	);
 }
 
 /**

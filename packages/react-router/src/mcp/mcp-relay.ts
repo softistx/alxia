@@ -1,4 +1,4 @@
-import type { Alxia, Empty } from '@alxia/core';
+import { type Alxia, type Empty, MCP_RELAY_PATHS } from '@alxia/core';
 import { relayMiddleware } from './relay';
 
 /** The most bytes of a request body on `/mcp`. */
@@ -12,7 +12,8 @@ export interface McpRelayOptions {
 	/** The API's origin, an absolute `http://` or `https://` URL. */
 	readonly api: string | URL;
 	/**
-	 * The header the API checks to trust the forwarded client address, and
+	 * The header the API checks to trust the forwarded client address and to
+	 * accept the relayed paths (`requireProxySecret` of `@alxia/core`), and
 	 * its secret. Set on every relayed request, over any value the client
 	 * sent.
 	 */
@@ -22,10 +23,12 @@ export interface McpRelayOptions {
 }
 
 /**
- * A `beforeAll` plugin relaying `/mcp`, `/oauth/authorize`, `/oauth/token`,
- * `/oauth/register`, `/oauth/revoke`, `/.well-known/oauth-authorization-server`
- * and `/.well-known/oauth-protected-resource/mcp` to the API. `/oauth/consent`
- * and every other path fall through to the app.
+ * A `beforeAll` plugin relaying `MCP_RELAY_PATHS` of `@alxia/core` (`/mcp`,
+ * `/oauth/authorize`, `/oauth/token`, `/oauth/register`, `/oauth/revoke`,
+ * `/.well-known/oauth-authorization-server` and
+ * `/.well-known/oauth-protected-resource/mcp`) to the API, which accepts them
+ * from the relay alone with `requireProxySecret({ paths: MCP_RELAY_PATHS })`.
+ * `/oauth/consent` and every other path fall through to the app.
  *
  * Authorization, Origin, the method and the body go unchanged; the Cookie
  * never goes, and no session Bearer is added. `X-Forwarded-For` is the
@@ -44,26 +47,14 @@ export interface McpRelayOptions {
  */
 export function mcpRelay(options: McpRelayOptions) {
 	const timeout = options.timeout ?? TIMEOUT;
-	const oauth = ['authorize', 'token', 'register', 'revoke'] as const;
 	const middleware = relayMiddleware({
 		api: options.api,
 		secret: options.secret,
 		timeout,
-		routes: [
-			{ path: '/mcp', bodyLimit: MCP_BODY_LIMIT },
-			{
-				path: '/.well-known/oauth-authorization-server',
-				bodyLimit: OAUTH_BODY_LIMIT,
-			},
-			{
-				path: '/.well-known/oauth-protected-resource/mcp',
-				bodyLimit: OAUTH_BODY_LIMIT,
-			},
-			...oauth.map((name) => ({
-				path: `/oauth/${name}` as const,
-				bodyLimit: OAUTH_BODY_LIMIT,
-			})),
-		],
+		routes: MCP_RELAY_PATHS.map((path) => ({
+			path,
+			bodyLimit: path === '/mcp' ? MCP_BODY_LIMIT : OAUTH_BODY_LIMIT,
+		})),
 		response: (headers) => {
 			headers.set(
 				'content-security-policy',

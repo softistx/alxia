@@ -69,6 +69,8 @@ a loader, a message React Router or the browser prints, or an error from
 - [An MCP or OAuth request answers 413](#an-mcp-or-oauth-request-answers-413)
 - [An MCP or OAuth request answers 504](#an-mcp-or-oauth-request-answers-504)
 - [The API sees the proxy's address for every MCP client](#the-api-sees-the-proxys-address-for-every-mcp-client)
+- [`403 {"error":"proxy_secret_required"}` on `/mcp` or `/oauth/token` of the API](#403-errorproxy_secret_required-on-mcp-or-oauthtoken-of-the-api)
+- [Approving a consent request answers 400 `Bad consent request`](#approving-a-consent-request-answers-400-bad-consent-request)
 - [`startWorker(): no precache list. …`](#startworker-no-precache-list-)
 - [`TypeError: startWorker(): contract is required: …`](#typeerror-startworker-contract-is-required-)
 - [`error: Could not resolve: "workbox-core". Maybe you need to "bun install"?`](#error-could-not-resolve-workbox-core-maybe-you-need-to-bun-install)
@@ -3447,6 +3449,20 @@ export const shouldRevalidate = consentShouldRevalidate;
 
 **Fix:** render `<StepUpDialog {...dialogProps} />` and the `expired` state beside the card.
 
+### Approving a consent request answers 400 `Bad consent request`
+
+**When:** the viewer clicks Allow and the action answers 400 with the body `Bad consent request`, though Deny works.
+
+**Why:** the body is not `{ intent, id }` with a non-empty `id`, or, for an approval, its `bound` is wrong. With `requireBound: true` an approval without a `bound` is a 400, and so is a `bound` that is not `{ type, id }` of two non-empty strings. The usual cause is `onClick={approve}`: the hook then receives the click event, which binds nothing, so no `bound` is sent. A denial never needs one.
+
+**Fix:** call `approve` with the picker's choice:
+
+```tsx
+<button type="button" onClick={() => approve({ type: 'workspace', id: workspace })}>Allow</button>
+```
+
+See [the consent guide](guide/oauth.md#binding-the-grant-to-something-the-user-picks).
+
 ### `oauthConsent` treats a failing `find` as an expired request
 
 **When:** every failure of `find` renders the expired page, or a real "unknown request" is thrown to the error page.
@@ -3493,6 +3509,14 @@ The API sent no response headers within `timeout` (60 000 ms by default).
 **Fix:** check the API is up and that `api` points at it. A tool that really
 needs longer to start answering is a reason to pass a larger `timeout` to
 `mcpRelay`.
+
+### `403 {"error":"proxy_secret_required"}` on `/mcp` or `/oauth/token` of the API
+
+**When:** an MCP client, or the relay, gets a 403 from the API on one of the relayed paths.
+
+**Why:** the API guards `MCP_RELAY_PATHS` with `requireProxySecret`, and the request did not carry the secret header with the right value: it went to the API directly, or the relay's `secret` differs from the API's (a trailing newline, a rotation not finished).
+
+**Fix:** reach the paths through the app, and give `mcpRelay` the same `secret` the API's `requireProxySecret` holds. See [the MCP guide](guide/mcp.md#let-the-api-accept-them-from-the-relay-alone).
 
 ### The API sees the proxy's address for every MCP client
 

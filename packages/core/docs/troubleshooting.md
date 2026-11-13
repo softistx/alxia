@@ -101,6 +101,7 @@ a trap that prints nothing is headed by its symptom.
 - [``trustProxy: allow is for untrusted: 'refuse-all' alone; under '…' a request with no forwarding header passes already``](#trustproxy-allow-is-for-untrusted-refuse-all-alone-under--a-request-with-no-forwarding-header-passes-already), and ``trustProxy: allow must be CIDR ranges or a function (request, peer) => boolean``
 - [`trustProxy: secret must be { header, value }, …`](#trustproxy-secret-must-be--header-value--the-header-the-proxy-sets-and-its-value), `secret.header must be a valid header name`, `secret.header must not be host, forwarded, …` and `secret.value must be a string, … of 16 characters or more`, the same messages under `forwardedIp:` for `forwardedIp({ secret })`, [`secret.value must not start or end with a space`](#trustproxy-secretvalue-must-not-start-or-end-with-a-space-a-header-value-is-trimmed-so-it-could-never-match)
 - [`403 {"error":"untrusted_proxy"}` with the right secret](#403-erroruntrusted_proxy-with-the-right-secret)
+- [`requireProxySecret: paths must be a non-empty list of paths, such as MCP_RELAY_PATHS`](#requireproxysecret-paths-must-be-a-non-empty-list-of-paths-such-as-mcp_relay_paths), [`requireProxySecret: each path is a literal path such as "/mcp", not …`](#requireproxysecret-each-path-is-a-literal-path-such-as-mcp-not-), [`requireProxySecret: options must be { paths, secret }`](#requireproxysecret-options-must-be--paths-secret-), and the `requireProxySecret: secret.…` messages
 - [A `trusted` function that throws answers 500](#a-trusted-function-that-throws-answers-500), and an `allow` that throws refuses
 - [`trustProxy: canonical must be true or false`](#trustproxy-canonical-must-be-true-or-false), and `forwardedIp: canonical must be true or false`
 - [Every client has a Cloudflare address](#every-client-has-a-cloudflare-address)
@@ -115,6 +116,7 @@ a trap that prints nothing is headed by its symptom.
 - [A route still answers `{"error":"validation"}` after a middleware that catches refusals](#a-route-still-answers-errorvalidation-after-a-middleware-that-catches-refusals)
 - [`413 {"error":"content_too_large","limit":…}`](#413-errorcontent_too_largelimit)
 - [`403 {"error":"untrusted_proxy"}`](#403-erroruntrusted_proxy)
+- [`403 {"error":"proxy_secret_required"}`](#403-errorproxy_secret_required)
 - [`404 {"error":"not_found"}`](#404-errornot_found)
 - [`405 {"error":"method_not_allowed"}`](#405-errormethod_not_allowed)
 - [`426 {"error":"upgrade_required"}`](#426-errorupgrade_required)
@@ -2258,6 +2260,38 @@ alxia({
 
 **Fix:** compare the two values byte for byte (`printf %s "$PROXY_SECRET" | wc -c` on each side), trim what the platform added, and during a rotation list the new value and the old one (`value: [env.PROXY_SECRET, env.PROXY_SECRET_OLD]`) until the proxy has switched.
 
+### `requireProxySecret: paths must be a non-empty list of paths, such as MCP_RELAY_PATHS`
+
+**When:** `requireProxySecret({ paths, secret })` is declared with `paths` missing, empty or not a list.
+
+**Why:** the middleware guards the paths it is given; with none it would guard nothing, so it is refused when made, not silently off.
+
+**Fix:** give the list, or `MCP_RELAY_PATHS` of `@alxia/core`:
+
+```ts
+app.use(requireProxySecret({ paths: MCP_RELAY_PATHS, secret }));
+```
+
+### `requireProxySecret: each path is a literal path such as "/mcp", not …`
+
+**When:** a path of `paths` is not a string, or does not start with `/`, is `/` alone, ends with `/`, holds `//`, or holds `:`, `*`, `?`, `#` or `%`. The message ends with the path as JSON.
+
+**Why:** a guarded path is literal and covers what is under it (`/mcp` covers `/mcp/x`); a parameter, a wildcard, a query or an encoded character would guard something other than what it reads as, and `/` would guard the whole app.
+
+**Fix:** write the path without a trailing slash or a pattern: `'/mcp'`, not `'/mcp/'`, `'/mcp/*'` or `'/'`.
+
+### `requireProxySecret: options must be { paths, secret }`
+
+**When:** `requireProxySecret()` is called with no argument, or with something that is not an object.
+
+**Fix:** `requireProxySecret({ paths: MCP_RELAY_PATHS, secret: { header: 'x-app-proxy-secret', value: env.PROXY_SECRET } })`.
+
+### `requireProxySecret: secret.value must be …` and `requireProxySecret: secret.header must not be …`
+
+**When:** the `secret` of `requireProxySecret` breaks the rules of `trustProxy({ secret })`: `secret must be { header, value }, the header the proxy sets and its value`, `secret.value must be a string, or a non-empty list of them, of 16 characters or more`, `secret.value must not start or end with a space…`, `secret.header must be a valid header name`, or `secret.header must not be host, forwarded, an x-forwarded-* header nor the header option`.
+
+**Why and fix:** the same as [`trustProxy: secret must be { header, value }`](#trustproxy-secret-must-be--header-value--the-header-the-proxy-sets-and-its-value) and the entry after it, with the `requireProxySecret:` prefix. An unset variable is this error, on purpose; in development leave the middleware out ([Serving](guide/serving.md#paths-only-the-relay-reaches)).
+
 ### A `trusted` function that throws answers 500
 
 **When:** `trustProxy({ trusted: (address) => … })` or `forwardedIp({ trusted: … })` with a function that throws (a lookup that fails, a bug), and every request it runs on gets a 500.
@@ -2557,6 +2591,18 @@ With `trustProxy({ refusal })` the body is the app's own, not this one. That fun
 ```ts
 const server = { requestIP: () => ({ address: '10.0.0.1' }) } as unknown as Bun.Server<unknown>;
 await app.fetch(new Request('http://localhost/', { headers: { 'x-forwarded-proto': 'https' } }), server);
+```
+
+### `403 {"error":"proxy_secret_required"}`
+
+**When:** a request to a path guarded by `requireProxySecret` (`/mcp`, `/oauth/token`, … for `MCP_RELAY_PATHS`) is refused. Under `errors: 'problem'`, a problem with status 403 and the detail `This path is reached through the application only` and `code: 'proxy_secret_required'`. It is answered even for a path no route serves.
+
+**Why:** the request did not carry `secret.header` set to `secret.value` (or one of its list): it did not come through the relay, or the relay does not set the header, or the two sides hold another value (a trailing newline, a rotation not finished). A missing header and a wrong value get the same answer.
+
+**Fix:** reach the path through the UI host. If you did, check the relay sets the header (`mcpRelay`'s `secret`), compare the two values byte for byte, and during a rotation list both values on the API ([Serving](guide/serving.md#paths-only-the-relay-reaches)). In a spec, send the header:
+
+```ts
+await app.request('/mcp', { headers: { 'x-app-proxy-secret': secret.value } });
 ```
 
 ### `404 {"error":"not_found"}`
