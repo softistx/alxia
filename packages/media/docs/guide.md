@@ -407,7 +407,9 @@ prefix. The routes set their own `Cache-Control` per response; a refusal is
 
 An object stored at `<kind>/<uuid>` is served as it is: name the kind after the
 existing folder and keep the existing UUIDs as keys. The object's stored
-`Content-Type` is what is served, when the kind accepts it. A kind with a single
+`Content-Type` is what is served, when the kind accepts it (a kind with
+`accept: '*'` serves it only when it is a type this package can sniff, or
+`text/plain`; see "Any content type"). A kind with a single
 accepted type serves objects stored without a type (or as a generic
 `application/octet-stream`, what a bucket gives an object put with none) as
 that type; an object stored as any other type it does not accept is a download.
@@ -679,6 +681,30 @@ const documents = defineMediaKind({
 	maxBytes: 10 * 1024 * 1024,
 	authorizeWrite: () => true,
 	public: true,
+});
+```
+
+### Any content type
+
+A general-purpose file manager sets `accept: '*'`: any well-formed type is
+stored (none declared is stored as `application/octet-stream`), a type with a
+known signature is still checked against its first bytes (`sniff: false`
+checks none), and any other is stored as declared. On the way out only the
+types this package can sniff (raster images, audio, video, PDF) and
+`text/plain` are served in the page, by exact name; everything else, HTML, SVG
+and every `+xml` type included, is `application/octet-stream` with
+`Content-Disposition: attachment`, under the same `nosniff` and sandbox CSP.
+Such a kind takes no `sizes` or `renditions`. A body with no `Content-Length`
+is held in memory up to `maxBytes`: see "Uploads: memory and deadlines", and
+send the length.
+
+```ts
+const files = defineMediaKind({
+	name: 'files',
+	accept: '*',
+	maxBytes: 95 * 1024 * 1024,
+	authorizeWrite: ({ viewer }) => viewer !== null,
+	authorizeRead: ({ viewer }) => viewer !== null,
 });
 ```
 

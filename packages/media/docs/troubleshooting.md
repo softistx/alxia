@@ -163,8 +163,9 @@ browser as anything but its stored type.
 
 ### A file stored under `accept: '*'` downloads instead of showing
 
-By design: only images (not SVG), audio, video, PDF and `text/plain` are shown
-in the page; any other type, HTML and SVG included, is served as
+By design: only the types the package can sniff (raster images, audio, video, PDF) and
+`text/plain` are shown in the page, by exact name; any other type, HTML, SVG
+and every `+xml` type included, is served as
 `application/octet-stream` with `Content-Disposition: attachment`.
 
 ### `TypeError: mediaRoutes(): the kind … is given twice`

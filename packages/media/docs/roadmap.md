@@ -37,13 +37,16 @@ Nothing scheduled yet.
 
 ### 0.3.0
 
-- `accept: '*'`: a kind that stores any content type (known signatures sniffed,
-  the rest as declared), with only inline-safe types shown in the page.
-
 - Opt-in hooks for tenant-scoped, cropped pictures: `crop` on `withImageRendition`,
   `keepOriginal: false`, `keyPrefix`, refusals of your own from the `authorize*`
   callbacks, refusal parameters and the `uploaded` response hook.
 - `@softistx/image` peer range is `^0.5.0`; PNG renditions are encoded by it directly.
+
+### Unreleased: lands with 0.7.0
+
+- `accept: '*'`: a kind that stores any content type (known signatures sniffed,
+  the rest as declared), with only the sniffable types and `text/plain` shown
+  in the page and every other file a download.
 
 ### 0.2.0
 
