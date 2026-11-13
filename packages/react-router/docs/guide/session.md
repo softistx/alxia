@@ -1466,6 +1466,46 @@ site, as a GET that spends nothing; the token is no further from the user than
 it was in the address bar, and the page's `TOKEN_PAGE_HEADERS` still keep it
 out of any `Referer`.
 
+### A page that posts with `fetch`
+
+A link route's redirects (an end state, a refused token) are 302s: `fetch`
+follows them and reads the next page, so a promise-based form (material's
+`EmailRequestForm`, `NewPasswordForm`) would show a success. Wrap the action
+in `handingOver` and every redirect, returned or thrown (`linkArgs` throws a
+302 for a code the schema refuses), becomes a 200 `{ redirect: location }`
+with its other headers (the cookies) kept. `handOver(response)` does it for
+one response. Other answers pass through.
+
+```ts
+import { handingOver } from '@alxia/react-router/session';
+import { z } from 'zod';
+
+const schema = z.object({ token: z.string().min(1).max(200) });
+
+export const action = handingOver(async ({ request }: { request: Request }) => {
+	await links.linkArgs(schema, request, '/reset');
+	return links.requestLink(async () => undefined, { request, language: 'en' });
+});
+```
+
+On the page, `postLinkRequest(path, email)` and `postLinkArgs(path, body,
+fields)` (from `@alxia/react-router/session/model`, no import at all) post
+the JSON and return what the form's `onSubmit` takes: `undefined` when the
+answer is accepted (`sent`) or a `{ redirect }` is followed
+(`window.location.assign`, or `options.navigate`), else
+`{ form, retryAfter, ...fields }`, `fields` naming the `fieldErrors` to carry
+over. A network failure or an answer with no shape is the form's message,
+never a success. `postLinkRequest` posts `{ input: { email } }` and carries
+`email`.
+
+```ts
+import { postLinkArgs, postLinkRequest } from '@alxia/react-router/session/model';
+
+export const onRequest = (email: string) => postLinkRequest('/forgot', email);
+export const onReset = (token: string, password: string) =>
+	postLinkArgs('/reset', { token, password }, ['password']);
+```
+
 ## The page's hooks
 
 `@alxia/react-router/session/react` holds the client pieces every app
