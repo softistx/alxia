@@ -127,6 +127,12 @@ number on it. Every release, with each change it made, is in
 
 ### Unreleased
 
+- **`@alxia/react-router/lists`: numbered pages over a cursor connection.**
+  `connectionPage` serves a loader's `?page=3` over a GraphQL connection paged
+  by cursor: it walks `first`/`after` from the start under the API's cap and
+  gives the last page when the one asked is past it. See the
+  [lists guide](guide/lists.md#numbered-pages-over-a-cursor-connection-connectionpage).
+
 - **`@alxia/react-router/help`: per-role flow docs and the data of a help
   panel.** `loadHelpFlows` parses and validates `docs/flows/<name>.<lang>.md`
   (a front-matter, one `##` per step, four WebP captures) at build time,

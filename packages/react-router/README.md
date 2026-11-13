@@ -1468,6 +1468,22 @@ export function loader({ request }: Route.LoaderArgs) {
 }
 ```
 
+Numbered pages (`?page=3`) over a GraphQL connection paged by cursor: `connectionPage` walks the cursors on the server, keeps `first` under the API's cap and gives the last page when the address asks for one past it:
+
+```ts
+import { connectionPage } from '@alxia/react-router/lists';
+
+export async function loader({ request }: Route.LoaderArgs) {
+	const asked = Number(new URL(request.url).searchParams.get('page') ?? 1);
+	const wanted = Number.isInteger(asked) && asked >= 1 ? asked : 1;
+	const { rows, total, page, pageCount } = await connectionPage(wanted, 20, async (first, after) => {
+		const { users } = await api.users({ first, after });
+		return { rows: users.nodes, connection: users }; // connection: { totalCount, pageInfo: { hasNextPage, endCursor } }
+	}, { maxFirst: 100 });
+	return { users: rows, total, page, pageCount };
+}
+```
+
 `usePagedRows` reads `{ failed: true }` as a page without rows, so it sets `error` and keeps the rows. See [troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/troubleshooting.md). See the
 [lists guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/lists.md).
 
@@ -1817,6 +1833,7 @@ From `@alxia/react-router/lists` (`react` and `react-router` are its only import
 | `useSearchChange({ resetKeys? })`, `SearchChange`, `SearchChangeOptions` | `(changes: SearchChange) => void`: a record sets a parameter given a string, deletes one given `null` or `undefined`, and deletes `resetKeys` (default `['after']`); a `URLSearchParams` replaces the whole search, and an updater `(prev) => URLSearchParams` computes it (`resetKeys` does not apply to these two); the history entry is replaced and the scroll position kept |
 | `useSameRouteLoading()` | `true` while a navigation is loading and its pathname is the current one (another search of the list), `false` for any other page |
 | `usePagedRows(firstPage, rowsOf, { cursorParam?, nextOf? }?)`, `PagedRows`, `PagedRowsOptions` | `{ rows, next, loading, error, loadMore }`: appends the pages the same route answers to `?<cursorParam>=<next>` (default `after`, `nextOf` default `page.next`) through `useFetcher`; starts over when `firstPage` is another object; a failure keeps the rows and sets `error` (an answer that is not a page), and data that is not a page is ignored |
+| `connectionPage(wanted, pageSize, fetchPage, { maxFirst? }?)`, `ConnectionPage`, `ConnectionPageOptions`, `ConnectionSlice`, `FetchConnectionPage`, `DEFAULT_MAX_FIRST` | a loader's numbered page over a cursor-paged connection: calls `fetchPage(first, after)` from the start, following `endCursor`, never asking more than `maxFirst` (default `100`), until page `wanted` is filled; answers `{ rows, total, page, pageCount, skip }`, `rows` being that page's alone; a page past the last gives the last one; stops on `hasNextPage: false`, a missing or repeated `endCursor` or an empty answer; a `RangeError` when `wanted`, `pageSize` or `maxFirst` is not an integer of at least 1 |
 | `orFailed(after, run)`, `FAILED`, `isFailedPage(value)`, `FailedPage` | the loader half of `usePagedRows`: `run()`'s answer; an error is rethrown when `after` is empty, and with an `after` it answers `FAILED` (`{ failed: true }`, typed `Promise<T \| FailedPage>`), except a 3xx `Response`, which is rethrown. `isFailedPage` narrows an answer |
 
 From `@alxia/react-router/help` (`react` and `react-router` are its only imports) and `/help/check` (Node and Bun):
@@ -1931,7 +1948,7 @@ The `alxia-react-router` bin, run with `bunx`:
 - [An API's refusals](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/errors.md): what `/errors` holds, recognising an API error, the request id, the page a request is for, the catalogue store, the form checks in the API's words, the provider, wording a refusal, loaders and the error page, actions, JSON actions and CSRF, and keeping the catalogue fresh.
 - [A BFF session](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/session.md): redirects that stay on the site, the cookies, the sign-in route, the second factor, the viewer and sign-out, the step-up, and the pages a mail's link opens.
 - [A fetcher's fresh answer](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/fetcher.md): `useFetcherAnswer`: a handler called once per new answer of a keyed fetcher, not for the data it held at mount; `useFetcherPromise`: one submission's answer as a Promise; `useDebouncedFetcher`: a resource route loaded for what is typed; `useVisibleInterval` and `useVisibleRevalidation`: a callback or a revalidation on an interval while the page is visible.
-- [Lists whose state is the URL](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/lists.md): `useSearchChange`, `useSameRouteLoading`, `usePagedRows`: a search that drops the cursor, a skeleton for the same page reloading, a load-more button.
+- [Lists whose state is the URL](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/lists.md): `useSearchChange`, `useSameRouteLoading`, `usePagedRows`, `connectionPage`: a search that drops the cursor, a skeleton for the same page reloading, a load-more button, numbered pages over a cursor connection.
 - [Focus and fade on navigation](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/navigation.md): `useFocusOnNavigate`, `useRouteTransition`: focus on the page heading after a client navigation, a fade only when the pathname changes.
 - [The consent screen of an OAuth server](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/oauth.md): `oauthConsent`, a loader and an action over the janus-oauth GraphQL, and `useConsent`: the decision, the step-up replay and the callback.
 - [MCP and OAuth through the BFF](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/mcp.md): `mcpRelay`, the paths it relays, what it strips and sets on each side, the body limits and the errors.
