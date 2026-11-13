@@ -3,9 +3,11 @@
 A list screen of a BFF keeps its state in the address bar: `?q=ana&status=open`
 for a search and filters, `?after=<cursor>` for the page. The loader reads it;
 the screen changes it. `@alxia/react-router/lists` holds the three hooks every
-such screen needs, and two loader helpers: `orFailed` for a failed cursor page
-and `connectionPage` for numbered pages over a cursor connection. `react` and `react-router` are its only imports, so it adds
-no peer beyond those, and every hook renders on the server.
+such screen needs, and three loader helpers: `orFailed` for a failed cursor
+page, `connectionPage` for numbered pages over a cursor connection and
+`nodesOf` for a connection's nodes. `react` and `react-router` are its only
+imports, so it adds no peer beyond those, and every hook renders on the
+server.
 
 ```tsx
 import {
@@ -195,3 +197,29 @@ export async function loader({ request }: Route.LoaderArgs) {
 Each request walks from the start, so page `n` costs about
 `n * pageSize / maxFirst` calls. Keep it for tables a person pages through;
 a long list reads better with `usePagedRows` and a cursor in the address.
+
+## A connection's nodes: `nodesOf`
+
+A GraphQL connection in the Relay shape (`edges { node }`) is unwrapped the
+same way in every loader. `nodesOf(connection)` gives its nodes, in the
+connection's order, as a new array:
+
+```ts
+import { nodesOf } from '@alxia/react-router/lists';
+
+export async function loader() {
+	const { items } = await api.items({ first: 50 });
+	// items: { edges: { node: Item }[] } | null
+	return { items: nodesOf(items) }; // Item[]
+}
+```
+
+- A `null` or `undefined` connection, a refused or missing read, gives `[]`,
+  and so do a `null` or missing `edges` and an empty one.
+- A `null` edge or a `null` node, which the Relay specification allows when a
+  node failed to resolve, is skipped: the array holds nodes alone, and its
+  type is the node type without `null`.
+- The node type is inferred from the connection (`EdgesConnection<Node>` is
+  the shape it reads), so a generated query type needs no annotation.
+- A connection that also selects `nodes` needs no helper: read
+  `connection?.nodes ?? []`.
