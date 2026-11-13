@@ -98,13 +98,13 @@ they read, and `plugin` refuses an app that does not give it).
 | option | |
 | --- | --- |
 | `name` | a URL segment and the bucket folder: lower-case words and digits joined by hyphens, starting with a letter |
-| `accept` | the content types an upload may have, exact (`image/png`), no partial wildcard (`image/*`). `'*'` alone takes any type, for a general file manager: a type with a known signature is sniffed, any other is stored as declared (`application/octet-stream` when the upload declares none), and a file whose type is not one this package can sniff (PNG, JPEG, GIF, WebP, AVIF, PDF, MP3, AAC, Ogg, WAV, MP4, QuickTime, WebM) or exactly `text/plain` is served `application/octet-stream` with `Content-Disposition: attachment` (`image/svg+xml` and every `+xml` type are downloads). It takes no `sizes` or `renditions`. A body with no `Content-Length` is held in memory up to `maxBytes` (see [memory and deadlines](./docs/guide.md#uploads-memory-and-deadlines)): send `Content-Length`, above all with a large `maxBytes` With `'*'`, `sniff: true` behaves as `'known'` and `sniff: false` checks none |
+| `accept` | the content types an upload may have, exact (`image/png`), no partial wildcard (`image/*`). `'*'` alone takes any type, for a general file manager: a type with a known signature is sniffed, any other is stored as declared (`application/octet-stream` when the upload declares none), and a file whose type is not one this package can sniff (PNG, JPEG, GIF, WebP, AVIF, PDF, MP3, AAC, Ogg, WAV, MP4, QuickTime, WebM) or exactly `text/plain` is served `application/octet-stream` with `Content-Disposition: attachment` (`image/svg+xml` and every `+xml` type are downloads). It takes no `sizes` or `renditions`. A body with no `Content-Length` is held in memory up to `maxBytes` (see [memory and deadlines](./docs/guide.md#uploads-memory-and-deadlines)): send `Content-Length`, above all with a large `maxBytes`. With `'*'`, `sniff: true` behaves as `'known'` and `sniff: false` checks none |
 | `maxBytes` | the most bytes an upload may have: a safe integer, 1 or more |
 | `authorizeWrite(ctx)` | may the caller upload; `false` is a 403, or answer a refusal of your own (`{ code, status }`, see Refusals) |
 | `authorizeRead(ctx, key)` | may the caller read this key; `false` is a **404**, the answer for a file that is not there, or a refusal of your own. Or `public: true` for a kind anyone may read |
 | `authorizeDelete(ctx, key)` | optional; declaring it mounts `DELETE`; `false` is a 403; `{ code: 'in_use', status: 409 }` refuses with that code and status |
 | `throttle(ctx)` | optional, called after `authorizeWrite` and before a byte is read: `true`/nothing lets it through, `false` is a 429, a number is a 429 with that `Retry-After` |
-| `quota(ctx, { declared, type })` | optional, called after the type and the declared-length checks and before a byte is read: `declared` is the request's `Content-Length` (`undefined` when it sent none), `ctx.request` the request. `true` lets it through, `false` is a 403, `{ code: 'quota_exceeded', status: 402 }` refuses with that code and status |
+| `quota(ctx, { declared, type })` | optional, called after the type and the declared-length checks and before a byte is read: `declared` is the request's `Content-Length` (`undefined` when it sent none), `ctx.request` the request. `true` lets it through, `false` is a 403, `{ code: 'quota_exceeded', status: 402 }` refuses with that code and status. A `quota` that throws is a `500` |
 | `sizes` | optional names of renditions stored beside the file |
 | `renditions` | optional `{ types, make }`: what each upload is made into, stored under its `sizes` before the `PUT` answers. `withImageRendition` gives one. Its optional `keyExtension` (a file extension) ends every rendition key in it, for a bucket that stores `<size>.webp`; `withImageRendition({ keyExtension: true })` takes the format's |
 | `keepOriginal` | `true` by default. `false` stores the renditions alone: the upload is held in memory (up to `maxBytes`), made into its sizes and never written, so its EXIF/GPS never reaches the bucket; `GET <kind>/<key>` is then a 404. Needs `renditions` |
@@ -129,9 +129,9 @@ handling (a `500` by default), as any handler's would. `authorizeWrite` and
 1. `authorizeWrite`: 403.
 2. `throttle`: 429.
 3. The `Content-Type` is in `accept`: 415. With `accept: '*'` any well-formed type passes, and no `Content-Type` is stored as `application/octet-stream`.
-4. The declared `Content-Length` is within `maxBytes`: 413, before the body is read.
+4. The declared `Content-Length` is within `maxBytes`: 413, before the body is read. A declared `Content-Length: 0` is refused 400 (`empty_body`) here, before `quota`, and one that is not a number is `size_mismatch`.
 5. `quota`, given that declared length: 403, or the refusal of your own. Still before the body is read.
-6. The body is not empty: 400.
+6. The body is not empty: 400 (a body with no declared length that turns out empty; a declared `Content-Length: 0` was refused at step 4).
 7. The first bytes are the type's (PNG, JPEG, GIF, WebP, AVIF, PDF, MP3, AAC (`audio/aac`, ADTS), Ogg, WAV, MP4 audio (`audio/mp4`), MP4 video, QuickTime (`video/quicktime`, brand `qt  `), WebM): 415. With `sniff: 'known'` a type outside this list is not checked; with `sniff: false` none is.
 8. For a kind with `renditions`, once the file is stored: its renditions are
    made and stored. A picture that cannot be made into them is 422 (or 415),
