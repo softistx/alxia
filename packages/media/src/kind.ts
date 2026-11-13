@@ -9,26 +9,17 @@ import { canSniff } from './sniff';
 
 export { essenceOf };
 
-type MaybePromise<T> = T | Promise<T>;
+import type {
+	MaybePromise,
+	MediaUploadIntent,
+	ThrottleDecision,
+} from './kind-callbacks';
 
-/** What an upload declares before its body is read: the `quota` hook is given it. */
-export interface MediaUploadIntent {
-	/** The `Content-Length` the request declared, in bytes; `undefined` when it declared none. */
-	readonly declared: number | undefined;
-	/** The request's content type, without parameters (`image/png`). */
-	readonly type: string;
-}
+export type { MediaUploadIntent, ThrottleDecision };
 
 /** What a kind's callbacks read: the request's context, and what the app's middlewares added before the routes. */
 export type MediaContext<Requires extends object = Empty> = BaseContext &
 	Requires;
-
-/**
- * What a kind's `throttle` answers: `true` (or nothing) lets the upload
- * through; `false` refuses it 429; a number refuses it 429 with that many
- * seconds in `Retry-After`.
- */
-export type ThrottleDecision = boolean | number | undefined | void;
 
 interface KindBase<Requires extends object> {
 	/**

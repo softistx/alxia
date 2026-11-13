@@ -171,7 +171,8 @@ async function held(
  * Stores the request's body as a new file of `kind`. In order: the caller
  * may write, the kind's throttle lets it through (before a byte is read),
  * the type is one the kind accepts, the declared length is within the
- * limit, the first bytes are the type's. A body that declares its length
+ * limit, the kind's quota (given that declared length, still before a byte
+ * is read) lets it through, the first bytes are the type's. A body that declares its length
  * streams straight into the bucket; one that does not is held in memory up
  * to the kind's `maxBytes` (and refused past it), because the bucket needs
  * the length before the first byte; so is every body of a kind with

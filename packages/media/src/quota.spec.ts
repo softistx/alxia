@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, spyOn, test } from 'bun:test';
 import { alxia } from '@alxia/core';
 import { memoryBucket } from '../test/memory';
 import { png } from '../test/s3';
@@ -12,6 +12,7 @@ interface Seen {
 
 function build(
 	quota: NonNullable<MediaKindInput<{ tenant: string | null }>['quota']>,
+	throttle?: () => boolean,
 ) {
 	const bucket = memoryBucket();
 	const files = defineMediaKind<{ tenant: string | null }>({
@@ -21,6 +22,7 @@ function build(
 		authorizeWrite: () => true,
 		authorizeRead: () => true,
 		quota,
+		...(throttle !== undefined && { throttle }),
 	});
 	const app = alxia()
 		.derive(({ request }) => ({ tenant: request.headers.get('x-tenant') }))
@@ -108,6 +110,41 @@ describe('quota', () => {
 		expect(
 			(await put(app, png(300), { 'content-type': 'text/plain' }).res).status,
 		).toBe(415);
+		expect(calls).toEqual([]);
+	});
+
+	test('a throttled upload is a 429 and quota is never called', async () => {
+		const calls: number[] = [];
+		const { app } = build(
+			() => {
+				calls.push(1);
+				return true;
+			},
+			() => false,
+		);
+		expect((await put(app, png(300)).res).status).toBe(429);
+		expect(calls).toEqual([]);
+	});
+
+	test('a quota that throws is a 500 and stores nothing', async () => {
+		const log = spyOn(console, 'error').mockImplementation(() => undefined);
+		const { app, bucket } = build(() => {
+			throw new Error('db down');
+		});
+		const status = (await put(app, png(300)).res).status;
+		log.mockRestore();
+		expect(status).toBe(500);
+		expect(bucket.puts).toEqual([]);
+	});
+
+	test('content-length 0 is refused before quota runs', async () => {
+		const calls: number[] = [];
+		const { app } = build(() => {
+			calls.push(1);
+			return true;
+		});
+		const res = await put(app, new Uint8Array(0)).res;
+		expect(res.status).toBe(400);
 		expect(calls).toEqual([]);
 	});
 });
