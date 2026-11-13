@@ -3,14 +3,14 @@
 import type { BaseContext, Empty } from '@alxia/core';
 import { isMediaKindName, isMediaSize, type MediaKey } from './key';
 import {
-	ANY_TYPE,
+	type ANY_TYPE,
+	acceptsAny,
+	checkAccept,
 	checkRenditions,
 	essenceOf,
-	isExactType,
 } from './kind-check';
 import type { MediaVerdict } from './refusal';
 import type { MediaRenditions } from './rendition';
-import { canSniff } from './sniff';
 
 export { essenceOf };
 
@@ -196,26 +196,8 @@ export function defineMediaKind<Requires extends object = Empty>(
 			`${where}: maxBytes must be a whole number of bytes, 1 or more`,
 		);
 	}
-	const any = input.accept === ANY_TYPE;
-	const types = any ? [] : (input.accept as readonly string[]);
-	if (!any && (!Array.isArray(types) || types.length === 0)) {
-		throw new TypeError(`${where}: accept lists no content type`);
-	}
 	const sniff = input.sniff ?? true;
-	const accept = types.map((type) => {
-		const essence = essenceOf(type);
-		if (!isExactType(type)) {
-			throw new TypeError(
-				`${where}: ${JSON.stringify(type)} is not an exact content type (no wildcard, no parameters)`,
-			);
-		}
-		if (sniff === true && !canSniff(essence)) {
-			throw new TypeError(
-				`${where}: no signature is known for ${essence}; pass sniff: 'known' to check only the types that have one, or sniff: false to take it unverified`,
-			);
-		}
-		return essence;
-	});
+	const accept = checkAccept(where, input.accept, sniff);
 	const sizes = input.sizes ?? [];
 	for (const size of sizes) {
 		if (!isMediaSize(size)) {
@@ -223,6 +205,11 @@ export function defineMediaKind<Requires extends object = Empty>(
 				`${where}: the size ${JSON.stringify(size)} is not a name`,
 			);
 		}
+	}
+	if (acceptsAny(accept) && (sizes.length > 0 || input.renditions)) {
+		throw new TypeError(
+			`${where}: accept: '*' takes no sizes or renditions, they need the types they are made from`,
+		);
 	}
 	checkRenditions(where, sizes, input.renditions);
 	if (input.keepOriginal === false && input.renditions === undefined) {
@@ -246,7 +233,7 @@ export function defineMediaKind<Requires extends object = Empty>(
 	}
 	return {
 		name: input.name,
-		accept: any ? [ANY_TYPE] : [...new Set(accept)],
+		accept: [...new Set(accept)],
 		maxBytes: input.maxBytes,
 		public: isPublic,
 		sniff,

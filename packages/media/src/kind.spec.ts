@@ -17,6 +17,29 @@ describe('defineMediaKind accept: "*"', () => {
 		expect(kind.accept).toEqual(['*']);
 		expect(kind.sniff).toBe(true);
 	});
+
+	test('a single type is a list', () => {
+		expect(() =>
+			defineMediaKind({
+				...ok,
+				// @ts-expect-error a single type is a list
+				accept: 'image/png',
+			}),
+		).toThrow('accept lists no content type');
+	});
+
+	test('refuses sizes or renditions beside accept: "*"', () => {
+		expect(() =>
+			defineMediaKind({ ...ok, accept: '*', sizes: ['thumb'] }),
+		).toThrow("accept: '*' takes no sizes or renditions");
+		expect(() =>
+			defineMediaKind({
+				...ok,
+				accept: '*',
+				renditions: { types: ['image/webp'], make: async () => [] },
+			}),
+		).toThrow("accept: '*' takes no sizes or renditions");
+	});
 });
 
 describe('defineMediaKind', () => {

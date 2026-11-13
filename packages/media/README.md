@@ -98,7 +98,7 @@ they read, and `plugin` refuses an app that does not give it).
 | option | |
 | --- | --- |
 | `name` | a URL segment and the bucket folder: lower-case words and digits joined by hyphens, starting with a letter |
-| `accept` | the content types an upload may have, exact (`image/png`), no partial wildcard (`image/*`). `'*'` alone takes any type, for a general file manager: a type with a known signature is sniffed, any other is stored as declared (`application/octet-stream` when the upload declares none), and a file that is not an image, audio, video, PDF or `text/plain` (SVG excluded) is served `application/octet-stream` with `Content-Disposition: attachment`. With `'*'`, `sniff: true` behaves as `'known'` and `sniff: false` checks none |
+| `accept` | the content types an upload may have, exact (`image/png`), no partial wildcard (`image/*`). `'*'` alone takes any type, for a general file manager: a type with a known signature is sniffed, any other is stored as declared (`application/octet-stream` when the upload declares none), and a file whose type is not one this package can sniff (PNG, JPEG, GIF, WebP, AVIF, PDF, MP3, AAC, Ogg, WAV, MP4, QuickTime, WebM) or exactly `text/plain` is served `application/octet-stream` with `Content-Disposition: attachment` (`image/svg+xml` and every `+xml` type are downloads). It takes no `sizes` or `renditions`. A body with no `Content-Length` is held in memory up to `maxBytes` (see [memory and deadlines](./docs/guide.md#uploads-memory-and-deadlines)): send `Content-Length`, above all with a large `maxBytes` With `'*'`, `sniff: true` behaves as `'known'` and `sniff: false` checks none |
 | `maxBytes` | the most bytes an upload may have: a safe integer, 1 or more |
 | `authorizeWrite(ctx)` | may the caller upload; `false` is a 403, or answer a refusal of your own (`{ code, status }`, see Refusals) |
 | `authorizeRead(ctx, key)` | may the caller read this key; `false` is a **404**, the answer for a file that is not there, or a refusal of your own. Or `public: true` for a kind anyone may read |
@@ -165,7 +165,7 @@ nosniff`, `Cross-Origin-Resource-Policy: same-origin` (`cross-origin` for a
 public kind), `Content-Security-Policy: sandbox; default-src 'none'`, and
 `Content-Disposition: inline` for a PDF. A stored type the kind does not accept
 is served as `application/octet-stream` with `attachment`. A kind with
-`accept: '*'` serves only images (not SVG), audio, video, PDF and `text/plain`
+`accept: '*'` serves only the types it can sniff and `text/plain`, by exact name,
 as stored; every other type is that download.
 
 If an earlier middleware sets `Cache-Control: no-store` on every response,

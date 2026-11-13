@@ -1,6 +1,7 @@
 /** The checks `defineMediaKind` shares: content types and renditions. */
 
 import type { MediaRenditions } from './rendition';
+import { canSniff } from './sniff';
 
 /** The content type of a header, as the kinds list it: no parameters, lower case. */
 export function essenceOf(type: string): string {
@@ -53,4 +54,34 @@ export function checkRenditions(
 			);
 		}
 	}
+}
+
+/**
+ * The normalised `accept` of a kind: `['*']` for any type, else the exact
+ * types, lower-cased. Throws on an empty list, a type that is not exact, and
+ * (with `sniff: true`) a type nobody can sniff.
+ */
+export function checkAccept(
+	where: string,
+	accept: readonly string[] | typeof ANY_TYPE,
+	sniff: boolean | 'known',
+): string[] {
+	if (accept === ANY_TYPE) return [ANY_TYPE];
+	if (!Array.isArray(accept) || accept.length === 0) {
+		throw new TypeError(`${where}: accept lists no content type`);
+	}
+	return accept.map((type) => {
+		const essence = essenceOf(type);
+		if (!isExactType(type)) {
+			throw new TypeError(
+				`${where}: ${JSON.stringify(type)} is not an exact content type (no wildcard, no parameters)`,
+			);
+		}
+		if (sniff === true && !canSniff(essence)) {
+			throw new TypeError(
+				`${where}: no signature is known for ${essence}; pass sniff: 'known' to check only the types that have one, or sniff: false to take it unverified`,
+			);
+		}
+		return essence;
+	});
 }
