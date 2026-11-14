@@ -1,5 +1,11 @@
 # @alxia/react-router
 
+## 0.70.0
+
+### Minor Changes
+
+- [#770](https://github.com/softistx/alxia/pull/770) [`bbb933e`](https://github.com/softistx/alxia/commit/bbb933eb83e9b1205ccecc2000ddf7eb06dc0ab3) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `useLinkPost` posts to another route's action: `useLinkPost({ action: '/auth/resend' })` fixes the target for the hook, and `send(body, { action })` overrides it for one call (like `useJsonFetcher`'s `post(body, to)`). A component rendered on every page, such as a shell banner, now resolves the same `LinkRefusal` as a page form instead of keeping a hand-written fetcher. New exported `LinkPostOptions` type. Without an action the post still goes to the page's own.
+
 ## 0.69.1
 
 ### Patch Changes
