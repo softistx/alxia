@@ -22,6 +22,7 @@
 		"check:docs": "bun run scripts/docs-links.ts && bun run scripts/docs-snippets.ts",
 		"check:doc-links": "bun run scripts/docs-links.ts",
 		"check:doc-snippets": "bun run scripts/docs-snippets.ts",
+		"plugins:index": "bun run scripts/plugin-index.ts",
 		"nxgt:outdated": "bun run scripts/check-nxgt-versions.ts",
 		"changeset:status": "changeset status --since=origin/develop"
 	},

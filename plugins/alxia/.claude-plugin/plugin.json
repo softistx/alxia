@@ -1,0 +1,8 @@
+{
+	"name": "alxia",
+	"displayName": "alxia",
+	"description": "For applications built on the @alxia packages: a skill that picks the package by need, states the contract and points at the README and docs each package ships. An agent upgrades an app between two versions from the CHANGELOG and the upgrading guide.",
+	"author": {
+		"name": "softistx"
+	}
+}
