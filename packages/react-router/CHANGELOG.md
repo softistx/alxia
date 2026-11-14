@@ -1,5 +1,19 @@
 # @alxia/react-router
 
+## 0.72.0
+
+### Minor Changes
+
+- [#782](https://github.com/softistx/alxia/pull/782) [`c6033ed`](https://github.com/softistx/alxia/commit/c6033ed4b8ec395da5538dc52eb98ac6bbc6b2f3) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `oauthConsent` takes `origin`, the app's public origin that `mcpRelay({ consent: { origin } })` already takes: its scheme picks the binding cookie's name (`__Host-alxia_oauth_request` over HTTPS), as it does for the relay that wrote it. Without it the name still follows the request's scheme, which is `http:` behind a proxy that ends TLS without a trusted `X-Forwarded-Proto`, so `requireBinding` answered the expired state to every request. `boundConsentRequest(request, origin?)` and `consentBindingOf(request, header?, origin?)` take it too. `oauthConsent` throws a `TypeError` for an `origin` that is not an http(s) origin.
+
+- [#779](https://github.com/softistx/alxia/pull/779) [`882cdf4`](https://github.com/softistx/alxia/commit/882cdf44c39d190e15dcb312a3ce057ae07a2fce) Thanks [@SteveGT96](https://github.com/SteveGT96)! - New `useFetcherDone(fetcher, isDone, onDone)` in `@alxia/react-router/fetcher`: calls `onDone` once for each new fetcher answer that `isDone(data)` accepts, when the fetcher is idle. The data present at mount counts as handled, so a dialog or section that opens again does not react to a success it already handled. Replaces the guard hook each app wrote.
+
+### Patch Changes
+
+- Updated dependencies [[`a8ac9ab`](https://github.com/softistx/alxia/commit/a8ac9ab7839bd9107b8a00ea32b36455e7840740)]:
+  - @alxia/core@0.24.0
+  - @alxia/proxy@0.4.15
+
 ## 0.71.0
 
 ### Minor Changes

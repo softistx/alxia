@@ -1,5 +1,11 @@
 # @alxia/core
 
+## 0.24.0
+
+### Minor Changes
+
+- [#780](https://github.com/softistx/alxia/pull/780) [`a8ac9ab`](https://github.com/softistx/alxia/commit/a8ac9ab7839bd9107b8a00ea32b36455e7840740) Thanks [@SteveGT96](https://github.com/SteveGT96)! - New `describeDevice(ua: string | null): string | null`: a User-Agent as words a person reads, `'Chrome on macOS'`. Browsers are tried in the order Edge, Opera, Firefox (also `FxiOS`), Chrome (also `CriOS`), Safari; systems are Windows, iOS, Android, macOS, ChromeOS, Linux. The browser or the system alone when only one is known, `null` for an empty agent, the first 40 characters of an unknown one.
+
 ## 0.23.0
 
 ### Minor Changes
