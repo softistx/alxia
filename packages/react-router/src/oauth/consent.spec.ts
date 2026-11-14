@@ -380,6 +380,50 @@ describe('oauthConsent request binding', () => {
 		expect(seen).toEqual({ 'x-own': 'r1' });
 	});
 
+	test('origin: the cookie is read by the origin’s scheme, a request arriving as http included', async () => {
+		const calls: Calls = [];
+		const route = build(
+			{ requireBinding: true, origin: 'https://app.test' },
+			calls,
+		);
+		const behindProxy = new Request(
+			'http://app.test/oauth/consent?request_id=r1',
+			{
+				headers: cookie('r1'),
+			},
+		);
+		const answer = await route.loader(behindProxy);
+		expect(answer.data.pending).toEqual({ id: 'r1' });
+		const plain = new Request('http://app.test/oauth/consent?request_id=r1', {
+			headers: { cookie: 'alxia_oauth_request=r1' },
+		});
+		expect((await route.loader(plain)).data.pending).toBeNull();
+		const decision = new Request('http://app.test/oauth/consent', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json', ...cookie('r1') },
+			body: JSON.stringify({ intent: 'approve', id: 'r1' }),
+		});
+		expect(await route.action(decision, 'en')).toMatchObject({ ok: true });
+	});
+
+	test('without origin, an http request does not find the __Host- cookie (the issue)', async () => {
+		const route = build({ requireBinding: true });
+		const behindProxy = new Request(
+			'http://app.test/oauth/consent?request_id=r1',
+			{
+				headers: cookie('r1'),
+			},
+		);
+		expect((await route.loader(behindProxy)).data.pending).toBeNull();
+	});
+
+	test('origin must be an http(s) origin', () => {
+		expect(() => build({ origin: 'nope' })).toThrow(
+			'oauthConsent: origin must be an http(s) origin, got "nope"',
+		);
+		expect(() => build({ origin: 'ftp://x.test' })).toThrow(TypeError);
+	});
+
 	test('without requireBinding nothing changes: an unbound request is still looked up', async () => {
 		const calls: Calls = [];
 		const answer = await build({}, calls).loader(get('r1'));

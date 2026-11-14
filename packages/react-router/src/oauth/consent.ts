@@ -97,6 +97,15 @@ export interface ConsentOptions<
 	readonly requireBinding?: boolean;
 	/** The header of `binding.headers`. Default `CONSENT_REQUEST_HEADER`. */
 	readonly bindingHeader?: string;
+	/**
+	 * The app's public origin (`https://app.example`), the one given to
+	 * `mcpRelay({ consent: { origin } })`: its scheme picks the binding
+	 * cookie's name (`__Host-` over HTTPS, plain over HTTP), as it does for the
+	 * relay that wrote it. Default: the request's own scheme, which is `http:`
+	 * behind a proxy that ends TLS without a trusted `X-Forwarded-Proto`, so
+	 * the cookie is not found and every consent reads as expired.
+	 */
+	readonly origin?: string;
 }
 
 export interface ConsentRoute<
@@ -200,6 +209,15 @@ export function oauthConsent<
 	const notFound =
 		options.notFound ?? ((error: ApiErrorLike) => error.status === 404);
 	const stepUpCode = options.stepUpRequired ?? STEP_UP_REQUIRED;
+	const origin = options.origin;
+	if (
+		origin !== undefined &&
+		!(URL.canParse(origin) && /^https?:$/.test(new URL(origin).protocol))
+	) {
+		throw new TypeError(
+			`oauthConsent: origin must be an http(s) origin, got "${origin}"`,
+		);
+	}
 
 	const unbound = (id: string, binding: ConsentBinding) =>
 		options.requireBinding === true && binding.requestId !== id;
@@ -211,7 +229,7 @@ export function oauthConsent<
 		const id = requestIdOf(new URL(request.url));
 		let pending: Pending | null = null;
 		let choices: readonly Choice[] = [];
-		const binding = consentBindingOf(request, options.bindingHeader);
+		const binding = consentBindingOf(request, options.bindingHeader, origin);
 		if (id && !unbound(id, binding)) {
 			const caller = options.caller(request, binding);
 			try {
@@ -235,7 +253,7 @@ export function oauthConsent<
 			options.requireBound === true,
 		);
 		const about = { intent: input.intent, id: input.id } as const;
-		const binding = consentBindingOf(request, options.bindingHeader);
+		const binding = consentBindingOf(request, options.bindingHeader, origin);
 		if (unbound(input.id, binding)) {
 			return data(
 				{

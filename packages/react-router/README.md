@@ -1241,6 +1241,7 @@ mcpRelay({ api, secret, consent: { origin: 'https://app.example' } }); // consen
 const consent = oauthConsent({
 	// …
 	requireBinding: true,
+	origin: 'https://app.example', // the relay's consent.origin: both name the cookie alike
 	caller: (request, binding) => ({ token: cookies.token(request), headers: binding.headers }),
 });
 ```
@@ -1919,7 +1920,7 @@ From `@alxia/react-router/oauth` (`react-router` is its only package import):
 
 | export | |
 | --- | --- |
-| `oauthConsent({ json, errors, viewer, caller, find, approve, deny, choices?, requireBound?, requireBinding?, bindingHeader?, notFound?, stepUpRequired? })`, `ConsentOptions`, `ConsentRoute`, `ConsentRedirect`, `ConsentInput`, `ConsentBound` | `{ loader(request), action(request, language) }` for the consent route: the loader answers `{ pending, viewer, choices }` with `Cache-Control: no-store` (a 404 with `pending: null` for an unknown request); the action approves or denies the posted JSON and answers a `ConsentAnswer` |
+| `oauthConsent({ json, errors, viewer, caller, find, approve, deny, choices?, requireBound?, requireBinding?, bindingHeader?, origin?, notFound?, stepUpRequired? })`, `ConsentOptions`, `ConsentRoute`, `ConsentRedirect`, `ConsentInput`, `ConsentBound` | `{ loader(request), action(request, language) }` for the consent route: the loader answers `{ pending, viewer, choices }` with `Cache-Control: no-store` (a 404 with `pending: null` for an unknown request); the action approves or denies the posted JSON and answers a `ConsentAnswer` |
 | `oauthGrants({ list, revoke, scopes?, notFound?, stepUpRequired? })`, `GrantsOptions`, `GrantsRoute`, `GrantScope`, `GrantScopeInfo` (each takes the key type `K extends string`, inferred from `scopes`), `GrantLike`, `ListedGrant`, `RevokeResult` | `{ list(ctx), revoke(ctx, id) }` for the connected apps: grants newest first with mapped scopes; `revoke` answers `revoked`, `already-revoked` or `step-up` |
 | `consentShouldRevalidate(args)` | the route's `shouldRevalidate`: `false` after a submission, React Router's default otherwise |
 | `requestIdOf(url)` | the `request_id` (else `request`) of an authorization link, trimmed; `undefined` when empty |

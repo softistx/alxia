@@ -127,6 +127,23 @@ describe('boundConsentRequest', () => {
 		).toBe('r1');
 		expect(boundConsentRequest(withCookie(`${CONSENT_COOKIE}=r1`))).toBe('r1');
 	});
+	test('with an origin, its scheme picks the name, whatever scheme the request carries', () => {
+		const http = (cookie: string) =>
+			new Request('http://app.example/oauth/consent', { headers: { cookie } });
+		expect(
+			boundConsentRequest(http(`${CONSENT_COOKIE}=r1`), 'https://app.example'),
+		).toBe('r1');
+		expect(
+			boundConsentRequest(
+				http(`${CONSENT_COOKIE_PLAIN}=evil`),
+				'https://app.example',
+			),
+		).toBeUndefined();
+		const https = new Request('https://app.example/oauth/consent', {
+			headers: { cookie: `${CONSENT_COOKIE_PLAIN}=r2` },
+		});
+		expect(boundConsentRequest(https, 'http://localhost:3000')).toBe('r2');
+	});
 	test('none, empty or odd: undefined', () => {
 		expect(boundConsentRequest(withCookie())).toBeUndefined();
 		expect(

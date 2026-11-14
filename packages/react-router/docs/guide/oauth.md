@@ -105,6 +105,13 @@ const consent = oauthConsent({
 });
 ```
 
+Give `oauthConsent` the same `origin` as the relay (`origin: 'https://app.example'`):
+its scheme picks the cookie's name, so the consent route finds the cookie the
+relay wrote even when the request reaches the app as `http://` (a proxy that
+ends TLS and sends no trusted `X-Forwarded-Proto`). Without it the name follows
+the request's own scheme. A value that is not an http(s) origin throws a
+`TypeError`.
+
 `requireBinding` is off by default and `binding.headers` is `{}` without a
 cookie: an app that does not bind yet is unchanged (an existing
 `caller(request)` still works; the extra argument is ignored). Turn
