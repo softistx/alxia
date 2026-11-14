@@ -1224,9 +1224,26 @@ the client address the app resolved (set `createServer({ proxy })` behind a
 trusted proxy), and the shared secret header is set on every request so the
 API can trust it. Bodies over 256 KiB on `/mcp` and 64 KiB on `/oauth/*` are a
 413. The response keeps its status, streamed body (SSE included),
-`WWW-Authenticate` and `Retry-After`; `Set-Cookie` is dropped and a
+`WWW-Authenticate` and `Retry-After`; the API's `Set-Cookie` is dropped (the relay sets one cookie of its own, below) and a
 `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` and
 `X-Content-Type-Options: nosniff` are added.
+
+A pending consent request is bound to the browser that opened it. When
+`/oauth/authorize` is answered with a redirect to the app's own origin and
+consent path, the relay sets an httpOnly, `SameSite=Lax` cookie naming the
+request (never for a redirect to another host). `oauthConsent` reads it, hands
+its `caller` a `binding` and, with `requireBinding: true`, answers the expired
+state to a request this browser did not open:
+
+```ts
+mcpRelay({ api, secret, consent: { origin: 'https://app.example' } }); // consent: false turns it off
+
+const consent = oauthConsent({
+	// …
+	requireBinding: true,
+	caller: (request, binding) => ({ token: cookies.token(request), headers: binding.headers }),
+});
+```
 
 See the [MCP relay guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/mcp.md) for the rules, the options and the errors.
 
@@ -1304,6 +1321,8 @@ import { useFetcherAnswer } from '@alxia/react-router/fetcher';
 const { fetcher } = useJsonFetcher<typeof action>('save');
 const answer = useFetcherAnswer(fetcher, (result) => toast(result.message));
 ```
+
+To react only when a write succeeded (close the dialog that sent it), `useFetcherDone(fetcher, (result) => result.ok, () => setOpen(false))` runs the callback once per new accepted answer, and not again when the dialog reopens with the fetcher's old data.
 
 To await one submission's answer as a Promise (a confirm dialog whose `onConfirm` stays open and shows the error until it settles), `useFetcherPromise` resolves with the next new answer, or rejects with an `Error` when your `refusal(answer)` returns a message:
 
@@ -1900,10 +1919,11 @@ From `@alxia/react-router/oauth` (`react-router` is its only package import):
 
 | export | |
 | --- | --- |
-| `oauthConsent({ json, errors, viewer, caller, find, approve, deny, choices?, requireBound?, notFound?, stepUpRequired? })`, `ConsentOptions`, `ConsentRoute`, `ConsentRedirect`, `ConsentInput`, `ConsentBound` | `{ loader(request), action(request, language) }` for the consent route: the loader answers `{ pending, viewer, choices }` with `Cache-Control: no-store` (a 404 with `pending: null` for an unknown request); the action approves or denies the posted JSON and answers a `ConsentAnswer` |
+| `oauthConsent({ json, errors, viewer, caller, find, approve, deny, choices?, requireBound?, requireBinding?, bindingHeader?, notFound?, stepUpRequired? })`, `ConsentOptions`, `ConsentRoute`, `ConsentRedirect`, `ConsentInput`, `ConsentBound` | `{ loader(request), action(request, language) }` for the consent route: the loader answers `{ pending, viewer, choices }` with `Cache-Control: no-store` (a 404 with `pending: null` for an unknown request); the action approves or denies the posted JSON and answers a `ConsentAnswer` |
 | `oauthGrants({ list, revoke, scopes?, notFound?, stepUpRequired? })`, `GrantsOptions`, `GrantsRoute`, `GrantScope`, `GrantScopeInfo` (each takes the key type `K extends string`, inferred from `scopes`), `GrantLike`, `ListedGrant`, `RevokeResult` | `{ list(ctx), revoke(ctx, id) }` for the connected apps: grants newest first with mapped scopes; `revoke` answers `revoked`, `already-revoked` or `step-up` |
 | `consentShouldRevalidate(args)` | the route's `shouldRevalidate`: `false` after a submission, React Router's default otherwise |
 | `requestIdOf(url)` | the `request_id` (else `request`) of an authorization link, trimmed; `undefined` when empty |
+| `boundConsentRequest(request)`, `consentBindingOf(request, header?)`, `consentRequestOf(response, origin, path?)`, `consentBindingCookie(id, secure)`, `consentCookieName(secure)`, `ConsentBinding`, `CONSENT_COOKIE`, `CONSENT_COOKIE_PLAIN`, `CONSENT_PATH`, `CONSENT_REQUEST_HEADER`, `CONSENT_COOKIE_MAX_AGE` | the request binding: the id the cookie names, `{ requestId, headers }` for the `caller`, and the pieces `mcpRelay` uses to set the cookie. `/mcp` also exports the four names |
 | `followableRedirect(value)` | the normalised address when `http:` or `https:`, else `undefined` |
 | `isRouteRefusal(value)`, `routeRefusalStatus(value)`, `RouteRefusal`, `DataRefusal` | re-exported from `/errors`, to recognise what the consent action throws and read its status |
 | `ConsentAnswer`, `ConsentDecisionIntent` | the types of the action's answer and of `'approve' \| 'deny'` |
@@ -1939,6 +1959,7 @@ From `@alxia/react-router/fetcher` (`react` and `react-router` are its imports; 
 | export | |
 | --- | --- |
 | `useFetcherAnswer(fetcher, onAnswer?)`, `AnswerSource` | `onAnswer(answer)` once per answer that arrives while the fetcher is idle and differs from the last one seen (the data present at mount counts as seen); the handler is read from a ref; returns the latest answer handed over, `undefined` before the first |
+| `useFetcherDone(fetcher, isDone, onDone)` | `onDone()` once per new answer that `isDone(data)` accepts, while the fetcher is idle (a save done: close the dialog); the data present at mount counts as handled, so a dialog that reopens does not fire again; `isDone` and `onDone` are read from refs |
 | `authRefusal(answer, fields)`, `AuthAnswer`, `AuthRefusal` | maps an auth route action's answer `{ sent?, formError?, retryAfter?, fieldErrors? }` to the refusal an auth form's `onSubmit` returns, `{ form, retryAfter, <field> }` for the listed `fields`, or `undefined` when `sent` is true |
 | `useFetcherPromise(fetcher, { refusal? }?)`, `FetcherPromiseOptions`, `FetcherPromiseAborted`, `FetcherPromiseNoAnswer` | returns a stable `run(submit)` that calls `submit` (`() => fetcher.submit(...)`) and returns a Promise settled by the fetcher's next new answer: resolved with it, or rejected with an `Error` when `refusal(answer)` returns a message (or your own `Error`); an answer held before the call never settles it; a second `run` while one is pending rejects the older with `FetcherPromiseAborted` (`reason: 'superseded'`); an unmount rejects the pending one (`'unmounted'`); a submission that ends idle with no new answer (`null`, `undefined` or the same data) rejects with `FetcherPromiseNoAnswer`; a `submit` that throws rejects with its error |
 | `useFormRefusal(result)`, `FormRefusalResult` | `useFormRefusal(fetcher.data)` returns the `FormErrors` of a fetcher answer that carries `fieldErrors` (`apiErrors.formRefusal`'s), `undefined` for no answer, a done step or a refusal without them; stable for one answer |
@@ -1951,7 +1972,8 @@ From `@alxia/react-router/mcp` (needs `@alxia/proxy`, installed by the app):
 
 | export | |
 | --- | --- |
-| `mcpRelay({ api, secret: { header, value }, timeout? })`, `McpRelayOptions` | a `beforeAll` plugin relaying the paths of `MCP_RELAY_PATHS` (`@alxia/core`) to `api`; see the guide |
+| `mcpRelay({ api, secret: { header, value }, timeout?, consent? })`, `McpRelayOptions` | a `beforeAll` plugin relaying the paths of `MCP_RELAY_PATHS` (`@alxia/core`) to `api`; see the guide |
+| `CONSENT_COOKIE`, `CONSENT_COOKIE_PLAIN`, `CONSENT_PATH`, `CONSENT_REQUEST_HEADER` | the binding cookie's names (`__Host-` over HTTPS, plain over HTTP), the consent path and the header `oauthConsent` forwards; the same names as `/oauth` |
 
 From `@alxia/react-router/subscription` (no import, no peer):
 
@@ -2005,7 +2027,7 @@ The `alxia-react-router` bin, run with `bunx`:
 - [Installable and offline](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/pwa.md): what the subpaths hold, the worker's contract, the worker, what it caches, the offline page, building the worker with `alxia()` or `buildWorker`, the hooks in React, registering the worker and offering an update, serving the worker's script, the web app manifest, and clearing at sign-out.
 - [An API's refusals](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/errors.md): what `/errors` holds, recognising an API error, the request id, the page a request is for, the catalogue store, the form checks in the API's words, the provider, wording a refusal, loaders and the error page, actions, JSON actions and CSRF, and keeping the catalogue fresh.
 - [A BFF session](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/session.md): redirects that stay on the site, the cookies, the sign-in route, the second factor, the viewer and sign-out, the step-up, and the pages a mail's link opens.
-- [A fetcher's fresh answer](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/fetcher.md): `useFetcherAnswer`: a handler called once per new answer of a keyed fetcher, not for the data it held at mount; `useFetcherPromise`: one submission's answer as a Promise; `useDebouncedFetcher`: a resource route loaded for what is typed; `useVisibleInterval` and `useVisibleRevalidation`: a callback or a revalidation on an interval while the page is visible.
+- [A fetcher's fresh answer](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/fetcher.md): `useFetcherAnswer`: a handler called once per new answer of a keyed fetcher, not for the data it held at mount; `useFetcherDone`: a callback once when a write is done; `useFetcherPromise`: one submission's answer as a Promise; `useDebouncedFetcher`: a resource route loaded for what is typed; `useVisibleInterval` and `useVisibleRevalidation`: a callback or a revalidation on an interval while the page is visible.
 - [Lists whose state is the URL](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/lists.md): `useSearchChange`, `useSameRouteLoading`, `usePagedRows`, `connectionPage`, `nodesOf`: a search that drops the cursor, a skeleton for the same page reloading, a load-more button, numbered pages over a cursor connection, a connection's nodes.
 - [Focus and fade on navigation](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/navigation.md): `useFocusOnNavigate`, `useRouteTransition`: focus on the page heading after a client navigation, a fade only when the pathname changes.
 - [The consent screen of an OAuth server](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/oauth.md): `oauthConsent`, a loader and an action over the janus-oauth GraphQL, and `useConsent`: the decision, the step-up replay and the callback.

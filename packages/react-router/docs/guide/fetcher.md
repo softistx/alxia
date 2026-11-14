@@ -43,6 +43,30 @@ export function SaveForm() {
   hands a new object each time. An answer that comes back as the object seen
   before (A, B, then A again) is a new answer once B was seen.
 
+## A write is done: `useFetcherDone(fetcher, isDone, onDone)`
+
+A fetcher keeps its last data, so a dialog or section that opens again would
+react a second time to a success it already handled. `useFetcherDone` calls
+`onDone()` once for each new answer that `isDone(data)` accepts, when
+`fetcher.state` is `'idle'`.
+
+```tsx
+import { useJsonFetcher } from '@alxia/react-router/errors';
+import { useFetcherDone } from '@alxia/react-router/fetcher';
+
+const { fetcher } = useJsonFetcher<typeof action>('rename');
+useFetcherDone(fetcher, (result) => result.ok, () => setOpen(false));
+```
+
+- The data the fetcher holds at mount counts as handled: reopening the dialog
+  does not close it again.
+- Each answer is handled once. An answer `isDone` refuses (a validation error)
+  is not replayed later; the next accepted answer fires.
+- `isDone` and `onDone` are kept in refs, so a new function each render never
+  fires it, and the latest ones run.
+- Comparison is by identity, as in `useFetcherAnswer`; use that hook when the
+  answer itself is needed.
+
 ## One submission's answer as a Promise: `useFetcherPromise(fetcher, options?)`
 
 A confirm dialog whose `onConfirm` returns a Promise stays open, and shows the

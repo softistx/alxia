@@ -132,6 +132,13 @@ Nothing queued; see Later.
   revokes one (an unknown key counts as revoked) and answers a step-up for
   the page to replay. See the [API keys guide](guide/api-keys.md).
 
+- **A consent request is bound to the browser that opened it.** `mcpRelay`
+  sets an httpOnly, `SameSite=Lax` cookie naming the request when
+  `/oauth/authorize` redirects to the app's own consent page, and
+  `oauthConsent` hands its `caller` the binding (`requireBinding` refuses a
+  request another browser opened). See the
+  [OAuth guide](guide/oauth.md#bind-the-request-to-the-browser).
+
 - **Bind an OAuth grant to what the user picks.** `oauthConsent` takes
   `choices` (what the picker offers) and `requireBound`, passes the posted
   `bound: { type, id }` to `approve`, and `useConsent`'s `approve(bound)`

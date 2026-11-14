@@ -9,6 +9,7 @@ import type {
 	ConsentBound,
 	ConsentDecisionIntent,
 } from './answer';
+import { type ConsentBinding, consentBindingOf } from './binding';
 import { followableRedirect, requestIdOf } from './model';
 
 /** Where a decided request sends the browser, as `OAuthDecision` of `@softistx/janus-oauth/graphql` has it. */
@@ -45,8 +46,12 @@ export interface ConsentOptions<
 	viewer(
 		request: Request,
 	): Promise<{ readonly viewer: Viewer; readonly headers?: HeadersInit }>;
-	/** The caller that carries the request's session to the API. */
-	caller(request: Request): Caller;
+	/**
+	 * The caller that carries the request's session to the API. `binding`
+	 * names the request this browser opened (the cookie `mcpRelay` set): put
+	 * `binding.headers` on the API call so the server can check it.
+	 */
+	caller(request: Request, binding: ConsentBinding): Caller;
 	/** `oauthRequest(id)`: the pending request, or `null` when the API has none. */
 	find(id: string, caller: Caller): Promise<Pending | null | undefined>;
 	/** `approveOAuthRequest(id, scopes, bound)`: `bound` is there when the page posted one. */
@@ -82,6 +87,16 @@ export interface ConsentOptions<
 	 * viewer may bind it there.
 	 */
 	readonly requireBound?: boolean;
+	/**
+	 * Whether a request this browser did not open is refused here: the id in
+	 * the address must be the one the binding cookie names, else the loader
+	 * answers the expired state (a 404) and the action an expired refusal,
+	 * without asking the API. `false` by default, so an app that does not
+	 * bind yet is unchanged; turn it on once `mcpRelay` sets the cookie.
+	 */
+	readonly requireBinding?: boolean;
+	/** The header of `binding.headers`. Default `CONSENT_REQUEST_HEADER`. */
+	readonly bindingHeader?: string;
 }
 
 export interface ConsentRoute<
@@ -186,6 +201,9 @@ export function oauthConsent<
 		options.notFound ?? ((error: ApiErrorLike) => error.status === 404);
 	const stepUpCode = options.stepUpRequired ?? STEP_UP_REQUIRED;
 
+	const unbound = (id: string, binding: ConsentBinding) =>
+		options.requireBinding === true && binding.requestId !== id;
+
 	async function loader(request: Request) {
 		const { viewer, headers: viewerHeaders } = await options.viewer(request);
 		const headers = new Headers(viewerHeaders);
@@ -193,8 +211,9 @@ export function oauthConsent<
 		const id = requestIdOf(new URL(request.url));
 		let pending: Pending | null = null;
 		let choices: readonly Choice[] = [];
-		if (id) {
-			const caller = options.caller(request);
+		const binding = consentBindingOf(request, options.bindingHeader);
+		if (id && !unbound(id, binding)) {
+			const caller = options.caller(request, binding);
 			try {
 				pending = (await options.find(id, caller)) ?? null;
 			} catch (error) {
@@ -216,7 +235,20 @@ export function oauthConsent<
 			options.requireBound === true,
 		);
 		const about = { intent: input.intent, id: input.id } as const;
-		const caller = options.caller(request);
+		const binding = consentBindingOf(request, options.bindingHeader);
+		if (unbound(input.id, binding)) {
+			return data(
+				{
+					ok: false as const,
+					...about,
+					stepUp: false,
+					expired: true,
+					error: '',
+				},
+				{ status: 404 },
+			);
+		}
+		const caller = options.caller(request, binding);
 		try {
 			const { redirectTo } =
 				input.intent === 'approve'
