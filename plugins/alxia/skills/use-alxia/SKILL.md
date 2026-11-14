@@ -70,8 +70,8 @@ Start with `@alxia/core`; every other package peers it.
 
 The peers each package adds, with their versions, are in
 `references/packages.md` and in each README. The packages need `typescript`
-6 or 7. The `@softistx/*` peers (janus, mongo, redis, i18n, di, telemetry, s3)
-are private on GitHub Packages: the app's `bunfig.toml` points the
+6 or 7. Every `@softistx/*` peer (janus, mongo, redis, image, i18n, di, telemetry, s3…)
+is private on GitHub Packages: the app's `bunfig.toml` points the
 `@softistx` scope at `https://npm.pkg.github.com/` with a `read:packages`
 token (`$GITHUB_TOKEN`); `@alxia/*` installs from npm with no token.
 
