@@ -209,9 +209,9 @@ catalogue.messages(nodeCodes); // locked falls back to English
 catalogue.version; // 32 hex chars: same on every instance, changes with any text
 ```
 
-`version` is the SHA-256 of the chain's key-sorted JSON, so row order and
+`version` is the first 32 hex characters of the SHA-256 of the chain's key-sorted JSON, so row order and
 key order do not change it. A key that is both a message and a branch
-(`a` and `a.b`) throws.
+(`a` and `a.b`), a key with an empty segment (`a..b`) and a prototype name throw.
 
 ### Migration seeds
 
@@ -256,7 +256,8 @@ existed before the migration. [More in the guide](docs/guide.md#messages-from-a-
 | `catalogueVersion(chain)`, `messagesOf(chain, codes)`, `stableJson(value)` | the pieces behind them |
 | `seedsOf`, `upsertTexts`, `removeTexts`, `restoreTexts`, `TextStore` | migration seeds over a two-method store |
 | `assertCoverage(codes, fallbackTree, options?)`, `uncovered(codes, tree)` | the load-time check: throws, or reports, the declared codes with no text |
-| `has(catalogue, key)` | whether a catalogue has a message at a dotted key |
+| `has(catalogue, key)`, `messageAt(catalogue, key)` | whether a catalogue has a message at a dotted key; the message, or `undefined` (a flat key is tried first) |
+| `Code<Area, Slug>`, `TextRow`, `Tree`, `MessageView`, `ResolvedCatalogue`, `CoverageOptions`, `Texts` | the types: a `<area>.errors.<slug>` literal, a `{ key, language, text }` row, a nested message tree, a `{ code, message }` pair, what `resolveCatalogue` returns, the options of `assertCoverage`, and the code-first `{ code: { en, fr } }` texts of a migration |
 
 ## Documentation
 

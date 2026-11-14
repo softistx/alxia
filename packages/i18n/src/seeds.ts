@@ -2,8 +2,14 @@ import type { TextRow } from './catalogue';
 
 export type { TextRow };
 
-/** The texts of a migration: `{ code: { en, fr } }`. */
-export type Texts = Readonly<Record<string, Readonly<Record<string, string>>>>;
+/**
+ * The texts of a migration, code first: `{ 'auth.errors.expired': { en, fr } }`.
+ * A code is dotted, so a language-first literal (`{ en: { … } }`) does not
+ * type-check.
+ */
+export type Texts = Readonly<
+	Record<`${string}.${string}`, Readonly<Record<string, string>>>
+>;
 
 /**
  * What the seed helpers need of the database: two writes. An app implements
@@ -16,8 +22,19 @@ export interface TextStore {
 	remove(keys: readonly string[]): Promise<void>;
 }
 
-/** A `{ code: { en, fr } }` map as rows, sorted by code. A code that lacks a language another has throws, so no migration ships a half-translated code. */
+/** A `{ code: { en, fr } }` map as rows, sorted by code. A code that lacks a language another has throws, so no migration ships a half-translated code, and so does a language-first map. */
 export function seedsOf(texts: Texts): TextRow[] {
+	for (const [code, byLanguage] of Object.entries(texts)) {
+		if (!code.includes('.'))
+			throw new TypeError(
+				`translation "${code}" is not a code: codes are dotted ("area.errors.slug"); texts go code first, { code: { en, fr } }, not language first`,
+			);
+		for (const language of Object.keys(byLanguage))
+			if (language.includes('.'))
+				throw new TypeError(
+					`translation "${code}" has a language "${language}" that looks like a code: texts go code first, { code: { en, fr } }`,
+				);
+	}
 	const languages = [
 		...new Set(
 			Object.values(texts).flatMap((byLanguage) => Object.keys(byLanguage)),
@@ -27,7 +44,9 @@ export function seedsOf(texts: Texts): TextRow[] {
 		.sort()
 		.flatMap((key) =>
 			languages.map((language) => {
-				const text = texts[key]?.[language];
+				const text = (
+					texts as Readonly<Record<string, Record<string, string>>>
+				)[key]?.[language];
 				if (text === undefined)
 					throw new TypeError(`translation "${key}" has no ${language} text`);
 				return { key, language, text };

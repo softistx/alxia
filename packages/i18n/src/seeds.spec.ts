@@ -5,6 +5,7 @@ import {
 	seedsOf,
 	type TextRow,
 	type TextStore,
+	type Texts,
 	upsertTexts,
 } from './seeds';
 
@@ -35,9 +36,18 @@ describe('seedsOf', () => {
 		]);
 	});
 	test('refuses a code with a language missing', () => {
-		expect(() => seedsOf({ a: { en: 'x', fr: 'y' }, b: { en: 'z' } })).toThrow(
-			'"b" has no fr text',
-		);
+		expect(() =>
+			seedsOf({ 'a.x': { en: 'x', fr: 'y' }, 'b.y': { en: 'z' } }),
+		).toThrow('"b.y" has no fr text');
+	});
+	test('refuses language-first texts, at run time and in types', () => {
+		// @ts-expect-error a code is dotted: `en` is a language, not a code
+		const transposed = () => seedsOf({ en: { 'a.errors.x': 'X' } });
+		expect(transposed).toThrow('"en" is not a code');
+		const sneaked = { en: { 'a.errors.x': 'X' } } as unknown as Texts;
+		expect(() => seedsOf(sneaked)).toThrow('language first');
+		const dotted = { 'a.x': { 'a.errors.x': 'X' } };
+		expect(() => seedsOf(dotted)).toThrow('looks like a code');
 	});
 	test('empty texts give no rows', () => {
 		expect(seedsOf({})).toEqual([]);

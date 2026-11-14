@@ -16,7 +16,7 @@ Nothing in progress.
   and a watcher that polls `version()` and calls `onChange` when it moves;
   `@alxia/i18n` then feeds the result to `setResources()`, so an app picks
   up edited catalogues without a restart and a request in flight keeps the
-  ones it started with. Needs the `setResources()` of 0.4.0. Waits on
+  ones it started with. Needs the `setResources()` of 0.4.0; the `version` of `resolveCatalogue()` (0.6.0) is the cheap string `version()` can return for a database-backed catalogue. Waits on
   [softistx/nxgt-core#326](https://github.com/softistx/nxgt-core/issues/326).
 
 ## Later
@@ -30,6 +30,20 @@ Nothing scheduled yet.
   it is built on their public APIs and Node's `AsyncLocalStorage`.
 
 ## Shipped
+
+### 0.6.0
+
+- **A catalogue from database rows.** `catalogueOf` and `resolveCatalogue`
+  build a language's message tree, its fallback chain and a stable `version`
+  (the first 32 hex characters of the SHA-256 of the key-sorted JSON) from
+  `{ key, language, text }` rows, with no database client.
+- **Codes and a load-time check.** `defineCodes(area, slugs)` gives typed
+  `<area>.errors.<slug>` literals; `assertCoverage` and `uncovered` refuse, or
+  report, a declared code with no text.
+- **Migration seeds.** `seedsOf`, `upsertTexts`, `removeTexts` (codes the
+  migration created) and `restoreTexts` (a rewording) over a two-method
+  `TextStore`; texts go code first and a language-first map is refused.
+- `has` and `messageAt` are exported.
 
 ### 0.5.0
 

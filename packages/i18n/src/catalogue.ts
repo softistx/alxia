@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { has } from './lookup';
+import { messageAt } from './lookup';
 
 /** A row of a translations collection. */
 export interface TextRow {
@@ -24,15 +24,23 @@ const clash = (key: string) =>
 /**
  * The message tree of one language: the rows that have a text in it
  * (`auth.errors.forbidden` is `{ auth: { errors: { forbidden } } }`). A key
- * that is both a message and the start of another key, or that names a
- * prototype member, throws: the tree cannot hold it.
+ * that is both a message and the start of another key, that has an empty
+ * segment (`a..b`, ``) or that names a prototype member throws: the tree
+ * cannot hold it.
  */
 export function catalogueOf(rows: readonly TextRow[], language: string): Tree {
 	const root: Tree = Object.create(null) as Tree;
 	for (const row of rows) {
 		if (row.language !== language) continue;
 		const path = row.key.split('.');
-		if (path.some((step) => unsafe.has(step))) throw clash(row.key);
+		if (path.some((step) => step === ''))
+			throw new TypeError(
+				`translations: "${row.key}" has an empty segment (a key is dotted names, like "area.errors.slug")`,
+			);
+		if (path.some((step) => unsafe.has(step)))
+			throw new TypeError(
+				`translations: "${row.key}" names a prototype member (__proto__, constructor or prototype)`,
+			);
 		const leaf = path.pop() as string;
 		let branch = root;
 		for (const step of path) {
@@ -54,12 +62,12 @@ export function messagesOf(
 ): MessageView[] {
 	const messages: MessageView[] = [];
 	for (const code of codes) {
-		const tree = chain.find((candidate) => has(candidate, code));
-		if (tree === undefined) continue;
-		let node: unknown = tree;
-		for (const step of code.split('.'))
-			node = (node as Record<string, unknown>)[step];
-		messages.push({ code, message: node as string });
+		for (const tree of chain) {
+			const message = messageAt(tree, code);
+			if (message === undefined) continue;
+			messages.push({ code, message });
+			break;
+		}
 	}
 	return messages;
 }

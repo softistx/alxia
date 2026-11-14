@@ -5,6 +5,7 @@ import {
 	messagesOf,
 	resolveCatalogue,
 	stableJson,
+	type Tree,
 } from './catalogue';
 
 const rows = [
@@ -32,10 +33,17 @@ describe('catalogueOf', () => {
 			'both a message and a branch',
 		);
 	});
-	test('refuses prototype keys', () => {
-		expect(() =>
-			catalogueOf([{ key: '__proto__.x', language: 'en', text: 'a' }], 'en'),
-		).toThrow();
+	test('refuses prototype keys with their own error', () => {
+		for (const key of ['__proto__.x', 'a.constructor', 'prototype'])
+			expect(() =>
+				catalogueOf([{ key, language: 'en', text: 'a' }], 'en'),
+			).toThrow(`"${key}" names a prototype member`);
+	});
+	test('refuses empty segments', () => {
+		for (const key of ['a..b', '', '.a', 'a.'])
+			expect(() =>
+				catalogueOf([{ key, language: 'en', text: 'a' }], 'en'),
+			).toThrow(`"${key}" has an empty segment`);
 	});
 });
 
@@ -47,6 +55,15 @@ describe('messagesOf', () => {
 		).toEqual([
 			{ code: 'a.errors.y', message: 'Yf' },
 			{ code: 'a.errors.x', message: 'X' },
+		]);
+	});
+});
+
+describe('messagesOf with a flat dotted key', () => {
+	test('reads a flat key of a tree without crashing', () => {
+		const flat = { 'a.errors.x': 'Flat' } as unknown as Tree;
+		expect(messagesOf([flat], ['a.errors.x', 'a.errors.y'])).toEqual([
+			{ code: 'a.errors.x', message: 'Flat' },
 		]);
 	});
 });
@@ -73,6 +90,10 @@ describe('version', () => {
 });
 
 describe('resolveCatalogue', () => {
+	test('refuses an empty chain in types', () => {
+		// @ts-expect-error an empty chain
+		expect(() => resolveCatalogue(rows, [])).not.toThrow();
+	});
 	test('resolves the chain, the messages and the version', () => {
 		const c = resolveCatalogue(rows, ['en', 'fr']);
 		expect(c.language).toBe('en');

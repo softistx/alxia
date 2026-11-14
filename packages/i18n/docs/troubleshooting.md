@@ -35,6 +35,14 @@ nothing — what the response does that you did not expect.
 - [`fallBackTo()` changes nothing](#fallbackto-changes-nothing)
 - [A request still speaks the old catalogues after `setResources()`](#a-request-still-speaks-the-old-catalogues-after-setresources)
 
+**Messages from a database**
+
+- [`translations: "a.b" is both a message and a branch`](#translations-ab-is-both-a-message-and-a-branch)
+- [`translations: "…" names a prototype member` and `has an empty segment`](#translations--names-a-prototype-member-and-has-an-empty-segment)
+- [`translation "<key>" has no <lang> text`](#translation-key-has-no-lang-text)
+- [`translation "en" is not a code: codes are dotted`](#translation-en-is-not-a-code-codes-are-dotted)
+- [`translations: N declared code(s) have no text in "<language>": …`](#translations-n-declared-codes-have-no-text-in-language-)
+
 **Language**
 
 - [`i18n.t()` answers in the fallback before the language is read](#i18nt-answers-in-the-fallback-before-the-language-is-read)
@@ -608,3 +616,51 @@ A middleware that sets `Vary` with `headers.set` replaces the
 middleware's: see `@alxia/language`'s [troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/language/docs/troubleshooting.md#a-cache-serves-one-language-to-every-visitor),
 which also covers a response in the wrong language — `curl` getting the
 fallback, a `?lang=` that does not stick, a `404` on `/fr/products`.
+
+## Messages from a database
+
+### `translations: "a.b" is both a message and a branch`
+
+**When:** `catalogueOf()` or `resolveCatalogue()` gets rows where one key is a
+message and the start of another (`a` and `a.b`).
+
+**Why:** the tree is nested, and a node cannot be a string and an object.
+
+**Fix:** rename one key in the collection so no key is a prefix of another.
+
+### `translations: "…" names a prototype member` and `has an empty segment`
+
+**When:** a row's key has a segment `__proto__`, `constructor` or `prototype`,
+or an empty one (`a..b`, `.a`, `a.`, an empty key).
+
+**Fix:** keys are dotted names, `area.errors.slug`; correct the row.
+
+### `translation "<key>" has no <lang> text`
+
+**When:** `seedsOf()`, `upsertTexts()` or `restoreTexts()` gets a code that
+lacks a language another code of the same call has.
+
+**Fix:** give every code every language, or split the migration by language:
+
+```ts
+await upsertTexts(store, { 'a.errors.x': { en: 'X', fr: 'Xf' } });
+```
+
+### `translation "en" is not a code: codes are dotted`
+
+**When:** the texts of a migration are language first, `{ en: { 'a.b': '…' } }`;
+TypeScript refuses the literal too.
+
+**Fix:** write code first, `{ 'a.b': { en: '…', fr: '…' } }`. A language that
+contains a `.` (`looks like a code`) is the same mistake.
+
+### `translations: N declared code(s) have no text in "<language>": …`
+
+**When:** `assertCoverage()` finds declared codes the catalogue lacks.
+
+**Fix:** seed the missing texts, or pass `{ onMissing: 'report' }` to get the
+list instead of an error:
+
+```ts
+const missing = assertCoverage(codes, catalogueOf(rows, 'en'), { onMissing: 'report' });
+```

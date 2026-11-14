@@ -573,7 +573,16 @@ catalogueVersion(chain) === version; // true
   with every object's keys sorted. The order of the rows, or of the keys in a
   tree, never changes it; any text does. Hand it to clients as a cache key.
 - `catalogueOf` throws on a key that is both a message and a branch
-  (`auth` and `auth.errors.x`) and on `__proto__`, `constructor`, `prototype`.
+  (`auth` and `auth.errors.x`), on an empty segment (`a..b`, `''`) and on
+  `__proto__`, `constructor`, `prototype`.
+- A collection that keeps one row per code with its languages in a map
+  (`{ _id, texts: { en, fr } }`) is flattened to rows first:
+
+  ```ts
+  const flat = rows.flatMap((r) =>
+  	Object.entries(r.texts).map(([language, text]) => ({ key: r._id, language, text })),
+  );
+  ```
 - The tree is the form `createI18n({ resources })` and `setResources()` take.
 
 ### Check the coverage at load time
@@ -590,6 +599,18 @@ const missing = assertCoverage(codes, catalogueOf(rows, 'en'), { onMissing: 'rep
 
 Run it after loading the rows: a declared code with no text in the fallback
 language is otherwise left out of the catalogue without a sound.
+
+To check every language, not only the fallback, loop over them with
+`uncovered`:
+
+```ts
+import { catalogueOf, uncovered } from '@alxia/i18n';
+
+for (const language of ['en', 'fr']) {
+	const missing = uncovered(codes, catalogueOf(rows, language));
+	if (missing.length > 0) console.warn(language, 'lacks', missing);
+}
+```
 
 ### Seed a migration
 
@@ -614,7 +635,9 @@ await removeTexts(store, texts); // or removeTexts(store, ['auth.errors.expired'
 await restoreTexts(store, texts);
 ```
 
-`seedsOf` throws on a code that lacks a language another code has, so no
+Texts go code first, `{ code: { en, fr } }`, and a code is dotted. `seedsOf`
+throws on a language-first map (`{ en: { 'a.b': '…' } }`, which the `Texts`
+type also refuses) and on a code that lacks a language another code has, so no
 migration ships a half-translated code. The helpers write nothing when there
 is nothing to write.
 
@@ -627,6 +650,11 @@ is nothing to write.
 
 `removeTexts` on a rewording deletes messages that existed before the
 migration; the rollback then leaves the codes with no text at all.
+
+`down` cannot remove a language row that a rewording added: `restoreTexts`
+only writes the previous wording back, so a language the old texts did not
+have stays. Delete that row in the `down` by hand, or ship the new language
+as its own migration of created codes.
 
 ## Outside a route
 

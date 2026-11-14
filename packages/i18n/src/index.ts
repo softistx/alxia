@@ -16,7 +16,7 @@ export { defineCodes } from './codes';
 export type { CoverageOptions } from './coverage';
 export { assertCoverage, uncovered } from './coverage';
 export { createI18n } from './i18n';
-export { has } from './lookup';
+export { has, messageAt } from './lookup';
 export type { TextStore, Texts } from './seeds';
 export { removeTexts, restoreTexts, seedsOf, upsertTexts } from './seeds';
 export type {
