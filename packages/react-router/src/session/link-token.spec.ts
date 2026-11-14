@@ -127,7 +127,7 @@ describe('spendToken', () => {
 		expect(spent).toEqual({
 			ok: false,
 			refusal: {
-				formError: 'en: MAIL_THROTTLED',
+				formError: 'MAIL_THROTTLED',
 				throttled: true,
 				retryAfter: 42,
 			},
