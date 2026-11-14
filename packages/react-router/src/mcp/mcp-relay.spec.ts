@@ -346,3 +346,128 @@ describe('the options', () => {
 		expect(() => mcpRelay({ api: 'ftp://x', secret })).toThrow(TypeError);
 	});
 });
+
+describe('the request binding cookie', () => {
+	const answering = (location: string | null, status = 302) =>
+		api(
+			() =>
+				new Response(null, {
+					status,
+					headers: location === null ? {} : { location },
+				}),
+		);
+	const authorize = (app: ReturnType<typeof bff>, headers: HeadersInit = {}) =>
+		ask(app, '/oauth/authorize?client_id=c', { redirect: 'manual', headers });
+
+	test('a redirect to the app’s consent page sets the cookie naming the request', async () => {
+		const up = answering('/oauth/consent?request_id=r-1');
+		const response = await authorize(bff(up.url));
+		const cookie = response.headers.get('set-cookie') ?? '';
+		expect(cookie).toContain('alxia_oauth_request=r-1');
+		for (const part of ['HttpOnly', 'SameSite=Lax', 'Path=/']) {
+			expect(cookie).toContain(part);
+		}
+		expect(cookie).not.toContain('Secure');
+		expect(response.headers.get('location')).toBe(
+			'/oauth/consent?request_id=r-1',
+		);
+	});
+
+	test('an absolute location on the app’s own origin counts; over HTTPS the cookie is __Host- and Secure', async () => {
+		const up = answering('https://app.example/oauth/consent?request_id=r1');
+		const app = mcpRelay({
+			api: up.url,
+			secret,
+			consent: { origin: 'https://app.example' },
+		})(alxia({ proxy: trustProxy({ trusted: ['10.0.0.0/8'] }) }));
+		const cookie =
+			(await authorize(app as never)).headers.get('set-cookie') ?? '';
+		expect(cookie).toContain('__Host-alxia_oauth_request=r1');
+		expect(cookie).toContain('Secure');
+	});
+
+	test('behind a TLS-ending proxy the forwarded scheme decides: __Host- and Secure, no origin given', async () => {
+		const up = answering('/oauth/consent?request_id=r1');
+		const app = bff(up.url);
+		const cookie =
+			(await authorize(app, { 'x-forwarded-proto': 'https' })).headers.get(
+				'set-cookie',
+			) ?? '';
+		expect(cookie).toContain('__Host-alxia_oauth_request=r1');
+		expect(cookie).toContain('Secure');
+	});
+
+	test('a foreign origin sets none, even on /oauth/consent', async () => {
+		for (const location of [
+			'https://evil.example/oauth/consent?request_id=r1',
+			'//evil.example/oauth/consent?request_id=r1',
+		]) {
+			const response = await authorize(bff(answering(location).url));
+			expect(response.headers.get('set-cookie')).toBeNull();
+			expect(response.headers.get('location')).toBe(location);
+		}
+	});
+
+	test('other paths, other statuses and an API cookie set none', async () => {
+		const up = answering('/oauth/consent?request_id=r1');
+		const app = bff(up.url);
+		expect(
+			(
+				await ask(app, '/oauth/token', { method: 'POST', redirect: 'manual' })
+			).headers.get('set-cookie'),
+		).toBeNull();
+		const ok = bff(answering('/oauth/consent?request_id=r1', 200).url);
+		expect((await authorize(ok)).headers.get('set-cookie')).toBeNull();
+		const none = bff(answering(null).url);
+		expect((await authorize(none)).headers.get('set-cookie')).toBeNull();
+	});
+
+	test('the API’s own Set-Cookie is still dropped', async () => {
+		const up = api(
+			() =>
+				new Response(null, {
+					status: 302,
+					headers: {
+						location: '/oauth/consent?request_id=r1',
+						'set-cookie': 'api=1',
+					},
+				}),
+		);
+		const cookies = (await authorize(bff(up.url))).headers.getSetCookie();
+		expect(cookies).toHaveLength(1);
+		expect(cookies[0]).not.toContain('api=1');
+	});
+
+	test('consent: false turns it off; a custom path follows', async () => {
+		const up = answering('/oauth/consent?request_id=r1');
+		const off = mcpRelay({ api: up.url, secret, consent: false })(alxia());
+		expect(
+			(await authorize(off as never)).headers.get('set-cookie'),
+		).toBeNull();
+		const custom = answering('/consent?request_id=r2');
+		const app = mcpRelay({
+			api: custom.url,
+			secret,
+			consent: { path: '/consent' },
+		})(alxia());
+		expect((await authorize(app as never)).headers.get('set-cookie')).toContain(
+			'=r2',
+		);
+	});
+
+	test('a bad consent path or origin throws a TypeError when declared', () => {
+		expect(() =>
+			mcpRelay({
+				api: 'http://x',
+				secret,
+				consent: { path: 'consent' as never },
+			}),
+		).toThrow(TypeError);
+		expect(() =>
+			mcpRelay({ api: 'http://x', secret, consent: { origin: 'nope' } }),
+		).toThrow(TypeError);
+		expect(() =>
+			mcpRelay({ api: 'http://x', secret, consent: { origin: 'https://' } }),
+		).toThrow(TypeError);
+	});
+});
