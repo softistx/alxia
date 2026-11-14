@@ -81,6 +81,7 @@ export {
 	cloudflareRanges,
 	cloudflareRangesFetched,
 } from './request/cloudflare-ranges';
+export { describeDevice } from './request/describe-device';
 export {
 	type ForwardedIpOptions,
 	type ForwardedIpSecret,
