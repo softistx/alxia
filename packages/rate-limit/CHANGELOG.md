@@ -1,5 +1,12 @@
 # @alxia/rate-limit
 
+## 0.6.4
+
+### Patch Changes
+
+- Updated dependencies [[`a8ac9ab`](https://github.com/softistx/alxia/commit/a8ac9ab7839bd9107b8a00ea32b36455e7840740)]:
+  - @alxia/core@0.24.0
+
 ## 0.6.3
 
 ### Patch Changes
