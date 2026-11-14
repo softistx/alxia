@@ -57,6 +57,7 @@ Start with `@alxia/core`; every other package peers it.
 | Identities and sessions on `@softistx/janus` | `@alxia/janus` |
 | Permissions, roles and guards | `@alxia/access` |
 | The request's language, translations | `@alxia/language`, `@alxia/i18n` |
+| Messages in a database: error codes, catalogue version, migration seeds | `@alxia/i18n` (`defineCodes`, `resolveCatalogue`, `upsertTexts`, `removeTexts` / `restoreTexts`, `assertCoverage`) |
 | Request logging | `@alxia/logger` |
 | Traces and logs | `@alxia/telemetry` |
 | The request's context anywhere (AsyncLocalStorage) | `@alxia/context-storage` |

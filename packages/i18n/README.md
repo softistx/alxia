@@ -181,6 +181,64 @@ Upgrading from `@softistx/i18n` 2: bump it to `^3` in every package of the app; 
 A response in the request's language varies by what decided it: give
 `@alxia/cache` the same headers, `vary: ['accept-language', 'cookie']`.
 
+## Messages from a database
+
+For an app whose messages live in a translations collection (rows
+`{ key, language, text }`). Nothing here talks to a database: you read the
+rows, the package builds the catalogue, and it never depends on a client.
+
+```ts
+import { assertCoverage, catalogueOf, defineCodes, resolveCatalogue } from '@alxia/i18n';
+
+// 1. Declare the codes: 'nodes.errors.not-found', 'nodes.errors.locked'.
+export const nodeCodes = defineCodes('nodes', ['not-found', 'locked']);
+
+// 2. Rows from your collection, e.g. `await db.collection('translations').find().toArray()`.
+const rows = [
+	{ key: 'nodes.errors.not-found', language: 'en', text: 'Node not found' },
+	{ key: 'nodes.errors.not-found', language: 'fr', text: 'Nœud introuvable' },
+	{ key: 'nodes.errors.locked', language: 'en', text: 'Node locked' },
+];
+
+// 3. Refuse at load time a declared code the fallback language lacks.
+assertCoverage(nodeCodes, catalogueOf(rows, 'en'), { language: 'en' });
+
+// 4. A language's chain `[own, fallback]`, its messages and its stable version.
+const catalogue = resolveCatalogue(rows, ['fr', 'en']);
+catalogue.messages(nodeCodes); // locked falls back to English
+catalogue.version; // 32 hex chars: same on every instance, changes with any text
+```
+
+`version` is the SHA-256 of the chain's key-sorted JSON, so row order and
+key order do not change it. A key that is both a message and a branch
+(`a` and `a.b`) throws.
+
+### Migration seeds
+
+```ts
+import { removeTexts, restoreTexts, upsertTexts, type TextStore } from '@alxia/i18n';
+
+// Your adapter over the driver: two writes.
+declare const store: TextStore;
+
+const added = { 'nodes.errors.locked': { en: 'Node locked', fr: 'Nœud verrouillé' } };
+const previous = { 'nodes.errors.not-found': { en: 'Not found', fr: 'Introuvable' } };
+const reworded = { 'nodes.errors.not-found': { en: 'Node not found', fr: 'Nœud introuvable' } };
+
+export const up = async () => {
+	await upsertTexts(store, added);
+	await upsertTexts(store, reworded);
+};
+export const down = async () => {
+	await removeTexts(store, added); // codes this migration CREATED: delete them
+	await restoreTexts(store, previous); // codes it REWORDED: write the old text back
+};
+```
+
+Use `removeTexts` for codes the migration created and `restoreTexts` for a
+rewording; `removeTexts` on a reworded code would delete a message that
+existed before the migration. [More in the guide](docs/guide.md#messages-from-a-database).
+
 ## API
 
 | export | |
@@ -193,6 +251,12 @@ A response in the request's language varies by what decided it: give
 | `KeyOf<Catalogue>` | a catalogue's dotted keys, nine levels deep; a deeper section gives `section.${string}` |
 | `Translate<Key>`, `Catalogues`, `I18nContext<Key>` | its types |
 | `I18nMiddleware<Language, Key, Requires>` | what `createI18n()` returns: a middleware adding `language` and `t`, with `t()`, `language()`, `supported`, `fallBackTo()`, `chain()` and `setResources()` |
+| `defineCodes(area, slugs)` | `<area>.errors.<slug>` literals with their union type |
+| `catalogueOf(rows, language)`, `resolveCatalogue(rows, [own, fallback])` | a language's message tree from `{ key, language, text }` rows; its chain, `messages(codes)` and `version` |
+| `catalogueVersion(chain)`, `messagesOf(chain, codes)`, `stableJson(value)` | the pieces behind them |
+| `seedsOf`, `upsertTexts`, `removeTexts`, `restoreTexts`, `TextStore` | migration seeds over a two-method store |
+| `assertCoverage(codes, fallbackTree, options?)`, `uncovered(codes, tree)` | the load-time check: throws, or reports, the declared codes with no text |
+| `has(catalogue, key)` | whether a catalogue has a message at a dotted key |
 
 ## Documentation
 
