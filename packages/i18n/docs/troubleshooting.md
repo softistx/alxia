@@ -38,7 +38,8 @@ nothing — what the response does that you did not expect.
 **Messages from a database**
 
 - [`translations: "a.b" is both a message and a branch`](#translations-ab-is-both-a-message-and-a-branch)
-- [`translations: "…" names a prototype member` and `has an empty segment`](#translations--names-a-prototype-member-and-has-an-empty-segment)
+- [`translations: "<key>" names a prototype member (…)`](#translations-key-names-a-prototype-member-__proto__-constructor-or-prototype)
+- [`translations: "<key>" has an empty segment (…)`](#translations-key-has-an-empty-segment-a-key-is-dotted-names-like-areaerrorsslug)
 - [`translation "<key>" has no <lang> text`](#translation-key-has-no-lang-text)
 - [`translation "en" is not a code: codes are dotted`](#translation-en-is-not-a-code-codes-are-dotted)
 - [`translations: N declared code(s) have no text in "<language>": …`](#translations-n-declared-codes-have-no-text-in-language-)
@@ -628,10 +629,15 @@ message and the start of another (`a` and `a.b`).
 
 **Fix:** rename one key in the collection so no key is a prefix of another.
 
-### `translations: "…" names a prototype member` and `has an empty segment`
+### `translations: "<key>" names a prototype member (__proto__, constructor or prototype)`
 
-**When:** a row's key has a segment `__proto__`, `constructor` or `prototype`,
-or an empty one (`a..b`, `.a`, `a.`, an empty key).
+**When:** a row's key has a segment `__proto__`, `constructor` or `prototype`.
+
+**Fix:** rename the key in the collection; those names are refused so a row cannot reach the tree's prototype.
+
+### `translations: "<key>" has an empty segment (a key is dotted names, like "area.errors.slug")`
+
+**When:** a row's key is empty or has an empty segment (`a..b`, `.a`, `a.`).
 
 **Fix:** keys are dotted names, `area.errors.slug`; correct the row.
 
@@ -658,7 +664,7 @@ contains a `.` (`looks like a code`) is the same mistake.
 
 **When:** `assertCoverage()` finds declared codes the catalogue lacks.
 
-**Fix:** seed the missing texts, or pass `{ onMissing: 'report' }` to get the
+**Fix:** seed the missing texts (`assertCoverage` throws by default), or pass `{ onMissing: 'report' }` to get the
 list instead of an error:
 
 ```ts

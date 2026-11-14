@@ -585,6 +585,24 @@ catalogueVersion(chain) === version; // true
   ```
 - The tree is the form `createI18n({ resources })` and `setResources()` take.
 
+### Read one message, or a list of them
+
+```ts
+import { catalogueOf, has, messageAt, messagesOf, stableJson } from '@alxia/i18n';
+
+const fr = catalogueOf(rows, 'fr');
+const en = catalogueOf(rows, 'en');
+
+messageAt(fr, 'auth.errors.forbidden'); // 'Interdit' (undefined when absent)
+has(fr, 'auth.errors.expired'); // false
+messagesOf([fr, en], ['auth.errors.expired', 'auth.errors.nope']);
+// [{ code: 'auth.errors.expired', message: 'Expired' }]: each from the first tree that has it, a code none has is left out
+stableJson({ b: 1, a: 2 }); // '{"a":2,"b":1}': the string `version` hashes
+```
+
+`messageAt` and `has` try a flat key (`'auth.errors.x': …`) before the
+dotted path.
+
 ### Check the coverage at load time
 
 ```ts
@@ -597,7 +615,9 @@ const missing = assertCoverage(codes, catalogueOf(rows, 'en'), { onMissing: 'rep
 // ['auth.errors.expired']; without onMissing: 'report' it throws, naming them
 ```
 
-Run it after loading the rows: a declared code with no text in the fallback
+`assertCoverage(codes, tree, { language?, onMissing? })` throws by default,
+naming the codes and `language`; `onMissing: 'report'` returns the missing
+codes instead. Run it after loading the rows: a declared code with no text in the fallback
 language is otherwise left out of the catalogue without a sound.
 
 To check every language, not only the fallback, loop over them with

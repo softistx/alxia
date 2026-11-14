@@ -201,6 +201,7 @@ const rows = [
 ];
 
 // 3. Refuse at load time a declared code the fallback language lacks.
+// Throws, naming the codes; `{ onMissing: 'report' }` returns them instead.
 assertCoverage(nodeCodes, catalogueOf(rows, 'en'), { language: 'en' });
 
 // 4. A language's chain `[own, fallback]`, its messages and its stable version.
