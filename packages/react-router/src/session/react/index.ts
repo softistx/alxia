@@ -28,6 +28,7 @@ export {
 export { type LinkParamOptions, useLinkParam } from './use-link-param';
 export {
 	type LinkAnswer,
+	type LinkPostOptions,
 	type LinkRefusal,
 	refusalOf,
 	useLinkPost,
