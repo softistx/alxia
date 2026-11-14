@@ -20,6 +20,19 @@ export type {
 	ConsentDecisionIntent,
 } from './answer';
 export {
+	boundConsentRequest,
+	CONSENT_COOKIE,
+	CONSENT_COOKIE_MAX_AGE,
+	CONSENT_COOKIE_PLAIN,
+	CONSENT_PATH,
+	CONSENT_REQUEST_HEADER,
+	type ConsentBinding,
+	consentBindingCookie,
+	consentBindingOf,
+	consentCookieName,
+	consentRequestOf,
+} from './binding';
+export {
 	type ConsentInput,
 	type ConsentOptions,
 	type ConsentRedirect,

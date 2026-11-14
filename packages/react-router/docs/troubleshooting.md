@@ -65,12 +65,14 @@ a loader, a message React Router or the browser prints, or an error from
 - [`error: Cannot find package '@alxia/proxy' from '…/@alxia/react-router/dist/mcp/index.js'`](#error-cannot-find-package-alxiaproxy-from-alxiareact-routerdistmcpindexjs)
 - [`TypeError: proxy(): the target must be an absolute URL, http:// or https://; got "…"`](#typeerror-proxy-the-target-must-be-an-absolute-url-http-or-https-got-)
 - [`TypeError: proxy(): timeout must be a number of milliseconds above 0; got …`](#typeerror-proxy-timeout-must-be-a-number-of-milliseconds-above-0-got-)
+- [`TypeError: mcpRelay: consent.path must start with "/"` or `consent.origin must be an http(s) origin`](#typeerror-mcprelay-consentpath-must-start-with--or-consentorigin-must-be-an-https-origin)
 - [An MCP or OAuth request answers 502](#an-mcp-or-oauth-request-answers-502)
 - [An MCP or OAuth request answers 413](#an-mcp-or-oauth-request-answers-413)
 - [An MCP or OAuth request answers 504](#an-mcp-or-oauth-request-answers-504)
 - [The API sees the proxy's address for every MCP client](#the-api-sees-the-proxys-address-for-every-mcp-client)
 - [`403 {"error":"proxy_secret_required"}` on `/mcp` or `/oauth/token` of the API](#403-errorproxy_secret_required-on-mcp-or-oauthtoken-of-the-api)
 - [Approving a consent request answers 400 `Bad consent request`](#approving-a-consent-request-answers-400-bad-consent-request)
+- [Every consent request shows the expired state with `requireBinding`](#every-consent-request-shows-the-expired-state-with-requirebinding)
 - [`startWorker(): no precache list. …`](#startworker-no-precache-list-)
 - [`TypeError: startWorker(): contract is required: …`](#typeerror-startworker-contract-is-required-)
 - [`error: Could not resolve: "workbox-core". Maybe you need to "bun install"?`](#error-could-not-resolve-workbox-core-maybe-you-need-to-bun-install)
@@ -3482,6 +3484,18 @@ export const shouldRevalidate = consentShouldRevalidate;
 
 See [the consent guide](guide/oauth.md#binding-the-grant-to-something-the-user-picks).
 
+### Every consent request shows the expired state with `requireBinding`
+
+**When:** `oauthConsent({ requireBinding: true })` answers `pending: null` (a 404) to a request the browser has just opened through `/oauth/authorize`.
+
+**Why:** the browser holds no binding cookie. `mcpRelay` sets it only when the API's redirect names your own origin and your consent path, and `Location` is compared with the origin the client asked for, which is `http://` behind a proxy that ends TLS when `createServer({ proxy })` trusts none (the cookie is then plain, and the HTTPS page reads only the `__Host-` one). Also: `consent: false`, a different `consent.path`, or a relay that does not sit in front of `/oauth/authorize`.
+
+**Fix:** give the relay the public origin and the path, then check the `Set-Cookie` of the authorize answer (`curl -si '<app>/oauth/authorize?…'` shows `__Host-alxia_oauth_request=…`):
+
+```ts
+mcpRelay({ api, secret, consent: { origin: 'https://app.example', path: '/oauth/consent' } });
+```
+
 ### `oauthConsent` treats a failing `find` as an expired request
 
 **When:** every failure of `find` renders the expired page, or a real "unknown request" is thrown to the error page.
@@ -3506,6 +3520,14 @@ See [the consent guide](guide/oauth.md#binding-the-grant-to-something-the-user-p
 
 **Fix:** return the API's `approveOAuthRequest` / `denyOAuthRequest` object as is (`{ redirectTo }`), and check the client's registered redirect URI is an http(s) address.
 
+
+### `TypeError: mcpRelay: consent.path must start with "/"` or `consent.origin must be an http(s) origin`
+
+**When:** the server declares `mcpRelay({ …, consent })`.
+
+**Why:** `consent.path` is the consent page's path and `consent.origin` the app's public origin; either is malformed.
+
+**Fix:** `consent: { path: '/oauth/consent', origin: 'https://app.example' }`, or `consent: false` to turn the binding cookie off.
 
 ### An MCP or OAuth request answers 502
 

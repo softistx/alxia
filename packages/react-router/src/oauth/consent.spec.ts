@@ -343,3 +343,89 @@ describe('consentShouldRevalidate', () => {
 		).toBe(false);
 	});
 });
+
+describe('oauthConsent request binding', () => {
+	const cookie = (id: string) => ({
+		cookie: `__Host-alxia_oauth_request=${id}`,
+	});
+	const get = (id: string, headers: Record<string, string> = {}) =>
+		new Request(`https://app.test/oauth/consent?request_id=${id}`, { headers });
+
+	test('caller gets the binding: the id the cookie names and its header', async () => {
+		const seen: unknown[] = [];
+		const route = build({
+			caller: (_request, binding) => {
+				seen.push(binding);
+				return 'caller';
+			},
+		});
+		await route.loader(get('r1', cookie('r1')));
+		await route.loader(get('r1'));
+		expect(seen).toEqual([
+			{ requestId: 'r1', headers: { 'x-alxia-oauth-request': 'r1' } },
+			{ requestId: undefined, headers: {} },
+		]);
+	});
+
+	test('bindingHeader renames the header', async () => {
+		let seen: unknown;
+		const route = build({
+			bindingHeader: 'x-own',
+			caller: (_request, binding) => {
+				seen = binding.headers;
+				return 'caller';
+			},
+		});
+		await route.loader(get('r1', cookie('r1')));
+		expect(seen).toEqual({ 'x-own': 'r1' });
+	});
+
+	test('without requireBinding nothing changes: an unbound request is still looked up', async () => {
+		const calls: Calls = [];
+		const answer = await build({}, calls).loader(get('r1'));
+		expect(answer.data.pending).toEqual({ id: 'r1' });
+		expect(calls).toEqual(['find r1']);
+	});
+
+	test('requireBinding: a request this browser did not open is the expired state, the API never asked', async () => {
+		const calls: Calls = [];
+		const route = build({ requireBinding: true }, calls);
+		for (const request of [get('r1'), get('r1', cookie('other'))]) {
+			const answer = await route.loader(request);
+			expect(answer.data.pending).toBeNull();
+			expect(answer.init?.status).toBe(404);
+			expect(new Headers(answer.init?.headers).get('Cache-Control')).toBe(
+				'no-store',
+			);
+		}
+		expect(calls).toEqual([]);
+		const own = await route.loader(get('r1', cookie('r1')));
+		expect(own.data.pending).toEqual({ id: 'r1' });
+	});
+
+	test('requireBinding: an unbound decision is expired and spends nothing', async () => {
+		const calls: Calls = [];
+		const route = build({ requireBinding: true }, calls);
+		const answer = (await route.action(
+			post({ intent: 'approve', id: 'r1' }),
+			'en',
+		)) as {
+			data: { expired: boolean; ok: boolean };
+			init?: { status?: number };
+		};
+		expect(answer.data).toMatchObject({ ok: false, expired: true });
+		expect(answer.init?.status).toBe(404);
+		expect(calls).toEqual([]);
+		const bound = new Request('https://app.test/oauth/consent', {
+			method: 'POST',
+			headers: {
+				'content-type': 'application/json',
+				origin: 'https://app.test',
+				...cookie('r1'),
+			},
+			body: JSON.stringify({ intent: 'deny', id: 'r1' }),
+		});
+		expect(await route.action(bound, 'en')).toMatchObject({ ok: true });
+		expect(calls).toEqual(['deny r1']);
+	});
+});

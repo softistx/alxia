@@ -35,6 +35,7 @@ export default createServer({
 | `api` | the API's origin, an absolute `http://` or `https://` URL. Anything else throws a `TypeError` when the server is declared |
 | `secret` | `{ header, value }`: the header the API checks to trust the client address you forward, and its value. Set on every relayed request |
 | `timeout` | milliseconds the API has to send its response's headers; 60 000 by default. Past it, a 504. A positive number, else a `TypeError` |
+| `consent` | the [request binding cookie](#bind-a-consent-request-to-the-browser): `{ path?, origin? }`, on by default; `false` turns it off. A `path` not starting with `/` or an `origin` that is not `http(s)://` throws a `TypeError` |
 
 ## The paths
 
@@ -116,10 +117,50 @@ for (const path of OAUTH_LIMITED_PATHS) console.log(`limit ${path}`);
 - `Location` as the API wrote it: it is not rewritten. Give the API your app's
   origin as its public one so its redirects and its metadata are absolute URLs
   on the app.
-- No `Set-Cookie`.
+- No `Set-Cookie` of the API's. The one cookie the relay sets itself is the [request binding](#bind-a-consent-request-to-the-browser), on `/oauth/authorize`.
 - `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` and
   `X-Content-Type-Options: nosniff`. They apply to these answers only; your
   pages keep the CSP you set for them.
+
+## Bind a consent request to the browser
+
+The API's `/oauth/authorize` answers a redirect to your consent page,
+`/oauth/consent?request_id=…`. Without more, anyone signed in who learns that
+address (a shared link, a log) can read the pending request or approve it for
+their own account. So the relay binds the request to the browser that opened
+it: when the answer redirects to **your own origin and your consent path**, it
+adds an httpOnly, `SameSite=Lax`, `Path=/` cookie naming the request id, for an
+hour. The consent route ([the consent screen](oauth.md#bind-the-request-to-the-browser))
+reads it back.
+
+```ts
+mcpRelay({
+	api: 'https://api.internal:3000',
+	secret: { header: 'x-app-proxy-secret', value: process.env.API_PROXY_SECRET ?? '' },
+	// Behind a proxy that ends TLS, the origin the browser sees:
+	consent: { origin: 'https://app.example' },
+});
+```
+
+- Only a 3xx whose `Location` is on the app's origin and on `consent.path`
+  (`/oauth/consent` by default) counts. A redirect to another host never does,
+  even to a path that looks like `/oauth/consent` there (an error redirect to
+  a client's `redirect_uri`). The id must match `[\w-]{1,200}`.
+- `consent.origin` is the app's public origin. By default it is the origin the
+  client asked for (`originalUrl`: the scheme and host a `trustProxy` in
+  `createServer({ proxy })` reports). Without a trusted proxy in front of a
+  TLS-ending one it is `http://`: the cookie is then plain, and an absolute
+  `https://` `Location` does not match. Give the public origin there. Its
+  protocol decides `Secure` and the name: `__Host-alxia_oauth_request` over
+  HTTPS, `alxia_oauth_request` over plain HTTP; the consent route reads only the name of its own request's scheme, so a cookie planted over HTTP is not read on HTTPS (`CONSENT_COOKIE`,
+  `CONSENT_COOKIE_PLAIN`, also exported by `@alxia/react-router/oauth`).
+- A newer authorize replaces the cookie: one pending consent per browser.
+- `Lax`, not `Strict`: the authorize link comes from the client's site, and a
+  `Strict` cookie would not come back on that navigation. The binding cookie
+  does not depend on your session cookie. If *your session* cookie is
+  `Strict`, a browser arriving cross-site from a web-based client is asked to
+  sign in again on the consent page, whatever the binding does.
+- `consent: false` turns it off, for an app that binds some other way.
 
 ## Errors
 

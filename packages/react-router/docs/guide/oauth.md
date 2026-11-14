@@ -11,7 +11,7 @@ Two subpaths, so a page never loads the server side:
 
 | subpath | holds | imports |
 | --- | --- | --- |
-| `@alxia/react-router/oauth` | `oauthConsent`, `consentShouldRevalidate`, `oauthGrants`, `requestIdOf`, `followableRedirect`, `isRouteRefusal`, `routeRefusalStatus`, the `RouteRefusal`, `DataRefusal`, `ConsentAnswer` and `RevokeResult` and `ConsentBound` types | `react-router` (its only package) |
+| `@alxia/react-router/oauth` | `oauthConsent`, `consentShouldRevalidate`, `oauthGrants`, `requestIdOf`, `followableRedirect`, the [request binding](#bind-the-request-to-the-browser) (`boundConsentRequest`, `consentBindingOf`, `consentRequestOf`, `consentBindingCookie`, `consentCookieName`, `CONSENT_COOKIE`, `CONSENT_COOKIE_PLAIN`, `CONSENT_PATH`, `CONSENT_REQUEST_HEADER`, `CONSENT_COOKIE_MAX_AGE`, the `ConsentBinding` type), `isRouteRefusal`, `routeRefusalStatus`, the `RouteRefusal`, `DataRefusal`, `ConsentAnswer` and `RevokeResult` and `ConsentBound` types | `react-router` (its only package) |
 | `@alxia/react-router/oauth/react` | `useConsent` | `react`, `react-router` |
 
 ## The route's server side
@@ -76,7 +76,42 @@ What each half does:
 
 Options that differ from the defaults: `notFound(error)` (which refusals mean
 "unknown request", a 404 by default), `stepUpRequired` (the API's code,
-`STEP_UP_REQUIRED` by default), and `choices` and `requireBound`, below.
+`STEP_UP_REQUIRED` by default), `requireBinding` and `bindingHeader` ([below](#bind-the-request-to-the-browser)), and `choices` and `requireBound`, below.
+
+## Bind the request to the browser
+
+`request_id` alone is not a proof that this browser opened the request: any
+signed-in member who learns it could read or approve it. [`mcpRelay`](mcp.md#bind-a-consent-request-to-the-browser)
+sets a cookie naming the request when `/oauth/authorize` redirects to your
+consent page. `oauthConsent` reads it and does two things:
+
+1. It hands your `caller` a second argument, the **binding**:
+   `{ requestId, headers }`, where `headers` is `{ 'x-alxia-oauth-request': id }`
+   (`CONSENT_REQUEST_HEADER`; `bindingHeader` renames it) or `{}` when the
+   browser holds no cookie. Put them on your API call, so the server can check
+   the request is this browser's (`ownsRequest` of the resolvers in `@softistx/janus-oauth/graphql`).
+2. With `requireBinding: true`, a request id that is not the cookie's reads as
+   not found without asking the API: the loader answers `pending: null` with a
+   404 (the expired state), the action `{ ok: false, expired: true }`.
+
+```ts
+const consent = oauthConsent({
+	// …
+	requireBinding: true,
+	caller: (request, binding) => ({
+		token: cookies.token(request),
+		headers: binding.headers,
+	}),
+});
+```
+
+`requireBinding` is off by default and `binding.headers` is `{}` without a
+cookie: an app that does not bind yet is unchanged (an existing
+`caller(request)` still works; the extra argument is ignored). Turn
+`requireBinding` on once the relay sets the cookie, or the loader answers
+"expired" to every request. Deploy order: the relay first, then
+`requireBinding`; a request opened before that has no cookie and reads as
+expired, the client starts again.
 
 ## Binding the grant to something the user picks
 

@@ -1,4 +1,14 @@
-import { type Alxia, type Empty, MCP_RELAY_PATHS } from '@alxia/core';
+import {
+	type Alxia,
+	type Empty,
+	MCP_RELAY_PATHS,
+	originalUrl,
+} from '@alxia/core';
+import {
+	CONSENT_PATH,
+	consentBindingCookie,
+	consentRequestOf,
+} from '../oauth/binding';
 import { relayMiddleware } from './relay';
 
 /** The most bytes of a request body on `/mcp`. */
@@ -20,6 +30,24 @@ export interface McpRelayOptions {
 	readonly secret: { readonly header: string; readonly value: string };
 	/** Milliseconds the API has to send its response's headers: 60 000 by default; past it, a 504. */
 	readonly timeout?: number;
+	/**
+	 * Binds a pending consent request to the browser that opened it: when
+	 * `/oauth/authorize` is answered with a redirect to this app's own consent
+	 * page, the answer also sets an httpOnly, `SameSite=Lax` cookie naming the
+	 * request, which `oauthConsent` reads. On by default; `false` turns it off.
+	 */
+	readonly consent?:
+		| false
+		| {
+				/** The consent page's path: `/oauth/consent` by default. */
+				readonly path?: `/${string}`;
+				/**
+				 * The app's public origin (`https://app.example`). Default: the
+				 * origin of the request, which is wrong behind a proxy that
+				 * ends TLS; give it then. Decides `Secure` and the `__Host-` name.
+				 */
+				readonly origin?: string;
+		  };
 }
 
 /**
@@ -47,6 +75,23 @@ export interface McpRelayOptions {
  */
 export function mcpRelay(options: McpRelayOptions) {
 	const timeout = options.timeout ?? TIMEOUT;
+	const consent =
+		options.consent === false ? undefined : (options.consent ?? {});
+	const path = consent?.path ?? CONSENT_PATH;
+	if (!path.startsWith('/')) {
+		throw new TypeError(
+			`mcpRelay: consent.path must start with "/", got "${path}"`,
+		);
+	}
+	const origin = consent?.origin;
+	if (
+		origin !== undefined &&
+		!(URL.canParse(origin) && /^https?:$/.test(new URL(origin).protocol))
+	) {
+		throw new TypeError(
+			`mcpRelay: consent.origin must be an http(s) origin, got "${origin}"`,
+		);
+	}
 	const middleware = relayMiddleware({
 		api: options.api,
 		secret: options.secret,
@@ -63,6 +108,28 @@ export function mcpRelay(options: McpRelayOptions) {
 			headers.set('x-content-type-options', 'nosniff');
 		},
 	});
+	// Around the relay: its `Set-Cookie` removal has run by the time this adds
+	// the app's own cookie.
+	const binding: typeof middleware | undefined =
+		consent === undefined
+			? undefined
+			: ((async (ctx, next) => {
+					const response = (await middleware(ctx, next)) as Response;
+					if (ctx.url.pathname !== '/oauth/authorize') return response;
+					const app = origin ?? originalUrl(ctx).origin;
+					const id = consentRequestOf(response, app, path);
+					if (id === undefined) return response;
+					const headers = new Headers(response.headers);
+					headers.append(
+						'set-cookie',
+						consentBindingCookie(id, new URL(app).protocol === 'https:'),
+					);
+					return new Response(response.body, {
+						status: response.status,
+						statusText: response.statusText,
+						headers,
+					});
+				}) as typeof middleware);
 	return <App extends Alxia<Empty, ''>>(app: App): App =>
-		app.use(middleware) as unknown as App;
+		app.use(binding ?? middleware) as unknown as App;
 }
