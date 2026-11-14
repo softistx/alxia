@@ -532,6 +532,150 @@ alxia()
   catalogues it began with; the next request gets the new ones. Outside a
   request, `i18n.t()` reads the current ones.
 
+## Messages from a database
+
+An app that keeps its messages in a collection (one row per key and
+language, `{ key, language, text }`) writes the same few helpers each time.
+They are here, over plain rows and a two-method store, so no database client
+is a dependency.
+
+### Declare the codes
+
+```ts
+import { defineCodes } from '@alxia/i18n';
+
+export const authCodes = defineCodes('auth', ['forbidden', 'expired']);
+type AuthCode = (typeof authCodes)[number]; // 'auth.errors.forbidden' | 'auth.errors.expired'
+```
+
+Write the area and the slugs as literals so that the union type is exact.
+
+### Build a catalogue, with a stable version
+
+```ts
+import { catalogueOf, catalogueVersion, resolveCatalogue } from '@alxia/i18n';
+
+const rows = [
+	{ key: 'auth.errors.forbidden', language: 'en', text: 'Forbidden' },
+	{ key: 'auth.errors.forbidden', language: 'fr', text: 'Interdit' },
+	{ key: 'auth.errors.expired', language: 'en', text: 'Expired' },
+];
+
+catalogueOf(rows, 'fr'); // { auth: { errors: { forbidden: 'Interdit' } } }
+
+const { chain, version, messages } = resolveCatalogue(rows, ['fr', 'en']);
+messages(['auth.errors.expired']); // [{ code: 'auth.errors.expired', message: 'Expired' }]
+catalogueVersion(chain) === version; // true
+```
+
+- The chain is `[own, fallback]`; a code comes from the first language that has it.
+- `version` is the first 32 hex characters of the SHA-256 of the chain's JSON
+  with every object's keys sorted. The order of the rows, or of the keys in a
+  tree, never changes it; any text does. Hand it to clients as a cache key.
+- `catalogueOf` throws on a key that is both a message and a branch
+  (`auth` and `auth.errors.x`), on an empty segment (`a..b`, `''`) and on
+  `__proto__`, `constructor`, `prototype`.
+- A collection that keeps one row per code with its languages in a map
+  (`{ _id, texts: { en, fr } }`) is flattened to rows first:
+
+  ```ts
+  const flat = rows.flatMap((r) =>
+  	Object.entries(r.texts).map(([language, text]) => ({ key: r._id, language, text })),
+  );
+  ```
+- The tree is the form `createI18n({ resources })` and `setResources()` take.
+
+### Read one message, or a list of them
+
+```ts
+import { catalogueOf, has, messageAt, messagesOf, stableJson } from '@alxia/i18n';
+
+const fr = catalogueOf(rows, 'fr');
+const en = catalogueOf(rows, 'en');
+
+messageAt(fr, 'auth.errors.forbidden'); // 'Interdit' (undefined when absent)
+has(fr, 'auth.errors.expired'); // false
+messagesOf([fr, en], ['auth.errors.expired', 'auth.errors.nope']);
+// [{ code: 'auth.errors.expired', message: 'Expired' }]: each from the first tree that has it, a code none has is left out
+stableJson({ b: 1, a: 2 }); // '{"a":2,"b":1}': the string `version` hashes
+```
+
+`messageAt` and `has` try a flat key (`'auth.errors.x': …`) before the
+dotted path.
+
+### Check the coverage at load time
+
+```ts
+import { assertCoverage, catalogueOf, defineCodes } from '@alxia/i18n';
+
+const codes = defineCodes('auth', ['forbidden', 'expired']);
+const rows = [{ key: 'auth.errors.forbidden', language: 'en', text: 'Forbidden' }];
+
+const missing = assertCoverage(codes, catalogueOf(rows, 'en'), { onMissing: 'report' });
+// ['auth.errors.expired']; without onMissing: 'report' it throws, naming them
+```
+
+`assertCoverage(codes, tree, { language?, onMissing? })` throws by default,
+naming the codes and `language`; `onMissing: 'report'` returns the missing
+codes instead. Run it after loading the rows: a declared code with no text in the fallback
+language is otherwise left out of the catalogue without a sound.
+
+To check every language, not only the fallback, loop over them with
+`uncovered`:
+
+```ts
+import { catalogueOf, uncovered } from '@alxia/i18n';
+
+for (const language of ['en', 'fr']) {
+	const missing = uncovered(codes, catalogueOf(rows, language));
+	if (missing.length > 0) console.warn(language, 'lacks', missing);
+}
+```
+
+### Seed a migration
+
+```ts
+import { removeTexts, restoreTexts, seedsOf, upsertTexts, type TextStore } from '@alxia/i18n';
+
+const store: TextStore = {
+	async upsert(rows) {
+		// e.g. bulkWrite of updateOne({ key, language }, { $set: { text } }, { upsert: true })
+		console.log('upsert', rows.length);
+	},
+	async remove(keys) {
+		// e.g. deleteMany({ key: { $in: keys } })
+		console.log('remove', keys.length);
+	},
+};
+
+const texts = { 'auth.errors.expired': { en: 'Expired', fr: 'Expiré' } };
+seedsOf(texts); // [{ key, language: 'en', text }, { key, language: 'fr', text }]
+await upsertTexts(store, texts);
+await removeTexts(store, texts); // or removeTexts(store, ['auth.errors.expired'])
+await restoreTexts(store, texts);
+```
+
+Texts go code first, `{ code: { en, fr } }`, and a code is dotted. `seedsOf`
+throws on a language-first map (`{ en: { 'a.b': '…' } }`, which the `Texts`
+type also refuses) and on a code that lacks a language another code has, so no
+migration ships a half-translated code. The helpers write nothing when there
+is nothing to write.
+
+### `removeTexts` or `restoreTexts`
+
+| the migration | `up` | `down` |
+| --- | --- | --- |
+| created codes | `upsertTexts(store, texts)` | `removeTexts(store, texts)`: the codes did not exist before |
+| reworded existing codes | `upsertTexts(store, next)` | `restoreTexts(store, previous)`: the old wording comes back |
+
+`removeTexts` on a rewording deletes messages that existed before the
+migration; the rollback then leaves the codes with no text at all.
+
+`down` cannot remove a language row that a rewording added: `restoreTexts`
+only writes the previous wording back, so a language the old texts did not
+have stays. Delete that row in the `down` by hand, or ship the new language
+as its own migration of created codes.
+
 ## Outside a route
 
 `i18n.t()` translates in the language of the request it runs in, and
