@@ -323,6 +323,31 @@ When the app also needs the scheme and host the client asked for, declare
 the proxies once with the `proxy` option instead: it reads `ctx.ip` the
 same way, and those two besides.
 
+### The client as words: `describeDevice(ua)`
+
+A list of sessions or devices shows a person "Chrome on macOS", not a
+User-Agent. `describeDevice(ua)` reads one, with the order that matters (Edge,
+Opera, Firefox and Chrome on iOS also carry `Chrome` or `Safari`).
+
+```ts
+import { describeDevice } from '@alxia/core';
+
+describeDevice('Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Version/17.0 Safari/605.1.15'); // 'Safari on macOS'
+describeDevice('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) CriOS/120.0 Mobile Safari/604.1'); // 'Chrome on iOS'
+describeDevice(null); // null
+```
+
+- Browsers, tried in this order: Edge, Opera, Firefox (also `FxiOS`), Chrome
+  (also `CriOS`), Safari.
+- Systems: Windows, iOS (iPhone, iPad, iPod), Android, macOS, ChromeOS, Linux.
+- When only one of the two is known, that one alone (`'Firefox'`,
+  `'Windows'`). An empty, blank or `null` agent gives `null`; an agent that
+  names neither gives its first 40 characters.
+- The names are product names and stay as written; the only word added is
+  "on", so wrap the result in your own catalogue string where the screen is
+  translated.
+- It is a label for people, not detection: do not branch on it.
+
 ## Behind a proxy: `proxy`
 
 A proxy that terminates TLS talks to the app over plain HTTP, on an address
