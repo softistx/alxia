@@ -1,5 +1,11 @@
 # @alxia/react-router
 
+## 0.69.1
+
+### Patch Changes
+
+- [#767](https://github.com/softistx/alxia/pull/767) [`b293104`](https://github.com/softistx/alxia/commit/b293104a65f8a3808a216d1eb06f0af76bcc6784) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `links.spendToken` keeps the wait of a throttled spend: an API refusal whose code is `codes.mailThrottled` (one code or a list, as for `requestLink`) stays on the page as a 429 with `throttled: true` and `retryAfter` (from `retryAfterOf(error)`, when the API gives it), so `answerOf(spent)` answers what `useLinkPost()` reads. `Spent`'s refusal is the new exported `SpentRefusal` type (`FormErrors` plus `throttled?` and `retryAfter?`).
+
 ## 0.69.0
 
 ### Minor Changes
