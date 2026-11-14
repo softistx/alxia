@@ -83,7 +83,7 @@ export function boundConsentRequest(
 	request: Request,
 	origin?: string,
 ): string | undefined {
-	// Over HTTPS only the `__Host-` cookie, which a sibling subdomain or a
+	// The scheme of `origin` (else of the request) decides. Over HTTPS only the `__Host-` cookie, which a sibling subdomain or a
 	// plain-HTTP attacker cannot plant; the plain name only over plain HTTP.
 	const wanted = consentCookieName(
 		new URL(origin ?? request.url).protocol === 'https:',
