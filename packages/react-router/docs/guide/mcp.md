@@ -152,7 +152,7 @@ mcpRelay({
   TLS-ending one it is `http://`: the cookie is then plain, and an absolute
   `https://` `Location` does not match. Give the public origin there. Its
   protocol decides `Secure` and the name: `__Host-alxia_oauth_request` over
-  HTTPS, `alxia_oauth_request` over plain HTTP; the consent route reads only the name of its own request's scheme, so a cookie planted over HTTP is not read on HTTPS (`CONSENT_COOKIE`,
+  HTTPS, `alxia_oauth_request` over plain HTTP; `oauthConsent({ origin })` takes the same origin and reads that one name (without it, the name of its own request's scheme), so a cookie planted over HTTP is not read on HTTPS (`CONSENT_COOKIE`,
   `CONSENT_COOKIE_PLAIN`, also exported by `@alxia/react-router/oauth`).
 - A newer authorize replaces the cookie: one pending consent per browser.
 - `Lax`, not `Strict`: the authorize link comes from the client's site, and a

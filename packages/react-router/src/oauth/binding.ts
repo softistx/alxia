@@ -74,11 +74,20 @@ export function consentBindingCookie(id: string, secure: boolean): string {
 	].join('; ');
 }
 
-/** The request this browser opened (the binding cookie of the request's scheme), or `undefined`. */
-export function boundConsentRequest(request: Request): string | undefined {
-	// Over HTTPS only the `__Host-` cookie, which a sibling subdomain or a
+/**
+ * The request this browser opened, or `undefined`: the binding cookie named
+ * by the scheme of `origin` when given (the one the relay wrote it with),
+ * else by the request's own scheme.
+ */
+export function boundConsentRequest(
+	request: Request,
+	origin?: string,
+): string | undefined {
+	// The scheme of `origin` (else of the request) decides. Over HTTPS only the `__Host-` cookie, which a sibling subdomain or a
 	// plain-HTTP attacker cannot plant; the plain name only over plain HTTP.
-	const wanted = consentCookieName(new URL(request.url).protocol === 'https:');
+	const wanted = consentCookieName(
+		new URL(origin ?? request.url).protocol === 'https:',
+	);
 	for (const part of (request.headers.get('cookie') ?? '').split(';')) {
 		const at = part.indexOf('=');
 		if (at < 0) continue;
@@ -93,8 +102,9 @@ export function boundConsentRequest(request: Request): string | undefined {
 export function consentBindingOf(
 	request: Request,
 	header: string = CONSENT_REQUEST_HEADER,
+	origin?: string,
 ): ConsentBinding {
-	const requestId = boundConsentRequest(request);
+	const requestId = boundConsentRequest(request, origin);
 	return {
 		requestId,
 		headers: requestId === undefined ? {} : { [header]: requestId },

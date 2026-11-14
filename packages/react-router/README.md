@@ -1241,6 +1241,7 @@ mcpRelay({ api, secret, consent: { origin: 'https://app.example' } }); // consen
 const consent = oauthConsent({
 	// …
 	requireBinding: true,
+	origin: 'https://app.example', // the relay's consent.origin: both name the cookie alike
 	caller: (request, binding) => ({ token: cookies.token(request), headers: binding.headers }),
 });
 ```
@@ -1919,11 +1920,11 @@ From `@alxia/react-router/oauth` (`react-router` is its only package import):
 
 | export | |
 | --- | --- |
-| `oauthConsent({ json, errors, viewer, caller, find, approve, deny, choices?, requireBound?, requireBinding?, bindingHeader?, notFound?, stepUpRequired? })`, `ConsentOptions`, `ConsentRoute`, `ConsentRedirect`, `ConsentInput`, `ConsentBound` | `{ loader(request), action(request, language) }` for the consent route: the loader answers `{ pending, viewer, choices }` with `Cache-Control: no-store` (a 404 with `pending: null` for an unknown request); the action approves or denies the posted JSON and answers a `ConsentAnswer` |
+| `oauthConsent({ json, errors, viewer, caller, find, approve, deny, choices?, requireBound?, requireBinding?, bindingHeader?, origin?, notFound?, stepUpRequired? })`, `ConsentOptions`, `ConsentRoute`, `ConsentRedirect`, `ConsentInput`, `ConsentBound` | `{ loader(request), action(request, language) }` for the consent route: the loader answers `{ pending, viewer, choices }` with `Cache-Control: no-store` (a 404 with `pending: null` for an unknown request); the action approves or denies the posted JSON and answers a `ConsentAnswer` |
 | `oauthGrants({ list, revoke, scopes?, notFound?, stepUpRequired? })`, `GrantsOptions`, `GrantsRoute`, `GrantScope`, `GrantScopeInfo` (each takes the key type `K extends string`, inferred from `scopes`), `GrantLike`, `ListedGrant`, `RevokeResult` | `{ list(ctx), revoke(ctx, id) }` for the connected apps: grants newest first with mapped scopes; `revoke` answers `revoked`, `already-revoked` or `step-up` |
 | `consentShouldRevalidate(args)` | the route's `shouldRevalidate`: `false` after a submission, React Router's default otherwise |
 | `requestIdOf(url)` | the `request_id` (else `request`) of an authorization link, trimmed; `undefined` when empty |
-| `boundConsentRequest(request)`, `consentBindingOf(request, header?)`, `consentRequestOf(response, origin, path?)`, `consentBindingCookie(id, secure)`, `consentCookieName(secure)`, `ConsentBinding`, `CONSENT_COOKIE`, `CONSENT_COOKIE_PLAIN`, `CONSENT_PATH`, `CONSENT_REQUEST_HEADER`, `CONSENT_COOKIE_MAX_AGE` | the request binding: the id the cookie names, `{ requestId, headers }` for the `caller`, and the pieces `mcpRelay` uses to set the cookie. `/mcp` also exports the four names |
+| `boundConsentRequest(request, origin?)`, `consentBindingOf(request, header?, origin?)`, `consentRequestOf(response, origin, path?)`, `consentBindingCookie(id, secure)`, `consentCookieName(secure)`, `ConsentBinding`, `CONSENT_COOKIE`, `CONSENT_COOKIE_PLAIN`, `CONSENT_PATH`, `CONSENT_REQUEST_HEADER`, `CONSENT_COOKIE_MAX_AGE` | the request binding: the id the cookie names, `{ requestId, headers }` for the `caller`, and the pieces `mcpRelay` uses to set the cookie. `/mcp` also exports the four names |
 | `followableRedirect(value)` | the normalised address when `http:` or `https:`, else `undefined` |
 | `isRouteRefusal(value)`, `routeRefusalStatus(value)`, `RouteRefusal`, `DataRefusal` | re-exported from `/errors`, to recognise what the consent action throws and read its status |
 | `ConsentAnswer`, `ConsentDecisionIntent` | the types of the action's answer and of `'approve' \| 'deny'` |

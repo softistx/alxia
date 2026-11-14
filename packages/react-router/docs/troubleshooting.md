@@ -3488,12 +3488,13 @@ See [the consent guide](guide/oauth.md#binding-the-grant-to-something-the-user-p
 
 **When:** `oauthConsent({ requireBinding: true })` answers `pending: null` (a 404) to a request the browser has just opened through `/oauth/authorize`.
 
-**Why:** the browser holds no binding cookie. `mcpRelay` sets it only when the API's redirect names your own origin and your consent path, and `Location` is compared with the origin the client asked for, which is `http://` behind a proxy that ends TLS when `createServer({ proxy })` trusts none (the cookie is then plain, and the HTTPS page reads only the `__Host-` one). Also: `consent: false`, a different `consent.path`, or a relay that does not sit in front of `/oauth/authorize`.
+**Why:** the browser holds no binding cookie. `mcpRelay` sets it only when the API's redirect names your own origin and your consent path, and `Location` is compared with the origin the client asked for, which is `http://` behind a proxy that ends TLS when `createServer({ proxy })` trusts none (the cookie is then plain, and the HTTPS page reads only the `__Host-` one). (A bad `origin` given to `oauthConsent` throws `TypeError: oauthConsent: origin must be an http(s) origin, got "…"` at start.) `oauthConsent` has the same blind spot: it names the cookie by its request's scheme unless it is given `origin`. Also: `consent: false`, a different `consent.path`, or a relay that does not sit in front of `/oauth/authorize`.
 
 **Fix:** give the relay the public origin and the path, then check the `Set-Cookie` of the authorize answer (`curl -si '<app>/oauth/authorize?…'` shows `__Host-alxia_oauth_request=…`):
 
 ```ts
 mcpRelay({ api, secret, consent: { origin: 'https://app.example', path: '/oauth/consent' } });
+oauthConsent({ /* … */ requireBinding: true, origin: 'https://app.example' });
 ```
 
 ### `oauthConsent` treats a failing `find` as an expired request

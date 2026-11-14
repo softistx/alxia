@@ -76,7 +76,7 @@ What each half does:
 
 Options that differ from the defaults: `notFound(error)` (which refusals mean
 "unknown request", a 404 by default), `stepUpRequired` (the API's code,
-`STEP_UP_REQUIRED` by default), `requireBinding` and `bindingHeader` ([below](#bind-the-request-to-the-browser)), and `choices` and `requireBound`, below.
+`STEP_UP_REQUIRED` by default), `requireBinding`, `bindingHeader` and `origin` ([below](#bind-the-request-to-the-browser)), and `choices` and `requireBound`, below.
 
 ## Bind the request to the browser
 
@@ -104,6 +104,14 @@ const consent = oauthConsent({
 	}),
 });
 ```
+
+Give `oauthConsent` the same `origin` as the relay (`origin: 'https://app.example'`):
+its scheme picks the cookie's name, so the consent route finds the cookie the
+relay wrote even when the request reaches the app as `http://` (a proxy that
+ends TLS and sends no trusted `X-Forwarded-Proto`). Without it the name follows
+the request's own scheme. `oauthConsent` throws a `TypeError` for a value that is not an http(s)
+origin. `boundConsentRequest(request, origin?)` and
+`consentBindingOf(request, header?, origin?)` take it too, unchecked.
 
 `requireBinding` is off by default and `binding.headers` is `{}` without a
 cookie: an app that does not bind yet is unchanged (an existing
