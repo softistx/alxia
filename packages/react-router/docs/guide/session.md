@@ -1648,6 +1648,13 @@ built from the answer's `formError`, `retryAfter` and `fieldErrors.email`, or
 post is in flight. `refusalOf(answer)` is the pure mapping, for an answer you
 already hold.
 
+The post goes to the page's own action unless you name another route's:
+`useLinkPost({ action: '/auth/resend' })` fixes the target for the hook (a
+banner rendered on every page, posting to one resource route), and
+`send(body, { action })` overrides it for one call, as `useJsonFetcher`'s
+`post(body, to)` does. The resource route answers `formError`, `retryAfter` or
+`fieldErrors.email` like any link action.
+
 ```tsx
 import { useLinkPost } from '@alxia/react-router/session/react';
 

@@ -71,14 +71,23 @@ async function settle(done: () => boolean) {
 }
 
 describe('useLinkPost', () => {
-	async function mount(action: (args: { request: Request }) => unknown) {
+	async function mount(
+		action: (args: { request: Request }) => unknown,
+		options?: Parameters<typeof useLinkPost>[0],
+		resourceAction?: (args: { request: Request }) => unknown,
+	) {
 		const probe: { current?: ReturnType<typeof useLinkPost> } = {};
 		function Page() {
-			probe.current = useLinkPost();
+			probe.current = useLinkPost(options);
 			return null;
 		}
 		const router = createMemoryRouter(
-			[{ path: '/confirm', element: createElement(Page), action }],
+			[
+				{ path: '/confirm', element: createElement(Page), action },
+				...(resourceAction
+					? [{ path: '/auth/resend', action: resourceAction }]
+					: []),
+			],
 			{ initialEntries: ['/confirm'] },
 		);
 		const container = win.document.createElement('div');
@@ -125,5 +134,61 @@ describe('useLinkPost', () => {
 		await settle(() => done);
 		expect(done).toBe(true);
 		expect(out).toBeUndefined();
+	});
+
+	test('useLinkPost({ action }) posts to that route and resolves its refusal', async () => {
+		const pageBodies: unknown[] = [];
+		const bodies: unknown[] = [];
+		const probe = await mount(
+			async ({ request }) => {
+				pageBodies.push(await request.json());
+				return {};
+			},
+			{ action: '/auth/resend' },
+			async ({ request }) => {
+				bodies.push(await request.json());
+				return { formError: 'Slow down', retryAfter: 30 };
+			},
+		);
+		let out: LinkRefusal | undefined;
+		let done = false;
+		await act(async () => {
+			probe.current?.send({ intent: 'resend' }).then((r) => {
+				out = r;
+				done = true;
+			});
+		});
+		await settle(() => done);
+		expect(pageBodies).toEqual([]);
+		expect(bodies).toEqual([{ intent: 'resend' }]);
+		expect(out).toEqual({ form: 'Slow down', retryAfter: 30 });
+	});
+
+	test('send(body, { action }) overrides the target for one call', async () => {
+		const pageBodies: unknown[] = [];
+		const bodies: unknown[] = [];
+		const probe = await mount(
+			async ({ request }) => {
+				pageBodies.push(await request.json());
+				return {};
+			},
+			undefined,
+			async ({ request }) => {
+				bodies.push(await request.json());
+				return { fieldErrors: { email: 'Bad' } };
+			},
+		);
+		let out: LinkRefusal | undefined;
+		let done = false;
+		await act(async () => {
+			probe.current?.send({ a: 1 }, { action: '/auth/resend' }).then((r) => {
+				out = r;
+				done = true;
+			});
+		});
+		await settle(() => done);
+		expect(pageBodies).toEqual([]);
+		expect(bodies).toEqual([{ a: 1 }]);
+		expect(out).toEqual({ email: 'Bad' });
 	});
 });
