@@ -764,7 +764,7 @@ types this package can sniff (raster images, audio, video, PDF) and
 `text/plain` are served in the page, by exact name; everything else, HTML, SVG
 and every `+xml` type included, is `application/octet-stream` with
 `Content-Disposition: attachment`, under the same `nosniff` and sandbox CSP.
-Such a kind takes no `sizes` or `renditions`. A body with no `Content-Length`
+Such a kind takes no `renditions`, but it can declare `sizes` that your own code writes (next section). A body with no `Content-Length`
 is held in memory up to `maxBytes`: see "Uploads: memory and deadlines", and
 send the length.
 
@@ -793,6 +793,43 @@ on (a type not in it needs `sniff: 'known'` or `sniff: false`). `MediaKindInput`
 `Requires` from the array: two kinds whose `Requires` differ do not compile in
 one call. Mount one `mediaRoutes` call per `Requires` (each can use the same
 `bucket` and a different `prefix`, or the same prefix and different kinds).
+
+
+### Sizes your own worker writes
+
+Previews of a file whose type the package cannot make (a PDF's first page, a
+video poster) are made by your own code, after the upload. Declare the names
+alone, on any kind, `accept: '*'` included, with no `renditions`:
+
+```ts
+import { defineMediaKind, mediaPlace } from '@alxia/media';
+
+const files = defineMediaKind({
+	name: 'files',
+	accept: '*',
+	sizes: ['thumb', 'preview'],
+	maxBytes: 95 * 1024 * 1024,
+	authorizeWrite: ({ viewer }) => viewer !== null,
+	authorizeRead: ({ viewer }) => viewer !== null,
+	authorizeDelete: ({ viewer }) => viewer !== null,
+});
+
+// a background worker, once it has made the picture
+const place = mediaPlace('files', prefix); // the `keyPrefix` of mediaRoutes, '' without one
+await bucket.put({ key: place(key, 'thumb') }, thumbWebp, { type: 'image/webp' });
+```
+
+`GET <prefix>/files/<key>/thumb` then streams that object:
+
+- `authorizeRead` and `cacheControl` are the original's;
+- `Content-Type` and `ETag` are the stored object's (a type the package serves
+  inline, such as `image/webp`; any other is a download);
+- a declared size nobody wrote yet, and a size not declared, are `404`;
+- `DELETE` of the original deletes the declared sizes too.
+
+A key is fresh per upload, so a size is written once. If a worker rewrites one,
+give the kind `cacheControl: 'private, no-cache'`: the default year of
+`immutable` caching would keep the old bytes in browsers.
 
 ## Testing
 

@@ -28,17 +28,18 @@ describe('defineMediaKind accept: "*"', () => {
 		).toThrow('accept lists no content type');
 	});
 
-	test('refuses sizes or renditions beside accept: "*"', () => {
-		expect(() =>
-			defineMediaKind({ ...ok, accept: '*', sizes: ['thumb'] }),
-		).toThrow("accept: '*' takes no sizes or renditions");
+	test('takes app-written sizes beside accept: "*", and refuses renditions', () => {
+		expect(
+			defineMediaKind({ ...ok, accept: '*', sizes: ['thumb'] }).sizes,
+		).toEqual(['thumb']);
 		expect(() =>
 			defineMediaKind({
 				...ok,
 				accept: '*',
+				sizes: ['thumb'],
 				renditions: { types: ['image/webp'], make: async () => [] },
 			}),
-		).toThrow("accept: '*' takes no sizes or renditions");
+		).toThrow("accept: '*' takes no renditions");
 	});
 });
 

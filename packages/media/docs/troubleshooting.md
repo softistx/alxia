@@ -169,6 +169,21 @@ By design: only the types the package can sniff (raster images, audio, video, PD
 and every `+xml` type included, is served as
 `application/octet-stream` with `Content-Disposition: attachment`.
 
+### `TypeError: defineMediaKind(…): accept: '*' takes no renditions, …`
+
+`renditions` make a size from the types they list, which a kind taking any type
+cannot name. Keep `sizes` (names only) on the `accept: '*'` kind and write them
+from your own worker at `mediaPlace(kind, prefix)(key, size)`; see the guide's
+"Sizes your own worker writes". The old message, `accept: '*' takes no sizes or
+renditions`, no longer appears: `sizes` alone are accepted.
+
+### `404` at a size the kind declares, for a file that exists
+
+With no `renditions`, nothing makes a size: the app writes it. It answers `404`
+until your worker has stored the object at `mediaPlace(kind, prefix)(key,
+size)` (same `prefix` as `keyPrefix`, no extension). Check the key in the
+bucket.
+
 ### `TypeError: mediaRoutes(): the kind … is given twice`
 
 Two kinds share a `name`, which is their URL segment and bucket folder. Rename
