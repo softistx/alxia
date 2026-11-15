@@ -136,6 +136,6 @@ describe('attachment', () => {
 
 	test('refuses a bad value', () => {
 		expect(() => build({ attachment: ['text/plain'] })).toThrow('attachment');
-		expect(() => build({ attachment: 'yes' })).toThrow('attachment');
+		expect(() => build({ attachment: 'yes' as never })).toThrow('attachment');
 	});
 });
