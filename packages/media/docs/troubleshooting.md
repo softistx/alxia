@@ -210,7 +210,18 @@ The kind says `keepOriginal: false` and has no `renditions`: the upload would
 be stored nowhere.
 
 **Fix:** add `...withImageRendition({ sizes: [...] })` (or your own
-`renditions` and `sizes`), or drop `keepOriginal`.
+`renditions` and `sizes`), or drop `keepOriginal`. A `keepOriginal` list of
+types needs `renditions` too.
+
+### `TypeError: defineMediaKind(…): an upload of <type> would store nothing`
+
+A kind with `keepOriginal: false` or a list of types accepts `<type>`, but it is
+neither in the `keepOriginal` list nor in `renditionTypes`. **Fix:** add it to
+one of them. Other declaration errors of the same options (`keepOriginal lists
+<type>, which accept does not take`, `attachment must be a boolean or a list of
+types`) name the option and the type to correct. `withImageRendition` throws a
+`TypeError` for a `fit` other than `cover` or `inside`, a non-boolean `enlarge`,
+and a `crop` with `fit: 'inside'`.
 
 ### `TypeError: defineMediaKind(…): cacheControl must be a non-empty Cache-Control value on one line`
 
