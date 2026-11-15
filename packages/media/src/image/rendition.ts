@@ -11,7 +11,16 @@ export interface ImageRenditionOptions {
 	 * Each is a size named by its number: `sizes: [256, 64]` serves
 	 * `/<key>/256` and `/<key>/64`.
 	 */
-	readonly sizes: readonly number[];
+	readonly sizes?: readonly number[];
+	/**
+	 * The whole picture besides (or instead of) the squares: kept in full
+	 * with its aspect ratio, so that its longer side is at most `maxSide`
+	 * (1 to 8192) and never enlarged, a picture already within it keeping its
+	 * size. Every metadata is stripped and the EXIF rotation applied. Stored
+	 * under the size `full` (`GET /<key>/full`), in `format`. `sizes` may be
+	 * left out when `full` is set.
+	 */
+	readonly full?: ImageFull;
 	/** What each size is stored as: `'png'` (default) or `'webp'`. */
 	readonly format?: 'png' | 'webp';
 	/**
@@ -22,7 +31,7 @@ export interface ImageRenditionOptions {
 	 * default.
 	 */
 	readonly keyExtension?: boolean;
-	/** The smallest side a picture may have: the largest of `sizes` by default, so nothing is enlarged. */
+	/** The smallest side a picture may have: the largest of `sizes` by default (1 with none), so nothing is enlarged. */
 	readonly minSide?: number;
 	/** The most pixels a picture may claim: 25 000 000 by default. */
 	readonly maxPixels?: number;
@@ -46,6 +55,9 @@ export interface ImageRenditionOptions {
 	readonly crop?: 'query' | ((request: Request) => ImageCrop | undefined);
 }
 
+/** The whole picture, bounded: `fit: 'inside'` is the only fit. */
+export type ImageFull = { fit: 'inside'; maxSide: number };
+
 /** A square to keep: its top-left corner and its side, in pixels. */
 export type ImageCrop = { x: number; y: number; size: number };
 
@@ -54,6 +66,9 @@ export interface ImageRendition {
 	readonly sizes: readonly string[];
 	readonly renditions: MediaRenditions;
 }
+
+/** The size name of the `full` rendition. */
+const FULL = 'full';
 
 const TYPES = { png: 'image/png', webp: 'image/webp' } as const;
 
@@ -135,23 +150,73 @@ export function withImageRendition(
 			'withImageRendition(): quality is the WebP quality; a png is not lossy, drop it or use format: "webp"',
 		);
 	}
-	const set = image.defineImageSet({
-		// `@softistx/image` encodes PNG itself; `quality` is WebP's alone.
-		...(format === 'png'
-			? { format: 'png' as const }
-			: { format: 'webp' as const, quality: options.quality ?? 80 }),
-		sizes: options.sizes,
-		// The kind's `maxBytes` already bounded the upload.
-		maxBytes: Number.MAX_SAFE_INTEGER,
-		...(options.minSide !== undefined && { minSide: options.minSide }),
-		...(options.maxPixels !== undefined && { maxPixels: options.maxPixels }),
-		...(options.concurrency !== undefined && {
-			concurrency: options.concurrency,
-		}),
-	});
+	const { full } = options;
+	if (full !== undefined) {
+		if (
+			full === null ||
+			typeof full !== 'object' ||
+			full.fit !== 'inside' ||
+			!Number.isInteger(full.maxSide) ||
+			full.maxSide < 1 ||
+			full.maxSide > 8192
+		) {
+			throw new TypeError(
+				`withImageRendition(): full must be { fit: "inside", maxSide } with maxSide a whole number from 1 to 8192, got ${JSON.stringify(full)}`,
+			);
+		}
+	}
+	const squares = options.sizes ?? [];
+	if (options.sizes === undefined && full === undefined) {
+		throw new TypeError(
+			'withImageRendition(): give sizes (the square sides), full (the whole picture), or both',
+		);
+	}
+	const quality = format === 'webp' ? (options.quality ?? 80) : undefined;
+	const set =
+		squares.length === 0 && full !== undefined
+			? undefined
+			: image.defineImageSet({
+					// `@softistx/image` encodes PNG itself; `quality` is WebP's alone.
+					...(format === 'png'
+						? { format: 'png' as const }
+						: { format: 'webp' as const, quality: quality ?? 80 }),
+					sizes: squares,
+					// The kind's `maxBytes` already bounded the upload.
+					maxBytes: Number.MAX_SAFE_INTEGER,
+					...(options.minSide !== undefined && { minSide: options.minSide }),
+					...(options.maxPixels !== undefined && {
+						maxPixels: options.maxPixels,
+					}),
+					...(options.concurrency !== undefined && {
+						concurrency: options.concurrency,
+					}),
+				});
 	const contentType = TYPES[format];
 	// The smallest side `set` takes: what refuses a picture as too small.
-	const min = options.minSide ?? Math.max(...options.sizes);
+	const min = options.minSide ?? (set === undefined ? 1 : Math.max(...squares));
+	const limits = {
+		maxBytes: Number.MAX_SAFE_INTEGER,
+		...(options.maxPixels !== undefined && { maxPixels: options.maxPixels }),
+	};
+	const render = (
+		bytes: Uint8Array,
+		width: number,
+		height: number,
+	): Promise<{
+		bytes: Uint8Array;
+		source: { width: number; height: number };
+	}> =>
+		image
+			.renderImage(bytes, {
+				width,
+				height,
+				format,
+				...(quality !== undefined && { quality }),
+				...limits,
+			})
+			.catch((error: unknown) => {
+				throw refusalOf(error, min);
+			});
 	const make = async ({
 		bytes,
 		request,
@@ -159,22 +224,45 @@ export function withImageRendition(
 		bytes: Uint8Array;
 		request: Request;
 	}) => {
-		const box = cropOf(crop, request);
-		const { variants } = await set
-			.process(bytes, box === undefined ? undefined : { crop: box })
-			.catch((error: unknown) => {
-				throw refusalOf(error, min);
-			});
-		return variants.map(
-			(variant): MediaRendition => ({
-				size: String(variant.size),
-				contentType,
-				bytes: variant.bytes,
-			}),
-		);
+		const made: MediaRendition[] = [];
+		let source: { width: number; height: number } | undefined;
+		if (set !== undefined) {
+			const box = cropOf(crop, request);
+			const done = await set
+				.process(bytes, box === undefined ? undefined : { crop: box })
+				.catch((error: unknown) => {
+					throw refusalOf(error, min);
+				});
+			source = done.source;
+			for (const variant of done.variants) {
+				made.push({
+					size: String(variant.size),
+					contentType,
+					bytes: variant.bytes,
+				});
+			}
+		}
+		if (full !== undefined) {
+			// The upright size, from the squares' decode or a 1 px probe.
+			source ??= (await render(bytes, 1, 1)).source;
+			const scale = Math.min(
+				1,
+				full.maxSide / Math.max(source.width, source.height),
+			);
+			const one = await render(
+				bytes,
+				Math.max(1, Math.round(source.width * scale)),
+				Math.max(1, Math.round(source.height * scale)),
+			);
+			made.push({ size: FULL, contentType, bytes: one.bytes });
+		}
+		return made;
 	};
 	return {
-		sizes: set.sizes.map(String),
+		sizes: [
+			...(set?.sizes.map(String) ?? []),
+			...(full === undefined ? [] : [FULL]),
+		],
 		renditions: {
 			types: [contentType],
 			make,

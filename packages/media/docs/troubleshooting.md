@@ -29,6 +29,7 @@ TypeScript error.
 - [`Error: @alxia/media/image needs @softistx/image, an optional peer that is not installed: bun add @softistx/image`](#error-alxiamediaimage-needs-softistximage-an-optional-peer-that-is-not-installed-bun-add-softistximage)
 - [`error: Could not resolve: "@softistx/image". Maybe you need to "bun install"?`](#error-could-not-resolve-softistximage-maybe-you-need-to-bun-install)
 - [`TypeError: withImageRendition(): format must be "png" or "webp", got …`](#typeerror-withimagerendition-format-must-be-png-or-webp-got-)
+- [`TypeError: withImageRendition(): give sizes …, full …, or both`, and `full must be { fit: "inside", maxSide }`](#typeerror-withimagerendition-give-sizes--full--or-both-and-full-must-be--fit-inside-maxside-)
 - [`TypeError: sizes must be unique, got […]`, or another option message from `withImageRendition`](#typeerror-sizes-must-be-unique-got--or-another-option-message-from-withimagerendition)
 
 **Uploads**
@@ -301,11 +302,21 @@ Install it as in the entry above and build again.
 `'webp'`, nothing else. It does not limit what may be uploaded, which is the
 kind's `accept`.
 
+### `TypeError: withImageRendition(): give sizes …, full …, or both`, and `full must be { fit: "inside", maxSide }`
+
+`withImageRendition` needs at least one rendition: `sizes` (the squares), `full`
+(the whole picture) or both. `full` is exactly `{ fit: 'inside', maxSide }`,
+with `maxSide` a whole number of 1 to 8192; `'inside'` is the only fit.
+
+```ts
+withImageRendition({ full: { fit: 'inside', maxSide: 1600 } }); // /<key>/full
+```
+
 ### `TypeError: sizes must be unique, got […]`, or another option message from `withImageRendition`
 
 `withImageRendition` hands `sizes`, `minSide`, `maxPixels`, `quality` and
 `concurrency` to `@softistx/image`'s `defineImageSet`, which checks them where
-the kind is declared: `sizes must be a non-empty array of whole numbers`,
+the kind is declared: `sizes must be a non-empty array of whole numbers` (when `full` is not set),
 `sizes[] must be a whole number of 1 to 4096, got …`, `quality must be a
 whole number of 1 to 100, got …`. `sizes` are pixels (`[256, 64]`), not names.
 Each message is explained in `@softistx/image`'s troubleshooting page.

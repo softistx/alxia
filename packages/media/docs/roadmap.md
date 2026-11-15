@@ -29,6 +29,12 @@ Nothing scheduled yet.
 
 ## Shipped
 
+### Unreleased
+
+- `withImageRendition({ full: { fit: 'inside', maxSide } })`: the whole picture, aspect
+  ratio kept, never enlarged, metadata stripped, besides the squares
+  (softistx/alxia#788).
+
 ### 0.7.0
 
 - `quota(ctx, { declared, type })` on a kind: refuse an upload over a storage

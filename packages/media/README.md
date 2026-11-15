@@ -281,12 +281,13 @@ export const logos = defineMediaKind({
 
 | option | default | |
 | --- | --- | --- |
-| `sizes` | required | the square sides, in pixels (1 to 4096, unique); each size is named by its number |
+| `sizes` | required unless `full` is set | the square sides, in pixels (1 to 4096, unique); each size is named by its number |
 | `format` | `'png'` | `'png'` or `'webp'` |
 | `minSide` | the largest size | the smallest side a picture may have: nothing is enlarged |
 | `maxPixels` | `25000000` | the most pixels a picture may claim |
 | `quality` | `80` | the WebP quality of the resize; with `format: 'png'` it is a `TypeError` at declaration |
 | `concurrency` | `2` | how many pictures are decoded at once |
+| `full` | none | `{ fit: 'inside', maxSide }`: the whole picture, aspect ratio kept, longer side at most `maxSide` (1 to 8192), never enlarged, metadata stripped; served at `/<key>/full`. `sizes` may then be left out |
 | `crop` | none | `'query'` reads the square from the upload's `?x=&y=&size=`; a function of the request returns `{ x, y, size }` (or `undefined` for the centred default). A crop that does not fit is `400 invalid_crop` |
 
 `crop: 'query'` behind `@alxia/react-router/media` needs that proxy to
@@ -327,7 +328,7 @@ JPEG and WebP. See the [guide](https://github.com/softistx/alxia/blob/develop/pa
 
 | subpath | exports |
 | --- | --- |
-| `@alxia/media/image` | `withImageRendition`, and the types `ImageRenditionOptions`, `ImageRendition`, `ImageCrop` (needs the optional peer `@softistx/image`) |
+| `@alxia/media/image` | `withImageRendition`, and the types `ImageRenditionOptions`, `ImageRendition`, `ImageCrop`, `ImageFull` (needs the optional peer `@softistx/image`) |
 
 ## Keys
 

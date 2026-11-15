@@ -255,8 +255,6 @@ describe('withImageRendition', () => {
 			withImageRendition({ sizes: ['thumb'] });
 			// @ts-expect-error a format it does not make
 			withImageRendition({ sizes: [64], format: 'jpeg' });
-			// @ts-expect-error sizes are required
-			withImageRendition({});
 			// @ts-expect-error no option it does not have
 			withImageRendition({ sizes: [64], crop: { x: 0, y: 0, size: 64 } });
 			const kind: MediaKindInput = {
