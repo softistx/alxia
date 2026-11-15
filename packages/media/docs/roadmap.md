@@ -31,6 +31,9 @@ Nothing scheduled yet.
 
 ### Unreleased
 
+- Per-type storage in one kind: `keepOriginal: [types]`, `renditionTypes`, `attachment`
+  (forced `Content-Disposition: attachment`), and `withImageRendition`'s
+  `enlarge: false` and `fit: 'inside'` (softistx/alxia#792).
 - `withImageRendition({ full: { fit: 'inside', maxSide } })`: the whole picture, aspect
   ratio kept, never enlarged, metadata stripped, besides the squares
   (softistx/alxia#788).

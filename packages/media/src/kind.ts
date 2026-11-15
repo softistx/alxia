@@ -92,8 +92,29 @@ interface KindBase<Requires extends object> {
 	 * `maxBytes`), handed to `renditions`, and never written, so its
 	 * metadata (EXIF, GPS) never reaches the bucket; `GET <kind>/<key>` is a
 	 * 404 and only the sizes are served. Needs `renditions`.
+	 *
+	 * A list of accepted types keeps the original of those types only, for
+	 * a kind that takes images and PDFs: `keepOriginal: ['application/pdf']`
+	 * stores the PDF's bytes and, for an image, only its renditions. See
+	 * `renditionTypes` for the types `renditions` is run on.
 	 */
-	readonly keepOriginal?: boolean;
+	readonly keepOriginal?: boolean | readonly string[];
+	/**
+	 * The accepted types `renditions` is made from; the others are not
+	 * handed to it. By default every accepted type, or, with a `keepOriginal`
+	 * list, the accepted types that list leaves out (a PDF kept as it is,
+	 * with no picture made of it). Every accepted type must be kept or listed
+	 * here, or an upload of it would store nothing.
+	 */
+	readonly renditionTypes?: readonly string[];
+	/**
+	 * Forces `Content-Disposition: attachment` on this kind's files and sizes,
+	 * so the browser downloads them instead of showing them: `true` for every
+	 * type, or a list of accepted types (`['application/pdf']`). Without it, a
+	 * PDF is served inline (under a sandbox CSP) and an image shows in the
+	 * page; a type this package does not serve inline is always an attachment.
+	 */
+	readonly attachment?: boolean | readonly string[];
 	/**
 	 * The `Cache-Control` of this kind's 200, 206 and 304 answers. By default
 	 * `private, max-age=31536000, immutable` (`public, …` for a public kind).
@@ -145,7 +166,14 @@ export interface MediaKind<Requires extends object = Empty> {
 	readonly sniff: boolean | 'known';
 	readonly sizes: readonly string[];
 	readonly renditions: MediaRenditions | undefined;
+	/** Whether every file's original is stored (`false` for a `keepOriginal` list or `false`). */
 	readonly keepOriginal: boolean;
+	/** The types whose original is stored when `keepOriginal` is `false`. */
+	readonly keepOriginalTypes: readonly string[];
+	/** The types `renditions` is made from. */
+	readonly renditionTypes: readonly string[];
+	/** The types always served as an attachment, or `true` for all. */
+	readonly attachment: boolean | readonly string[];
 	/** The kind's own `Cache-Control`, or `undefined` for the default. */
 	readonly cacheControl: string | undefined;
 	readonly authorizeWrite: (
@@ -163,6 +191,92 @@ export interface MediaKind<Requires extends object = Empty> {
 		| undefined;
 	readonly throttle: MediaThrottle<MediaContext<Requires>> | undefined;
 	readonly quota: MediaQuota<MediaContext<Requires>> | undefined;
+}
+
+/** The normalised `keepOriginal`, `renditionTypes` and `attachment` of a kind. */
+function storage(
+	where: string,
+	input: Pick<
+		KindBase<never>,
+		'keepOriginal' | 'renditionTypes' | 'attachment' | 'renditions'
+	>,
+	accept: readonly string[],
+): {
+	keepOriginal: boolean | string[];
+	renditionTypes: string[];
+	attachment: boolean | string[];
+} {
+	const listed = (option: string, value: unknown): string[] => {
+		if (!Array.isArray(value)) {
+			throw new TypeError(`${where}: ${option} must be a list of types`);
+		}
+		const types = value.map((type) => essenceOf(String(type)));
+		for (const type of types) {
+			if (!accept.includes(type)) {
+				throw new TypeError(
+					`${where}: ${option} lists ${type}, which accept does not take`,
+				);
+			}
+		}
+		return [...new Set(types)];
+	};
+	const {
+		keepOriginal: kept,
+		renditionTypes: made,
+		attachment: forced,
+	} = input;
+	let keepOriginal: boolean | string[] = true;
+	if (Array.isArray(kept)) {
+		keepOriginal = listed('keepOriginal', kept);
+		if (keepOriginal.length === 0) {
+			throw new TypeError(
+				`${where}: keepOriginal lists no type; use false to store no original`,
+			);
+		}
+	} else if (kept === false) {
+		keepOriginal = false;
+	} else if (kept !== undefined && kept !== true) {
+		throw new TypeError(
+			`${where}: keepOriginal must be a boolean or a list of types`,
+		);
+	}
+	const every = acceptsAny(accept) ? [] : accept;
+	const renditionTypes =
+		made === undefined
+			? every.filter(
+					(type) =>
+						!Array.isArray(keepOriginal) || !keepOriginal.includes(type),
+				)
+			: listed('renditionTypes', made);
+	if (keepOriginal !== true && input.renditions === undefined) {
+		throw new TypeError(
+			`${where}: keepOriginal: false needs renditions, or nothing would be stored`,
+		);
+	}
+	if (keepOriginal !== true) {
+		const kept = Array.isArray(keepOriginal) ? keepOriginal : [];
+		for (const type of every) {
+			if (!kept.includes(type) && !renditionTypes.includes(type)) {
+				throw new TypeError(
+					`${where}: an upload of ${type} would store nothing: keep it in keepOriginal or list it in renditionTypes`,
+				);
+			}
+		}
+	}
+	let attachment: boolean | string[] = false;
+	if (Array.isArray(forced)) attachment = listed('attachment', forced);
+	else if (forced === true) attachment = true;
+	else if (forced !== undefined && forced !== false) {
+		throw new TypeError(
+			`${where}: attachment must be a boolean or a list of types`,
+		);
+	}
+	return { keepOriginal, renditionTypes, attachment };
+}
+
+/** Whether an upload of `type` to `kind` stores its own bytes. */
+export function keepsOriginal(kind: MediaKind<never>, type: string): boolean {
+	return kind.keepOriginal || kind.keepOriginalTypes.includes(type);
 }
 
 /**
@@ -212,11 +326,11 @@ export function defineMediaKind<Requires extends object = Empty>(
 		);
 	}
 	checkRenditions(where, sizes, input.renditions);
-	if (input.keepOriginal === false && input.renditions === undefined) {
-		throw new TypeError(
-			`${where}: keepOriginal: false needs renditions, or nothing would be stored`,
-		);
-	}
+	const { keepOriginal, renditionTypes, attachment } = storage(
+		where,
+		input,
+		accept,
+	);
 	if (
 		input.cacheControl !== undefined &&
 		(typeof input.cacheControl !== 'string' ||
@@ -239,7 +353,10 @@ export function defineMediaKind<Requires extends object = Empty>(
 		sniff,
 		sizes: [...sizes],
 		renditions: input.renditions,
-		keepOriginal: input.keepOriginal !== false,
+		keepOriginal: keepOriginal === true,
+		keepOriginalTypes: Array.isArray(keepOriginal) ? keepOriginal : [],
+		renditionTypes,
+		attachment,
 		cacheControl: input.cacheControl,
 		authorizeWrite: input.authorizeWrite,
 		authorizeRead: input.authorizeRead ?? (() => true),

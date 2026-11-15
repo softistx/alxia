@@ -31,6 +31,21 @@ export interface ImageRenditionOptions {
 	 * default.
 	 */
 	readonly keyExtension?: boolean;
+	/**
+	 * How a square size is made: `'cover'` (default) keeps the centred square
+	 * of the short side; `'inside'` keeps the whole picture, its aspect ratio
+	 * kept, within a `size` x `size` box, and never enlarges it. A crop does not
+	 * apply to `'inside'` (a `TypeError` with both).
+	 */
+	readonly fit?: 'cover' | 'inside';
+	/**
+	 * Whether a picture smaller than a size is enlarged to it (default `true`).
+	 * `false` makes the size at the picture's own side instead (the square a
+	 * 20 px picture gives for 256 is 20 px), so a thumbnail is never blown up;
+	 * `minSide` still refuses a picture that is too small. Not needed with
+	 * `fit: 'inside'`, which never enlarges.
+	 */
+	readonly enlarge?: boolean;
 	/** The smallest side a picture may have: the largest of `sizes` by default (1 with none), so nothing is enlarged. */
 	readonly minSide?: number;
 	/** The most pixels a picture may claim: 25 000 000 by default. */
@@ -151,6 +166,25 @@ export function withImageRendition(
 		);
 	}
 	const { full } = options;
+	const fit = options.fit ?? 'cover';
+	if (fit !== 'cover' && fit !== 'inside') {
+		throw new TypeError(
+			`withImageRendition(): fit must be "cover" or "inside", got ${JSON.stringify(options.fit)}`,
+		);
+	}
+	if (options.enlarge !== undefined && typeof options.enlarge !== 'boolean') {
+		throw new TypeError(
+			`withImageRendition(): enlarge must be a boolean, got ${JSON.stringify(options.enlarge)}`,
+		);
+	}
+	if (fit === 'inside' && crop !== undefined) {
+		throw new TypeError(
+			'withImageRendition(): crop picks a square, which fit: "inside" does not make; drop one',
+		);
+	}
+	// The squares `Bun.Image` resizes itself would enlarge a small picture;
+	// these are rendered one by one at a size that never exceeds the picture.
+	const fitted = fit === 'inside' || options.enlarge === false;
 	if (full !== undefined) {
 		if (
 			full === null ||
@@ -173,7 +207,7 @@ export function withImageRendition(
 	}
 	const quality = format === 'webp' ? (options.quality ?? 80) : undefined;
 	const set =
-		squares.length === 0 && full !== undefined
+		(squares.length === 0 && full !== undefined) || fitted
 			? undefined
 			: image.defineImageSet({
 					// `@softistx/image` encodes PNG itself; `quality` is WebP's alone.
@@ -202,6 +236,7 @@ export function withImageRendition(
 		bytes: Uint8Array,
 		width: number,
 		height: number,
+		crop?: { x: number; y: number; width: number; height: number },
 	): Promise<{
 		bytes: Uint8Array;
 		source: { width: number; height: number };
@@ -210,6 +245,7 @@ export function withImageRendition(
 			.renderImage(bytes, {
 				width,
 				height,
+				...(crop !== undefined && { crop }),
 				format,
 				...(quality !== undefined && { quality }),
 				...limits,
@@ -242,6 +278,45 @@ export function withImageRendition(
 				});
 			}
 		}
+		if (fitted) {
+			const probe = (await render(bytes, 1, 1)).source;
+			source = probe;
+			const short = Math.min(probe.width, probe.height);
+			if (options.minSide !== undefined && short < options.minSide) {
+				throw new MediaRefusal('unprocessable', {
+					reason: 'dimensions',
+					min: options.minSide,
+				});
+			}
+			const box = cropOf(crop, request);
+			for (const side of squares) {
+				let one: Awaited<ReturnType<typeof render>>;
+				if (fit === 'inside') {
+					const scale = Math.min(1, side / Math.max(probe.width, probe.height));
+					one = await render(
+						bytes,
+						Math.max(1, Math.round(probe.width * scale)),
+						Math.max(1, Math.round(probe.height * scale)),
+					);
+				} else {
+					// A square: the requested one or the centred one of the short
+					// side, made at `side` or its own size when that is smaller.
+					const square = box ?? {
+						x: Math.floor((probe.width - short) / 2),
+						y: Math.floor((probe.height - short) / 2),
+						size: short,
+					};
+					const out = Math.min(side, square.size);
+					one = await render(bytes, out, out, {
+						x: square.x,
+						y: square.y,
+						width: square.size,
+						height: square.size,
+					});
+				}
+				made.push({ size: String(side), contentType, bytes: one.bytes });
+			}
+		}
 		if (full !== undefined) {
 			// The upright size, from the squares' decode or a 1 px probe.
 			source ??= (await render(bytes, 1, 1)).source;
@@ -260,7 +335,7 @@ export function withImageRendition(
 	};
 	return {
 		sizes: [
-			...(set?.sizes.map(String) ?? []),
+			...(fitted ? squares.map(String) : (set?.sizes.map(String) ?? [])),
 			...(full === undefined ? [] : [FULL]),
 		],
 		renditions: {

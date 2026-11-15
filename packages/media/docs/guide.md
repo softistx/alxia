@@ -352,6 +352,11 @@ header stays: it is what makes a stored file harmless. Check how your PDFs open
 in Chromium; when they do not, render them in the page with a PDF library
 (pdf.js) from the bytes `fetch` returns, or offer them as a download.
 
+To make a type a download whatever the browser would do with it, set
+`attachment` on the kind: `attachment: ['application/pdf']` (or `true` for
+every type) adds `Content-Disposition: attachment` to its files and sizes, and
+an image in the same kind still shows inline.
+
 ### Caching, deletes and lost permissions
 
 A private file is sent with `Cache-Control: private, max-age=31536000,
@@ -504,6 +509,22 @@ export const thumbnails = withImageRendition({
 });
 ```
 
+### Small pictures and whole pictures in a size
+
+A size is a centred square of the short side, enlarged when the picture is
+smaller than the size (a `minSide` below the size lets such a picture in).
+Two options change that:
+
+```ts
+withImageRendition({ sizes: [256], minSide: 16, enlarge: false });
+// a 20x20 picture: the 256 size is 20x20, not blown up
+withImageRendition({ sizes: [256], fit: 'inside' });
+// the whole picture, aspect ratio kept, inside 256x256, never enlarged
+```
+
+`enlarge: false` keeps the square crop and caps its side at the picture's;
+`fit: 'inside'` drops the crop for the whole picture and takes no `crop`.
+
 ### Keeping the file extension on rendition keys
 
 Renditions are stored at `<kind>/<key>/<size>`, with no extension. A bucket
@@ -613,6 +634,30 @@ export const avatars = defineMediaKind({
 Memory is the whole upload at once, as a picture's decode already needs;
 bound it with `maxBytes`. Without `renditions` the kind throws at
 declaration, since nothing would be stored.
+
+#### One kind for pictures and PDFs
+
+A list of types keeps the original of those types only. Pictures are made
+into their sizes and dropped; the PDF is stored as it is, and no size is made
+of it:
+
+```ts
+export const attachments = defineMediaKind({
+	name: 'attachments',
+	accept: ['image/png', 'image/jpeg', 'image/webp', 'application/pdf'],
+	maxBytes: 8 * 1024 * 1024,
+	authorizeWrite: () => true,
+	public: true,
+	keepOriginal: ['application/pdf'],
+	attachment: ['application/pdf'], // the PDF is always a download
+	...withImageRendition({ sizes: [256], enlarge: false }),
+});
+```
+
+`renditions` is run on the accepted types the list leaves out; list
+`renditionTypes` to run it on others too. Every accepted type must be kept or
+rendered, or `defineMediaKind` throws, since an upload of it would store
+nothing.
 
 ### Refusals
 
