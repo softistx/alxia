@@ -118,7 +118,7 @@ they read, and `plugin` refuses an app that does not give it).
 type this package cannot sniff (without `sniff: 'known'` or `sniff: false`), a `sizes` entry that
 is not a name, or a private kind with no `authorizeRead` (give it, or
 `public: true`). The types refuse the last one too, and `public: true`
-together with `authorizeRead`. It throws on `renditions` too:
+together with `authorizeRead`. It throws on `renditions` too: `accept: '*' takes no renditions` (its `sizes` alone are fine),
 `renditions needs sizes, the names of what it makes`, `renditions lists no
 content type`, and `renditions type … is not an exact content type`.
 

@@ -15,6 +15,7 @@ TypeScript error.
 - [`TypeError: mediaRoutes(): the kind … is given twice`](#typeerror-mediaroutes-the-kind--is-given-twice)
 - [`TypeError: mediaRoutes(): prefix … must start with "/"`](#typeerror-mediaroutes-prefix--must-start-with-)
 - [`the plugin reads "viewer", which this app's context does not give`](#the-plugin-reads-viewer-which-this-apps-context-does-not-give)
+- [`TypeError: defineMediaKind(…): accept: '*' takes no renditions, …`](#typeerror-definemediakind-accept--takes-no-renditions-)
 - [`TypeError: defineMediaKind(…): renditions needs sizes, the names of what it makes`](#typeerror-definemediakind-renditions-needs-sizes-the-names-of-what-it-makes)
 - [`TypeError: defineMediaKind(…): renditions lists no content type`](#typeerror-definemediakind-renditions-lists-no-content-type)
 - [`TypeError: defineMediaKind(…): renditions type … is not an exact content type`](#typeerror-definemediakind-renditions-type--is-not-an-exact-content-type)
@@ -57,6 +58,7 @@ TypeScript error.
 - [A file is fetched again on every page load](#a-file-is-fetched-again-on-every-page-load)
 - [`416` with `Content-Range: bytes */…`](#416-with-content-range-bytes-)
 - [`404` at a size, for a picture uploaded before the size was added](#404-at-a-size-for-a-picture-uploaded-before-the-size-was-added)
+- [`404` at a size the kind declares, for a file that exists](#404-at-a-size-the-kind-declares-for-a-file-that-exists)
 - [`403 forbidden` on a `DELETE`](#403-forbidden-on-a-delete)
 - [`404 not_found` on a `DELETE`](#404-not_found-on-a-delete)
 

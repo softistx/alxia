@@ -23,7 +23,7 @@ const isInlineSafe = (type: string) => canSniff(type) || type === 'text/plain';
 
 /**
  * The type a file is served as: the one stored if the kind accepts it (or,
- * for a size, if its `renditions` make it), else, for an object stored without a type,
+ * for a size, if its `renditions` make it; a size the app wrote, with no `renditions`, keeps its stored type when it is inline-safe), else, for an object stored without a type,
  * the kind's only type, else bytes.
  */
 export function servedType(

@@ -101,4 +101,14 @@ describe('app-written sizes on an accept: "*" kind', () => {
 		).toBeUndefined();
 		expect(await media.bucket.open({ key: place(key) })).toBeUndefined();
 	});
+
+	test('a stored type that is not inline-safe is a download', async () => {
+		await media.bucket.put({ key: place(key, 'preview') }, zip, {
+			type: 'application/zip',
+		});
+		const res = await app.request(`/media/files/${key}/preview`, as('reader'));
+		expect(res.status).toBe(200);
+		expect(res.headers.get('content-type')).toBe('application/octet-stream');
+		expect(res.headers.get('content-disposition')).toBe('attachment');
+	});
 });
