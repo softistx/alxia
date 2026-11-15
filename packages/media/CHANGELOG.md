@@ -1,5 +1,11 @@
 # @alxia/media
 
+## 0.8.0
+
+### Minor Changes
+
+- [#789](https://github.com/softistx/alxia/pull/789) [`7f0a071`](https://github.com/softistx/alxia/commit/7f0a0716f8aab826d6d2edac78451f5d5b7d485c) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `withImageRendition({ full: { fit: 'inside', maxSide } })` adds a full-picture rendition besides (or instead of) the squares: the whole picture, aspect ratio kept, longer side at most `maxSide` (1 to 8192), never enlarged, EXIF rotation applied and every metadata stripped, served at `/<key>/full` in the rendition format. `sizes` is optional when `full` is set. New type `ImageFull`. The default (the centred square) is unchanged (softistx/alxia#788).
+
 ## 0.7.1
 
 ### Patch Changes
