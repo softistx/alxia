@@ -166,14 +166,14 @@ export function withImageRendition(
 		}
 	}
 	const squares = options.sizes ?? [];
-	if (squares.length === 0 && full === undefined) {
+	if (options.sizes === undefined && full === undefined) {
 		throw new TypeError(
 			'withImageRendition(): give sizes (the square sides), full (the whole picture), or both',
 		);
 	}
 	const quality = format === 'webp' ? (options.quality ?? 80) : undefined;
 	const set =
-		squares.length === 0
+		squares.length === 0 && full !== undefined
 			? undefined
 			: image.defineImageSet({
 					// `@softistx/image` encodes PNG itself; `quality` is WebP's alone.
@@ -193,8 +193,7 @@ export function withImageRendition(
 				});
 	const contentType = TYPES[format];
 	// The smallest side `set` takes: what refuses a picture as too small.
-	const min =
-		options.minSide ?? (squares.length === 0 ? 1 : Math.max(...squares));
+	const min = options.minSide ?? (set === undefined ? 1 : Math.max(...squares));
 	const limits = {
 		maxBytes: Number.MAX_SAFE_INTEGER,
 		...(options.maxPixels !== undefined && { maxPixels: options.maxPixels }),
