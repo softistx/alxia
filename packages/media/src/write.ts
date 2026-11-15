@@ -6,7 +6,7 @@ import { collected, joined, readHead, resumed } from './body';
 import type { MediaBucket } from './bucket';
 import { admitted } from './checks';
 import { isMediaKey, type MediaPlace, newMediaKey } from './key';
-import type { MediaContext, MediaKind } from './kind';
+import { keepsOriginal, type MediaContext, type MediaKind } from './kind';
 import { acceptsAny } from './kind-check';
 import { MediaRefusal, refusalOfVerdict } from './refusal';
 import { removeAll, storeRenditions } from './rendition';
@@ -77,8 +77,12 @@ export async function upload(
 	const { bytes: held, ...result } = stored;
 	const { renditions } = kind;
 	let sizes: string[] = [];
-	let objects = kind.keepOriginal ? [place(result.key)] : [];
-	if (renditions !== undefined) {
+	const keeps = keepsOriginal(kind, result.contentType);
+	let objects = keeps ? [place(result.key)] : [];
+	if (
+		renditions !== undefined &&
+		kind.renditionTypes.includes(result.contentType)
+	) {
 		const made = await storeRenditions(
 			bucket,
 			{ ...kind, renditions },
@@ -158,7 +162,7 @@ async function storeBody(
 		const key = newMediaKey();
 		const params = { key: place(key) };
 		const result = (size: number) => ({ key, contentType: type, size });
-		if (!kind.keepOriginal) {
+		if (!keepsOriginal(kind, type)) {
 			// Held in memory, never written: only what is made of it is.
 			const all = await held(head, reader, kind, timeoutMs);
 			if (declared !== undefined && all.length !== declared) {

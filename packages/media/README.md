@@ -107,7 +107,9 @@ they read, and `plugin` refuses an app that does not give it).
 | `quota(ctx, { declared, type })` | optional, called after the type and the declared-length checks and before a byte is read: `declared` is the request's `Content-Length` (`undefined` when it sent none), `ctx.request` the request. `true` lets it through, `false` is a 403, `{ code: 'quota_exceeded', status: 402 }` refuses with that code and status. A `quota` that throws is a `500` |
 | `sizes` | optional names of renditions stored beside the file |
 | `renditions` | optional `{ types, make }`: what each upload is made into, stored under its `sizes` before the `PUT` answers. `withImageRendition` gives one. Its optional `keyExtension` (a file extension) ends every rendition key in it, for a bucket that stores `<size>.webp`; `withImageRendition({ keyExtension: true })` takes the format's |
-| `keepOriginal` | `true` by default. `false` stores the renditions alone: the upload is held in memory (up to `maxBytes`), made into its sizes and never written, so its EXIF/GPS never reaches the bucket; `GET <kind>/<key>` is then a 404. Needs `renditions` |
+| `keepOriginal` | `true` by default. `false` stores the renditions alone: the upload is held in memory (up to `maxBytes`), made into its sizes and never written, so its EXIF/GPS never reaches the bucket; `GET <kind>/<key>` is then a 404. Needs `renditions`. A list of accepted types (`['application/pdf']`) keeps the original of those types only: images and PDFs in one kind, the PDF's bytes stored, the images' not |
+| `renditionTypes` | optional: the accepted types `renditions` is made from. Default: every accepted type, or, with a `keepOriginal` list, the types the list leaves out. Every accepted type must be kept or listed here |
+| `attachment` | optional: `true` or a list of accepted types served with `Content-Disposition: attachment` (a download, never shown inline), the file and its sizes. Default: off, a PDF stays `inline` |
 | `cacheControl` | optional `Cache-Control` of the kind's 200, 206 and 304 answers; default `private, max-age=31536000, immutable` (`public, …` for a public kind). `'private, no-cache'` makes the browser revalidate on every use, so `authorizeRead` runs each time and the `ETag` answers a cheap `304`. Refusals stay `no-store` |
 | `sniff` | `true` by default: the first bytes must be those of the declared type, and a type with no known signature is refused at declaration. `'known'` checks the types that have a signature and takes the others in `accept` as declared (a kind mixing PDF and docx). `false` checks none |
 
@@ -288,6 +290,8 @@ export const logos = defineMediaKind({
 | `quality` | `80` | the WebP quality of the resize; with `format: 'png'` it is a `TypeError` at declaration |
 | `concurrency` | `2` | how many pictures are decoded at once |
 | `full` | none | `{ fit: 'inside', maxSide }`: the whole picture, aspect ratio kept, longer side at most `maxSide` (1 to 8192), never enlarged, metadata stripped; served at `/<key>/full`. `sizes` may then be left out |
+| `fit` | `'cover'` | `'cover'` is the centred square; `'inside'` keeps the whole picture, aspect ratio kept, inside a `size` x `size` box and never enlarged (no `crop` with it) |
+| `enlarge` | `true` | `false` makes a size at the picture's own side when it is smaller (a 20 px picture gives a 20 px thumbnail for `256`), never blown up; `minSide` still refuses a picture that is too small |
 | `crop` | none | `'query'` reads the square from the upload's `?x=&y=&size=`; a function of the request returns `{ x, y, size }` (or `undefined` for the centred default). A crop that does not fit is `400 invalid_crop` |
 
 `crop: 'query'` behind `@alxia/react-router/media` needs that proxy to

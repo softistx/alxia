@@ -84,7 +84,10 @@ export function mediaHeaders(
 	);
 	headers.set('content-security-policy', "sandbox; default-src 'none'");
 	headers.set('accept-ranges', 'bytes');
-	if (!known) headers.set('content-disposition', 'attachment');
+	const forced =
+		kind.attachment === true ||
+		(Array.isArray(kind.attachment) && kind.attachment.includes(type));
+	if (!known || forced) headers.set('content-disposition', 'attachment');
 	else if (INLINE.has(type)) headers.set('content-disposition', 'inline');
 	if (opened.eTag) headers.set('etag', opened.eTag);
 	if (opened.lastModified) {
