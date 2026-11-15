@@ -535,6 +535,30 @@ rendition key, so objects stored the other way answer `404`. With your own
 `renditions`, set `keyExtension: 'webp'` (lower-case letters and digits, no
 dot); `mediaPlace(kind, prefix, 'webp')` builds the same keys in your code.
 
+### The whole picture
+
+Squares lose the edges of a screenshot or a document. `full` adds the whole
+picture, its aspect ratio kept, its longer side at most `maxSide` pixels. It
+is never enlarged: a picture already within `maxSide` keeps its size. EXIF
+rotation is applied and every metadata (GPS included) is stripped, and it is
+stored in `format` under the size `full`.
+
+```ts
+import { withImageRendition } from '@alxia/media/image';
+
+// a 2880x1800 PNG with GPS EXIF -> GET /media/shots/<key>/full: a 2560x1600
+// WebP with no metadata
+export const shots = withImageRendition({
+	format: 'webp',
+	full: { fit: 'inside', maxSide: 2560 },
+});
+// beside squares: withImageRendition({ sizes: [256], full: { fit: 'inside', maxSide: 1600 } })
+```
+
+`crop` and `minSide` apply to the squares only; `full` is made from the whole
+picture. A `maxSide` that is not a whole number from 1 to 8192, or a `fit`
+other than `'inside'`, is a `TypeError` at declaration.
+
 ### Cropping at upload
 
 By default the square is the centre of the short side. `crop: 'query'` lets
