@@ -541,7 +541,8 @@ Squares lose the edges of a screenshot or a document. `full` adds the whole
 picture, its aspect ratio kept, its longer side at most `maxSide` pixels. It
 is never enlarged: a picture already within `maxSide` keeps its size. EXIF
 rotation is applied and every metadata (GPS included) is stripped, and it is
-stored in `format` under the size `full`.
+stored in `format` under the size `full`. A kind with `full` only has
+`sizes: ['full']`; beside squares it lists `['256', 'full']`.
 
 ```ts
 import { withImageRendition } from '@alxia/media/image';
