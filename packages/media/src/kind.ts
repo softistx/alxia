@@ -77,8 +77,10 @@ interface KindBase<Requires extends object> {
 	/**
 	 * Named renditions stored beside the file (`<kind>/<key>/<size>`), served
 	 * by `GET <prefix>/<kind>/<key>/<size>`. A `GET` never makes one: the
-	 * upload does, through `renditions`, or the app writes them. A size not
-	 * listed is a 404.
+	 * upload does, through `renditions`, or the app writes them (names alone,
+	 * on any kind, `accept: '*'` included: a worker stores each at
+	 * `mediaPlace(kind, prefix)(key, size)`). A size not listed, or listed and
+	 * not written yet, is a 404; the stored object's own type and ETag are served.
 	 */
 	readonly sizes?: readonly string[];
 	/**
@@ -320,9 +322,9 @@ export function defineMediaKind<Requires extends object = Empty>(
 			);
 		}
 	}
-	if (acceptsAny(accept) && (sizes.length > 0 || input.renditions)) {
+	if (acceptsAny(accept) && input.renditions) {
 		throw new TypeError(
-			`${where}: accept: '*' takes no sizes or renditions, they need the types they are made from`,
+			`${where}: accept: '*' takes no renditions, they need the types they are made from; sizes alone are fine, the app writes them`,
 		);
 	}
 	checkRenditions(where, sizes, input.renditions);

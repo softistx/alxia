@@ -15,6 +15,7 @@ TypeScript error.
 - [`TypeError: mediaRoutes(): the kind … is given twice`](#typeerror-mediaroutes-the-kind--is-given-twice)
 - [`TypeError: mediaRoutes(): prefix … must start with "/"`](#typeerror-mediaroutes-prefix--must-start-with-)
 - [`the plugin reads "viewer", which this app's context does not give`](#the-plugin-reads-viewer-which-this-apps-context-does-not-give)
+- [`TypeError: defineMediaKind(…): accept: '*' takes no renditions, …`](#typeerror-definemediakind-accept--takes-no-renditions-)
 - [`TypeError: defineMediaKind(…): renditions needs sizes, the names of what it makes`](#typeerror-definemediakind-renditions-needs-sizes-the-names-of-what-it-makes)
 - [`TypeError: defineMediaKind(…): renditions lists no content type`](#typeerror-definemediakind-renditions-lists-no-content-type)
 - [`TypeError: defineMediaKind(…): renditions type … is not an exact content type`](#typeerror-definemediakind-renditions-type--is-not-an-exact-content-type)
@@ -57,6 +58,7 @@ TypeScript error.
 - [A file is fetched again on every page load](#a-file-is-fetched-again-on-every-page-load)
 - [`416` with `Content-Range: bytes */…`](#416-with-content-range-bytes-)
 - [`404` at a size, for a picture uploaded before the size was added](#404-at-a-size-for-a-picture-uploaded-before-the-size-was-added)
+- [`404` at a size the kind declares, for a file that exists](#404-at-a-size-the-kind-declares-for-a-file-that-exists)
 - [`403 forbidden` on a `DELETE`](#403-forbidden-on-a-delete)
 - [`404 not_found` on a `DELETE`](#404-not_found-on-a-delete)
 
@@ -168,6 +170,21 @@ By design: only the types the package can sniff (raster images, audio, video, PD
 `text/plain` are shown in the page, by exact name; any other type, HTML, SVG
 and every `+xml` type included, is served as
 `application/octet-stream` with `Content-Disposition: attachment`.
+
+### `TypeError: defineMediaKind(…): accept: '*' takes no renditions, …`
+
+`renditions` make a size from the types they list, which a kind taking any type
+cannot name. Keep `sizes` (names only) on the `accept: '*'` kind and write them
+from your own worker at `mediaPlace(kind, prefix)(key, size)`; see the guide's
+"Sizes your own worker writes". The old message, `accept: '*' takes no sizes or
+renditions`, no longer appears: `sizes` alone are accepted.
+
+### `404` at a size the kind declares, for a file that exists
+
+With no `renditions`, nothing makes a size: the app writes it. It answers `404`
+until your worker has stored the object at `mediaPlace(kind, prefix)(key,
+size)` (same `prefix` as `keyPrefix`, no extension). Check the key in the
+bucket.
 
 ### `TypeError: mediaRoutes(): the kind … is given twice`
 

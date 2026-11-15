@@ -23,7 +23,7 @@ const isInlineSafe = (type: string) => canSniff(type) || type === 'text/plain';
 
 /**
  * The type a file is served as: the one stored if the kind accepts it (or,
- * for a size, if its `renditions` make it), else, for an object stored without a type,
+ * for a size, if its `renditions` make it; a size the app wrote, with no `renditions`, keeps its stored type when it is inline-safe), else, for an object stored without a type,
  * the kind's only type, else bytes.
  */
 export function servedType(
@@ -33,7 +33,12 @@ export function servedType(
 ): { type: string; known: boolean } {
 	const essence = (stored ?? '').split(';')[0]?.trim().toLowerCase() ?? '';
 	const made = sized ? (kind.renditions?.types ?? []) : [];
-	if (acceptsAny(kind.accept)) {
+	// A size the app wrote itself (no `renditions`) is trusted for its stored type, as a wildcard kind's files are.
+	const appWritten = sized && kind.renditions === undefined;
+	if (
+		acceptsAny(kind.accept) ||
+		(appWritten && essence !== '' && isInlineSafe(essence))
+	) {
 		return essence !== '' && isInlineSafe(essence)
 			? { type: essence, known: true }
 			: { type: 'application/octet-stream', known: false };
