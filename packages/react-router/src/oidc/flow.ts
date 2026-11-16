@@ -6,6 +6,12 @@ import {
 	errors as joseErrors,
 	jwtVerify,
 } from 'jose';
+import {
+	type DpopKey,
+	type NonceMemory,
+	signDpopProof,
+	wantsNonce,
+} from './dpop';
 import { OidcError, type OidcErrorCode } from './errors';
 
 /** The fields of the issuer's discovery document the flow reads. */
@@ -15,6 +21,8 @@ export interface DiscoveryDocument {
 	readonly token_endpoint: string;
 	readonly jwks_uri: string;
 	readonly end_session_endpoint?: string;
+	readonly pushed_authorization_request_endpoint?: string;
+	readonly require_pushed_authorization_requests?: boolean;
 }
 
 /** What the issuer's token endpoint answers. */
@@ -23,6 +31,7 @@ export interface TokenResponse {
 	readonly id_token?: string;
 	readonly refresh_token?: string;
 	readonly expires_in?: number;
+	readonly token_type?: string;
 }
 
 export type Fetcher = (input: string, init?: RequestInit) => Promise<Response>;
@@ -198,14 +207,30 @@ export function issuerClient(config: {
 	return { discover, verifyIdToken };
 }
 
-/** POST to the token endpoint; `error` and `description` come from the issuer. */
-export async function tokenRequest(
+/** What a request to the issuer needs to carry a DPoP proof: the session's key and the nonces seen. */
+export interface DpopSigning {
+	readonly key: DpopKey;
+	readonly nonces: NonceMemory;
+	readonly now: () => number;
+}
+
+type Client = { readonly id: string; readonly secret?: string | undefined };
+
+/**
+ * POST a form to the issuer with the client's authentication (basic for a
+ * confidential client, `client_id` in the body for a public one) and, with
+ * `dpop`, a DPoP proof; a `use_dpop_nonce` answer is retried once with the
+ * nonce the issuer sent, which is remembered for the next call.
+ */
+async function postForm(
 	fetcher: Fetcher,
 	endpoint: string,
-	client: { readonly id: string; readonly secret?: string | undefined },
+	client: Client,
 	params: Record<string, string>,
 	code: OidcErrorCode,
-): Promise<TokenResponse> {
+	what: string,
+	dpop?: DpopSigning,
+): Promise<{ response: Response; answer: unknown }> {
 	const body = new URLSearchParams(params);
 	const headers: Record<string, string> = {
 		'content-type': 'application/x-www-form-urlencoded',
@@ -218,39 +243,110 @@ export async function tokenRequest(
 		const pair = `${encodeURIComponent(client.id)}:${encodeURIComponent(client.secret)}`;
 		headers['authorization'] = `Basic ${btoa(pair)}`;
 	}
-	let response: Response;
-	try {
-		response = await fetcher(endpoint, { method: 'POST', headers, body });
-	} catch (cause) {
-		throw new OidcError(
-			code,
-			'The token endpoint could not be reached.',
-			undefined,
-			{
-				cause,
-			},
-		);
+	const send = async (nonce: string | undefined): Promise<Response> => {
+		const sent = dpop
+			? {
+					...headers,
+					dpop: await signDpopProof(dpop.key, {
+						method: 'POST',
+						url: endpoint,
+						nonce,
+						now: dpop.now,
+					}),
+				}
+			: headers;
+		try {
+			const response = await fetcher(endpoint, {
+				method: 'POST',
+				headers: sent,
+				body,
+			});
+			const given = response.headers.get('dpop-nonce');
+			if (dpop && given) dpop.nonces.set(endpoint, given);
+			return response;
+		} catch (cause) {
+			throw new OidcError(
+				code,
+				`The ${what} could not be reached.`,
+				undefined,
+				{ cause },
+			);
+		}
+	};
+	let response = await send(dpop?.nonces.get(endpoint));
+	if (dpop && (await wantsNonce(response))) {
+		await response.body?.cancel().catch(() => undefined);
+		response = await send(response.headers.get('dpop-nonce') ?? undefined);
 	}
 	const answer: unknown = await response.json().catch(() => null);
+	return { response, answer };
+}
+
+const detailOf = (answer: unknown): string =>
+	isRecord(answer)
+		? [answer['error'], answer['error_description']].filter(text).join(': ')
+		: '';
+
+/** POST to the token endpoint; `error` and `description` come from the issuer. */
+export async function tokenRequest(
+	fetcher: Fetcher,
+	endpoint: string,
+	client: Client,
+	params: Record<string, string>,
+	code: OidcErrorCode,
+	dpop?: DpopSigning,
+): Promise<TokenResponse> {
+	const { response, answer } = await postForm(
+		fetcher,
+		endpoint,
+		client,
+		params,
+		code,
+		'token endpoint',
+		dpop,
+	);
 	if (!response.ok || !isRecord(answer) || !text(answer['access_token'])) {
-		const detail = isRecord(answer)
-			? [answer['error'], answer['error_description']].filter(text).join(': ')
-			: '';
+		const detail = detailOf(answer);
 		throw new OidcError(
 			code,
 			`The token endpoint answered ${response.status}${detail ? ` (${detail})` : ''}.`,
 		);
 	}
-	if (
-		answer['token_type'] !== undefined &&
-		String(answer['token_type']).toLowerCase() !== 'bearer'
-	) {
+	const type = String(answer['token_type'] ?? 'bearer').toLowerCase();
+	if (type !== 'bearer' && !(dpop && type === 'dpop')) {
 		throw new OidcError(
 			code,
 			'The token endpoint did not issue a bearer token.',
 		);
 	}
 	return answer as unknown as TokenResponse;
+}
+
+/** POST the authorization request to the pushed authorization request endpoint (RFC 9126): the `request_uri` to redirect with. */
+export async function pushRequest(
+	fetcher: Fetcher,
+	endpoint: string,
+	client: Client,
+	params: Record<string, string>,
+	dpop?: DpopSigning,
+): Promise<string> {
+	const { response, answer } = await postForm(
+		fetcher,
+		endpoint,
+		client,
+		params,
+		'par-failed',
+		'pushed authorization request endpoint',
+		dpop,
+	);
+	if (!response.ok || !isRecord(answer) || !text(answer['request_uri'])) {
+		const detail = detailOf(answer);
+		throw new OidcError(
+			'par-failed',
+			`The pushed authorization request endpoint answered ${response.status}${detail ? ` (${detail})` : ''}.`,
+		);
+	}
+	return answer['request_uri'];
 }
 
 export { decodeJwt };

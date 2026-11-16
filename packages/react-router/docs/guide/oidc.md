@@ -9,7 +9,7 @@ an app writes four small routes and no crypto.
 
 | subpath | holds | imports |
 | --- | --- | --- |
-| `@alxia/react-router/oidc` | `oidcClient`, `OidcError`, the `OidcOptions`, `OidcClient`, `OidcUser` and `OidcErrorCode` types | `react-router`, `/session`'s cookie helpers, `jose` (optional peer) |
+| `@alxia/react-router/oidc` | `oidcClient`, `OidcError`, `generateDpopKey`, `signDpopProof`, the `OidcOptions`, `OidcClient`, `OidcUser`, `OidcErrorCode`, `DpopKey`, `DpopBinding`, `DpopAlgorithm` and `DpopProofInput` types | `react-router`, `/session`'s cookie helpers, `jose` (optional peer) |
 
 Install the peer: `bun add jose`.
 
@@ -98,7 +98,7 @@ export async function loader({ request }: { request: Request }) {
 
 `OidcError.code` is one of `discovery-failed`, `missing-challenge`, `challenge-expired`,
 `provider-error`, `issuer-mismatch`, `state-mismatch`, `missing-code`,
-`token-exchange-failed`, `invalid-id-token`, `nonce-mismatch`, `refresh-failed` or `token-cookie-too-large`;
+`token-exchange-failed`, `invalid-id-token`, `nonce-mismatch`, `refresh-failed`, `par-failed` or `token-cookie-too-large`;
 [Troubleshooting](../troubleshooting.md#the-returned-state-is-not-the-one-this-sign-in-sent-and-the-other-oidcerror-messages-oidc)
 explains each.
 
@@ -134,14 +134,83 @@ only, never an absolute URL.
 | `algorithms` | `RS256 PS256 ES256 EdDSA` | accepted id token algorithms |
 | `authorizationParams` | none | extra authorization parameters, e.g. `{ prompt: 'login' }` |
 | `tokenParams` | none | extra token request parameters, sent on the code exchange and on every refresh, e.g. `{ resource: 'https://api.example' }` (RFC 8707); the flow's own parameters win; `client_id` and `client_secret` are ignored |
+| `par` | `'auto'` | pushed authorization requests, see below |
+| `dpop` | off | `{ alg?: 'ES256' \| 'EdDSA' }` binds the tokens to a key, see below |
 | `fetch`, `now` | global `fetch`, `Date.now` | for tests |
+
+## Pushed authorization requests (RFC 9126)
+
+Some issuers refuse an authorization request that arrives as query parameters
+(`invalid_request`, "pushed authorization request required"). With `par` the
+relying party POSTs the request to the issuer's
+`pushed_authorization_request_endpoint`, with the same client authentication as
+`/token`, and redirects the browser with `client_id` and `request_uri` alone.
+
+| `par` | |
+| --- | --- |
+| `'auto'` (default) | pushes when discovery says `require_pushed_authorization_requests: true`, else sends the query as before |
+| `'always'` | pushes whatever discovery says; throws `par-failed` when the issuer publishes no endpoint |
+| `'never'` | never pushes |
+
+```ts
+export const oidc = oidcClient({ /* … */ par: 'always' });
+```
+
+An existing app needs no change: only an issuer that requires PAR changes
+behaviour. `signIn` throws `OidcError` with the code `par-failed` when the push
+is refused.
+
+## DPoP (RFC 9449)
+
+A DPoP-bound access token is useless without the key that asked for it, so a
+stolen cookie or log line is not enough to call the API. Turn it on with
+`dpop`:
+
+```ts
+export const oidc = oidcClient({ /* … */ dpop: {} }); // or { alg: 'EdDSA' }
+```
+
+- `signIn` makes a key pair per sign-in (`ES256` by default). It travels in the
+  sealed challenge cookie, then in the sealed token cookie with the session
+  (about 300 bytes more). Because it lives in a cookie it is extractable: a
+  non-extractable `CryptoKey` cannot be stored there.
+- `dpop_jkt` (the key's thumbprint) is added to the authorization request, so
+  the issuer binds the code to the key.
+- `/token` gets a `DPoP` proof on the code exchange and on every refresh. When
+  the issuer answers `400 use_dpop_nonce` with a `DPoP-Nonce` header the proof
+  is signed again with that nonce and sent once more; the nonce is remembered
+  per server for the next calls. A second refusal is an `OidcError`.
+- The issuer decides whether the tokens are bound: only when it answers
+  `token_type: DPoP` does the session keep the key and `user.dpop` is set;
+  with `token_type: Bearer` the session is a plain bearer one and `user.dpop`
+  is `null`.
+
+Call an API with the user's `dpop`:
+
+```ts
+const user = await oidc.requireOidcUser(request);
+// the helper sets Authorization: DPoP <token> and a DPoP proof (htm, htu without query, ath),
+// and retries once on 401 WWW-Authenticate: DPoP error="use_dpop_nonce"
+const response = await user.dpop!.fetch('https://api.example.com/orders?page=2');
+// or sign by hand: user.dpop.headers({ method: 'GET', url }) or user.dpop.proof({ method, url, nonce? })
+return data(await response.json(), { headers: user.headers });
+```
+
+With `par` and `dpop` both on, the push carries a proof too (and a `use_dpop_nonce` answer there is retried once); a refusal at the push is a `par-failed`.
+
+A body given to `dpop.fetch` must be a string or bytes, since a stream cannot
+be sent twice. `generateDpopKey` and `signDpopProof` are exported for code that
+keeps its own key. A DPoP-bound token is sent as `Authorization: DPoP <token>`,
+never `Bearer`.
 
 ## Testing
 
 Pass `fetch` and `now`: a function that answers the discovery document, the
 JWKS and the token endpoint in process, and a clock you move to cross the
 refresh threshold. `jose`'s `generateKeyPair` and `SignJWT` sign the fake
-issuer's id tokens; the package's own spec does exactly that.
+issuer's id tokens; the package's own spec does exactly that. For PAR and DPoP the
+fake issuer also answers `pushed_authorization_request_endpoint` (a `201` with a
+`request_uri`) and checks the proof with `jose`'s `jwtVerify(proof, EmbeddedJWK)`.
 
 ## Limits
 
@@ -154,5 +223,7 @@ issuer's id tokens; the package's own spec does exactly that.
   already ended signs the user out; with one still valid, the request goes on
   and the next one tries again.
 - The package refuses a discovery document whose endpoints are not `https:` (loopback `http:` is accepted for development).
+- With `dpop`, the key is stored in the cookies, so a leaked cookie leaks the key
+  too; DPoP still protects tokens that leak by another path (logs, a proxy).
 - There is no back-channel logout or session check; `logout` ends the local
   session and the issuer's.

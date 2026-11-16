@@ -5,6 +5,15 @@
  * `react-router`, `/session`'s cookie helpers and `jose` (an optional peer),
  * nothing else.
  */
+
+export {
+	type DpopAlgorithm,
+	type DpopBinding,
+	type DpopKey,
+	type DpopProofInput,
+	generateDpopKey,
+	signDpopProof,
+} from './dpop';
 export { OidcError, type OidcErrorCode } from './errors';
 export {
 	type OidcClient,
