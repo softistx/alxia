@@ -11,6 +11,7 @@ export type OidcErrorCode =
 	| 'invalid-id-token'
 	| 'nonce-mismatch'
 	| 'refresh-failed'
+	| 'par-failed'
 	| 'token-cookie-too-large';
 
 /**

@@ -2330,6 +2330,23 @@ refused.
   `/.well-known/openid-configuration` is unreachable, or names another
   `issuer` than the one configured (`issuer-mismatch` also when the callback's
   `iss` parameter names another issuer).
+- `par-failed`: `signIn` could not push the authorization request. The message
+  holds the issuer's `error` (`invalid_client`: the secret or authentication
+  method; `invalid_request`: a parameter the issuer refuses, often a
+  `redirectUri` not registered), or says the issuer publishes no
+  `pushed_authorization_request_endpoint` (set `par: 'never'`, or fix discovery).
+  An issuer that answers `invalid_request` (pushed authorization request
+  required) to a plain redirect needs `par: 'auto'` (the default) or
+  `'always'`.
+- `token-exchange-failed` with `use_dpop_nonce` or `invalid_dpop_proof` in the
+  message: with `dpop` on, the issuer refused the proof. `use_dpop_nonce` twice
+  in a row means the server rotated its nonce between the two calls; try again.
+  `invalid_dpop_proof` usually means a skewed clock (`iat`) or an `alg` the
+  issuer does not accept (see `dpop_signing_alg_values_supported`: use
+  `dpop: { alg: 'EdDSA' }` or `'ES256'`). `invalid_dpop_proof` with `dpop` off
+  means the issuer requires DPoP: turn it on.
+- `token-exchange-failed` with "did not issue a bearer token": the issuer
+  answered `token_type: DPoP` and `dpop` is not set.
 - `token-exchange-failed`: the message holds the issuer's `error`, usually
   `invalid_client` (wrong secret, or a public client that sent one) or
   `invalid_grant` (a `redirectUri` that differs from the registered one, or a

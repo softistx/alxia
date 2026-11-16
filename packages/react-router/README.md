@@ -1663,6 +1663,11 @@ export const oidc = oidcClient({
 // sign-out action:  export const action = ({ request }) => oidc.logout(request);
 ```
 
+An issuer that requires pushed authorization requests (RFC 9126) is handled by the default `par: 'auto'`
+(`'always'` and `'never'` force it); `dpop: {}` (or `{ alg: 'EdDSA' }`) binds the tokens to a per-session key (RFC 9449):
+`token_type: DPoP` answers get a proof at `/token` with the `use_dpop_nonce` retry, and `user.dpop.fetch(url)` calls an API
+with `Authorization: DPoP` and a proof for it.
+
 `requireOidcUser` redirects to `/sign-in?next=…` (a path of this site only) when there is no session; pass its `headers`
 with your answer, they carry the refreshed cookie. See the
 [OIDC guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/oidc.md).
@@ -1933,7 +1938,8 @@ From `@alxia/react-router/oidc` (`react-router`, `/session`'s cookies and `jose`
 
 | export | |
 | --- | --- |
-| `oidcClient(options)`, `OidcOptions`, `OidcClient`, `OidcUser` | `{ signIn(request), callback(request), oidcUser(request), requireOidcUser(request), logout(request), names }`; `oidcUser` is `{ claims, accessToken, idToken, expiresAt, headers }` |
+| `oidcClient(options)`, `OidcOptions`, `OidcClient`, `OidcUser` | `{ signIn(request), callback(request), oidcUser(request), requireOidcUser(request), logout(request), names }`; `oidcUser` is `{ claims, accessToken, idToken, expiresAt, headers, dpop }`; options `par` (`'auto' \| 'always' \| 'never'`) and `dpop` (`{ alg?: 'ES256' \| 'EdDSA' }`) |
+| `generateDpopKey(alg?)`, `signDpopProof(key, { method, url, accessToken?, nonce? })`, `DpopKey`, `DpopBinding`, `DpopAlgorithm`, `DpopProofInput` | DPoP proofs (RFC 9449) for code that keeps its own key; `OidcUser.dpop` is a `DpopBinding` (`thumbprint`, `proof`, `headers`, `fetch`) or `null` |
 | `OidcError`, `OidcErrorCode` | what `callback` throws: a `code` and the `headers` that clear the spent challenge |
 
 From `@alxia/react-router/api-keys` (`react-router` is its only import):

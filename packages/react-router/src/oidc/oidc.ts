@@ -2,11 +2,21 @@ import type { JWTPayload } from 'jose';
 import { redirect } from 'react-router';
 import { sessionCookies } from '../session/cookies';
 import { safeNext } from '../session/model/safe-next';
+import {
+	type DpopAlgorithm,
+	type DpopBinding,
+	type DpopKey,
+	dpopBinding,
+	dpopThumbprint,
+	generateDpopKey,
+	nonceMemory,
+} from './dpop';
 import { OidcError } from './errors';
 import {
 	decodeJwt,
 	type Fetcher,
 	issuerClient,
+	pushRequest,
 	type TokenResponse,
 	tokenRequest,
 } from './flow';
@@ -49,6 +59,22 @@ export interface OidcOptions {
 	 * (`grant_type`, `code`, `redirect_uri`, `code_verifier`, `refresh_token`, `scope`) win over these, and `client_id` and `client_secret` are ignored.
 	 */
 	readonly tokenParams?: Readonly<Record<string, string>> | undefined;
+	/**
+	 * Pushed authorization requests (RFC 9126): the authorization request is POSTed to the issuer's
+	 * `pushed_authorization_request_endpoint` with the client's authentication, and the browser is
+	 * redirected with `client_id` and `request_uri` alone.
+	 * `'auto'` (default) pushes when discovery says `require_pushed_authorization_requests: true`;
+	 * `'always'` pushes whatever discovery says (and fails with `par-failed` without an endpoint);
+	 * `'never'` always sends the parameters in the redirect.
+	 */
+	readonly par?: 'auto' | 'always' | 'never' | undefined;
+	/**
+	 * Binds the tokens to a key with DPoP (RFC 9449). Off by default. A key pair per sign-in
+	 * (`ES256` by default, or `EdDSA`) is made at `signIn` and kept in the sealed cookies with the
+	 * session; the token endpoint (code and refresh) gets a proof, a `use_dpop_nonce` answer is
+	 * retried once with the nonce sent, and `OidcUser.dpop` signs the proofs of calls to a resource.
+	 */
+	readonly dpop?: { readonly alg?: DpopAlgorithm | undefined } | undefined;
 	/** The `fetch` used for discovery, the keys and the token endpoint; global `fetch` by default. */
 	readonly fetch?: Fetcher | undefined;
 	/** The clock, in ms; `Date.now` by default. */
@@ -65,6 +91,8 @@ export interface OidcUser {
 	readonly expiresAt: number;
 	/** `Set-Cookie` when the tokens were refreshed, else empty: pass it with the loader's answer. */
 	readonly headers: Headers;
+	/** Signs the proofs of calls to a resource when the tokens are DPoP-bound (`dpop` option, and the issuer sent `token_type: DPoP`), else `null`. */
+	readonly dpop: DpopBinding | null;
 }
 
 /** The relying party `oidcClient` returns. */
@@ -89,6 +117,7 @@ interface Flow {
 	readonly verifier: string;
 	readonly next: string;
 	readonly exp: number;
+	readonly dpop?: DpopKey | undefined;
 }
 
 interface Stored {
@@ -96,6 +125,7 @@ interface Stored {
 	readonly accessToken: string;
 	readonly refreshToken?: string | undefined;
 	readonly expiresAt: number;
+	readonly dpop?: DpopKey | undefined;
 }
 
 const DEFAULT_ALGORITHMS = ['RS256', 'PS256', 'ES256', 'EdDSA'];
@@ -108,14 +138,26 @@ const isFlow = (value: unknown): value is Flow =>
 	['state', 'nonce', 'verifier', 'next'].every(
 		(key) => typeof (value as Record<string, unknown>)[key] === 'string',
 	) &&
-	typeof (value as Record<string, unknown>)['exp'] === 'number';
+	typeof (value as Record<string, unknown>)['exp'] === 'number' &&
+	((value as Record<string, unknown>)['dpop'] === undefined ||
+		isKey((value as Record<string, unknown>)['dpop']));
+
+const isKey = (value: unknown): value is DpopKey =>
+	typeof value === 'object' &&
+	value !== null &&
+	['ES256', 'EdDSA'].includes(
+		(value as Record<string, unknown>)['alg'] as string,
+	) &&
+	typeof (value as Record<string, unknown>)['jwk'] === 'object';
 
 const isStored = (value: unknown): value is Stored =>
 	typeof value === 'object' &&
 	value !== null &&
 	typeof (value as Record<string, unknown>)['idToken'] === 'string' &&
 	typeof (value as Record<string, unknown>)['accessToken'] === 'string' &&
-	typeof (value as Record<string, unknown>)['expiresAt'] === 'number';
+	typeof (value as Record<string, unknown>)['expiresAt'] === 'number' &&
+	((value as Record<string, unknown>)['dpop'] === undefined ||
+		isKey((value as Record<string, unknown>)['dpop']));
 
 /**
  * A BFF as the relying party of an external OpenID Connect issuer:
@@ -194,6 +236,19 @@ export function oidcClient(options: OidcOptions): OidcClient {
 	const fetcher: Fetcher =
 		options.fetch ?? ((input, init) => fetch(input, init));
 	const client = { id: clientId, secret: clientSecret };
+	const par = options.par ?? 'auto';
+	if (!['auto', 'always', 'never'].includes(par)) {
+		throw new TypeError(
+			"oidcClient(): par must be 'auto', 'always' or 'never'.",
+		);
+	}
+	const dpopAlg = options.dpop ? (options.dpop.alg ?? 'ES256') : undefined;
+	if (dpopAlg !== undefined && !['ES256', 'EdDSA'].includes(dpopAlg)) {
+		throw new TypeError("oidcClient(): dpop.alg must be 'ES256' or 'EdDSA'.");
+	}
+	const nonces = nonceMemory();
+	const signing = (key: DpopKey | undefined) =>
+		key ? { key, nonces, now } : undefined;
 
 	const flights = new Map<string, Promise<Stored>>();
 
@@ -204,7 +259,15 @@ export function oidcClient(options: OidcOptions): OidcClient {
 		response: TokenResponse,
 		nonce: string | undefined,
 		previous?: Stored,
+		key?: DpopKey,
 	): Promise<{ stored: Stored; claims: JWTPayload }> {
+		// Only a token the issuer says is DPoP-bound keeps the key.
+		const dpop =
+			key &&
+			(String(response.token_type).toLowerCase() === 'dpop' ||
+				(previous?.dpop !== undefined && response.token_type === undefined))
+				? key
+				: undefined;
 		if (!response.id_token && previous) {
 			// A refresh may omit the id token (OIDC Core 12.2): keep the one verified
 			// at sign-in, in the sealed cookie, though it has expired since.
@@ -213,6 +276,7 @@ export function oidcClient(options: OidcOptions): OidcClient {
 				claims: kept,
 				stored: {
 					idToken: previous.idToken,
+					dpop,
 					accessToken: response.access_token,
 					refreshToken: response.refresh_token ?? previous.refreshToken,
 					expiresAt:
@@ -241,6 +305,7 @@ export function oidcClient(options: OidcOptions): OidcClient {
 			claims,
 			stored: {
 				idToken,
+				dpop,
 				accessToken: response.access_token,
 				refreshToken: response.refresh_token ?? previous?.refreshToken,
 				expiresAt,
@@ -292,8 +357,9 @@ export function oidcClient(options: OidcOptions): OidcClient {
 					scope: scopes.join(' '),
 				},
 				'refresh-failed',
+				signing(stored.dpop),
 			);
-			return (await toStored(answer, undefined, stored)).stored;
+			return (await toStored(answer, undefined, stored, stored.dpop)).stored;
 		})();
 		flights.set(key, flight);
 		// Rotation: parallel requests still carry the spent refresh token for a moment.
@@ -328,6 +394,16 @@ export function oidcClient(options: OidcOptions): OidcClient {
 			idToken: stored.idToken,
 			expiresAt: stored.expiresAt,
 			headers,
+			dpop: stored.dpop
+				? dpopBinding({
+						key: stored.dpop,
+						thumbprint: await dpopThumbprint(stored.dpop),
+						accessToken: stored.accessToken,
+						nonces,
+						fetch: fetcher,
+						now,
+					})
+				: null,
 		};
 	}
 
@@ -350,9 +426,9 @@ export function oidcClient(options: OidcOptions): OidcClient {
 				verifier: randomToken(48),
 				next: safeNext(url.searchParams.get('next')),
 				exp: now() + CHALLENGE_SECONDS * 1000,
+				dpop: dpopAlg ? await generateDpopKey(dpopAlg) : undefined,
 			};
-			const target = new URL(document.authorization_endpoint);
-			for (const [key, value] of Object.entries({
+			const authRequest: Record<string, string> = {
 				...options.authorizationParams,
 				response_type: 'code',
 				client_id: clientId,
@@ -362,8 +438,34 @@ export function oidcClient(options: OidcOptions): OidcClient {
 				nonce: flow.nonce,
 				code_challenge: await s256(flow.verifier),
 				code_challenge_method: 'S256',
-			})) {
-				target.searchParams.set(key, value);
+				...(flow.dpop && { dpop_jkt: await dpopThumbprint(flow.dpop) }),
+			};
+			const endpoint = document.pushed_authorization_request_endpoint;
+			const push =
+				par === 'always' ||
+				(par === 'auto' &&
+					document.require_pushed_authorization_requests === true);
+			const target = new URL(document.authorization_endpoint);
+			if (push) {
+				if (!endpoint) {
+					throw new OidcError(
+						'par-failed',
+						'Pushed authorization requests are required but the issuer publishes no pushed_authorization_request_endpoint.',
+					);
+				}
+				const requestUri = await pushRequest(
+					fetcher,
+					endpoint,
+					client,
+					authRequest,
+					signing(flow.dpop),
+				);
+				target.searchParams.set('client_id', clientId);
+				target.searchParams.set('request_uri', requestUri);
+			} else {
+				for (const [key, value] of Object.entries(authRequest)) {
+					target.searchParams.set(key, value);
+				}
 			}
 			const headers = new Headers({ 'Cache-Control': 'no-store' });
 			setCookie(
@@ -433,8 +535,14 @@ export function oidcClient(options: OidcOptions): OidcClient {
 						code_verifier: flow.verifier,
 					},
 					'token-exchange-failed',
+					signing(flow.dpop),
 				);
-				const { stored } = await toStored(answer, flow.nonce);
+				const { stored } = await toStored(
+					answer,
+					flow.nonce,
+					undefined,
+					flow.dpop,
+				);
 				const headers = cleared();
 				await commit(headers, stored);
 				headers.set('Location', safeNext(flow.next));
