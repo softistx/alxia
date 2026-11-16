@@ -18,7 +18,7 @@
         "@alxia/compress": "^0.3.19",
         "@alxia/core": "^0.24.0",
         "@alxia/logger": "^0.6.16",
-        "@alxia/react-router": "^0.72.0",
+        "@alxia/react-router": "^0.73.0",
         "@alxia/secure-headers": "^0.5.9",
         "@react-router/serve": "^8.5.0",
         "isbot": "^5.2.2",
@@ -380,7 +380,7 @@
     },
     "packages/react-router": {
       "name": "@alxia/react-router",
-      "version": "0.72.0",
+      "version": "0.73.0",
       "bin": {
         "alxia-react-router": "./dist/cli/index.js",
       },
