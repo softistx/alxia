@@ -5,7 +5,7 @@ import { DIST, filesOf, importsOf } from '../../test/boundary';
 describe('/oidc', () => {
 	test('imports react-router and jose alone', async () => {
 		const imports = await importsOf(join(DIST, 'oidc/index.js'));
-		expect([...imports].sort()).toEqual(['jose', 'react-router']);
+		expect([...new Set(imports)].sort()).toEqual(['jose', 'react-router']);
 	});
 
 	test('shares no chunk with the main entry', async () => {
