@@ -38,16 +38,21 @@ export async function generateDpopKey(
 	alg: DpopAlgorithm = 'ES256',
 ): Promise<DpopKey> {
 	const { privateKey } = await generateKeyPair(alg, { extractable: true });
-	const { kty, crv, x, y, d } = await exportJWK(privateKey);
-	return { alg, jwk: { kty, crv, x, ...(y && { y }), d } };
+	return {
+		alg,
+		jwk: pick(await exportJWK(privateKey), ['kty', 'crv', 'x', 'y', 'd']),
+	};
 }
 
-const publicOf = ({ kty, crv, x, y }: JWK): JWK => ({
-	kty,
-	crv,
-	x,
-	...(y && { y }),
-});
+/** Only the named members of a JWK that are set. */
+const pick = (jwk: JWK, names: readonly (keyof JWK)[]): JWK =>
+	Object.fromEntries(
+		names.flatMap((name) =>
+			jwk[name] === undefined ? [] : [[name, jwk[name]]],
+		),
+	) as JWK;
+
+const publicOf = (jwk: JWK): JWK => pick(jwk, ['kty', 'crv', 'x', 'y']);
 
 /** The RFC 7638 thumbprint of the key's public half (the `jkt` a server binds a token to). */
 export const dpopThumbprint = (key: DpopKey): Promise<string> =>
