@@ -1428,6 +1428,11 @@ preselect; `bunx alxia-react-router help check` fails the green bar when a
 screen has no flow, a flow cites an unknown route, or a capture is missing. See
 the [flow docs guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/help.md).
 
+`HelpPanel` (headless: your button and sheet; `load` and `loadSheet` run on the
+first open, one `onLoadError` and a retry on failure) and `GuideSheet` with
+`highestGuideRole` (the picked role and the guide URL of a role guide reader)
+are exported from the same entry point.
+
 ## A list whose state is the URL
 
 `@alxia/react-router/lists` (`react` and `react-router` are its only imports; every hook renders on the server)

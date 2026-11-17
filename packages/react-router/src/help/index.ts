@@ -6,10 +6,23 @@
  * `@alxia/react-router/help/check` (Node and Bun only).
  */
 export {
+	GuideSheet,
+	type GuideSheetProps,
+	type GuideSheetState,
+	highestGuideRole,
+} from './guide';
+export {
 	type HelpFlows,
 	type LoadHelpFlowsOptions,
 	loadHelpFlows,
 } from './load';
+export {
+	type HelpBundle,
+	HelpPanel,
+	type HelpPanelButtonState,
+	type HelpPanelProps,
+	type HelpPanelSheetProps,
+} from './panel';
 export { FlowFormatError, type ParsedFlow, parseFlow } from './parse-flow';
 export { useHelpFlows } from './react';
 export { type HelpAnswer, resolveHelp } from './resolve';

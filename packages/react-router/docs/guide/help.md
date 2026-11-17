@@ -149,6 +149,65 @@ A `capture` is `{ name, alt, light: { 360, 1440 }, dark: { 360, 1440 } }`, the
 URLs of the four variants. `resolveHelp(help, routeIds, roles)` is the same
 without React, for a loader or a test.
 
+## The lazy panel: `HelpPanel`
+
+`HelpPanel` is the help button with its sheet, loaded on the first open: the
+flows (`load`, a dynamic import of `app/help.ts`) and the sheet's chunk
+(`loadSheet`) come together, so the docs stay out of the shell's bundle. It is
+headless (no UI library is a peer): the button and the sheet are yours, for
+example `HelpButton` and `HelpSheet` of `@softistx/material`.
+
+```tsx no-check
+import { HelpPanel } from '@alxia/react-router/help';
+
+<HelpPanel
+	load={() => import('../help').then((m) => ({ fr: m.helpFr, en: m.helpEn }))}
+	loadSheet={() => import('./help-sheet')}
+	language={language}
+	roles={roles}
+	renderButton={({ onOpen, open, loading }) => (
+		<button type="button" aria-expanded={open} aria-busy={loading} onClick={onOpen}>
+			Help
+		</button>
+	)}
+	onLoadError={() => toast.error('The help could not be loaded')}
+/>;
+```
+
+`./help-sheet` default-exports a component taking `{ help, roles, open,
+onOpenChange }` (`HelpPanelSheetProps`); `help` is the flows of `language`,
+or of `fallbackLanguage` (default `en`). A failure of either import calls
+`onLoadError` once, closes the panel, and the next open retries; opening twice
+while loading loads once. With no `roles` nothing is rendered.
+
+## The role guide: `GuideSheet`
+
+`GuideSheet` holds the state of a role guide reader: the picked role (always
+one of `roles`) and the PDF URL for it. The sheet, the role picker and the PDF
+reader are yours (it takes no PDF library). `highestGuideRole(roles, order)`
+gives the role to open on.
+
+```tsx no-check
+import { GuideSheet, highestGuideRole } from '@alxia/react-router/help';
+
+<GuideSheet
+	roles={guideRoles}
+	initialRole={highestGuideRole(guideRoles, ['admin', 'author', 'learner'])}
+	guideUrl={(role) => `/help/guide.pdf?role=${role}&lang=${language}`}
+>
+	{({ role, roles, canPick, setRole, file }) => (
+		<>
+			{canPick ? (
+				<select value={role} onChange={(e) => setRole(e.target.value)}>
+					{roles.map((id) => <option key={id}>{id}</option>)}
+				</select>
+			) : null}
+			<MyPdfReader key={file} file={file} />
+		</>
+	)}
+</GuideSheet>;
+```
+
 ## The coverage check
 
 ```
