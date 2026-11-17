@@ -89,8 +89,11 @@ export async function signInStep<L extends string, C, T extends object>(
 	const { errors, json } = flow.options;
 	// A cross-site post must never sign in or revoke (headers only).
 	samesitePost(json, request);
-	const stay = (formError: string, status: number) =>
-		data<SignInFormError<T>>({ ...extra, formError }, { status });
+	const stay = (
+		formError: string,
+		status: number,
+		wait?: { throttled: true; retryAfter?: number },
+	) => data<SignInFormError<T>>({ ...extra, formError, ...wait }, { status });
 	const unreachable = () =>
 		stay(unavailableMessage(flow.options, language), 503);
 	let answer: SignInAnswer;
@@ -103,7 +106,15 @@ export async function signInStep<L extends string, C, T extends object>(
 		if (!isApiErrorLike(error)) return unreachable();
 		const own = refused?.(error);
 		if (own instanceof Response) return own;
-		return stay(own ?? refusal.message, refusal.status);
+		// A throttled refusal also hands its wait to the page, beside the words.
+		const retryAfter = retryAfterOf(error);
+		const wait = isThrottledReason(error)
+			? {
+					throttled: true as const,
+					...(retryAfter === undefined ? {} : { retryAfter }),
+				}
+			: undefined;
+		return stay(own ?? refusal.message, refusal.status, wait);
 	}
 	return (
 		(await landReplacing(flow, answer, next, { request, context })) ??

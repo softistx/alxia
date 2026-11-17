@@ -798,6 +798,33 @@ The count is `attemptsLeftOf(error)` of
 [`@alxia/react-router/errors`](errors.md#the-tries-a-code-leaves), which
 reads janus's `extensions.attemptsLeft`.
 
+#### The wait, for a code field that locks itself
+
+`codeRefusal` still returns a string. `signInStep` tells a throttled refusal
+(`reason: 'throttled'`) by itself and adds the wait to its stayed answer,
+beside `formError`: `throttled: true` and, when the API gives the seconds,
+`retryAfter` (`retryAfterOf`, a whole number from 0). Both are optional and
+absent from any other refusal, as in the magic-link flow's answers.
+
+```ts
+const stayed = await signIn.signInStep(step, {
+	request, language, next, extra,
+	refused: (error) => signIn.codeRefusal(error, language),
+});
+// a throttled code: { ...extra, formError: 'Too many tries, wait 10 min.',
+//                     throttled: true, retryAfter: 600 }
+```
+
+On the page, hand them to the verification-code field, which locks Confirm
+and counts down:
+
+```tsx
+<VerificationCode
+	error={actionData?.throttled ? 'throttled' : actionData?.formError}
+	retryAfter={actionData?.retryAfter}
+/>
+```
+
 ## Signing out
 
 `signIn.signOut(request)` is the whole action of the example's sign-out route.
@@ -1975,9 +2002,11 @@ The types of `/session`:
 - `SignInAnswer` is what a step answers: `signedIn`, `secondFactor` or `other`.
 - `SignInFlowOptions` is what `signInFlow` takes, `SignInFlow` what it returns.
 - `SignInCodes` is its `codes` option: `invalidCode` and `challengeOver`.
-- `SignInFormError<T>` is `T & { formError: string }`, a form step's answer
-  when it stays on the page, and `SignInStayed<T>` is `signInStep`'s
-  `data(...)` return for it, with the status.
+- `SignInFormError<T>` is `T & { formError: string; throttled?: true;
+  retryAfter?: number }`, a form step's answer when it stays on the page
+  (a throttled refusal adds `throttled` and `retryAfter`), and
+  `SignInStayed<T>` is `signInStep`'s `data(...)` return for it, with the
+  status.
 - `SessionCookies`, `SessionCookiesOptions` and `CookieSession` are the cookies,
   their options and a session read from a request (`{ token, expiresAt }`).
 - `StepUpStepsOptions` is what `stepUpSteps` takes, `StepUpSteps` what it returns.

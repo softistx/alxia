@@ -53,6 +53,47 @@ describe('signInStep', () => {
 		expect(result.init.status).toBe(401);
 	});
 
+	describe('a throttled refusal', () => {
+		const throttled = (extensions: Record<string, unknown>) =>
+			refusal('CODE_INVALID', 'Wrong code', {
+				http: { status: 400 },
+				reason: 'throttled',
+				...extensions,
+			});
+		const run = async (error: unknown) => {
+			const { flow } = flowFor();
+			return body(
+				await flow.signInStep(() => Promise.reject(error), {
+					...step,
+					request: posting('/sign-in'),
+					refused: (e) => flow.codeRefusal(e, 'en'),
+				}),
+			);
+		};
+
+		test('carries throttled and retryAfter beside the worded wait', async () => {
+			const result = await run(throttled({ retryAfter: 600 }));
+			expect(result.data).toEqual({
+				method: 'code',
+				formError: 'Too many tries, wait 10 min.',
+				throttled: true,
+				retryAfter: 600,
+			});
+		});
+
+		test('without seconds, throttled alone', async () => {
+			const result = await run(throttled({}));
+			expect(result.data['throttled']).toBe(true);
+			expect('retryAfter' in result.data).toBe(false);
+		});
+
+		test('a plain refusal carries neither', async () => {
+			const result = await run(api(401));
+			expect('throttled' in result.data).toBe(false);
+			expect('retryAfter' in result.data).toBe(false);
+		});
+	});
+
 	test('refused returns a Response: that is the answer', async () => {
 		const { flow } = flowFor();
 		const gone = new Response(null, { status: 303 });
