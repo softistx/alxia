@@ -22,6 +22,7 @@ import type {
 	StepUpSteps,
 	StepUpStepsOptions,
 } from './step-up-types';
+import { isTimedWait } from './timed-wait';
 
 type Refused = Extract<StepUpConfirmAnswer, { ok: false }>;
 
@@ -99,17 +100,6 @@ function refusedCode<L extends string, C>(
 		locked: false,
 		message,
 	};
-}
-
-/** The API's `extensions.reason` of the first error (also in its `params`): `'throttled'` is a timed wait. */
-function reasonOf(error: ApiErrorLike): unknown {
-	const extensions = error.errors[0]?.extensions;
-	return extensions?.['reason'] ?? extensions?.params?.['reason'];
-}
-
-/** A 429, or a refusal whose `reason` is `'throttled'`: a rate limit asks to wait, whatever its code. */
-function isTimedWait(error: ApiErrorLike): boolean {
-	return error.status === 429 || reasonOf(error) === 'throttled';
 }
 
 /** The mail throttle's code, or a timed wait. */

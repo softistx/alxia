@@ -765,8 +765,34 @@ cross-site post is a 403 even when it is JSON, and a body of another shape is a
 | `CODE_INVALID` with `attemptsLeft: 3` | the message and `attemptsLeft(3, language)` |
 | `CODE_INVALID` with `attemptsLeft: 0` | `undefined`: the challenge is over, sign in again (with `whenNone`, the message and `whenNone` instead) |
 | `CODE_INVALID` with no count | the message alone |
+| any code with `reason: 'throttled'` (the account's code tries are limited) and `retryAfter: 840` | `throttled(14, language)`: "Too many tries, wait 14 min." (`retryAfter` rounded up to minutes, at least 1) |
+| `reason: 'throttled'` with no `retryAfter` | `throttled(undefined, language)`: "Try again later." |
 | `TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED` | `undefined` |
 | anything else | the message `errors` words |
+
+The default wording is « Trop d'essais, réessayez dans N min. » and
+« Réessayez plus tard. » in French (a `language` of `fr`, `fr-CA`, `fr_CH`),
+and "Too many tries, wait N min." and "Try again later." otherwise.
+
+`throttled` is an optional option of `signInFlow` beside `attemptsLeft`
+(`throttled(minutes: number | undefined, language)`). Without it the flow
+words the wait in English, or in French when `language` starts with `fr`. A
+throttled refusal wins over the tries left, `whenNone` and the challenge
+codes: the user is told to wait, not that the code is wrong.
+
+```ts
+signInFlow({
+	cookies,
+	errors,
+	json,
+	revoke,
+	attemptsLeft: (count, language) => t(language, 'tries-left', { count }),
+	throttled: (minutes, language) =>
+		minutes === undefined
+			? t(language, 'try-later')
+			: t(language, 'too-many-tries', { minutes }),
+});
+```
 
 The count is `attemptsLeftOf(error)` of
 [`@alxia/react-router/errors`](errors.md#the-tries-a-code-leaves), which

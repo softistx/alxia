@@ -78,6 +78,14 @@ export interface SignInFlowOptions<L extends string, C = undefined>
 	readonly cookies: SessionCookies<true>;
 	/** A refused code's tries left, worded ("3 tries left"). */
 	attemptsLeft(count: number, language: L): string;
+	/**
+	 * A throttled refusal's wait, worded ("too many tries, wait 14 min"):
+	 * `minutes` is `retryAfter` rounded up (at least 1), `undefined` when the
+	 * API sent none. English or French by default, by `language`.
+	 */
+	throttled?:
+		| ((minutes: number | undefined, language: L) => string)
+		| undefined;
 }
 
 /**
@@ -267,7 +275,10 @@ export interface FlowContext<L extends string, C = undefined> {
  * apart. A `FlowContext` is one; so is what `stepUpSteps` builds.
  */
 export interface CodeWording<L extends string> {
-	readonly options: Pick<SignInFlowOptions<L>, 'errors' | 'attemptsLeft'>;
+	readonly options: Pick<
+		SignInFlowOptions<L>,
+		'errors' | 'attemptsLeft' | 'throttled'
+	>;
 	readonly invalidCode: string;
 	readonly challengeOver: readonly string[];
 }

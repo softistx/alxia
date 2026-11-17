@@ -3,6 +3,7 @@ import {
 	type ApiErrorLike,
 	attemptsLeftOf,
 	isApiErrorLike,
+	retryAfterOf,
 } from '../errors/api-error';
 import type {
 	CodeWording,
@@ -15,9 +16,23 @@ import type {
 } from './flow-types';
 import { samesitePost } from './guard';
 import { landReplacing } from './land';
+import { isThrottledReason } from './timed-wait';
+
+/** The default wait wording: `minutes` is the `retryAfter` rounded up, `undefined` when the API sent none. */
+function throttledMessage(minutes: number | undefined, language: string) {
+	const french = /^fr(?:[-_]|$)/i.test(language);
+	if (minutes === undefined) {
+		return french ? 'Réessayez plus tard.' : 'Try again later.';
+	}
+	return french
+		? `Trop d'essais, réessayez dans ${minutes} min.`
+		: `Too many tries, wait ${minutes} min.`;
+}
 
 /**
  * A refused code's message, with the tries left when the API counts them;
+ * a refusal with `reason: 'throttled'` says how long to wait instead
+ * (`options.throttled`, else a default in English or French);
  * `undefined` when the challenge is over (gone, or no try left and no
  * `whenNone` to say instead) and the user must sign in again.
  */
@@ -27,6 +42,12 @@ export function codeRefusal<L extends string>(
 	language: L,
 	whenNone?: string,
 ): string | undefined {
+	if (isThrottledReason(error)) {
+		const seconds = retryAfterOf(error);
+		const minutes =
+			seconds === undefined ? undefined : Math.max(1, Math.ceil(seconds / 60));
+		return (options.throttled ?? throttledMessage)(minutes, language);
+	}
 	if (error.code !== invalidCode) {
 		return error.code && challengeOver.includes(error.code)
 			? undefined
