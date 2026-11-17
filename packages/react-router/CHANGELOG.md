@@ -1,5 +1,13 @@
 # @alxia/react-router
 
+## 0.77.0
+
+### Minor Changes
+
+- [#816](https://github.com/softistx/alxia/pull/816) [`cd17cbd`](https://github.com/softistx/alxia/commit/cd17cbd73144d5d2bde2b67d4c24c31598e07526) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `signInFlow`'s `codeRefusal` words a throttled second-factor refusal. A refusal with `reason: 'throttled'` now answers "Too many tries, wait N min." (`retryAfter` rounded up to minutes), or "Try again later." when the API sent no `retryAfter`, instead of the invalid-code text. Word it with the new optional `throttled(minutes, language)` option of `signInFlow` (English and French by default). [#813](https://github.com/softistx/alxia/issues/813)
+
+- [#815](https://github.com/softistx/alxia/pull/815) [`17bcc41`](https://github.com/softistx/alxia/commit/17bcc41a2293a532979714d12f3952388fc200ba) Thanks [@SteveGT96](https://github.com/SteveGT96)! - New `useLinkFragment({ drop? })` in `@alxia/react-router/session/react`, the fragment twin of `useLinkParam` for a mail link whose code travels after the `#` (`/accept#<code>`, which never reaches a server, a log or a `Referer`). It returns the decoded fragment, read once: `undefined` until the page has hydrated, `null` when absent or empty. `drop: true` removes it from the address bar with `history.replaceState` (history state, path and query kept), and the value survives React Strict Mode's second effect run. Renders on the server. Additive; `LinkFragmentOptions` is exported. Fixes [#812](https://github.com/softistx/alxia/issues/812).
+
 ## 0.76.0
 
 ### Minor Changes
