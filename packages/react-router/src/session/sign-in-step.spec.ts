@@ -260,6 +260,25 @@ describe('codeRefusal', () => {
 			);
 		});
 
+		test('a wait of 0 or 60 seconds is one minute', () => {
+			const { flow } = flowFor();
+			for (const retryAfter of [0, 60]) {
+				expect(flow.codeRefusal(throttled({ retryAfter }), 'en')).toBe(
+					'Too many tries, wait 1 min.',
+				);
+			}
+		});
+
+		test('fr-CA is French and fry is English', () => {
+			const { flow } = flowFor();
+			expect(
+				flow.codeRefusal(throttled({ retryAfter: 840 }), 'fr-CA' as never),
+			).toBe("Trop d'essais, réessayez dans 14 min.");
+			expect(
+				flow.codeRefusal(throttled({ retryAfter: 840 }), 'fry' as never),
+			).toBe('Too many tries, wait 14 min.');
+		});
+
 		test('is worded in French by default', () => {
 			const { flow } = flowFor();
 			expect(flow.codeRefusal(throttled({ retryAfter: 840 }), 'fr')).toBe(

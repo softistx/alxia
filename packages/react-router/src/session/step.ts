@@ -20,7 +20,7 @@ import { isThrottledReason } from './timed-wait';
 
 /** The default wait wording: `minutes` is the `retryAfter` rounded up, `undefined` when the API sent none. */
 function throttledMessage(minutes: number | undefined, language: string) {
-	const french = language.toLowerCase().startsWith('fr');
+	const french = /^fr(?:[-_]|$)/i.test(language);
 	if (minutes === undefined) {
 		return french ? 'Réessayez plus tard.' : 'Try again later.';
 	}

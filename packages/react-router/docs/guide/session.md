@@ -770,6 +770,10 @@ cross-site post is a 403 even when it is JSON, and a body of another shape is a
 | `TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED` | `undefined` |
 | anything else | the message `errors` words |
 
+The default wording is « Trop d'essais, réessayez dans N min. » and
+« Réessayez plus tard. » in French (a `language` of `fr`, `fr-CA`, `fr_CH`),
+and "Too many tries, wait N min." and "Try again later." otherwise.
+
 `throttled` is an optional option of `signInFlow` beside `attemptsLeft`
 (`throttled(minutes: number | undefined, language)`). Without it the flow
 words the wait in English, or in French when `language` starts with `fr`. A
