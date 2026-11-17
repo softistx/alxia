@@ -1,5 +1,11 @@
 # @alxia/react-router
 
+## 0.78.0
+
+### Minor Changes
+
+- [#820](https://github.com/softistx/alxia/pull/820) [`19810c1`](https://github.com/softistx/alxia/commit/19810c1fe5c0beb435a82afd90a0409a5200aa19) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `signInFlow`'s `signInStep` carries the wait of a throttled refusal (`reason: 'throttled'`) in its stayed answer: `throttled: true` and `retryAfter` (seconds, when the API gives them) beside `formError`, so a verification-code field can lock Confirm for the wait. Additive: `codeRefusal` still returns a string, and `SignInFormError` gains two optional members.
+
 ## 0.77.1
 
 ### Patch Changes
