@@ -87,7 +87,10 @@ export function deviceKind(ua: string | null): DeviceKind | null {
  * `options.fallback`. The names are product names, not translated;
  * `options.separator` replaces the English ` on `.
  */
-export function describeDevice(ua: string | null, options?: DescribeDeviceOptions): string | null {
+export function describeDevice(
+	ua: string | null,
+	options?: DescribeDeviceOptions,
+): string | null {
 	const text = ua?.trim();
 	if (!text) {
 		return null;
@@ -97,5 +100,7 @@ export function describeDevice(ua: string | null, options?: DescribeDeviceOption
 	if (browser && system) {
 		return `${browser}${options?.separator ?? ' on '}${system}`;
 	}
-	return browser ?? system ?? options?.fallback ?? text.slice(0, FALLBACK_LENGTH);
+	return (
+		browser ?? system ?? options?.fallback ?? text.slice(0, FALLBACK_LENGTH)
+	);
 }

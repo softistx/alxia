@@ -98,17 +98,25 @@ describe('describeDevice options', () => {
 	});
 
 	test('a separator replaces the English " on "', () => {
-		expect(describeDevice(MAC, { separator: ' sur ' })).toBe('Chrome sur macOS');
+		expect(describeDevice(MAC, { separator: ' sur ' })).toBe(
+			'Chrome sur macOS',
+		);
 		expect(describeDevice(MAC, { separator: ' · ' })).toBe('Chrome · macOS');
 	});
 
 	test('the separator leaves a lone browser or system alone', () => {
-		expect(describeDevice('Chrome/120.0', { separator: ' sur ' })).toBe('Chrome');
+		expect(describeDevice('Chrome/120.0', { separator: ' sur ' })).toBe(
+			'Chrome',
+		);
 	});
 
 	test('a fallback replaces the raw string of an unknown agent', () => {
-		expect(describeDevice('curl/8.4.0', { fallback: 'Unknown device' })).toBe('Unknown device');
-		expect(describeDevice(MAC, { fallback: 'Unknown device' })).toBe('Chrome on macOS');
+		expect(describeDevice('curl/8.4.0', { fallback: 'Unknown device' })).toBe(
+			'Unknown device',
+		);
+		expect(describeDevice(MAC, { fallback: 'Unknown device' })).toBe(
+			'Chrome on macOS',
+		);
 	});
 
 	test('a fallback does not turn a blank agent into text', () => {
@@ -124,7 +132,11 @@ describe('deviceKind and parseDevice', () => {
 		['Android phone', ANDROID_PHONE, 'phone'],
 		['Android tablet (no Mobile token)', ANDROID_TABLET, 'tablet'],
 		['Mac', MAC, 'computer'],
-		['Windows', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0 Safari/537.36', 'computer'],
+		[
+			'Windows',
+			'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0 Safari/537.36',
+			'computer',
+		],
 	] as const)('%s is a %s', (_name, ua, kind) => {
 		expect(deviceKind(ua)).toBe(kind);
 	});
@@ -136,8 +148,16 @@ describe('deviceKind and parseDevice', () => {
 	});
 
 	test('parseDevice returns the parts', () => {
-		expect(parseDevice(IPHONE)).toEqual({ browser: 'Safari', system: 'iOS', kind: 'phone' });
-		expect(parseDevice('Chrome/120.0')).toEqual({ browser: 'Chrome', system: undefined, kind: null });
+		expect(parseDevice(IPHONE)).toEqual({
+			browser: 'Safari',
+			system: 'iOS',
+			kind: 'phone',
+		});
+		expect(parseDevice('Chrome/120.0')).toEqual({
+			browser: 'Chrome',
+			system: undefined,
+			kind: null,
+		});
 		expect(parseDevice('curl/8.4.0')).toBeNull();
 		expect(parseDevice(null)).toBeNull();
 	});
