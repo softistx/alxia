@@ -23,6 +23,7 @@ export {
 	type HelpPanelButtonState,
 	type HelpPanelProps,
 	type HelpPanelSheetProps,
+	type HelpPanelSheetPropsProp,
 } from './panel';
 export { FlowFormatError, type ParsedFlow, parseFlow } from './parse-flow';
 export { useHelpFlows } from './react';

@@ -32,12 +32,22 @@ export interface HelpPanelButtonState {
 	readonly loading: boolean;
 }
 
-export interface HelpPanelProps {
+/**
+ * The `sheetProps` prop: required when the sheet takes extra props (`Extra`
+ * has keys), absent otherwise.
+ */
+export type HelpPanelSheetPropsProp<Extra extends object> = [
+	keyof Extra,
+] extends [never]
+	? { readonly sheetProps?: undefined }
+	: { readonly sheetProps: Extra };
+
+export type HelpPanelProps<Extra extends object = Record<never, never>> = {
 	/** A dynamic import of the flows per language, called on the first open. */
 	readonly load: () => Promise<HelpBundle>;
 	/** A dynamic import of the sheet (default export), loaded with the flows. */
 	readonly loadSheet: () => Promise<{
-		readonly default: ComponentType<HelpPanelSheetProps>;
+		readonly default: ComponentType<HelpPanelSheetProps & Extra>;
 	}>;
 	/** The viewer's language. */
 	readonly language: string;
@@ -49,7 +59,7 @@ export interface HelpPanelProps {
 	readonly renderButton: (state: HelpPanelButtonState) => ReactNode;
 	/** Called once per failed load (show a toast); the next open retries. */
 	readonly onLoadError: (error: unknown) => void;
-}
+} & HelpPanelSheetPropsProp<Extra>;
 
 /**
  * The help button with its sheet, loaded lazily. The first open loads the
@@ -58,13 +68,20 @@ export interface HelpPanelProps {
  * in a row never load twice. Headless: the button and the sheet are the app's
  * own components (`@softistx/material`'s `HelpButton` and `HelpSheet`, say). A bundle with
  * neither `language` nor `fallbackLanguage` leaves the panel on `loading`.
+ *
+ * `sheetProps` hands the sheet data of the app (the current record, say),
+ * typed by the sheet's own props: the sheet receives it next to `help`,
+ * `roles`, `open` and `onOpenChange`, which it cannot override, and it follows
+ * the value of every render.
  */
-export function HelpPanel(props: HelpPanelProps): ReactNode {
+export function HelpPanel<Extra extends object = Record<never, never>>(
+	props: HelpPanelProps<Extra>,
+): ReactNode {
 	const { load, loadSheet, language, roles, renderButton, onLoadError } = props;
 	const fallbackLanguage = props.fallbackLanguage ?? 'en';
 	const [loaded, setLoaded] = useState<{
 		readonly bundle: HelpBundle;
-		readonly Sheet: ComponentType<HelpPanelSheetProps>;
+		readonly Sheet: ComponentType<HelpPanelSheetProps & Extra>;
 	} | null>(null);
 	const [open, setOpen] = useState(false);
 	const loading = useRef(false);
@@ -118,11 +135,12 @@ export function HelpPanel(props: HelpPanelProps): ReactNode {
 		renderButton({ onOpen, open, loading: open && !help }),
 		loaded && help
 			? createElement(loaded.Sheet, {
+					...props.sheetProps,
 					help,
 					roles,
 					open,
 					onOpenChange: setOpen,
-				})
+				} as HelpPanelSheetProps & Extra)
 			: null,
 	);
 }

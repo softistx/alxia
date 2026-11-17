@@ -11,7 +11,12 @@ import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { highestGuideRole, useGuideRole } from './guide';
 import type { HelpFlows } from './load';
-import { type HelpBundle, HelpPanel, type HelpPanelProps } from './panel';
+import {
+	type HelpBundle,
+	HelpPanel,
+	type HelpPanelProps,
+	type HelpPanelSheetProps,
+} from './panel';
 
 const globals = globalThis as Record<string, unknown>;
 const KEYS = ['window', 'document', 'navigator', 'HTMLElement', 'Node'];
@@ -144,6 +149,45 @@ describe('HelpPanel', () => {
 		await act(async () => gate.resolve({ en: flows }));
 		await flush();
 		expect(c.querySelector('#help')?.textContent).toBe('true:false');
+	});
+
+	test('sheetProps reach the sheet next to the panel props', async () => {
+		const seen: Array<{ item: string; roles: readonly string[] }> = [];
+		const Sheet = (p: HelpPanelSheetProps & { item: string }) => {
+			seen.push({ item: p.item, roles: p.roles });
+			return createElement('p', { id: 'sheet' }, p.item);
+		};
+		const { props } = setup();
+		const { loadSheet: _unused, ...rest } = props;
+		const panel = (item: string) =>
+			createElement(HelpPanel<{ item: string }>, {
+				...rest,
+				loadSheet: async () => ({ default: Sheet }),
+				sheetProps: { item },
+			});
+		const root = await mount(panel('a'));
+		await click(root, '#help');
+		await flush();
+		expect(root.querySelector('#sheet')?.textContent).toBe('a');
+		expect(seen.at(-1)).toEqual({ item: 'a', roles: ['admin'] });
+	});
+
+	test('sheetProps cannot override the panel props', async () => {
+		const { props } = setup({
+			loadSheet: async () => ({
+				default: (p: HelpPanelSheetProps) =>
+					createElement('p', { id: 'sheet' }, p.open ? 'open' : 'closed'),
+			}),
+		});
+		const c = await mount(
+			createElement(HelpPanel, {
+				...props,
+				sheetProps: { open: false } as never,
+			}),
+		);
+		await click(c, '#help');
+		await flush();
+		expect(c.querySelector('#sheet')?.textContent).toBe('open');
 	});
 
 	test('the sheet closes through onOpenChange(false)', async () => {
@@ -287,3 +331,29 @@ describe('useGuideRole', () => {
 		expect(state).toMatchObject({ role: 'a', canPick: false });
 	});
 });
+
+// Type-level checks (run by `tsc`): the sheet's extra props decide whether
+// `sheetProps` is required.
+declare const sheetWithItem: () => Promise<{
+	default: (p: HelpPanelSheetProps & { item: string }) => null;
+}>;
+declare const plainSheet: () => Promise<{
+	default: (p: HelpPanelSheetProps) => null;
+}>;
+declare const base: Omit<HelpPanelProps, 'loadSheet' | 'sheetProps'>;
+export const typeChecks = () => [
+	createElement(HelpPanel, {
+		...base,
+		loadSheet: sheetWithItem,
+		sheetProps: { item: 'a' },
+	}),
+	// @ts-expect-error the sheet needs `item`
+	createElement(HelpPanel, { ...base, loadSheet: sheetWithItem }),
+	createElement(HelpPanel, {
+		...base,
+		loadSheet: sheetWithItem,
+		// @ts-expect-error `item` is a string
+		sheetProps: { item: 1 },
+	}),
+	createElement(HelpPanel, { ...base, loadSheet: plainSheet }),
+];
