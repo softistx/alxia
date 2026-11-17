@@ -1,5 +1,11 @@
 # @alxia/react-router
 
+## 0.74.0
+
+### Minor Changes
+
+- [#803](https://github.com/softistx/alxia/pull/803) [`a42a20f`](https://github.com/softistx/alxia/commit/a42a20fd3ef2e4dfd9de05de3fab71fa3a80dc8a) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `@alxia/react-router/help` exports `HelpPanel`, the help button with its sheet loaded on the first open (flows and sheet chunk together, one `onLoadError` and a retry on failure, no double load), and `useGuideRole` with `highestGuideRole`, the picked role and guide URL of a role guide reader. Both are headless: the button, the sheet, the role picker and the PDF reader stay the app's own components. Fixes [#802](https://github.com/softistx/alxia/issues/802).
+
 ## 0.73.0
 
 ### Minor Changes
