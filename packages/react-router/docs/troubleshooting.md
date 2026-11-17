@@ -3456,6 +3456,19 @@ throttled refusal read as a wrong code.
 tries, wait N min." (N is `retryAfter` rounded up to minutes), or "Try again
 later." with no `retryAfter`. Word it yourself with `signInFlow({ throttled })`.
 
+### The code field's Confirm stays enabled during a throttled wait
+
+**When:** the sign-in's second-factor page shows "Too many tries, wait N min."
+but Confirm can still be pressed, on a version before 0.78.
+
+**Why:** `signInStep`'s stayed answer carried only `formError`; the wait in
+seconds never reached the page.
+
+**Fix:** update `@alxia/react-router`. A throttled refusal (`reason:
+'throttled'`) now adds `throttled: true` and `retryAfter` (seconds, when the
+API gives them) beside `formError`: pass `error="throttled"` and `retryAfter`
+to the code field.
+
 ### The step-up dialog stays on "confirming" after the code was accepted
 
 **Why:** `useStepUpReplay` keeps the dialog open, confirming, until the answer

@@ -24,8 +24,19 @@ export type SignInAnswer =
 	  }
 	| { readonly status: 'other' };
 
-/** What a sign-in form's action answers when it stays on the page. */
-export type SignInFormError<T = object> = T & { formError: string };
+/**
+ * What a sign-in form's action answers when it stays on the page. A refusal
+ * with `reason: 'throttled'` (a code asked too often) also carries
+ * `throttled: true` and, when the API gives the seconds, `retryAfter`, so a
+ * verification-code field can lock itself for the wait.
+ */
+export type SignInFormError<T = object> = T & {
+	formError: string;
+	/** The API held the step back for asking too often (`reason: 'throttled'`). */
+	throttled?: true;
+	/** A throttled step: the seconds to wait (a whole number from 0), when the API says. */
+	retryAfter?: number;
+};
 
 /** The codes the flow tells apart; `@softistx/janus`'s by default. */
 export interface SignInCodes {
