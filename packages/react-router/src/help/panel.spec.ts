@@ -160,7 +160,7 @@ describe('HelpPanel', () => {
 		const { props } = setup();
 		const { loadSheet: _unused, ...rest } = props;
 		const panel = (item: string) =>
-			createElement(HelpPanel<{ item: string }>, {
+			createElement(HelpPanel<HelpPanelSheetProps & { item: string }>, {
 				...rest,
 				loadSheet: async () => ({ default: Sheet }),
 				sheetProps: { item },
@@ -342,18 +342,20 @@ declare const plainSheet: () => Promise<{
 }>;
 declare const base: Omit<HelpPanelProps, 'loadSheet' | 'sheetProps'>;
 export const typeChecks = () => [
-	createElement(HelpPanel, {
+	HelpPanel({
 		...base,
 		loadSheet: sheetWithItem,
 		sheetProps: { item: 'a' },
 	}),
 	// @ts-expect-error the sheet needs `item`
-	createElement(HelpPanel, { ...base, loadSheet: sheetWithItem }),
-	createElement(HelpPanel, {
+	HelpPanel({ ...base, loadSheet: sheetWithItem }),
+	HelpPanel({
 		...base,
 		loadSheet: sheetWithItem,
 		// @ts-expect-error `item` is a string
 		sheetProps: { item: 1 },
 	}),
-	createElement(HelpPanel, { ...base, loadSheet: plainSheet }),
+	HelpPanel({ ...base, loadSheet: plainSheet }),
+	// @ts-expect-error a sheet without extra props takes no sheetProps
+	HelpPanel({ ...base, loadSheet: plainSheet, sheetProps: { item: 'a' } }),
 ];

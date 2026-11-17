@@ -32,22 +32,30 @@ export interface HelpPanelButtonState {
 	readonly loading: boolean;
 }
 
+/** The props a sheet takes beyond `HelpPanelSheetProps`. */
+export type HelpPanelSheetExtra<Sheet extends HelpPanelSheetProps> = Omit<
+	Sheet,
+	keyof HelpPanelSheetProps
+>;
+
 /**
- * The `sheetProps` prop: required when the sheet takes extra props (`Extra`
- * has keys), absent otherwise.
+ * The `sheetProps` prop: required when the sheet takes extra props (`Sheet`
+ * has keys beyond `HelpPanelSheetProps`), absent otherwise.
  */
-export type HelpPanelSheetPropsProp<Extra extends object> = [
-	keyof Extra,
+export type HelpPanelSheetPropsProp<Sheet extends HelpPanelSheetProps> = [
+	keyof HelpPanelSheetExtra<Sheet>,
 ] extends [never]
 	? { readonly sheetProps?: undefined }
-	: { readonly sheetProps: Extra };
+	: { readonly sheetProps: HelpPanelSheetExtra<Sheet> };
 
-export type HelpPanelProps<Extra extends object = Record<never, never>> = {
+export type HelpPanelProps<
+	Sheet extends HelpPanelSheetProps = HelpPanelSheetProps,
+> = {
 	/** A dynamic import of the flows per language, called on the first open. */
 	readonly load: () => Promise<HelpBundle>;
 	/** A dynamic import of the sheet (default export), loaded with the flows. */
 	readonly loadSheet: () => Promise<{
-		readonly default: ComponentType<HelpPanelSheetProps & Extra>;
+		readonly default: ComponentType<Sheet>;
 	}>;
 	/** The viewer's language. */
 	readonly language: string;
@@ -59,7 +67,7 @@ export type HelpPanelProps<Extra extends object = Record<never, never>> = {
 	readonly renderButton: (state: HelpPanelButtonState) => ReactNode;
 	/** Called once per failed load (show a toast); the next open retries. */
 	readonly onLoadError: (error: unknown) => void;
-} & HelpPanelSheetPropsProp<Extra>;
+} & HelpPanelSheetPropsProp<Sheet>;
 
 /**
  * The help button with its sheet, loaded lazily. The first open loads the
@@ -74,14 +82,14 @@ export type HelpPanelProps<Extra extends object = Record<never, never>> = {
  * `roles`, `open` and `onOpenChange`, which it cannot override, and it follows
  * the value of every render.
  */
-export function HelpPanel<Extra extends object = Record<never, never>>(
-	props: HelpPanelProps<Extra>,
-): ReactNode {
+export function HelpPanel<
+	Sheet extends HelpPanelSheetProps = HelpPanelSheetProps,
+>(props: HelpPanelProps<Sheet>): ReactNode {
 	const { load, loadSheet, language, roles, renderButton, onLoadError } = props;
 	const fallbackLanguage = props.fallbackLanguage ?? 'en';
 	const [loaded, setLoaded] = useState<{
 		readonly bundle: HelpBundle;
-		readonly Sheet: ComponentType<HelpPanelSheetProps & Extra>;
+		readonly Sheet: ComponentType<Sheet>;
 	} | null>(null);
 	const [open, setOpen] = useState(false);
 	const loading = useRef(false);
@@ -140,7 +148,7 @@ export function HelpPanel<Extra extends object = Record<never, never>>(
 					roles,
 					open,
 					onOpenChange: setOpen,
-				} as HelpPanelSheetProps & Extra)
+				} as unknown as Sheet)
 			: null,
 	);
 }

@@ -22,6 +22,7 @@ export {
 	HelpPanel,
 	type HelpPanelButtonState,
 	type HelpPanelProps,
+	type HelpPanelSheetExtra,
 	type HelpPanelSheetProps,
 	type HelpPanelSheetPropsProp,
 } from './panel';

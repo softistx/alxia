@@ -198,7 +198,7 @@ export default function Sheet({ help, roles, open, onOpenChange }: HelpPanelShee
 
 The sheet often needs something only the screen knows (the current record, say,
 to preselect a flow). `sheetProps` hands it over, typed by the sheet's own
-props: `HelpPanel` is generic over the extra props of the sheet `loadSheet`
+props: `HelpPanel` is generic over the props of the sheet `loadSheet`
 resolves, and `sheetProps` is required exactly when the sheet takes some.
 
 ```tsx no-check
