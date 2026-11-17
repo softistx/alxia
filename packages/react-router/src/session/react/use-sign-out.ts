@@ -1,6 +1,5 @@
 import { useCallback, useState } from 'react';
 import { useNavigation, useSubmit } from 'react-router';
-import { HOME, safeNext } from '../model/safe-next';
 
 /** Where `signInFlow`'s sign-out action is mounted unless the app says otherwise. */
 export const SIGN_OUT_PATH = '/sign-out';
@@ -27,11 +26,16 @@ export interface SignOutCall {
 	readonly next?: string;
 }
 
-/** The JSON body to post: `{ next }` for a safe `next`, `{}` otherwise. */
+/**
+ * The JSON body to post: `{ next }` for a path of the site, `{}` otherwise.
+ * This page imports nothing of the server's side, so it only keeps the
+ * obvious shape (`/path`, not `//host` or `/\host`); `signIn.signOut` runs
+ * `safeNext` on what arrives, and it is the guard that counts.
+ */
 export function signOutBody(next: string | undefined): { next?: string } {
 	if (next === undefined) return {};
-	const safe = safeNext(next);
-	return safe === HOME ? {} : { next: safe };
+	const local = /^\/(?![/\\])/.test(next) && next.length <= 2000;
+	return local && next !== '/' ? { next } : {};
 }
 
 /**

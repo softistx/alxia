@@ -88,8 +88,8 @@ function nextOfBody(body: unknown): string {
 }
 
 /**
- * Ends the session and goes to the sign-in page (`?signed-out=1`, plus the
- * body's `next` when it is a safe path of the site), or to `to`. The body is read as JSON first: JSON and same-origin only, so
+ * Ends the session and goes to the sign-in page (`?signed-out=1`, plus
+ * the body's `next` when it is a safe path), or to `to`. The body is read as JSON first: JSON and same-origin only, so
  * another site cannot sign the user out.
  */
 export async function signOut<L extends string, C>(

@@ -1570,7 +1570,7 @@ the package already has) and nothing else; every hook renders on the server.
 
 ### `useSignOut`
 
-Posts `{}` as JSON to the sign-out route (the one `signIn.signOut` serves; JSON
+Posts `{}` (or `{ next }`, below) as JSON to the sign-out route (the one `signIn.signOut` serves; JSON
 and same-origin only), wherever the control is. `busy` is true from the call
 until the navigation it starts has ended, so the button can show it.
 
