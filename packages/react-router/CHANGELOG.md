@@ -1,5 +1,11 @@
 # @alxia/react-router
 
+## 0.75.0
+
+### Minor Changes
+
+- [#806](https://github.com/softistx/alxia/pull/806) [`29b11e8`](https://github.com/softistx/alxia/commit/29b11e824576455bcf50530f679d5e979ef7c413) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `HelpPanel` takes `sheetProps`, forwarded to the lazily loaded sheet next to `help`, `roles`, `open` and `onOpenChange` (which it cannot override). `HelpPanel` is generic over the sheet's props: `sheetProps` is required when the sheet declares props beyond `HelpPanelSheetProps`, typed by them, and absent otherwise. `HelpPanelProps` is now generic over the sheet's props (`HelpPanelProps<Sheet>`, defaulting to `HelpPanelSheetProps`, so existing code compiles unchanged), and `HelpPanelSheetExtra` and `HelpPanelSheetPropsProp` are exported. No React context of the app is needed to give the sheet data. Fixes [#805](https://github.com/softistx/alxia/issues/805).
+
 ## 0.74.0
 
 ### Minor Changes
