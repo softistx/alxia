@@ -1,11 +1,18 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Window } from 'happy-dom';
-import { act, createElement, type ReactNode, useEffect } from 'react';
+import {
+	act,
+	createElement,
+	type ReactNode,
+	StrictMode,
+	useEffect,
+} from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { createMemoryRouter, RouterProvider, redirect } from 'react-router';
 import { z } from 'zod';
 import { useCodeField } from './use-code-field';
+import { useLinkFragment } from './use-link-fragment';
 import { useLinkParam } from './use-link-param';
 import { signOutAfter, useSignOut } from './use-sign-out';
 
@@ -185,6 +192,76 @@ describe('useLinkParam', () => {
 		);
 		expect(renderToString(createElement(RouterProvider, { router }))).toContain(
 			'abc',
+		);
+	});
+});
+
+describe('useLinkFragment', () => {
+	test('reads the decoded fragment, undefined before the effect, and leaves the address bar alone by default', async () => {
+		const seen: Array<string | null | undefined> = [];
+		function Page() {
+			seen.push(useLinkFragment());
+			return null;
+		}
+		win.happyDOM.setURL('https://app.test/reset?keep=1#a%20b');
+		await mount(createElement(Page));
+		expect(seen[0]).toBeUndefined();
+		expect(seen.at(-1)).toBe('a b');
+		expect(win.location.hash).toBe('#a%20b');
+	});
+
+	test('drop removes only the fragment; the path, the query and the history state stay', async () => {
+		let seen: string | null | undefined;
+		function Page() {
+			seen = useLinkFragment({ drop: true });
+			return null;
+		}
+		win.happyDOM.setURL('https://app.test/reset?keep=1#code123');
+		win.history.replaceState({ k: 1 }, '', win.location.href);
+		await mount(createElement(Page));
+		expect(seen).toBe('code123');
+		expect(win.location.hash).toBe('');
+		expect(win.location.pathname + win.location.search).toBe('/reset?keep=1');
+		expect(win.history.state).toEqual({ k: 1 });
+	});
+
+	test('survives Strict Mode, whose second effect run finds the fragment gone', async () => {
+		let seen: string | null | undefined;
+		function Page() {
+			seen = useLinkFragment({ drop: true });
+			return null;
+		}
+		win.happyDOM.setURL('https://app.test/reset#code123');
+		await mount(createElement(StrictMode, null, createElement(Page)));
+		expect(win.location.hash).toBe('');
+		expect(seen).toBe('code123');
+	});
+
+	test('absent or empty is null, and a malformed escape is kept as is', async () => {
+		const seen: Array<string | null | undefined> = [];
+		function Page() {
+			seen.push(useLinkFragment({ drop: true }));
+			return null;
+		}
+		win.happyDOM.setURL('https://app.test/reset#');
+		await mount(createElement(Page));
+		expect(seen.at(-1)).toBeNull();
+		seen.length = 0;
+		win.happyDOM.setURL('https://app.test/reset#100%zz');
+		await mount(createElement(Page));
+		expect(seen.at(-1)).toBe('100%zz');
+	});
+
+	test('renders on the server with nothing read', () => {
+		function Page() {
+			return createElement('p', null, String(useLinkFragment({ drop: true })));
+		}
+		const router = createMemoryRouter(
+			[{ path: '/reset', element: createElement(Page) }],
+			{ initialEntries: ['/reset'] },
+		);
+		expect(renderToString(createElement(RouterProvider, { router }))).toContain(
+			'undefined',
 		);
 	});
 });

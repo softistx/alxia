@@ -14,7 +14,7 @@ number on it. Every release, with each change it made, is in
   files](guide/beside-the-pages.md#compressed).
 
 - **`@alxia/react-router/session/react`: the page's hooks around the session
-  flows.** `useSignOut`, `useLinkParam` (a mail link's parameter, read once and optionally dropped
+  flows.** `useSignOut`, `useLinkParam`, `useLinkFragment` (a mail link's parameter, read once and optionally dropped
   from the address bar, or with `live: true` following the URL) and `useCodeField` /
   `useOnRefusal` (a one-code field that clears and refocuses on each refusal),
   so an app stops carrying its own copies. See the

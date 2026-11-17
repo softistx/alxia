@@ -25,6 +25,10 @@ export {
 	useCodeField,
 	useOnRefusal,
 } from './use-code-field';
+export {
+	type LinkFragmentOptions,
+	useLinkFragment,
+} from './use-link-fragment';
 export { type LinkParamOptions, useLinkParam } from './use-link-param';
 export {
 	type LinkAnswer,

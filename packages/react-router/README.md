@@ -1024,7 +1024,7 @@ has the rest.
 An app that renders its pages and calls a GraphQL API that signs users in
 with `@softistx/janus` keeps the API's token in its own HttpOnly cookie.
 `@alxia/react-router/session` holds that session's server side, built on
-`/errors`; `/session/react` holds the page's hooks around it (`useSignOut`, `useLinkParam`,
+`/errors`; `/session/react` holds the page's hooks around it (`useSignOut`, `useLinkParam`, `useLinkFragment`,
 `useCodeField`); `/session/model` imports nothing and is safe in a component.
 `/session` and `/session/model` add no peer; `/session/react` needs `react`, an optional peer.
 
@@ -1866,6 +1866,7 @@ From `@alxia/react-router/session/react` (`react` and `react-router` are its onl
 | `useSignOut({ action?, before?, next? })` | `{ signOut(call?), busy }`: posts `{}` (or `{ next }`) as JSON to `action` (default `/sign-out`) after `before()`, whose failure never keeps the user signed in; `busy` until the navigation ends. `next` (or `signOut({ next })`, which wins) is the path to come back to after signing in again: the sign-out action redirects to `/sign-in?signed-out=1&next=…`; a path that leaves the site is dropped |
 | `SIGN_OUT_PATH`, `SignOutOptions`, `SignOutCall`, `signOutBody(next)`, `signOutAfter(before, submit)` | `/sign-out`, the options, a call's, the body posted (`{}` for an unsafe `next`), and the step `useSignOut` is built on |
 | `useLinkPost()`, `refusalOf(answer)`, `LinkAnswer`, `LinkPostOptions`, `LinkRefusal` | `{ send, busy }`: `send(body)` posts JSON to the page's action (`useLinkPost({ action })` or `send(body, { action })` post to another route's, such as a resource route) and resolves the form refusal `{ form?, retryAfter?, email? }` (from the answer's `formError`, `retryAfter`, `fieldErrors.email`), or `undefined` when nothing was refused or a navigation aborted the post; any other failure rejects. `refusalOf` is the pure mapping |
+| `useLinkFragment({ drop? }?)`, `LinkFragmentOptions` | the fragment a mail link carries (`/accept#<code>`, which never reaches a server or a `Referer`), decoded, read once: `undefined` until hydrated, `null` when absent or empty; `drop: true` removes it from the address bar with `history.replaceState`; the value survives Strict Mode's second effect run |
 | `useLinkParam(name, { drop?, live? }?)`, `LinkParamOptions` | a mail link's query parameter, read once (`null` when absent or empty); `drop: true` removes it from the address bar with `history.replaceState`; `live: true` follows the URL, for a parameter a redirect adds to the same mounted route |
 | `useCodeField(schema, refusal)`, `CodeField`, `CodeSchema` | a one-code field with no form library: `{ code, setCode, ref, error, check() }` over a synchronous Standard Schema; each new `refusal` object clears the refused code and focuses the input |
 | `useStepUpReplay({ answer, replay, request, confirm, action?, spendsCode? })`, `StepUpReplayOptions` | a refusal carrying `stepUp` opens the step-up; `request` and `confirm` are your own typed `post`s (a `StepUpChannel`: `post`, settled `answer`, `busy`, `reset?`); once the code is accepted `replay()` sends the refused action again, except an action that `spendsCode` after a second-factor step-up (then `confirmedNotice` is true until `action` changes to a new value, i.e. a new action is posted, or `cancel()`). A `replay()` that posts nothing leaves the dialog confirming: call `cancel()`. A cancel forgets late answers. Returns `{ open, dialogProps, cancel, confirmedNotice, stepUp }` |
@@ -1876,10 +1877,11 @@ From `@alxia/react-router/session/react` (`react` and `react-router` are its onl
 | `useOnRefusal(refusal, handler)` | the core under it, for any form library: `handler` runs once per new refusal, not for one present at mount |
 
 ```tsx
-import { useLinkParam, useLinkPost, useSignOut } from '@alxia/react-router/session/react';
+import { useLinkFragment, useLinkParam, useLinkPost, useSignOut } from '@alxia/react-router/session/react';
 
 const token = useLinkParam('token', { drop: true });
 const linked = useLinkParam('state', { live: true }); // follows a redirect to this same route
+const code = useLinkFragment({ drop: true }); // /accept#<code>: undefined until hydrated, then string | null
 const { signOut, busy } = useSignOut({ next: '/orders' }); // or signOut({ next }) per call
 const { send, busy: posting } = useLinkPost(); // send({ link }) resolves { form, retryAfter, email } | undefined
 ```

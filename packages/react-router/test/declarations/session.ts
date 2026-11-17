@@ -20,6 +20,7 @@ import {
 } from '@alxia/react-router/session';
 import {
 	useCodeField,
+	useLinkFragment,
 	useLinkParam,
 	useSignOut,
 } from '@alxia/react-router/session/react';
@@ -55,4 +56,9 @@ export const stepUp = stepUpSteps({
 export const links = authLinks({ signIn });
 
 // The page hooks: exported functions with inferred results.
-export const pageHooks = { useCodeField, useLinkParam, useSignOut };
+export const pageHooks = {
+	useCodeField,
+	useLinkFragment,
+	useLinkParam,
+	useSignOut,
+};
