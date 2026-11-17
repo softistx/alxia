@@ -194,6 +194,53 @@ export default function Sheet({ help, roles, open, onOpenChange }: HelpPanelShee
 }
 ```
 
+### Passing data to the sheet: `sheetProps`
+
+The sheet often needs something only the screen knows (the current record, say,
+to preselect a flow). `sheetProps` hands it over, typed by the sheet's own
+props: `HelpPanel` is generic over the props of the sheet `loadSheet` resolves.
+`sheetProps` is required when the sheet declares required props beyond
+`HelpPanelSheetProps`, optional when all of them are optional, and not allowed
+for a sheet without extras.
+
+```tsx
+// app/components/help-sheet.tsx
+import type { HelpPanelSheetProps } from '@alxia/react-router/help';
+
+export default function Sheet({
+	help,
+	open,
+	onOpenChange,
+	itemId,
+}: HelpPanelSheetProps & { itemId: string }) {
+	if (!open) return null;
+	return (
+		<aside aria-label="Help">
+			<p>Help for item {itemId}</p>
+			<p>{help.flows.length} flows</p>
+			<button type="button" onClick={() => onOpenChange(false)}>
+				Close
+			</button>
+		</aside>
+	);
+}
+```
+
+```tsx no-check
+// app/components/help-panel.tsx
+<HelpPanel
+	load={() => import('../help').then((m) => m.bundle)}
+	loadSheet={() => import('./help-sheet')}
+	sheetProps={{ itemId }}
+	/* language, roles, renderButton, onLoadError as above */
+/>;
+```
+
+`sheetProps` follows every render (an open sheet sees the new value), and it
+is spread first: it can never override `help`, `roles`, `open` or
+`onOpenChange`. A type error on `sheetProps` means it does not match what the
+sheet declares. No React context of your own is needed.
+
 `help` is the flows of `language`, or of `fallbackLanguage` (default `en`). A
 failure of either import (or a `loadSheet` module without a default export)
 calls `onLoadError` once, closes the panel, and the next open retries; opening

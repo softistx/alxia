@@ -1438,6 +1438,7 @@ import { HelpPanel } from '@alxia/react-router/help';
 <HelpPanel
 	load={() => import('./help').then((m) => m.bundle)}
 	loadSheet={() => import('./help-sheet')}
+	sheetProps={{ itemId }} // the sheet's own props: HelpPanelSheetProps & { itemId: string }
 	language={language}
 	roles={roles}
 	renderButton={({ onOpen }) => <button type="button" onClick={onOpen}>Help</button>}
@@ -1445,7 +1446,7 @@ import { HelpPanel } from '@alxia/react-router/help';
 />;
 ```
 
-A failure of either import calls `onLoadError` once and the next open retries.
+`sheetProps` reaches the sheet next to `help`, `roles`, `open` and `onOpenChange`. A failure of either import calls `onLoadError` once and the next open retries.
 The [flow docs guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/help.md#the-lazy-panel-helppanel)
 has the complete example and the [role guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/help.md#the-role-guide-useguiderole).
 
@@ -1939,7 +1940,7 @@ From `@alxia/react-router/help` (`react` and `react-router` are its only imports
 | --- | --- |
 | `loadHelpFlows({ docs, captures, lang, fallbackLang? })`, `HelpFlows`, `LoadHelpFlowsOptions` | parses and validates the `docs/flows/*.md` of `import.meta.glob` (`?raw`) and resolves each capture to its four URLs (`?url` glob); throws a `FlowFormatError` naming file and line |
 | `useHelpFlows(help, { roles })`, `resolveHelp(help, routeIds, roles)`, `HelpAnswer` | `{ flows, fallback, roles, role, allRoles, otherRoles }`: the flows citing a current route match (the role overviews when none does), the user's roles with a flow (the tabs), the one to preselect and the other roles; the shape of `HelpSheet` |
-| `HelpPanel(props)`, `HelpPanelProps`, `HelpPanelSheetProps`, `HelpPanelButtonState`, `HelpBundle` | the help button and its sheet, loaded on the first open: `load` (flows per language) and `loadSheet` (a module with a default export taking `{ help, roles, open, onOpenChange }`) together, one `onLoadError` and a retry on failure, no double load, nothing rendered without `roles`; `renderButton({ onOpen, open, loading })` draws the button; headless |
+| `HelpPanel(props)`, `HelpPanelProps`, `HelpPanelSheetProps`, `HelpPanelSheetExtra`, `HelpPanelSheetPropsProp`, `HelpPanelButtonState`, `HelpBundle` | the help button and its sheet, loaded on the first open: `load` (flows per language) and `loadSheet` (a module with a default export taking `HelpPanelSheetProps`) together, one `onLoadError` and a retry on failure, no double load, nothing rendered without `roles`; `renderButton({ onOpen, open, loading })` draws the button; headless. Generic over the sheet's props: `sheetProps` is forwarded to the sheet, required only when the sheet declares required extra props, and it cannot override `help`, `roles`, `open` or `onOpenChange` ([guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/help.md#passing-data-to-the-sheet-sheetprops)) |
 | `useGuideRole({ roles, initialRole, guideUrl })`, `UseGuideRoleOptions`, `GuideRoleState`, `highestGuideRole(roles, order, fallback?)` | `{ role, roles, canPick, setRole, file }`: the picked role (always one of `roles`) and `guideUrl(role)` for the PDF reader; `highestGuideRole` is the role to open on: the first of `order` the viewer may read, else their first role, else `fallback` (the last of `order`) |
 | `parseFlow(source, file)`, `FlowFormatError`, `HelpFlow`, `HelpStep`, `HelpCapture`, `captureFile(name, width, theme)`, `CAPTURE_WIDTHS`, `CAPTURE_THEMES`, `CaptureWidth`, `CaptureTheme`, `ParsedFlow` | one flow file and its types; a capture is `<name>.<1440\|360>.<light\|dark>.webp` |
 | `checkHelp({ root?, routes?, flows?, ignore?, config? })`, `readRouteConfig`, `flattenRoutes`, `matchesIgnore`, `routeId`, `RouteEntry`, `FlatRoute`, `CheckHelpOptions`, `CheckHelpResult`, `HelpProblem` | `/help/check`: fails on a screen route no flow covers (a flow citing a layout covers the screens under it), a route a flow cites that does not exist, a missing capture; also `alxia-react-router help check` |

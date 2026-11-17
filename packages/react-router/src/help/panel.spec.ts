@@ -11,7 +11,12 @@ import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { highestGuideRole, useGuideRole } from './guide';
 import type { HelpFlows } from './load';
-import { type HelpBundle, HelpPanel, type HelpPanelProps } from './panel';
+import {
+	type HelpBundle,
+	HelpPanel,
+	type HelpPanelProps,
+	type HelpPanelSheetProps,
+} from './panel';
 
 const globals = globalThis as Record<string, unknown>;
 const KEYS = ['window', 'document', 'navigator', 'HTMLElement', 'Node'];
@@ -56,7 +61,12 @@ async function mount(node: unknown) {
 		act(() => root.unmount());
 		container.remove();
 	});
-	return container;
+	return Object.assign(container, {
+		rerender: (next: unknown) =>
+			act(async () => {
+				root.render(next as never);
+			}),
+	});
 }
 const flush = () =>
 	act(async () => {
@@ -144,6 +154,48 @@ describe('HelpPanel', () => {
 		await act(async () => gate.resolve({ en: flows }));
 		await flush();
 		expect(c.querySelector('#help')?.textContent).toBe('true:false');
+	});
+
+	test('sheetProps reach the sheet next to the panel props', async () => {
+		const seen: Array<{ item: string; roles: readonly string[] }> = [];
+		const Sheet = (p: HelpPanelSheetProps & { item: string }) => {
+			seen.push({ item: p.item, roles: p.roles });
+			return createElement('p', { id: 'sheet' }, p.item);
+		};
+		const { props } = setup();
+		const { loadSheet: _unused, ...rest } = props;
+		const panel = (item: string) =>
+			createElement(HelpPanel<HelpPanelSheetProps & { item: string }>, {
+				...rest,
+				loadSheet: async () => ({ default: Sheet }),
+				sheetProps: { item },
+			});
+		const root = await mount(panel('a'));
+		await click(root, '#help');
+		await flush();
+		expect(root.querySelector('#sheet')?.textContent).toBe('a');
+		expect(seen.at(-1)).toEqual({ item: 'a', roles: ['admin'] });
+		await root.rerender(panel('b'));
+		expect(root.querySelector('#sheet')?.textContent).toBe('b');
+		expect(seen.at(-1)).toEqual({ item: 'b', roles: ['admin'] });
+	});
+
+	test('sheetProps cannot override the panel props', async () => {
+		const { props } = setup({
+			loadSheet: async () => ({
+				default: (p: HelpPanelSheetProps) =>
+					createElement('p', { id: 'sheet' }, p.open ? 'open' : 'closed'),
+			}),
+		});
+		const c = await mount(
+			createElement(HelpPanel, {
+				...props,
+				sheetProps: { open: false } as never,
+			}),
+		);
+		await click(c, '#help');
+		await flush();
+		expect(c.querySelector('#sheet')?.textContent).toBe('open');
 	});
 
 	test('the sheet closes through onOpenChange(false)', async () => {

@@ -136,6 +136,11 @@ Nothing queued; see Later.
   and `highestGuideRole` hold the role a guide reader opens on. Both are
   headless. See the [flow docs guide](guide/help.md#the-lazy-panel-helppanel).
 
+- **`HelpPanel` hands data to its sheet.** `sheetProps` is forwarded to the
+  lazily loaded sheet and typed by the sheet's own props, so the app needs no
+  React context of its own. See
+  [passing data to the sheet](guide/help.md#passing-data-to-the-sheet-sheetprops).
+
 - **`@alxia/react-router/api-keys`: a user's API keys.** `apiKeys` lists
   them newest first, creates one with a secret shown once (never cached),
   revokes one (an unknown key counts as revoked) and answers a step-up for
