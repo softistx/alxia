@@ -782,7 +782,13 @@ out. It then ends the session at the API (a failure is ignored: the cookie
 goes anyway), removes the session cookie, the challenge cookie and the app's
 `clear()` cookies and
 redirects to `${paths.signIn}?signed-out=1` (`/sign-in?signed-out=1` by
-default). `signOut(request, { to })` redirects to `to` instead, after `safeNext`: a value that leaves the site goes to `/`.
+default). When the JSON body carries a `next` (`{ "next": "/orders" }`, what
+`useSignOut({ next })` posts), the redirect carries it as `?next=`
+(`/sign-in?signed-out=1&next=%2Forders`), so the user lands there after signing
+in again. `next` goes through `safeNext`: a value that leaves the site, or is not
+a string, is dropped and the redirect is the default one.
+`signOut(request, { to })` redirects to `to` instead (and wins over `next`),
+after `safeNext`: a value that leaves the site goes to `/`.
 
 ## Step-up
 
@@ -1564,7 +1570,7 @@ the package already has) and nothing else; every hook renders on the server.
 
 ### `useSignOut`
 
-Posts `{}` as JSON to the sign-out route (the one `signIn.signOut` serves; JSON
+Posts `{}` (or `{ next }`, below) as JSON to the sign-out route (the one `signIn.signOut` serves; JSON
 and same-origin only), wherever the control is. `busy` is true from the call
 until the navigation it starts has ended, so the button can show it.
 
@@ -1581,9 +1587,22 @@ export function SignOutButton() {
 }
 ```
 
-Options: `action` (the route, default `/sign-out`) and `before`, run before the
-post, for what must be gone from a shared device first. A `before` that throws
-or rejects never keeps the user signed in: the sign-out goes on.
+Options: `action` (the route, default `/sign-out`), `before`, run before the
+post, for what must be gone from a shared device first, and `next`. A `before`
+that throws or rejects never keeps the user signed in: the sign-out goes on.
+
+`next` is the path to come back to: a page that asks the user to sign in again
+ends the session with `useSignOut({ next })`, or `signOut({ next })` per call
+(the call's wins), and after signing in the user lands on that path. It is
+posted as `{ next }` (a path that leaves the site is not posted, the body stays
+`{}`), and the sign-out action carries it to the sign-in page as `?next=`,
+through `safeNext` again. Without it nothing changes.
+
+```tsx
+const { signOut } = useSignOut();
+// …
+signOut({ next: location.pathname + location.search });
+```
 
 ```tsx
 const { signOut } = useSignOut({

@@ -70,6 +70,71 @@ describe('signOut', () => {
 		expect(await to('https://evil.test')).toBe('/');
 	});
 
+	test('a `next` in the body is carried to the sign-in page', async () => {
+		const { flow } = flowFor();
+		const response = await flow.signOut(
+			asking('/sign-out', 'tok', {
+				method: 'POST',
+				headers: json,
+				body: JSON.stringify({ next: '/orders?page=2' }),
+			}),
+		);
+		expect(response.headers.get('location')).toBe(
+			'/sign-in?signed-out=1&next=%2Forders%3Fpage%3D2',
+		);
+	});
+
+	test('a `next` follows the app’s sign-in path', async () => {
+		const { flow } = flowFor({ paths: { signIn: '/login' } });
+		const response = await flow.signOut(
+			asking('/sign-out', 'tok', {
+				method: 'POST',
+				headers: json,
+				body: JSON.stringify({ next: '/orders' }),
+			}),
+		);
+		expect(response.headers.get('location')).toBe(
+			'/login?signed-out=1&next=%2Forders',
+		);
+	});
+
+	test('an unsafe or malformed `next` is dropped: today’s redirect', async () => {
+		const { flow } = flowFor();
+		for (const next of [
+			'//evil.test',
+			'https://evil.test',
+			'/\\evil.test',
+			'javascript:alert(1)',
+			42,
+			null,
+			{},
+			'',
+			'/',
+		]) {
+			const response = await flow.signOut(
+				asking('/sign-out', 'tok', {
+					method: 'POST',
+					headers: json,
+					body: JSON.stringify({ next }),
+				}),
+			);
+			expect(response.headers.get('location')).toBe('/sign-in?signed-out=1');
+		}
+	});
+
+	test('`to` wins over a `next` in the body', async () => {
+		const { flow } = flowFor();
+		const response = await flow.signOut(
+			asking('/sign-out', 'tok', {
+				method: 'POST',
+				headers: json,
+				body: JSON.stringify({ next: '/orders' }),
+			}),
+			{ to: '/goodbye' },
+		);
+		expect(response.headers.get('location')).toBe('/goodbye');
+	});
+
 	test('a revoke that fails does not keep the user signed in', async () => {
 		const { flow } = flowFor({
 			revoke: () => Promise.reject(new Error('down')),
