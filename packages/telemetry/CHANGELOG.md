@@ -1,5 +1,12 @@
 # @alxia/telemetry
 
+## 0.8.6
+
+### Patch Changes
+
+- Updated dependencies [[`0d1b5e4`](https://github.com/softistx/alxia/commit/0d1b5e433109220846156e40b75da10a81ad02f0)]:
+  - @alxia/core@0.25.0
+
 ## 0.8.5
 
 ### Patch Changes
