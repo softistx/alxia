@@ -19,6 +19,11 @@
 			"import": "./dist/index.js",
 			"default": "./dist/index.js"
 		},
+		"./device": {
+			"types": "./dist/device.d.ts",
+			"import": "./dist/device.js",
+			"default": "./dist/device.js"
+		},
 		"./package.json": "./package.json"
 	},
 	"repository": {
@@ -37,7 +42,8 @@
 	},
 	"alxia": {
 		"entrypoints": [
-			"src/index.ts"
+			"src/index.ts",
+			"src/device.ts"
 		]
 	},
 	"devDependencies": {
