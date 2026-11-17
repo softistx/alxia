@@ -1656,6 +1656,42 @@ parameter, until a location carries a new one: a navigation that has no such
 parameter does not clear it, since the drop removed it. Without `drop` the
 value is exactly the current location's parameter, `null` when it is gone.
 
+### `useLinkFragment`
+
+The fragment twin of `useLinkParam`, for a mail link whose secret travels after
+the `#` (`/invitations/accept#<code>`): a fragment never reaches a server, a
+log or a `Referer`. It returns the decoded fragment, read once.
+
+- `undefined` until the page has hydrated and read it (the server render and
+  the first client render agree, so there is no mismatch), then the code, or
+  `null` when the fragment is absent or empty. Render a neutral state while it
+  is `undefined`, not "invalid link".
+- `drop: true` removes the fragment from the address bar
+  (`history.replaceState`, keeping the history state, the path and the query),
+  so the code stays out of the history, a copied address and a screenshot.
+- The value is kept across React Strict Mode's second effect run, which would
+  find the fragment already gone.
+
+```tsx
+import { useLinkFragment } from '@alxia/react-router/session/react';
+
+export default function AcceptInvitation() {
+	const code = useLinkFragment({ drop: true });
+	if (code === undefined) return <p>Loading...</p>;
+	if (code === null) return <p>This link is not valid. Ask for a new one.</p>;
+	return (
+		<form method="post">
+			<input type="hidden" name="code" value={code} />
+			<button type="submit">Join</button>
+		</form>
+	);
+}
+```
+
+As with `useLinkParam`, the router's own location is not updated by
+`replaceState`. A fragment is only readable in the browser: a loader cannot
+see it.
+
 ### `useLinkPost`
 
 Posts JSON to the page's own action and resolves the refusal a sign-in or
