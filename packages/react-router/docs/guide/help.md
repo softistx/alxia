@@ -158,44 +158,73 @@ headless (no UI library is a peer): the button and the sheet are yours, for
 example `HelpButton` and `HelpSheet` of `@softistx/material`.
 
 ```tsx no-check
+// app/components/help-panel.tsx
 import { HelpPanel } from '@alxia/react-router/help';
+import { toast } from './toast'; // your toast helper
 
-<HelpPanel
-	load={() => import('../help').then((m) => ({ fr: m.helpFr, en: m.helpEn }))}
-	loadSheet={() => import('./help-sheet')}
-	language={language}
-	roles={roles}
-	renderButton={({ onOpen, open, loading }) => (
-		<button type="button" aria-expanded={open} aria-busy={loading} onClick={onOpen}>
-			Help
-		</button>
-	)}
-	onLoadError={() => toast.error('The help could not be loaded')}
-/>;
+// `language` and `roles` come from your session or loader data.
+export function AppHelp({ language, roles }: { language: string; roles: string[] }) {
+	return (
+		<HelpPanel
+			// app/help.ts exports `bundle`: { fr: loadHelpFlows({ …, lang: 'fr' }), en: … }
+			load={() => import('../help').then((m) => m.bundle)}
+			loadSheet={() => import('./help-sheet')}
+			language={language}
+			roles={roles}
+			renderButton={({ onOpen, open, loading }) => (
+				<button type="button" aria-expanded={open} aria-busy={loading} onClick={onOpen}>
+					Help
+				</button>
+			)}
+			onLoadError={() => toast.error('The help could not be loaded')}
+		/>
+	);
+}
 ```
 
-`./help-sheet` default-exports a component taking `{ help, roles, open,
-onOpenChange }` (`HelpPanelSheetProps`); `help` is the flows of `language`,
-or of `fallbackLanguage` (default `en`). A failure of either import calls
-`onLoadError` once, closes the panel, and the next open retries; opening twice
-while loading loads once. With no `roles` nothing is rendered.
-
-## The role guide: `GuideSheet`
-
-`GuideSheet` holds the state of a role guide reader: the picked role (always
-one of `roles`) and the PDF URL for it. The sheet, the role picker and the PDF
-reader are yours (it takes no PDF library). `highestGuideRole(roles, order)`
-gives the role to open on.
+`./help-sheet` default-exports a component taking `HelpPanelSheetProps`:
 
 ```tsx no-check
-import { GuideSheet, highestGuideRole } from '@alxia/react-router/help';
+// app/components/help-sheet.tsx
+import type { HelpPanelSheetProps } from '@alxia/react-router/help';
+import { HelpSheet } from '@softistx/material/components';
 
-<GuideSheet
-	roles={guideRoles}
-	initialRole={highestGuideRole(guideRoles, ['admin', 'author', 'learner'])}
-	guideUrl={(role) => `/help/guide.pdf?role=${role}&lang=${language}`}
->
-	{({ role, roles, canPick, setRole, file }) => (
+export default function Sheet({ help, roles, open, onOpenChange }: HelpPanelSheetProps) {
+	return <HelpSheet open={open} onOpenChange={onOpenChange} flows={help.flows} roles={roles} />;
+}
+```
+
+`help` is the flows of `language`, or of `fallbackLanguage` (default `en`). A
+failure of either import (or a `loadSheet` module without a default export)
+calls `onLoadError` once, closes the panel, and the next open retries; opening
+twice while loading loads once. A throwing `load` counts too, and so does a
+throwing `onLoadError`: the panel is never stuck. Nothing is reported after an
+unmount. With no `roles` nothing is rendered. A bundle with neither `language`
+nor `fallbackLanguage` leaves the button on `loading` (see
+[troubleshooting](../troubleshooting.md)).
+
+## The role guide: `useGuideRole`
+
+`useGuideRole` holds the state of a role guide reader: the picked role (always
+one of `roles`; a role that leaves the list falls back to the first) and the
+PDF URL for it. The sheet, the role picker and the PDF reader are yours (it
+takes no PDF library). `highestGuideRole(roles, order)` gives the role to open
+on: the first of `order` (highest first) the viewer may read, else their first
+role, and with `roles` empty the last of `order` (or a third `fallback`
+argument).
+
+```tsx no-check
+import { highestGuideRole, useGuideRole } from '@alxia/react-router/help';
+
+// `guideRoles` and `language` come from your session or loader data.
+export function GuideReader({ guideRoles, language }: { guideRoles: string[]; language: string }) {
+	const { role, roles, canPick, setRole, file } = useGuideRole({
+		roles: guideRoles,
+		initialRole: highestGuideRole(guideRoles, ['admin', 'author', 'learner']),
+		guideUrl: (r) =>
+			`/help/guide.pdf?role=${encodeURIComponent(r)}&lang=${encodeURIComponent(language)}`,
+	});
+	return (
 		<>
 			{canPick ? (
 				<select value={role} onChange={(e) => setRole(e.target.value)}>
@@ -204,8 +233,8 @@ import { GuideSheet, highestGuideRole } from '@alxia/react-router/help';
 			) : null}
 			<MyPdfReader key={file} file={file} />
 		</>
-	)}
-</GuideSheet>;
+	);
+}
 ```
 
 ## The coverage check

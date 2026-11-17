@@ -1,8 +1,9 @@
-import { createElement, Fragment, type ReactNode, useState } from 'react';
+import { useState } from 'react';
 
 /**
  * The role a guide opens on: the first of `order` (highest first) the viewer
- * may read, else the first role they may read, else `fallback`.
+ * may read, else the first role they may read, else `fallback` (the last of
+ * `order`: with no role at all, that is what opens).
  */
 export function highestGuideRole(
 	roles: readonly string[],
@@ -12,8 +13,8 @@ export function highestGuideRole(
 	return order.find((role) => roles.includes(role)) ?? roles[0] ?? fallback;
 }
 
-/** What `GuideSheet` hands its `children`. */
-export interface GuideSheetState {
+/** What `useGuideRole` answers. */
+export interface GuideRoleState {
 	/** The role being read: always one of `roles`. */
 	readonly role: string;
 	/** The roles the viewer may read, in display order. */
@@ -25,36 +26,29 @@ export interface GuideSheetState {
 	readonly file: string;
 }
 
-export interface GuideSheetProps {
+export interface UseGuideRoleOptions {
 	/** The roles the viewer may read, in display order. */
 	readonly roles: readonly string[];
 	/** The role to open on (see `highestGuideRole`). */
 	readonly initialRole: string;
 	/** The URL of a role's guide PDF. */
 	readonly guideUrl: (role: string) => string;
-	/** Renders the sheet, the role picker and the PDF reader. */
-	readonly children: (state: GuideSheetState) => ReactNode;
 }
 
 /**
  * The state of a role guide reader: the picked role (kept among the roles the
  * viewer may read, falling back to the first when the list changes) and the
- * guide URL. Headless: the sheet, the picker and the PDF reader are the
- * app's own components.
+ * guide URL. The sheet, the picker and the PDF reader are the app's own.
  */
-export function GuideSheet(props: GuideSheetProps): ReactNode {
-	const { roles, initialRole, guideUrl, children } = props;
+export function useGuideRole(options: UseGuideRoleOptions): GuideRoleState {
+	const { roles, initialRole, guideUrl } = options;
 	const [picked, setPicked] = useState(initialRole);
 	const role = roles.includes(picked) ? picked : (roles[0] ?? initialRole);
-	return createElement(
-		Fragment,
-		null,
-		children({
-			role,
-			roles,
-			canPick: roles.length > 1,
-			setRole: setPicked,
-			file: guideUrl(role),
-		}),
-	);
+	return {
+		role,
+		roles,
+		canPick: roles.length > 1,
+		setRole: setPicked,
+		file: guideUrl(role),
+	};
 }

@@ -3746,3 +3746,33 @@ alxia({ allowedHosts: ['my-app-mac.example.com'] });
 `.example.com` lets any subdomain reach the dev server; prefer exact names.
 
 See [Dev tunnels](../README.md#dev-tunnels-and-other-hostnames).
+
+### `HelpPanel` stays on `loading` and shows no sheet
+
+The help button reports `loading: true` after an open and the sheet never
+appears. No error is raised.
+
+**When:** `load` resolved a bundle with neither `language` nor
+`fallbackLanguage` (default `en`) as a key.
+
+**Why:** the panel has no flows to show, so it keeps waiting rather than
+opening an empty sheet.
+
+**Fix:** key the bundle by the languages the app speaks, or pass
+`fallbackLanguage` for one it has:
+
+```ts no-check
+<HelpPanel fallbackLanguage="fr" load={() => import('./help').then((m) => m.bundle)} />
+```
+
+### `HelpPanel` reports a `loadSheet` module without a default export
+
+`onLoadError` receives an error saying `loadSheet` must resolve a module with a
+default export, and the next open retries.
+
+**When:** `loadSheet` resolves a module with no `default` export.
+
+**Why:** the panel renders the default export of the module.
+
+**Fix:** export the sheet as the module's default, taking `HelpPanelSheetProps`
+(see the [lazy panel](guide/help.md#the-lazy-panel-helppanel)).

@@ -9,9 +9,9 @@ import {
 import { Window } from 'happy-dom';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
-import { GuideSheet, highestGuideRole } from './guide';
+import { highestGuideRole, useGuideRole } from './guide';
 import type { HelpFlows } from './load';
-import { HelpPanel, type HelpPanelProps } from './panel';
+import { type HelpBundle, HelpPanel, type HelpPanelProps } from './panel';
 
 const globals = globalThis as Record<string, unknown>;
 const KEYS = ['window', 'document', 'navigator', 'HTMLElement', 'Node'];
@@ -67,6 +67,16 @@ const click = (c: { querySelector: (s: string) => unknown }, sel: string) =>
 		(c.querySelector(sel) as { click(): void }).click();
 	});
 
+const deferred = <T>() => {
+	let resolve!: (v: T) => void;
+	let reject!: (e: unknown) => void;
+	const promise = new Promise<T>((res, rej) => {
+		resolve = res;
+		reject = rej;
+	});
+	return { promise, resolve, reject };
+};
+
 const flows = { tag: 'flows' } as unknown as HelpFlows;
 
 function setup(overrides: Partial<HelpPanelProps> = {}) {
@@ -82,16 +92,20 @@ function setup(overrides: Partial<HelpPanelProps> = {}) {
 			calls.sheet++;
 			return {
 				default: (p) =>
-					createElement('p', { id: 'sheet' }, p.open ? 'open' : 'closed'),
+					createElement(
+						'p',
+						{ id: 'sheet', onClick: () => p.onOpenChange(false) },
+						p.open ? 'open' : 'closed',
+					),
 			};
 		},
 		language: 'fr',
 		roles: ['admin'],
-		renderButton: ({ onOpen, loading }) =>
+		renderButton: ({ onOpen, open, loading }) =>
 			createElement(
 				'button',
 				{ id: 'help', type: 'button', onClick: onOpen },
-				String(loading),
+				`${open}:${loading}`,
 			),
 		onLoadError: () => {
 			calls.errors++;
@@ -114,13 +128,42 @@ describe('HelpPanel', () => {
 		expect(c.querySelector('#sheet')?.textContent).toBe('open');
 	});
 
-	test('one error on failure, then the next open retries', async () => {
+	test('two opens before the flows arrive load once, and the button is loading meanwhile', async () => {
+		const gate = deferred<HelpBundle>();
+		const { props, calls } = setup({
+			load: () => {
+				calls.load++;
+				return gate.promise;
+			},
+		});
+		const c = await mount(createElement(HelpPanel, props));
+		await click(c, '#help');
+		await click(c, '#help');
+		expect(calls.load).toBe(1);
+		expect(c.querySelector('#help')?.textContent).toBe('true:true');
+		await act(async () => gate.resolve({ en: flows }));
+		await flush();
+		expect(c.querySelector('#help')?.textContent).toBe('true:false');
+	});
+
+	test('the sheet closes through onOpenChange(false)', async () => {
+		const { props } = setup();
+		const c = await mount(createElement(HelpPanel, props));
+		await click(c, '#help');
+		await flush();
+		await click(c, '#sheet');
+		expect(c.querySelector('#sheet')?.textContent).toBe('closed');
+		expect(c.querySelector('#help')?.textContent).toBe('false:false');
+	});
+
+	test('one error on failure, the panel is closed, then the next open retries', async () => {
 		const { props, calls, failNext } = setup();
 		failNext(true);
 		const c = await mount(createElement(HelpPanel, props));
 		await click(c, '#help');
 		await flush();
 		expect(calls.errors).toBe(1);
+		expect(c.querySelector('#help')?.textContent).toBe('false:false');
 		expect(c.querySelector('#sheet')).toBeNull();
 		failNext(false);
 		await click(c, '#help');
@@ -129,7 +172,82 @@ describe('HelpPanel', () => {
 		expect(c.querySelector('#sheet')?.textContent).toBe('open');
 	});
 
-	test('renders nothing without a role, and no sheet when no language has flows', async () => {
+	test('a failing loadSheet is one error, even when load fails too', async () => {
+		const { props, calls } = setup({
+			loadSheet: async () => {
+				throw new Error('chunk');
+			},
+			load: async () => {
+				throw new Error('flows');
+			},
+		});
+		const c = await mount(createElement(HelpPanel, props));
+		await click(c, '#help');
+		await flush();
+		expect(calls.errors).toBe(1);
+	});
+
+	test('a load that throws synchronously is a failure that can be retried', async () => {
+		let n = 0;
+		const { props, calls } = setup({
+			load: () => {
+				n++;
+				if (n === 1) throw new Error('sync');
+				return Promise.resolve({ en: flows });
+			},
+		});
+		const c = await mount(createElement(HelpPanel, props));
+		await click(c, '#help');
+		await flush();
+		expect(calls.errors).toBe(1);
+		await click(c, '#help');
+		await flush();
+		expect(c.querySelector('#sheet')?.textContent).toBe('open');
+	});
+
+	test('a sheet module without a default export is a failure', async () => {
+		const { props, calls } = setup({
+			loadSheet: (async () => ({})) as never,
+		});
+		const c = await mount(createElement(HelpPanel, props));
+		await click(c, '#help');
+		await flush();
+		expect(calls.errors).toBe(1);
+	});
+
+	test('an onLoadError that throws does not stick the panel', async () => {
+		const { props, failNext } = setup({
+			onLoadError: () => {
+				throw new Error('toast');
+			},
+		});
+		failNext(true);
+		const c = await mount(createElement(HelpPanel, props));
+		await click(c, '#help');
+		await flush();
+		failNext(false);
+		await click(c, '#help');
+		await flush();
+		expect(c.querySelector('#sheet')?.textContent).toBe('open');
+	});
+
+	test('an unmount while loading reports nothing', async () => {
+		const gate = deferred<HelpBundle>();
+		const { props, calls } = setup({ load: () => gate.promise });
+		const container = win.document.createElement('div');
+		win.document.body.appendChild(container);
+		const root = createRoot(container as unknown as Element);
+		await act(async () => {
+			root.render(createElement(HelpPanel, props) as never);
+		});
+		await click(container, '#help');
+		await act(async () => root.unmount());
+		await act(async () => gate.reject(new Error('late')));
+		await flush();
+		expect(calls.errors).toBe(0);
+	});
+
+	test('renders nothing without a role; with no flows for either language the button stays loading', async () => {
 		const none = await mount(
 			createElement(HelpPanel, setup({ roles: [] }).props),
 		);
@@ -139,6 +257,7 @@ describe('HelpPanel', () => {
 		await click(c, '#help');
 		await flush();
 		expect(c.querySelector('#sheet')).toBeNull();
+		expect(c.querySelector('#help')?.textContent).toBe('true:true');
 	});
 });
 
@@ -151,26 +270,20 @@ describe('highestGuideRole', () => {
 	});
 });
 
-describe('GuideSheet', () => {
-	test('picks a role, builds the file, and falls back when the role is not allowed', async () => {
-		let state: { role: string; file: string; canPick: boolean } | undefined;
-		let set: ((r: string) => void) | undefined;
-		const render = (roles: string[], initialRole: string) =>
-			createElement(GuideSheet, {
-				roles,
-				initialRole,
-				guideUrl: (r: string) => `/g/${r}.pdf`,
-				children: (s) => {
-					state = s;
-					set = s.setRole;
-					return null;
-				},
-			});
-		await mount(render(['a', 'b'], 'b'));
+describe('useGuideRole', () => {
+	test('picks a role, builds the file, and clamps a role that is not allowed', async () => {
+		let state: ReturnType<typeof useGuideRole> | undefined;
+		const Probe = (p: { roles: string[]; initialRole: string }) => {
+			state = useGuideRole({ ...p, guideUrl: (r) => `/g/${r}.pdf` });
+			return null;
+		};
+		await mount(createElement(Probe, { roles: ['a', 'b'], initialRole: 'b' }));
 		expect(state).toMatchObject({ role: 'b', file: '/g/b.pdf', canPick: true });
-		await act(async () => set?.('a'));
+		await act(async () => state?.setRole('a'));
 		expect(state?.file).toBe('/g/a.pdf');
-		await mount(render(['a'], 'zzz'));
+		await act(async () => state?.setRole('zzz'));
+		expect(state?.role).toBe('a');
+		await mount(createElement(Probe, { roles: ['a'], initialRole: 'zzz' }));
 		expect(state).toMatchObject({ role: 'a', canPick: false });
 	});
 });

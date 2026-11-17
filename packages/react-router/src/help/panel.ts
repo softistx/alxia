@@ -4,6 +4,7 @@ import {
 	Fragment,
 	type ReactNode,
 	useCallback,
+	useEffect,
 	useRef,
 	useState,
 } from 'react';
@@ -27,7 +28,7 @@ export interface HelpPanelButtonState {
 	/** Call it when the button is pressed (or the help shortcut used). */
 	readonly onOpen: () => void;
 	readonly open: boolean;
-	/** The flows or the sheet are still loading after an open. */
+	/** Opened, and the flows or the sheet are not there yet. */
 	readonly loading: boolean;
 }
 
@@ -55,7 +56,8 @@ export interface HelpPanelProps {
  * flows and the sheet's chunk together; a failure of either calls
  * `onLoadError` once, closes the panel and lets the next open retry; two opens
  * in a row never load twice. Headless: the button and the sheet are the app's
- * own components (`@softistx/material`'s `HelpButton` and `HelpSheet`, say).
+ * own components (`@softistx/material`'s `HelpButton` and `HelpSheet`, say). A bundle with
+ * neither `language` nor `fallbackLanguage` leaves the panel on `loading`.
  */
 export function HelpPanel(props: HelpPanelProps): ReactNode {
 	const { load, loadSheet, language, roles, renderButton, onLoadError } = props;
@@ -66,21 +68,45 @@ export function HelpPanel(props: HelpPanelProps): ReactNode {
 	} | null>(null);
 	const [open, setOpen] = useState(false);
 	const loading = useRef(false);
+	const mounted = useRef(true);
+	useEffect(() => {
+		mounted.current = true;
+		return () => {
+			mounted.current = false;
+		};
+	}, []);
 	const onOpen = useCallback(() => {
 		setOpen(true);
 		if (loaded || loading.current) return;
 		loading.current = true;
-		Promise.all([load(), loadSheet()]).then(
-			([bundle, sheet]) => {
-				loading.current = false;
-				setLoaded({ bundle, Sheet: sheet.default });
-			},
-			(error: unknown) => {
-				loading.current = false;
-				setOpen(false);
-				onLoadError(error);
-			},
-		);
+		// Started in a microtask, so a `load` that throws at once is a failure
+		// too, not an error that leaves `loading` set for good.
+		Promise.resolve()
+			.then(() => Promise.all([load(), loadSheet()]))
+			.then(([bundle, sheet]) => {
+				if (sheet.default == null) {
+					throw new Error(
+						'HelpPanel: `loadSheet` must resolve a module with a default export',
+					);
+				}
+				return { bundle, Sheet: sheet.default };
+			})
+			.then(
+				(next) => {
+					loading.current = false;
+					if (mounted.current) setLoaded(next);
+				},
+				(error: unknown) => {
+					loading.current = false;
+					if (!mounted.current) return;
+					setOpen(false);
+					try {
+						onLoadError(error);
+					} catch {
+						// A failing reporter must not leave the panel stuck.
+					}
+				},
+			);
 	}, [loaded, load, loadSheet, onLoadError]);
 	if (roles.length === 0) return null;
 	const help = loaded
@@ -89,7 +115,7 @@ export function HelpPanel(props: HelpPanelProps): ReactNode {
 	return createElement(
 		Fragment,
 		null,
-		renderButton({ onOpen, open, loading: open && !loaded }),
+		renderButton({ onOpen, open, loading: open && !help }),
 		loaded && help
 			? createElement(loaded.Sheet, {
 					help,

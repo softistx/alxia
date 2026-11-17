@@ -130,6 +130,12 @@ Nothing queued; see Later.
 
 ### Unreleased
 
+- **`@alxia/react-router/help`: the lazy `HelpPanel` and `useGuideRole`.**
+  `HelpPanel` loads the flows and the sheet's chunk on the first open, calls
+  `onLoadError` once on a failure and lets the next open retry; `useGuideRole`
+  and `highestGuideRole` hold the role a guide reader opens on. Both are
+  headless. See the [flow docs guide](guide/help.md#the-lazy-panel-helppanel).
+
 - **`@alxia/react-router/api-keys`: a user's API keys.** `apiKeys` lists
   them newest first, creates one with a secret shown once (never cached),
   revokes one (an unknown key counts as revoked) and answers a step-up for

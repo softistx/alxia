@@ -1428,10 +1428,26 @@ preselect; `bunx alxia-react-router help check` fails the green bar when a
 screen has no flow, a flow cites an unknown route, or a capture is missing. See
 the [flow docs guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/help.md).
 
-`HelpPanel` (headless: your button and sheet; `load` and `loadSheet` run on the
-first open, one `onLoadError` and a retry on failure) and `GuideSheet` with
-`highestGuideRole` (the picked role and the guide URL of a role guide reader)
-are exported from the same entry point.
+`HelpPanel` is the header's help button with its sheet, loaded on the first
+open (headless: the button and the sheet are yours), and `useGuideRole` is the
+state of a role guide reader:
+
+```tsx no-check
+import { HelpPanel } from '@alxia/react-router/help';
+
+<HelpPanel
+	load={() => import('./help').then((m) => m.bundle)}
+	loadSheet={() => import('./help-sheet')}
+	language={language}
+	roles={roles}
+	renderButton={({ onOpen }) => <button type="button" onClick={onOpen}>Help</button>}
+	onLoadError={() => toast.error('The help could not be loaded')}
+/>;
+```
+
+A failure of either import calls `onLoadError` once and the next open retries.
+The [flow docs guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/help.md#the-lazy-panel-helppanel)
+has the complete example and the [role guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/help.md#the-role-guide-useguiderole).
 
 ## A list whose state is the URL
 
@@ -1923,6 +1939,8 @@ From `@alxia/react-router/help` (`react` and `react-router` are its only imports
 | --- | --- |
 | `loadHelpFlows({ docs, captures, lang, fallbackLang? })`, `HelpFlows`, `LoadHelpFlowsOptions` | parses and validates the `docs/flows/*.md` of `import.meta.glob` (`?raw`) and resolves each capture to its four URLs (`?url` glob); throws a `FlowFormatError` naming file and line |
 | `useHelpFlows(help, { roles })`, `resolveHelp(help, routeIds, roles)`, `HelpAnswer` | `{ flows, fallback, roles, role, allRoles, otherRoles }`: the flows citing a current route match (the role overviews when none does), the user's roles with a flow (the tabs), the one to preselect and the other roles; the shape of `HelpSheet` |
+| `HelpPanel(props)`, `HelpPanelProps`, `HelpPanelSheetProps`, `HelpPanelButtonState`, `HelpBundle` | the help button and its sheet, loaded on the first open: `load` (flows per language) and `loadSheet` (a module with a default export taking `{ help, roles, open, onOpenChange }`) together, one `onLoadError` and a retry on failure, no double load, nothing rendered without `roles`; `renderButton({ onOpen, open, loading })` draws the button; headless |
+| `useGuideRole({ roles, initialRole, guideUrl })`, `UseGuideRoleOptions`, `GuideRoleState`, `highestGuideRole(roles, order, fallback?)` | `{ role, roles, canPick, setRole, file }`: the picked role (always one of `roles`) and `guideUrl(role)` for the PDF reader; `highestGuideRole` is the role to open on: the first of `order` the viewer may read, else their first role, else `fallback` (the last of `order`) |
 | `parseFlow(source, file)`, `FlowFormatError`, `HelpFlow`, `HelpStep`, `HelpCapture`, `captureFile(name, width, theme)`, `CAPTURE_WIDTHS`, `CAPTURE_THEMES`, `CaptureWidth`, `CaptureTheme`, `ParsedFlow` | one flow file and its types; a capture is `<name>.<1440\|360>.<light\|dark>.webp` |
 | `checkHelp({ root?, routes?, flows?, ignore?, config? })`, `readRouteConfig`, `flattenRoutes`, `matchesIgnore`, `routeId`, `RouteEntry`, `FlatRoute`, `CheckHelpOptions`, `CheckHelpResult`, `HelpProblem` | `/help/check`: fails on a screen route no flow covers (a flow citing a layout covers the screens under it), a route a flow cites that does not exist, a missing capture; also `alxia-react-router help check` |
 
@@ -2029,7 +2047,7 @@ The `alxia-react-router` bin, run with `bunx`:
 
 - [Documentation index](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/README.md): every page, and when to read it.
 - [A relying party of an OIDC issuer](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/oidc.md): `oidcClient`, the routes, the options and the limits.
-- [Flow docs per role](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/help.md): the `docs/flows` format, loading, `useHelpFlows` and the coverage check.
+- [Flow docs per role](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/help.md): the `docs/flows` format, loading, `useHelpFlows`, the lazy `HelpPanel`, `useGuideRole` and the coverage check.
 - [Getting started](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/getting-started.md): a new app, the official template or an existing app.
 - [How it works](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/how-it-works.md): dev, the build and `vite preview`, and what the build sets for Bun.
 - [Customising the server](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/customising-the-server.md): `createServer()`, and the escape hatches.
