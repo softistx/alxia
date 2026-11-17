@@ -35,7 +35,9 @@ export {
 } from './use-link-post';
 export {
 	SIGN_OUT_PATH,
+	type SignOutCall,
 	type SignOutOptions,
 	signOutAfter,
+	signOutBody,
 	useSignOut,
 } from './use-sign-out';

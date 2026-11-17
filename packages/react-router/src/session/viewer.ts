@@ -5,7 +5,7 @@ import { routeError } from '../errors/route-error';
 import { challengeCleared } from './cookies';
 import type { FlowContext } from './flow-types';
 import { revokeSession } from './land';
-import { safeNext, signInPath } from './model';
+import { HOME, safeNext, signInPath } from './model';
 
 /** The `next` a sign-in page was opened with, safe to redirect to. */
 export const nextParam = (request: Request): string =>
@@ -80,9 +80,16 @@ export async function requireViewer<L extends string, C, V>(
 	};
 }
 
+/** The `next` a sign-out body carries: a string, else the home page. */
+function nextOfBody(body: unknown): string {
+	if (typeof body !== 'object' || body === null) return HOME;
+	const { next } = body as { next?: unknown };
+	return typeof next === 'string' ? next : HOME;
+}
+
 /**
- * Ends the session and goes to the sign-in page (`?signed-out=1`), or to
- * `to`. The body is read as JSON first: JSON and same-origin only, so
+ * Ends the session and goes to the sign-in page (`?signed-out=1`, plus the
+ * body's `next` when it is a safe path of the site), or to `to`. The body is read as JSON first: JSON and same-origin only, so
  * another site cannot sign the user out.
  */
 export async function signOut<L extends string, C>(
@@ -97,7 +104,7 @@ export async function signOut<L extends string, C>(
 	} = {},
 ): Promise<Response> {
 	const { options, paths } = flow;
-	await options.json.readJson(request);
+	const body = await options.json.readJson(request);
 	await revokeSession(flow, request, { context });
 	const headers = new Headers();
 	headers.append('Set-Cookie', options.cookies.destroy());
@@ -108,7 +115,12 @@ export async function signOut<L extends string, C>(
 		headers.append('Set-Cookie', cookie);
 	}
 	return redirect(
-		to === undefined ? `${paths.signIn}?signed-out=1` : safeNext(to),
+		to === undefined
+			? signInPath(nextOfBody(body), {
+					path: paths.signIn,
+					query: { 'signed-out': '1' },
+				})
+			: safeNext(to),
 		{ headers },
 	);
 }

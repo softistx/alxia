@@ -1863,8 +1863,8 @@ From `@alxia/react-router/session/react` (`react` and `react-router` are its onl
 
 | export | |
 | --- | --- |
-| `useSignOut({ action?, before? })` | `{ signOut, busy }`: posts `{}` as JSON to `action` (default `/sign-out`) after `before()`, whose failure never keeps the user signed in; `busy` until the navigation ends |
-| `SIGN_OUT_PATH`, `SignOutOptions`, `signOutAfter(before, submit)` | `/sign-out`, the options, and the step `useSignOut` is built on |
+| `useSignOut({ action?, before?, next? })` | `{ signOut(call?), busy }`: posts `{}` (or `{ next }`) as JSON to `action` (default `/sign-out`) after `before()`, whose failure never keeps the user signed in; `busy` until the navigation ends. `next` (or `signOut({ next })`, which wins) is the path to come back to after signing in again: the sign-out action redirects to `/sign-in?signed-out=1&next=…`; a path that leaves the site is dropped |
+| `SIGN_OUT_PATH`, `SignOutOptions`, `SignOutCall`, `signOutBody(next)`, `signOutAfter(before, submit)` | `/sign-out`, the options, a call's, the body posted (`{}` for an unsafe `next`), and the step `useSignOut` is built on |
 | `useLinkPost()`, `refusalOf(answer)`, `LinkAnswer`, `LinkPostOptions`, `LinkRefusal` | `{ send, busy }`: `send(body)` posts JSON to the page's action (`useLinkPost({ action })` or `send(body, { action })` post to another route's, such as a resource route) and resolves the form refusal `{ form?, retryAfter?, email? }` (from the answer's `formError`, `retryAfter`, `fieldErrors.email`), or `undefined` when nothing was refused or a navigation aborted the post; any other failure rejects. `refusalOf` is the pure mapping |
 | `useLinkParam(name, { drop?, live? }?)`, `LinkParamOptions` | a mail link's query parameter, read once (`null` when absent or empty); `drop: true` removes it from the address bar with `history.replaceState`; `live: true` follows the URL, for a parameter a redirect adds to the same mounted route |
 | `useCodeField(schema, refusal)`, `CodeField`, `CodeSchema` | a one-code field with no form library: `{ code, setCode, ref, error, check() }` over a synchronous Standard Schema; each new `refusal` object clears the refused code and focuses the input |
@@ -1880,7 +1880,7 @@ import { useLinkParam, useLinkPost, useSignOut } from '@alxia/react-router/sessi
 
 const token = useLinkParam('token', { drop: true });
 const linked = useLinkParam('state', { live: true }); // follows a redirect to this same route
-const { signOut, busy } = useSignOut();
+const { signOut, busy } = useSignOut({ next: '/orders' }); // or signOut({ next }) per call
 const { send, busy: posting } = useLinkPost(); // send({ link }) resolves { form, retryAfter, email } | undefined
 ```
 

@@ -317,4 +317,54 @@ describe('useSignOut', () => {
 		expect(types[0]).toContain('application/json');
 		expect(probe.current?.busy).toBe(false);
 	});
+
+	test('posts { next } from the option, and a call’s next wins', async () => {
+		const bodies: unknown[] = [];
+		const probe: Probe<ReturnType<typeof useSignOut>> = {};
+		function Page() {
+			probe.current = useSignOut({ next: '/orders' });
+			return null;
+		}
+		await mount(createElement(Page), {
+			signOut: async ({ request }) => {
+				bodies.push(await request.json());
+				return redirect('/reset');
+			},
+		});
+		for (const call of [undefined, { next: '/invoices' }]) {
+			await act(async () => {
+				probe.current?.signOut(call);
+			});
+			for (let i = 0; i < 20 && probe.current?.busy; i++) {
+				await act(async () => {
+					await new Promise((resolve) => setTimeout(resolve, 25));
+				});
+			}
+		}
+		expect(bodies).toEqual([{ next: '/orders' }, { next: '/invoices' }]);
+	});
+
+	test('an unsafe next is not posted: the body stays {}', async () => {
+		const bodies: unknown[] = [];
+		const probe: Probe<ReturnType<typeof useSignOut>> = {};
+		function Page() {
+			probe.current = useSignOut({ next: '//evil.test' });
+			return null;
+		}
+		await mount(createElement(Page), {
+			signOut: async ({ request }) => {
+				bodies.push(await request.json());
+				return redirect('/reset');
+			},
+		});
+		await act(async () => {
+			probe.current?.signOut();
+		});
+		for (let i = 0; i < 20 && probe.current?.busy; i++) {
+			await act(async () => {
+				await new Promise((resolve) => setTimeout(resolve, 25));
+			});
+		}
+		expect(bodies).toEqual([{}]);
+	});
 });
