@@ -820,7 +820,7 @@ and counts down:
 
 ```tsx
 <VerificationCode
-	error={actionData?.throttled ? 'throttled' : undefined}
+	error={actionData?.throttled ? 'throttled' : actionData?.formError}
 	retryAfter={actionData?.retryAfter}
 />
 ```
