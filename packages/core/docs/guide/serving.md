@@ -323,7 +323,7 @@ When the app also needs the scheme and host the client asked for, declare
 the proxies once with the `proxy` option instead: it reads `ctx.ip` the
 same way, and those two besides.
 
-### The client as words: `describeDevice(ua)`
+### The client as words: `describeDevice(ua)`, its kind, and `@alxia/core/device`
 
 A list of sessions or devices shows a person "Chrome on macOS", not a
 User-Agent. `describeDevice(ua)` reads one, with the order that matters (Edge,
@@ -344,6 +344,11 @@ describeDevice(null); // null
   `'Windows'`). An empty, blank or `null` agent gives `null`; an agent that
   names neither gives its first 40 characters.
 
+- The names are product names and stay as written; the only word added is
+  "on" (`separator` changes it), so wrap the result in your own catalogue
+  string where the screen is translated.
+- It is a label for people, not detection: do not branch on it.
+
 #### Another language, a kind, a fallback
 
 ```ts
@@ -363,11 +368,6 @@ describeDevice('curl/8.4.0', { fallback: 'Unknown device' }); // 'Unknown device
 - `@alxia/core/device` exports the same functions and imports no Node module,
   so a browser bundle (a settings screen listing sessions) can take them
   without the framework.
-
-- The names are product names and stay as written; the only word added is
-  "on", so wrap the result in your own catalogue string where the screen is
-  translated.
-- It is a label for people, not detection: do not branch on it.
 
 ## Behind a proxy: `proxy`
 

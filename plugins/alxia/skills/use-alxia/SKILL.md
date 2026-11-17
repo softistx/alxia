@@ -40,6 +40,7 @@ Start with `@alxia/core`; every other package peers it.
 | Need | Package |
 | --- | --- |
 | Routes, middlewares, validation with any Standard Schema, replies, groups, plugins, cookies, SSE, WebSockets, health, graceful shutdown | `@alxia/core` |
+| A User-Agent as words, a device kind, in a browser bundle (no Node module) | `@alxia/core/device` (`describeDevice`, `deviceKind`, `parseDevice`) |
 | A new app (`bun create @alxia`, templates `minimal`, `api`, `graphql`, `react-router`) | `@alxia/create` |
 | OpenAPI spec first: routes bound to the operations of a written document, checked against it | `@alxia/openapi` |
 | Zod 4 coercions for query and path | `@alxia/zod` |
