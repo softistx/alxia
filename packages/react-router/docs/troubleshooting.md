@@ -3765,6 +3765,27 @@ opening an empty sheet.
 <HelpPanel fallbackLanguage="fr" load={() => import('./help').then((m) => m.bundle)} />
 ```
 
+### `HelpPanel`: "Property 'sheetProps' is missing" or "Type '{ ... }' is not assignable to type 'undefined'"
+
+Two compile errors on the same prop, depending on the sheet:
+
+- `Property 'sheetProps' is missing in type ... but required in type ...`
+- `Type '{ itemId: string; }' is not assignable to type 'undefined'` (on `sheetProps`)
+
+**Why:** `HelpPanel` is generic over the props of the sheet `loadSheet` resolves.
+A sheet declaring required props beyond `HelpPanelSheetProps` makes `sheetProps`
+required; a sheet with none takes no `sheetProps`.
+
+**Fix:** match the two. Pass `sheetProps` for a sheet that needs data, or drop
+it, or add the props to the sheet's type, for one that does not:
+
+```tsx no-check
+// the sheet is `HelpPanelSheetProps & { itemId: string }`
+<HelpPanel loadSheet={() => import('./help-sheet')} sheetProps={{ itemId }} /* … */ />
+```
+
+See [passing data to the sheet](guide/help.md#passing-data-to-the-sheet-sheetprops).
+
 ### `HelpPanel` reports a `loadSheet` module without a default export
 
 `onLoadError` receives an error saying `loadSheet` must resolve a module with a

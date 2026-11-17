@@ -198,17 +198,35 @@ export default function Sheet({ help, roles, open, onOpenChange }: HelpPanelShee
 
 The sheet often needs something only the screen knows (the current record, say,
 to preselect a flow). `sheetProps` hands it over, typed by the sheet's own
-props: `HelpPanel` is generic over the props of the sheet `loadSheet`
-resolves, and `sheetProps` is required exactly when the sheet takes some.
+props: `HelpPanel` is generic over the props of the sheet `loadSheet` resolves.
+`sheetProps` is required when the sheet declares required props beyond
+`HelpPanelSheetProps`, optional when all of them are optional, and not allowed
+for a sheet without extras.
 
-```tsx no-check
+```tsx
 // app/components/help-sheet.tsx
 import type { HelpPanelSheetProps } from '@alxia/react-router/help';
 
-export default function Sheet({ help, roles, open, onOpenChange, itemId }: HelpPanelSheetProps & { itemId: string }) {
-	// preselect the flow of `itemId`…
+export default function Sheet({
+	help,
+	open,
+	onOpenChange,
+	itemId,
+}: HelpPanelSheetProps & { itemId: string }) {
+	if (!open) return null;
+	return (
+		<aside aria-label="Help">
+			<p>Help for item {itemId}</p>
+			<p>{help.flows.length} flows</p>
+			<button type="button" onClick={() => onOpenChange(false)}>
+				Close
+			</button>
+		</aside>
+	);
 }
+```
 
+```tsx no-check
 // app/components/help-panel.tsx
 <HelpPanel
 	load={() => import('../help').then((m) => m.bundle)}

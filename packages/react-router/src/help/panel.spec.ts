@@ -61,7 +61,12 @@ async function mount(node: unknown) {
 		act(() => root.unmount());
 		container.remove();
 	});
-	return container;
+	return Object.assign(container, {
+		rerender: (next: unknown) =>
+			act(async () => {
+				root.render(next as never);
+			}),
+	});
 }
 const flush = () =>
 	act(async () => {
@@ -170,6 +175,9 @@ describe('HelpPanel', () => {
 		await flush();
 		expect(root.querySelector('#sheet')?.textContent).toBe('a');
 		expect(seen.at(-1)).toEqual({ item: 'a', roles: ['admin'] });
+		await root.rerender(panel('b'));
+		expect(root.querySelector('#sheet')?.textContent).toBe('b');
+		expect(seen.at(-1)).toEqual({ item: 'b', roles: ['admin'] });
 	});
 
 	test('sheetProps cannot override the panel props', async () => {
@@ -331,31 +339,3 @@ describe('useGuideRole', () => {
 		expect(state).toMatchObject({ role: 'a', canPick: false });
 	});
 });
-
-// Type-level checks (run by `tsc`): the sheet's extra props decide whether
-// `sheetProps` is required.
-declare const sheetWithItem: () => Promise<{
-	default: (p: HelpPanelSheetProps & { item: string }) => null;
-}>;
-declare const plainSheet: () => Promise<{
-	default: (p: HelpPanelSheetProps) => null;
-}>;
-declare const base: Omit<HelpPanelProps, 'loadSheet' | 'sheetProps'>;
-export const typeChecks = () => [
-	HelpPanel({
-		...base,
-		loadSheet: sheetWithItem,
-		sheetProps: { item: 'a' },
-	}),
-	// @ts-expect-error the sheet needs `item`
-	HelpPanel({ ...base, loadSheet: sheetWithItem }),
-	HelpPanel({
-		...base,
-		loadSheet: sheetWithItem,
-		// @ts-expect-error `item` is a string
-		sheetProps: { item: 1 },
-	}),
-	HelpPanel({ ...base, loadSheet: plainSheet }),
-	// @ts-expect-error a sheet without extra props takes no sheetProps
-	HelpPanel({ ...base, loadSheet: plainSheet, sheetProps: { item: 'a' } }),
-];

@@ -39,14 +39,16 @@ export type HelpPanelSheetExtra<Sheet extends HelpPanelSheetProps> = Omit<
 >;
 
 /**
- * The `sheetProps` prop: required when the sheet takes extra props (`Sheet`
- * has keys beyond `HelpPanelSheetProps`), absent otherwise.
+ * The `sheetProps` prop: absent when the sheet takes no extra props, optional
+ * when all its extras are optional, required otherwise.
  */
 export type HelpPanelSheetPropsProp<Sheet extends HelpPanelSheetProps> = [
 	keyof HelpPanelSheetExtra<Sheet>,
 ] extends [never]
 	? { readonly sheetProps?: undefined }
-	: { readonly sheetProps: HelpPanelSheetExtra<Sheet> };
+	: Record<never, never> extends HelpPanelSheetExtra<Sheet>
+		? { readonly sheetProps?: HelpPanelSheetExtra<Sheet> }
+		: { readonly sheetProps: HelpPanelSheetExtra<Sheet> };
 
 export type HelpPanelProps<
 	Sheet extends HelpPanelSheetProps = HelpPanelSheetProps,
@@ -148,7 +150,7 @@ export function HelpPanel<
 					roles,
 					open,
 					onOpenChange: setOpen,
-				} as unknown as Sheet)
+				} as unknown as Sheet) // TS cannot see that the spread of `Extra` completes `Sheet`
 			: null,
 	);
 }
