@@ -1,5 +1,11 @@
 # @alxia/react-router
 
+## 0.76.0
+
+### Minor Changes
+
+- [#810](https://github.com/softistx/alxia/pull/810) [`a04baa4`](https://github.com/softistx/alxia/commit/a04baa4c7519e0ba07787d7be9a4ab8f439fe1f4) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `useSignOut` takes a return path: `useSignOut({ next })`, or per call `signOut({ next })` (the call's wins). It is posted as `{ next }` instead of `{}`, and `signIn.signOut` redirects to `${paths.signIn}?signed-out=1&next=<path>`, so the user lands there after signing in again. `next` goes through `safeNext` on both sides: a path that leaves the site is not posted, and one that arrives is dropped (today's redirect). Leaving it out changes nothing, and an explicit `to` still wins. `signOut` now accepts an optional `SignOutCall`, and `SignOutCall` and `signOutBody` are exported. Fixes [#809](https://github.com/softistx/alxia/issues/809).
+
 ## 0.75.0
 
 ### Minor Changes
