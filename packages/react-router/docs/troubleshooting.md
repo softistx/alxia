@@ -3442,6 +3442,20 @@ if (answer.error === 'throttled') showWait(answer.retryAfter); // seconds
 else if (answer.error === 'expired') askForNewCode();
 ```
 
+### The sign-in code page says "Invalid code" with no wait after many tries
+
+**When:** the API limits second-factor tries per account and refuses past the
+limit with the invalid-code code, `extensions.reason: 'throttled'` and
+`retryAfter` (seconds), on a version before `signInFlow`'s `codeRefusal` read
+`reason`.
+
+**Why:** `codeRefusal` only looked at the code and the tries left, so a
+throttled refusal read as a wrong code.
+
+**Fix:** update `@alxia/react-router`. `codeRefusal` now answers "Too many
+tries, wait N min." (N is `retryAfter` rounded up to minutes), or "Try again
+later." with no `retryAfter`. Word it yourself with `signInFlow({ throttled })`.
+
 ### The step-up dialog stays on "confirming" after the code was accepted
 
 **Why:** `useStepUpReplay` keeps the dialog open, confirming, until the answer

@@ -135,7 +135,8 @@ attemptsLeftOf(error); // 3 after a wrong code, 0 on the last, undefined if unco
 ```
 
 [`signInFlow`'s `codeRefusal`](session.md#the-second-factor) words it for a
-sign-in's code page.
+sign-in's code page, and tells a throttled refusal
+(`reason: 'throttled'`, with `retryAfter`) as a wait.
 
 ## A REST API's problem replies
 

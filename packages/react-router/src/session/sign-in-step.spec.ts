@@ -240,6 +240,66 @@ describe('codeRefusal', () => {
 		expect(flow.codeRefusal(refusal(undefined, 'Odd'), 'en')).toBe('Odd');
 	});
 
+	describe('a throttled refusal', () => {
+		const throttled = (extensions: Record<string, unknown> = {}) =>
+			refusal('auth.errors.invalid-code', 'Invalid code', {
+				reason: 'throttled',
+				...extensions,
+			});
+
+		test('says the wait, rounded up to minutes', () => {
+			const { flow } = flowFor();
+			expect(flow.codeRefusal(throttled({ retryAfter: 840 }), 'en')).toBe(
+				'Too many tries, wait 14 min.',
+			);
+			expect(flow.codeRefusal(throttled({ retryAfter: 61 }), 'en')).toBe(
+				'Too many tries, wait 2 min.',
+			);
+			expect(flow.codeRefusal(throttled({ retryAfter: 5 }), 'en')).toBe(
+				'Too many tries, wait 1 min.',
+			);
+		});
+
+		test('is worded in French by default', () => {
+			const { flow } = flowFor();
+			expect(flow.codeRefusal(throttled({ retryAfter: 840 }), 'fr')).toBe(
+				"Trop d'essais, réessayez dans 14 min.",
+			);
+		});
+
+		test('says to try again later when retryAfter is missing', () => {
+			const { flow } = flowFor();
+			expect(flow.codeRefusal(throttled(), 'en')).toBe('Try again later.');
+			expect(flow.codeRefusal(throttled(), 'fr')).toBe('Réessayez plus tard.');
+		});
+
+		test('wins over the tries left and whenNone', () => {
+			const { flow } = flowFor();
+			const error = throttled({ retryAfter: 120, attemptsLeft: 0 });
+			expect(flow.codeRefusal(error, 'en', 'Wait.')).toBe(
+				'Too many tries, wait 2 min.',
+			);
+		});
+
+		test('reads reason and retryAfter from params too', () => {
+			const { flow } = flowFor();
+			const error = refusal('auth.errors.invalid-code', 'Invalid code', {
+				params: { reason: 'throttled', retryAfter: 300 },
+			});
+			expect(flow.codeRefusal(error, 'en')).toBe('Too many tries, wait 5 min.');
+		});
+
+		test('the app’s throttled wording replaces the default', () => {
+			const { flow } = flowFor({
+				throttled: (minutes, language) => `${minutes ?? '?'} min (${language})`,
+			});
+			expect(flow.codeRefusal(throttled({ retryAfter: 840 }), 'en')).toBe(
+				'14 min (en)',
+			);
+			expect(flow.codeRefusal(throttled(), 'fr')).toBe('? min (fr)');
+		});
+	});
+
 	test('the app’s own codes replace the defaults', () => {
 		const { flow } = flowFor({
 			codes: {
