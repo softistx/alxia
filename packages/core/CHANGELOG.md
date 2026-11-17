@@ -1,5 +1,11 @@
 # @alxia/core
 
+## 0.25.0
+
+### Minor Changes
+
+- [#814](https://github.com/softistx/alxia/pull/814) [`0d1b5e4`](https://github.com/softistx/alxia/commit/0d1b5e433109220846156e40b75da10a81ad02f0) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `describeDevice(ua, { separator?, fallback? })` takes a separator in place of the English ` on ` and a fallback in place of an unknown agent's first 40 characters; `deviceKind(ua)` and `parseDevice(ua)` give the kind (`phone`, `tablet`, `computer`); and the new `@alxia/core/device` subpath exports them with no Node module, for a browser bundle. The default output is unchanged. Fixes [#808](https://github.com/softistx/alxia/issues/808).
+
 ## 0.24.0
 
 ### Minor Changes
