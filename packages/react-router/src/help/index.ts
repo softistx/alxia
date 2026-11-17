@@ -1,15 +1,29 @@
 /**
  * `@alxia/react-router/help`: per-role flow docs (`docs/flows/*.md`) loaded
- * and validated at build time, and `useHelpFlows`, which answers the flows
- * of the current screen in the shape of `@softistx/material`'s `HelpSheet`.
+ * and validated at build time, `useHelpFlows`, which answers the flows
+ * of the current screen in the shape of `@softistx/material`'s `HelpSheet`, the
+ * lazy `HelpPanel` and the role guide's `useGuideRole`.
  * `react` and `react-router` are its only imports; the coverage check is
  * `@alxia/react-router/help/check` (Node and Bun only).
  */
+export {
+	type GuideRoleState,
+	highestGuideRole,
+	type UseGuideRoleOptions,
+	useGuideRole,
+} from './guide';
 export {
 	type HelpFlows,
 	type LoadHelpFlowsOptions,
 	loadHelpFlows,
 } from './load';
+export {
+	type HelpBundle,
+	HelpPanel,
+	type HelpPanelButtonState,
+	type HelpPanelProps,
+	type HelpPanelSheetProps,
+} from './panel';
 export { FlowFormatError, type ParsedFlow, parseFlow } from './parse-flow';
 export { useHelpFlows } from './react';
 export { type HelpAnswer, resolveHelp } from './resolve';
