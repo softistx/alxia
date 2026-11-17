@@ -323,7 +323,7 @@ When the app also needs the scheme and host the client asked for, declare
 the proxies once with the `proxy` option instead: it reads `ctx.ip` the
 same way, and those two besides.
 
-### The client as words: `describeDevice(ua)`
+### The client as words: `describeDevice(ua)`, its kind, and `@alxia/core/device`
 
 A list of sessions or devices shows a person "Chrome on macOS", not a
 User-Agent. `describeDevice(ua)` reads one, with the order that matters (Edge,
@@ -343,10 +343,31 @@ describeDevice(null); // null
 - When only one of the two is known, that one alone (`'Firefox'`,
   `'Windows'`). An empty, blank or `null` agent gives `null`; an agent that
   names neither gives its first 40 characters.
+
 - The names are product names and stay as written; the only word added is
-  "on", so wrap the result in your own catalogue string where the screen is
-  translated.
+  "on" (`separator` changes it), so wrap the result in your own catalogue
+  string where the screen is translated.
 - It is a label for people, not detection: do not branch on it.
+
+#### Another language, a kind, a fallback
+
+```ts
+import { describeDevice, deviceKind, parseDevice } from '@alxia/core/device';
+
+const ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1';
+
+describeDevice(ua, { separator: ' sur ' }); // 'Safari sur iOS'
+deviceKind(ua); // 'phone'  ('tablet' | 'computer'; null when the agent names no system)
+parseDevice(ua); // { browser: 'Safari', system: 'iOS', kind: 'phone' }
+describeDevice('curl/8.4.0', { fallback: 'Unknown device' }); // 'Unknown device'
+```
+
+- `separator` replaces the English ` on `; the browser and system names stay
+  product names. `fallback` replaces the first 40 characters of an agent that
+  names neither; a blank or `null` agent still gives `null`.
+- `@alxia/core/device` exports the same functions and imports no Node module,
+  so a browser bundle (a settings screen listing sessions) can take them
+  without the framework.
 
 ## Behind a proxy: `proxy`
 

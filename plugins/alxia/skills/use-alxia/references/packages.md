@@ -79,7 +79,7 @@ The request's context anywhere it runs — a service, a repository, a logger —
 
 A zero-dependency, type-safe HTTP framework for Bun: routes validated with any Standard Schema, typed from the request to the reply, OpenAPI spec first
 
-- Entry points: `@alxia/core`
+- Entry points: `@alxia/core`, `@alxia/core/device`
 - Peers: `typescript` `^6.0.3 || ^7.0.0`
 - Read first: `node_modules/@alxia/core/README.md` (its API section)
 - Shipped docs:
