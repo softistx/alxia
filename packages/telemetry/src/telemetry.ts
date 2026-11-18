@@ -27,6 +27,8 @@ interface Hooks {
 	readonly spanName?: (ctx: RequestContext) => string;
 	/** Whether the response says `traceparent` back, so a caller can find the trace. Off by default. */
 	readonly traceResponse?: boolean;
+	/** Whether the server span records `client.address`, the caller's IP. On by default; `false` keeps the address out of the span, so it never reaches an exporter. */
+	readonly clientAddress?: boolean;
 }
 
 /**
@@ -107,7 +109,12 @@ export function telemetry(
 			Promise.withResolvers<Next<TelemetryContext>>();
 		const answer = (response: Response) =>
 			resolve(response as Next<TelemetryContext>);
-		const tracing = { instance, traceResponse: options.traceResponse, answer };
+		const tracing = {
+			instance,
+			traceResponse: options.traceResponse,
+			clientAddress: options.clientAddress !== false,
+			answer,
+		};
 		withTelemetry(instance, () =>
 			continuing(
 				ctx.request.headers.get('traceparent'),
