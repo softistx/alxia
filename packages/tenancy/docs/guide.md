@@ -318,7 +318,7 @@ the error.
 
 ### Migration order
 
-The tenant list and the core list are each sorted by id, by code point, across
+The tenant list and the core list are each sorted by id, by string order (`<`), across
 the modules and the explicit `migrations` / `coreMigrations` (which are merged
 into the module lists, not run after them). Without it a later module's applied
 migration made the runner refuse an earlier-listed pending one. Use ids that
@@ -342,8 +342,9 @@ if (results.some((r) => !r.ok)) process.exitCode = 1;
 safe: an up-to-date tenant reports no ids. A dry run, `status` and `rollback`
 write no indexes. Unlike `migrate`, a failing tenant (its open, sync or
 migration) never stops the loop: it is reported and the others still run. On the
-single store the one database is the tenant, with the core list too when no core
-is apart.
+single store the one database is the tenant, with no separate core database the
+core list runs first, then the tenant list. `database` is `''` when the open
+itself failed, since no database name is known.
 
 ## One database
 

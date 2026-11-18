@@ -161,7 +161,7 @@ const results = await tenancy.migrateTenants({ kind: 'apply', dryRun: false });
 const failed = results.filter((r) => !r.ok); // `{ tenant, database, error }`; the others still ran
 ```
 
-Module and explicit migration lists are sorted by id (code point), so a new
+Module and explicit migration lists are sorted by id (string order, `<`), so a new
 migration of one module that sorts before an applied one of another is applied,
 not refused.
 

@@ -7,7 +7,7 @@ import { bindModules } from './modules';
 const collection = { kind: 'collection' };
 
 describe('bindModules', () => {
-	test('migrations come from the registry in dependency order, then the explicit ones', () => {
+	test("merges the registry's and the explicit migrations", () => {
 		const a = defineModule({ name: 'a', migrations: [marker('a1')] });
 		const b = defineModule({
 			name: 'b',
@@ -24,7 +24,7 @@ describe('bindModules', () => {
 		expect(bound.coreMigrations.map((m) => m.id)).toEqual(['c1', 'x2']);
 	});
 
-	test('both lists are sorted by id across modules and explicit lists, by code point', () => {
+	test('both lists are sorted by id across modules and explicit lists, by string order', () => {
 		const a = defineModule({
 			name: 'a',
 			migrations: [marker('2026-01-20-a')],

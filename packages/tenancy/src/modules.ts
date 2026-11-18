@@ -45,7 +45,7 @@ const wired = (mongo: Mongo<never>, key: string) =>
 	key in (mongo.db as unknown as object);
 
 // The runner refuses a pending migration listed before an applied one, and a
-// registry lists them by module: sort by id, by code point (stable).
+// registry lists them by module: sort by id, by string order (`<`, stable).
 const byId = (list: Migration[]): Migration[] =>
 	[...list].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
