@@ -130,6 +130,11 @@ Nothing queued; see Later.
 
 ### Unreleased
 
+- **`useStepUpRunner` in `@alxia/react-router/session/react`.** `run(request)`
+  posts a sensitive action and resolves with its outcome or `'cancelled'`;
+  the step-up opens and the same request is replayed once confirmed. See the
+  [session guide](guide/session.md#usestepuprunner).
+
 - **`@alxia/react-router/help`: the lazy `HelpPanel` and `useGuideRole`.**
   `HelpPanel` loads the flows and the sheet's chunk on the first open, calls
   `onLoadError` once on a failure and lets the next open retry; `useGuideRole`
