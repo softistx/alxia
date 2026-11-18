@@ -338,7 +338,7 @@ JPEG and WebP. See the [guide](https://github.com/softistx/alxia/blob/develop/pa
 | `writeTimeoutMs` | `60000` | the idle deadline of an upload, restarted at each chunk: a client that stalls is `408 stalled` |
 | `refusal` | none | answers a refusal in your format; return `undefined` for the default |
 | `keyPrefix(ctx, kind)` | none | folders every object of the request lives under (`tenants/<id>`): writes, reads and deletes use `<prefix>/<kind>/<key>[/<size>]`, so a request reaches only its own prefix. It may throw a `MediaRefusal`. Segments are letters, digits and `. _ = -`, else a `TypeError` (500) |
-| `uploaded(uploaded, ctx)` | none | shapes the `200` body of an upload from `{ key, contentType, size, kind, sizes }`; if it throws, what was stored is removed |
+| `uploaded(uploaded, ctx)` | none | shapes the `200` body of an upload from `{ key, contentType, size, kind, sizes, renditions }` (`renditions`: `{ size, contentType, width?, height? }` per stored size, the pixel size of each picture made by `@alxia/media/image`); if it throws, what was stored is removed |
 
 ## Exports
 
@@ -352,7 +352,7 @@ JPEG and WebP. See the [guide](https://github.com/softistx/alxia/blob/develop/pa
 | `MediaRoutesOptions`, `MediaBucket`, `MediaUpload`, `MediaUploaded` | the options of `mediaRoutes`, the bucket it takes, what a `PUT` answers, what the `uploaded` hook is given |
 | `MediaDenial`, `MediaVerdict` | the refusal an `authorize*` callback may answer (`{ code, status?, params? }`), and `boolean \| MediaDenial` |
 | `MediaRefusalCode`, `MediaRefusalDetails`, `MediaRefusalStatus` | a refusal's code, its extras, its status |
-| `MediaRenditions`, `MediaRendition`, `MediaFile` | a kind's `renditions`, one rendition it makes, the stored file it is given |
+| `MediaRenditions`, `MediaRendition` (optional `width`/`height`), `MediaStoredRendition`, `MediaFile` | a kind's `renditions`, one rendition it makes, the stored file it is given |
 
 | subpath | exports |
 | --- | --- |

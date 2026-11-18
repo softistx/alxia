@@ -320,7 +320,29 @@ export const app = alxia().plugin(
 // PUT /media/avatars -> { "key": "…", "version": 1, "sizes": ["256", "64"] }
 ```
 
-`sizes` are the renditions actually stored. If the hook throws, the file and
+`sizes` are the renditions actually stored. `renditions` lists the same ones
+with their `contentType` and, for a picture made by `@alxia/media/image`, its
+`width` and `height` in pixels, so you can store them beside the key without
+reading the stored file:
+
+```ts
+import { alxia } from '@alxia/core';
+import { mediaRoutes } from '@alxia/media';
+import type { MediaBucket } from '@alxia/media';
+
+declare const bucket: MediaBucket;
+
+export const app = alxia().plugin(
+	mediaRoutes([], {
+		bucket,
+		uploaded: ({ key, renditions }) => ({ key, renditions }),
+	}),
+);
+// -> { "key": "…", "renditions": [{ "size": "full", "contentType": "image/webp", "width": 2560, "height": 1440 }] }
+```
+
+A `make` of your own sets `width` and `height` on the `MediaRendition` it
+returns to have them here; left out, they are absent. If the hook throws, the file and
 its renditions are removed before the error is answered.
 
 ## From a browser

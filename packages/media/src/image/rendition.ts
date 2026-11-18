@@ -239,6 +239,8 @@ export function withImageRendition(
 		crop?: { x: number; y: number; width: number; height: number },
 	): Promise<{
 		bytes: Uint8Array;
+		width: number;
+		height: number;
 		source: { width: number; height: number };
 	}> =>
 		image
@@ -275,6 +277,8 @@ export function withImageRendition(
 					size: String(variant.size),
 					contentType,
 					bytes: variant.bytes,
+					width: variant.width,
+					height: variant.height,
 				});
 			}
 		}
@@ -314,7 +318,13 @@ export function withImageRendition(
 						height: square.size,
 					});
 				}
-				made.push({ size: String(side), contentType, bytes: one.bytes });
+				made.push({
+					size: String(side),
+					contentType,
+					bytes: one.bytes,
+					width: one.width,
+					height: one.height,
+				});
 			}
 		}
 		if (full !== undefined) {
@@ -329,7 +339,13 @@ export function withImageRendition(
 				Math.max(1, Math.round(source.width * scale)),
 				Math.max(1, Math.round(source.height * scale)),
 			);
-			made.push({ size: FULL, contentType, bytes: one.bytes });
+			made.push({
+				size: FULL,
+				contentType,
+				bytes: one.bytes,
+				width: one.width,
+				height: one.height,
+			});
 		}
 		return made;
 	};

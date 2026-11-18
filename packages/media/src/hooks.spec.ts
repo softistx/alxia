@@ -445,6 +445,39 @@ describe('uploaded (the response hook)', () => {
 		});
 	});
 
+	test('gives each stored rendition with its type and dimensions', async () => {
+		const seen: unknown[] = [];
+		const { app } = build(
+			{ uploaded: (up) => (seen.push(up.renditions), { key: up.key }) },
+			{},
+			{
+				types: ['image/png'],
+				make: async () => [
+					{
+						size: 'small',
+						contentType: 'image/png',
+						bytes: new Uint8Array([1]),
+						width: 32,
+						height: 24,
+					},
+				],
+			},
+		);
+		expect((await put(app)).status).toBe(200);
+		expect(seen).toEqual([
+			[{ size: 'small', contentType: 'image/png', width: 32, height: 24 }],
+		]);
+	});
+
+	test('a rendition without dimensions has none in the hook', async () => {
+		const seen: unknown[] = [];
+		const { app } = build({
+			uploaded: (up) => (seen.push(up.renditions), { key: up.key }),
+		});
+		expect((await put(app)).status).toBe(200);
+		expect(seen).toEqual([[{ size: 'small', contentType: 'text/plain' }]]);
+	});
+
 	test('a hook that throws on a keepOriginal: false kind removes the renditions', async () => {
 		const { app, bucket } = build(
 			{
