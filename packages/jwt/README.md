@@ -77,6 +77,20 @@ refused) and `{ error: 'unauthorized', reason }`. Given to `app.use`, it also
 refuses a request no route matches, before its 404: an anonymous request to a
 missing path gets the 401. Put the guard in a `group` to guard only some routes.
 
+### Step-up authentication (RFC 9470)
+
+```ts
+import { bearer, requireAuthentication } from '@alxia/jwt';
+
+app.use(bearer({ jwt }))
+	.post('/pay', (ctx) =>
+		requireAuthentication(ctx, ctx.user, { acr: 'mfa', maxAge: 300 }) ?? ctx.reply(200));
+// 401 WWW-Authenticate: Bearer error="insufficient_user_authentication", error_description="…", acr_values="mfa", max_age=300
+```
+
+`bearer({ jwt, authentication: { acr, maxAge } })` asks the same of every
+route behind the guard. `user` types `acr`, `amr` and `auth_time`.
+
 ## API
 
 | export | |
@@ -84,10 +98,12 @@ missing path gets the 401. Put the guard in a `group` to guard only some routes.
 | `createJwt(options)` | `sign(claims, { expiresIn? })`, `verify(token)` |
 | `JwtOptions` | its options: `algorithm` with `secret`, or with `privateKey` and `publicKey`; `issuer`, `audience`, `expiresIn`, `clockTolerance` |
 | `createJwt({ jwks \| discovery, … })` | a verifier by an issuer's key set (`JwksJwt`): `verify(token)`, `refresh()`, `ready()` (whether keys are loaded); options `JwksOptions`: `issuer`, `audience`, `clockTolerance`, `cacheMs`, `staleMs`, `refetchMs`, `timeoutMs`, `algorithms`, `profile` |
-| `bearer({ jwt, schema?, cookie? })` | the guard: a middleware that gives `user`, or answers the 401 |
-| `BearerOptions` | its options: `jwt` (any `Verifier`), `schema`, `cookie` |
+| `bearer({ jwt, schema?, cookie?, authentication? })` | the guard: a middleware that gives `user`, or answers the 401 |
+| `BearerOptions` | its options: `jwt` (any `Verifier`), `schema`, `cookie`, `authentication` |
+| `requireAuthentication(ctx, claims, requirement)` | `undefined` when the caller's `acr` and `auth_time` meet `requirement` (`AuthenticationRequirement`: `acr`, `maxAge`, `acrOrder`), else the RFC 9470 401 to return |
+| `checkAuthentication(claims, requirement)` | the same test as a boolean |
 | `base64url(bytes)` | bytes as base64url |
-| `Bearer`, `Jwt`, `JwksJwt`, `Verifier`, `Jwk`, `JwksAlgorithm`, `JwtClaims`, `VerifyResult`, `UnauthorizedBody`, `UnauthorizedProblem`, `Algorithm`, `HmacAlgorithm`, `KeyAlgorithm` | its types; `UnauthorizedProblem` is the 401 under `@alxia/core`'s `alxia({ errors: 'problem' })`, an RFC 9457 problem with `reason` and `issues` |
+| `Bearer`, `Jwt`, `JwksJwt`, `Verifier`, `Jwk`, `JwksAlgorithm`, `JwtClaims`, `VerifyResult`, `UnauthorizedBody`, `UnauthorizedProblem`, `StepUpBody`, `StepUpProblem`, `AuthenticationRequirement`, `Algorithm`, `HmacAlgorithm`, `KeyAlgorithm` | its types; `UnauthorizedProblem` is the 401 under `@alxia/core`'s `alxia({ errors: 'problem' })`, an RFC 9457 problem with `reason` and `issues` |
 
 ## Documentation
 
