@@ -30,6 +30,7 @@ export type {
 	MediaFile,
 	MediaRendition,
 	MediaRenditions,
+	MediaStoredRendition,
 } from './rendition';
 export { type MediaRoutesOptions, mediaRoutes } from './routes';
 export { MEDIA_SIGNATURES } from './sniff';

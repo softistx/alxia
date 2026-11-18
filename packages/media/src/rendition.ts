@@ -28,6 +28,18 @@ export interface MediaRendition {
 	readonly size: string;
 	readonly contentType: string;
 	readonly bytes: Uint8Array;
+	/** The picture's width in pixels, when the rendition is one: set by `@alxia/media/image`, given to the `uploaded` hook. */
+	readonly width?: number;
+	/** The picture's height in pixels, like `width`. */
+	readonly height?: number;
+}
+
+/** One stored rendition as the `uploaded` hook sees it: no bytes, its size, type and (for a picture) dimensions. */
+export interface MediaStoredRendition {
+	readonly size: string;
+	readonly contentType: string;
+	readonly width?: number;
+	readonly height?: number;
 }
 
 /** What a kind makes of each upload. `@alxia/media/image` gives one for pictures. */
@@ -126,10 +138,15 @@ export async function storeRenditions(
 		readonly request: Request;
 		readonly held?: Uint8Array;
 	},
-): Promise<{ readonly sizes: string[]; readonly objects: string[] }> {
+): Promise<{
+	readonly sizes: string[];
+	readonly renditions: MediaStoredRendition[];
+	readonly objects: string[];
+}> {
 	const { timeoutMs, place, request, held } = options;
 	const written = held === undefined ? [place(upload.key)] : [];
 	const sizes: string[] = [];
+	const renditions: MediaStoredRendition[] = [];
 	try {
 		const bytes =
 			held ?? (await readBack(bucket, place(upload.key), timeoutMs));
@@ -147,12 +164,18 @@ export async function storeRenditions(
 				timeoutMs,
 			});
 			sizes.push(rendition.size);
+			renditions.push({
+				size: rendition.size,
+				contentType: rendition.contentType,
+				...(rendition.width !== undefined && { width: rendition.width }),
+				...(rendition.height !== undefined && { height: rendition.height }),
+			});
 		}
 	} catch (error) {
 		await removeAll(bucket, written, timeoutMs);
 		throw answered(kind, error);
 	}
-	return { sizes, objects: written };
+	return { sizes, renditions, objects: written };
 }
 
 /** Removes `keys`, each failure ignored: this is the cleanup of a failure already being thrown. */

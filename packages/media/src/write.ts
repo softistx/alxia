@@ -9,7 +9,11 @@ import { isMediaKey, type MediaPlace, newMediaKey } from './key';
 import { keepsOriginal, type MediaContext, type MediaKind } from './kind';
 import { acceptsAny } from './kind-check';
 import { MediaRefusal, refusalOfVerdict } from './refusal';
-import { removeAll, storeRenditions } from './rendition';
+import {
+	type MediaStoredRendition,
+	removeAll,
+	storeRenditions,
+} from './rendition';
 import { canSniff, SNIFF_BYTES, sniffs } from './sniff';
 
 /** What a successful upload answers: the key to keep, never a URL. */
@@ -32,6 +36,12 @@ export interface MediaUploaded extends MediaUpload {
 	readonly kind: string;
 	/** The sizes stored for this file, in the order they were made (none for a kind without `renditions`). */
 	readonly sizes: readonly string[];
+	/**
+	 * The same renditions with their type and, for a picture made by
+	 * `@alxia/media/image` (or a `make` that sets them), `width` and `height`
+	 * in pixels, in the order of `sizes`. Empty for a kind without `renditions`.
+	 */
+	readonly renditions: readonly MediaStoredRendition[];
 }
 
 /**
@@ -77,13 +87,14 @@ export async function upload(
 	const { bytes: held, ...result } = stored;
 	const { renditions } = kind;
 	let sizes: string[] = [];
+	let made: MediaStoredRendition[] = [];
 	const keeps = keepsOriginal(kind, result.contentType);
 	let objects = keeps ? [place(result.key)] : [];
 	if (
 		renditions !== undefined &&
 		kind.renditionTypes.includes(result.contentType)
 	) {
-		const made = await storeRenditions(
+		const done = await storeRenditions(
 			bucket,
 			{ ...kind, renditions },
 			result,
@@ -94,12 +105,18 @@ export async function upload(
 				...(held !== undefined && { held }),
 			},
 		);
-		sizes = made.sizes;
-		objects = made.objects;
+		sizes = done.sizes;
+		made = done.renditions;
+		objects = done.objects;
 	}
 	if (answer === undefined) return result;
 	try {
-		return await answer({ ...result, kind: kind.name, sizes });
+		return await answer({
+			...result,
+			kind: kind.name,
+			sizes,
+			renditions: made,
+		});
 	} catch (error) {
 		await removeAll(bucket, objects, timeoutMs);
 		throw error;
