@@ -1,5 +1,11 @@
 # @alxia/media
 
+## 0.11.0
+
+### Minor Changes
+
+- [#834](https://github.com/softistx/alxia/pull/834) [`2bc1d9d`](https://github.com/softistx/alxia/commit/2bc1d9d7973eaf6f9ff2d669fd5bd86386fc2d6e) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `MediaUploaded` gains `renditions`, one `{ size, contentType, width?, height? }` per stored size, so the `uploaded` hook knows the pixel size of each picture without parsing it. `MediaRendition` gains optional `width` and `height`, which `@alxia/media/image` sets on every square, `inside` and `full` size. `sizes` is unchanged.
+
 ## 0.10.1
 
 ### Patch Changes
