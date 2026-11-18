@@ -1,5 +1,11 @@
 # @alxia/jwt
 
+## 0.8.0
+
+### Minor Changes
+
+- [#830](https://github.com/softistx/alxia/pull/830) [`185514a`](https://github.com/softistx/alxia/commit/185514a88807eabdc1c00a05819136221140bb8a) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add the RFC 9470 step-up challenge: `requireAuthentication(ctx, claims, { acr, maxAge, acrOrder })` and the `bearer({ authentication })` option answer `401` with `WWW-Authenticate: Bearer error="insufficient_user_authentication", acr_values, max_age`, and `checkAuthentication` is the same test as a boolean. `acr`, `amr` and `auth_time` are typed on `JwtClaims`. Fixes [#828](https://github.com/softistx/alxia/issues/828).
+
 ## 0.7.4
 
 ### Patch Changes
