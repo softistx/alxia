@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test';
+import { defineModule } from '@alxia/modules';
 import { ObjectId } from 'mongodb';
 import { markers } from '../test/contract';
 import {
 	ACCOUNT_A,
 	ACCOUNT_B,
+	coreMarker,
 	mongoRegistry,
 	openCore,
 	register,
@@ -379,6 +381,97 @@ describe('sync and migrate over every database', () => {
 		expect((unknown as UnknownMigrationError).code).toBe(
 			'tenancy.unknown-migration',
 		);
+	});
+});
+
+describe('core migrations across modules', () => {
+	test('a new migration listed before an applied one of another module is applied, not refused', async () => {
+		const core = await openCore();
+		const base = {
+			core,
+			registry: mongoRegistry(core),
+			configure: await tenantWiring(),
+			membership: noMembers,
+		};
+		const a = defineModule({
+			name: 'a',
+			coreMigrations: [coreMarker('2026-01-20-a')],
+		});
+		const b = (...ids: string[]) =>
+			defineModule({
+				name: 'b',
+				coreMigrations: ids.map((id) => coreMarker(id)),
+			});
+		const first = perOrganization({
+			...base,
+			database: unique('m_'),
+			modules: [b('2026-01-10-b'), a],
+		});
+		await first.migrate({ kind: 'apply', dryRun: false });
+		const second = perOrganization({
+			...base,
+			database: unique('m_'),
+			modules: [b('2026-01-10-b', '2026-01-30-c'), a],
+		});
+		const [done] = await second.migrate({ kind: 'apply', dryRun: false });
+		expect(done?.ids).toEqual(['2026-01-30-c']);
+	});
+});
+
+describe('migrateTenants', () => {
+	test('runs every tenant database, never the core, and is safe to re-run', async () => {
+		const { core, store } = await setup();
+		const a = await register(core, { status: 'provisioning' });
+		const b = await register(core, { status: 'archived' });
+		const results = await store.migrateTenants({
+			kind: 'apply',
+			dryRun: false,
+		});
+		expect(results.map((r) => [r.tenant, r.ok])).toEqual([
+			[a.id, true],
+			[b.id, true],
+		]);
+		for (const result of results) {
+			expect(result.ok && result.outcome.ids).toEqual(['m1']);
+			expect(result.database).not.toBe(dbOf(core).databaseName);
+		}
+		const again = await store.migrateTenants({ kind: 'apply', dryRun: false });
+		expect(again.map((r) => r.ok && r.outcome.ids)).toEqual([[], []]);
+		const own = dbOf(await store.databaseOf(a));
+		expect(await own.collection('markers').countDocuments()).toBe(1);
+	});
+
+	test('a failing tenant is reported and the others still run', async () => {
+		const { core, store } = await setup();
+		const a = await register(core);
+		const b = await register(core);
+		const c = await register(core);
+		const open = store.databases.open.bind(store.databases);
+		store.databases.open = async (id) => {
+			if (id === b.id) throw new Error('down');
+			return open(id);
+		};
+		const results = await store.migrateTenants({
+			kind: 'apply',
+			dryRun: false,
+		});
+		expect(results.map((r) => [r.tenant, r.ok])).toEqual([
+			[a.id, true],
+			[b.id, false],
+			[c.id, true],
+		]);
+		const failed = results[1];
+		expect(failed?.ok === false && (failed.error as Error).message).toBe(
+			'down',
+		);
+	});
+
+	test('a rollback id no tenant list holds is refused before anything runs', async () => {
+		const { core, store } = await setup();
+		await register(core);
+		await expect(
+			store.migrateTenants({ kind: 'rollback', to: 'nope', dryRun: true }),
+		).rejects.toBeInstanceOf(UnknownMigrationError);
 	});
 });
 

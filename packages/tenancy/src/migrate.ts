@@ -2,7 +2,7 @@ import type { Migration } from '@softistx/mongo/migrations';
 import { migrate, migrationStatus, rollback } from '@softistx/mongo/migrations';
 import type { Db } from 'mongodb';
 import { UnknownMigrationError } from './errors';
-import type { MigrateMode, MigrationOutcome } from './types';
+import type { MigrateMode, MigrationOutcome, TenantMigration } from './types';
 
 /** The driver's `Db` under a `Mongo`, for what takes a plain `Db`. */
 export function dbOf(mongo: { readonly db: unknown }): Db {
@@ -71,4 +71,44 @@ export async function migrateTargets(
 		}
 	}
 	return outcomes;
+}
+
+export interface TenantMigrationTarget {
+	tenant: string;
+	/** Opens the tenant's database; a failure is reported for the tenant. */
+	open: () => Promise<{ readonly db: unknown; sync(): Promise<unknown> }>;
+}
+
+/**
+ * Runs `mode` on each tenant target, every one visited: a failure (an open,
+ * a sync or a migration) is reported for its tenant and the loop goes on.
+ */
+export async function migrateEachTenant(
+	migrations: Migration[],
+	targets: () => AsyncIterable<TenantMigrationTarget>,
+	mode: MigrateMode,
+): Promise<TenantMigration[]> {
+	if (mode.kind === 'rollback' && !holds(migrations, mode.to)) {
+		throw new UnknownMigrationError(mode.to);
+	}
+	const results: TenantMigration[] = [];
+	for await (const { tenant, open } of targets()) {
+		let database = '';
+		try {
+			const mongo = await open();
+			const db = dbOf(mongo);
+			database = db.databaseName;
+			// Indexes first, as `prepare` does; a dry run, a status and a rollback write none.
+			if (mode.kind === 'apply' && !mode.dryRun) await mongo.sync();
+			results.push({
+				tenant,
+				database,
+				ok: true,
+				outcome: await runIn({ db, migrations }, mode),
+			});
+		} catch (error) {
+			results.push({ tenant, database, ok: false, error });
+		}
+	}
+	return results;
 }

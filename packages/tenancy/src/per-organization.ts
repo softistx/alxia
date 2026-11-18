@@ -10,7 +10,7 @@ import { activateTenant } from './activate';
 import { createTenantDatabases, type TenantDatabases } from './databases';
 import { visitTenants } from './each-tenant';
 import { organizationRequired, slugTaken, unknownOrganization } from './errors';
-import { dbOf, migrateTargets } from './migrate';
+import { dbOf, migrateEachTenant, migrateTargets } from './migrate';
 import { bindModules } from './modules';
 import type { DatabaseNaming } from './names';
 import type {
@@ -191,6 +191,15 @@ export function perOrganization<C, K, T extends Tenant, M>(
 		}
 	}
 
+	async function* tenantTargets() {
+		for (const tenant of await registry.list({ withDeleted: true })) {
+			yield {
+				tenant: tenant.id,
+				open: () => databases.open(tenant.id),
+			};
+		}
+	}
+
 	return {
 		kind: 'perOrganization',
 		core,
@@ -244,6 +253,8 @@ export function perOrganization<C, K, T extends Tenant, M>(
 				everyTarget,
 				mode,
 			),
+		migrateTenants: (mode) =>
+			migrateEachTenant(migrations, tenantTargets, mode),
 		// A cache handed in belongs to the host, which closes it.
 		close: () => (shared ? Promise.resolve() : databases.close()),
 	};

@@ -155,7 +155,15 @@ await tenancy.activate(tenant.id, actorId); // `perOrganization`; active tenants
 await tenancy.sync(); // `db:sync`: the core, then every organisation
 await tenancy.migrate({ kind: 'apply', dryRun: false }); // `db:migrate`
 await tenancy.migrate({ kind: 'rollback', to: '2026-10-27-marker', dryRun: true });
+
+// tenants only (the host migrates its core itself): indexes, then migrations, on each one
+const results = await tenancy.migrateTenants({ kind: 'apply', dryRun: false });
+const failed = results.filter((r) => !r.ok); // `{ tenant, database, error }`; the others still ran
 ```
+
+Module and explicit migration lists are sorted by id (code point), so a new
+migration of one module that sorts before an applied one of another is applied,
+not refused.
 
 ## One database
 
@@ -193,7 +201,7 @@ database.reset(); // between tests
 | --- | --- |
 | `perOrganization(options)`, `PerOrganizationOptions`, `PerOrganizationStore` | the core database plus one database per organisation |
 | `single(options)`, `SingleOptions`, `SingleStore` | one database, one fixed tenant |
-| `TenantStore` | the contract both answer: `resolve`, `tenantOf`, `databaseOf`, `scope`, `forModule`, `eachTenant`, `provision`, `prepare`, `sync`, `migrate`, `close` |
+| `TenantStore` | the contract both answer: `resolve`, `tenantOf`, `databaseOf`, `scope`, `forModule`, `eachTenant`, `provision`, `prepare`, `sync`, `migrate`, `migrateTenants`, `close` |
 | `lazyScope(store, request, viewer)` | a request's scope, resolved once, on first use |
 | `viewerMemberships(membership, viewer)`, `ViewerMemberships` | the viewer's membership in any tenant, read once per request |
 | `slotNaming(prefix, slots)`, `SlotNaming`, `DatabaseNaming` | `<prefix>_slot<n>` database names for tests, and the type of a `database` option (a prefix or a function from the tenant id) |

@@ -24,6 +24,36 @@ describe('bindModules', () => {
 		expect(bound.coreMigrations.map((m) => m.id)).toEqual(['c1', 'x2']);
 	});
 
+	test('both lists are sorted by id across modules and explicit lists, by code point', () => {
+		const a = defineModule({
+			name: 'a',
+			migrations: [marker('2026-01-20-a')],
+			coreMigrations: [marker('2026-01-20-a')],
+		});
+		const b = defineModule({
+			name: 'b',
+			migrations: [marker('2026-01-30-c'), marker('2026-01-10-b')],
+			coreMigrations: [marker('2026-01-30-c'), marker('2026-01-10-b')],
+		});
+		const bound = bindModules([b, a], {
+			migrations: [marker('2026-01-15-x')],
+			coreMigrations: [marker('2026-01-15-x'), marker('B-upper')],
+		});
+		expect(bound.migrations.map((m) => m.id)).toEqual([
+			'2026-01-10-b',
+			'2026-01-15-x',
+			'2026-01-20-a',
+			'2026-01-30-c',
+		]);
+		expect(bound.coreMigrations.map((m) => m.id)).toEqual([
+			'2026-01-10-b',
+			'2026-01-15-x',
+			'2026-01-20-a',
+			'2026-01-30-c',
+			'B-upper',
+		]);
+	});
+
 	test('a collection that is both a tenant and a core one is refused', () => {
 		expect(() =>
 			bindModules([
