@@ -7,6 +7,7 @@ export {
 	attemptsLeftOf,
 	isApiErrorLike,
 	isStaleVersion,
+	isThrottledReason,
 	retryAfterOf,
 	waitMinutes,
 } from './api-error';

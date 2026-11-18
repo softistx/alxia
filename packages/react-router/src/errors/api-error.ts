@@ -135,13 +135,26 @@ export function retryAfterOf(error: ApiErrorLike): number | undefined {
 	);
 }
 
+/** The API's `extensions.reason` of the first error (also in its `params`): `'throttled'` is a timed wait. */
+export function reasonOf(error: ApiErrorLike): unknown {
+	const extensions = error.errors[0]?.extensions;
+	return extensions?.['reason'] ?? extensions?.params?.['reason'];
+}
+
+/** Whether the refusal carries `reason: 'throttled'`: a rate limit that asks to wait, whatever its code. */
+export const isThrottledReason = (error: ApiErrorLike): boolean =>
+	reasonOf(error) === 'throttled';
+
 /**
  * The tries a refused code leaves, as `@softistx/janus` counts them:
  * `extensions.attemptsLeft` of the first error, else the same key in its
  * `params`. A whole number from 0 up; `undefined` when the API sent none or
- * something that is not a count.
+ * something that is not a count. A throttled refusal (`isThrottledReason`)
+ * spends no try: whatever count it carries (`0` included), it answers
+ * `undefined`.
  */
 export function attemptsLeftOf(error: ApiErrorLike): number | undefined {
+	if (isThrottledReason(error)) return undefined;
 	const extensions = error.errors[0]?.extensions;
 	for (const value of [
 		extensions?.attemptsLeft,
