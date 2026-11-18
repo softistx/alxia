@@ -1,5 +1,11 @@
 # @alxia/telemetry
 
+## 0.9.0
+
+### Minor Changes
+
+- [#831](https://github.com/softistx/alxia/pull/831) [`0ebce38`](https://github.com/softistx/alxia/commit/0ebce384d678c0d9424bd4e58d97829cbffe60bc) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `telemetry({ clientAddress: false })` leaves `client.address`, the caller's IP, off the server span, so an application that must not store IPs in traces no longer scrubs it in its own exporter. On by default: nothing changes without the option.
+
 ## 0.8.6
 
 ### Patch Changes
