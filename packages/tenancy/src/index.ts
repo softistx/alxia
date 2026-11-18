@@ -39,6 +39,7 @@ export {
 	noMembers,
 	type Resolution,
 	type Tenant,
+	type TenantMigration,
 	type TenantRegistry,
 	type TenantResult,
 	type TenantScope,

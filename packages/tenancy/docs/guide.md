@@ -63,8 +63,8 @@ runs only the explicit migrations.
 
 Pass the registry as `modules` to `perOrganization` or `single` and the store
 reads the migrations from it: `migrationsOf` for each tenant database,
-`coreMigrationsOf` for the core one, in dependency order, before the explicit
-`migrations` and `coreMigrations`. Indexes come from the collections your
+`coreMigrationsOf` for the core one, merged with the explicit
+`migrations` and `coreMigrations` and sorted by id (see "Migration order"). Indexes come from the collections your
 `defineMongo` wiring holds, so wire them from the registry:
 
 ```ts

@@ -108,8 +108,8 @@ one; on the `single` store both are the same database. `forModule` also takes
 a `ModuleWiringError` for a module the registry lacks, or a collection your
 `defineMongo` wiring does not hold (wire it with `collectionsOf(modules)` and
 `coreCollectionsOf(modules)`). Provision, `sync` and `migrate` take the
-migrations from the registry (`migrationsOf`, `coreMigrationsOf`), before
-those of `migrations` and `coreMigrations`.
+migrations from the registry (`migrationsOf`, `coreMigrationsOf`), merged with
+those of `migrations` and `coreMigrations` and sorted by id.
 
 ## The header, id or slug
 
@@ -212,7 +212,7 @@ database.reset(); // between tests
 | `DEFAULT_HEADER` | `'x-organization-id'`, the header when `header` is not given |
 | `membershipOf(source)` | a `Membership` for a spec, from a plain function (sync or async) or a `{ [tenantId]: answer }` map; `undefined` reads as not a member; with a map, every account is a member of a listed tenant; use a function to tell accounts apart |
 | `noMembers` | a `Membership` that admits nobody, for a spec or a locked-down host |
-| `Tenant`, `TenantStatus`, `TenantRegistry`, `TenantResult`, `EachTenant`, `Membership`, `TenantScope`, `Viewer`, `Resolution`, `EachTenantOptions`, `MigrationLists`, `MigrateMode`, `MigrationOutcome` | the types (`Viewer` is `{ id }`; `@alxia/access` has its own of the same shape) |
+| `Tenant`, `TenantStatus`, `TenantRegistry`, `TenantResult`, `EachTenant`, `Membership`, `TenantScope`, `Viewer`, `Resolution`, `EachTenantOptions`, `MigrationLists`, `MigrateMode`, `MigrationOutcome`, `TenantMigration` | the types (`Viewer` is `{ id }`; `@alxia/access` has its own of the same shape) |
 
 ### Refusal codes
 
