@@ -3,6 +3,7 @@ import {
 	type ApiErrorLike,
 	attemptsLeftOf,
 	isApiErrorLike,
+	isThrottledReason,
 	retryAfterOf,
 } from '../errors/api-error';
 import type {
@@ -16,7 +17,6 @@ import type {
 } from './flow-types';
 import { samesitePost } from './guard';
 import { landReplacing } from './land';
-import { isThrottledReason } from './timed-wait';
 
 /** The default wait wording: `minutes` is the `retryAfter` rounded up, `undefined` when the API sent none. */
 function throttledMessage(minutes: number | undefined, language: string) {

@@ -32,7 +32,8 @@ import is `react-router`, never `@alxia/core`, so a page can import it
 | `ApiErrorEntryLike`, `ApiErrorExtensionsLike`, `ApiErrorParamsLike`, `ApiFieldErrorLike` | one error of the response, its `extensions`, their `params`, and one refused field |
 | `waitMinutes(extensions)` | the minutes of a throttle's wait: `minutes` (at least one), else `retryAfter` rounded up to minutes |
 | `retryAfterOf(error)` | the seconds a 429 asks to wait, for a countdown on your own forms: `retryAfter` of the first error's `params`, else of its `extensions`, rounded up and held at a day; `undefined` when none is usable |
-| `attemptsLeftOf(error)` | the tries a refused code leaves, as `@softistx/janus` counts them: `extensions.attemptsLeft` of the first error, else `params.attemptsLeft`; `undefined` when it is not a whole number from 0 up |
+| `attemptsLeftOf(error)` | the tries a refused code leaves, as `@softistx/janus` counts them: `extensions.attemptsLeft` of the first error, else `params.attemptsLeft`; `undefined` when it is not a whole number from 0 up, or when the refusal is throttled (a rate limit spends no try) |
+| `isThrottledReason(error)` | whether the first error's `extensions.reason` (else `params.reason`) is `'throttled'`: a rate limit that asks to wait, whatever its code; use it in a `refused` callback to skip any tries-left logic |
 | `REQUEST_ID_HEADER`, `requestIdOf(response)` | the header an API echoes on every response, and its value |
 | `nextOf(url)` | the page a request is for, as `next` carries it back after sign-in |
 | `FormErrors` | what a form action answers when the API refused the input |
@@ -132,6 +133,27 @@ left.
 import { attemptsLeftOf } from '@alxia/react-router/errors';
 
 attemptsLeftOf(error); // 3 after a wrong code, 0 on the last, undefined if uncounted
+```
+
+A throttled refusal (`reason: 'throttled'`) spends no try, so
+`attemptsLeftOf` answers `undefined` for it even when the API sends
+`attemptsLeft: 0` beside it: a challenge that is only rate-limited is not
+spent. `isThrottledReason(error)` is the same test, exported for a `refused`
+callback that handles the wait apart from the tries:
+
+```ts
+import {
+	attemptsLeftOf,
+	isThrottledReason,
+	retryAfterOf,
+	type ApiErrorLike,
+} from '@alxia/react-router/errors';
+
+// A throttled code asks to wait; any other refusal says the tries it leaves.
+const reading = (error: ApiErrorLike) =>
+	isThrottledReason(error)
+		? { retryAfter: retryAfterOf(error) }
+		: { attemptsLeft: attemptsLeftOf(error) };
 ```
 
 [`signInFlow`'s `codeRefusal`](session.md#the-second-factor) words it for a

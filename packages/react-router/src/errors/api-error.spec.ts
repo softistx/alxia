@@ -4,6 +4,7 @@ import {
 	type ApiErrorLike,
 	attemptsLeftOf,
 	isApiErrorLike,
+	isThrottledReason,
 	valuesOf,
 	waitMinutes,
 } from './api-error';
@@ -124,5 +125,42 @@ describe('attemptsLeftOf', () => {
 				refused({ attemptsLeft: 'x', params: { attemptsLeft: 1 } }),
 			),
 		).toBe(1);
+	});
+});
+
+describe('isThrottledReason and a throttled refusal', () => {
+	const refused = (extensions: Record<string, unknown>) =>
+		new ApiError([{ message: 'Too many tries', extensions }], null, 401);
+
+	test('isThrottledReason reads extensions.reason and params.reason', () => {
+		expect(isThrottledReason(refused({ reason: 'throttled' }))).toBe(true);
+		expect(
+			isThrottledReason(refused({ params: { reason: 'throttled' } })),
+		).toBe(true);
+		expect(isThrottledReason(refused({ reason: 'locked' }))).toBe(false);
+		expect(isThrottledReason(refused({}))).toBe(false);
+		expect(isThrottledReason(new ApiError([], null, 401))).toBe(false);
+	});
+
+	test('attemptsLeftOf ignores the count of a throttled refusal', () => {
+		expect(
+			attemptsLeftOf(refused({ reason: 'throttled', attemptsLeft: 0 })),
+		).toBeUndefined();
+		expect(
+			attemptsLeftOf(
+				refused({ params: { reason: 'throttled', attemptsLeft: 0 } }),
+			),
+		).toBeUndefined();
+		expect(
+			attemptsLeftOf(refused({ reason: 'throttled', attemptsLeft: 2 })),
+		).toBeUndefined();
+	});
+
+	test('extensions.reason wins over params.reason', () => {
+		expect(
+			isThrottledReason(
+				refused({ reason: 'locked', params: { reason: 'throttled' } }),
+			),
+		).toBe(false);
 	});
 });
