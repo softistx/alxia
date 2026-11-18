@@ -28,9 +28,9 @@ export interface ModuleSource<C, K> {
 
 export interface ModuleBinding {
 	readonly modules: readonly Module[];
-	/** Migrations of the registry and the explicit ones, sorted by id. */
+	/** Migrations of the registry sorted by id, then the explicit ones in their given order. */
 	readonly migrations: Migration[];
-	/** The core ones, sorted by id too. */
+	/** The core ones, built the same way. */
 	readonly coreMigrations: Migration[];
 	forModule<Name extends ModuleName, C, K>(
 		source: ModuleSource<C, K>,
@@ -45,7 +45,8 @@ const wired = (mongo: Mongo<never>, key: string) =>
 	key in (mongo.db as unknown as object);
 
 // The runner refuses a pending migration listed before an applied one, and a
-// registry lists them by module: sort by id, by string order (`<`, stable).
+// registry lists them by module: sort the modules' lists by id, by string order
+// (`<`, stable). The explicit lists are a deployed, locked order: never sorted.
 const byId = (list: Migration[]): Migration[] =>
 	[...list].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
@@ -81,14 +82,14 @@ export function bindModules(
 	}
 	return {
 		modules,
-		migrations: byId([
-			...(migrationsOf(modules) as Migration[]),
+		migrations: [
+			...byId(migrationsOf(modules) as Migration[]),
 			...(explicit.migrations ?? []),
-		]),
-		coreMigrations: byId([
-			...(coreMigrationsOf(modules) as Migration[]),
+		],
+		coreMigrations: [
+			...byId(coreMigrationsOf(modules) as Migration[]),
 			...(explicit.coreMigrations ?? []),
-		]),
+		],
 		forModule(source, name) {
 			const module = byName.get(name);
 			if (!module) {

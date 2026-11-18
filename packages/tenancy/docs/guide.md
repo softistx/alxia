@@ -64,7 +64,7 @@ runs only the explicit migrations.
 Pass the registry as `modules` to `perOrganization` or `single` and the store
 reads the migrations from it: `migrationsOf` for each tenant database,
 `coreMigrationsOf` for the core one, merged with the explicit
-`migrations` and `coreMigrations` and sorted by id (see "Migration order"). Indexes come from the collections your
+`migrations` and `coreMigrations`, run after them in the order given (the module lists are sorted by id, see "Migration order"). Indexes come from the collections your
 `defineMongo` wiring holds, so wire them from the registry:
 
 ```ts
@@ -318,11 +318,16 @@ the error.
 
 ### Migration order
 
-The tenant list and the core list are each sorted by id, by string order (`<`), across
-the modules and the explicit `migrations` / `coreMigrations` (which are merged
-into the module lists, not run after them). Without it a later module's applied
-migration made the runner refuse an earlier-listed pending one. Use ids that
-sort in the order you want them to run (a date prefix, `2026-01-30-name`).
+The tenant list and the core list are each built the same way: the migrations the
+modules declare, sorted by id (string order, `<`) across the modules, then the
+explicit `migrations` / `coreMigrations`, appended in the order given and never
+re-sorted. Sorting the module lists stops a later module's applied migration
+from making the runner refuse an earlier-listed pending one. The explicit lists
+are left alone because the runner also refuses a deployed list that is
+reordered, and ids cannot be renamed: pass them in the order they were first
+applied. For module migrations, use ids that sort in the order you want them to
+run (a date prefix, `2026-01-30-name`). On a single store with no separate core,
+the core list runs first, then the tenant list.
 
 ### Migrating the tenants alone
 

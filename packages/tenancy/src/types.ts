@@ -189,8 +189,9 @@ export interface TenantStore<C, K, T extends Tenant, M> {
 export interface MigrationLists {
 	/**
 	 * The registry: indexes come from its collections (the databases' wiring),
-	 * migrations from `migrationsOf` and `coreMigrationsOf`, merged with the
-	 * explicit lists below and sorted by id.
+	 * migrations from `migrationsOf` and `coreMigrationsOf`, sorted by id, then
+	 * the explicit lists below, run after them in the order given (never
+	 * re-sorted).
 	 */
 	modules?: readonly Module[];
 	/** Applied to every tenant database. */

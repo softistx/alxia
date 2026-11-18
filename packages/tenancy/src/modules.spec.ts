@@ -24,7 +24,7 @@ describe('bindModules', () => {
 		expect(bound.coreMigrations.map((m) => m.id)).toEqual(['c1', 'x2']);
 	});
 
-	test('both lists are sorted by id across modules and explicit lists, by string order', () => {
+	test('the module lists are sorted by id, by string order', () => {
 		const a = defineModule({
 			name: 'a',
 			migrations: [marker('2026-01-20-a')],
@@ -35,22 +35,40 @@ describe('bindModules', () => {
 			migrations: [marker('2026-01-30-c'), marker('2026-01-10-b')],
 			coreMigrations: [marker('2026-01-30-c'), marker('2026-01-10-b')],
 		});
-		const bound = bindModules([b, a], {
-			migrations: [marker('2026-01-15-x')],
-			coreMigrations: [marker('2026-01-15-x'), marker('B-upper')],
+		const bound = bindModules([b, a]);
+		const sorted = ['2026-01-10-b', '2026-01-20-a', '2026-01-30-c'];
+		expect(bound.migrations.map((m) => m.id)).toEqual(sorted);
+		expect(bound.coreMigrations.map((m) => m.id)).toEqual(sorted);
+	});
+
+	test('explicit lists keep their given order, after the sorted module lists', () => {
+		const a = defineModule({
+			name: 'a',
+			migrations: [marker('2026-01-30-c'), marker('2026-01-10-b')],
+			coreMigrations: [marker('2026-01-30-c'), marker('2026-01-10-b')],
+		});
+		const given = [
+			marker('2026-10-27-invitations-errors'),
+			marker('2026-10-27-accounting-errors'),
+			marker('2026-01-01-early'),
+		];
+		const bound = bindModules([a], {
+			migrations: given,
+			coreMigrations: [...given].reverse(),
 		});
 		expect(bound.migrations.map((m) => m.id)).toEqual([
 			'2026-01-10-b',
-			'2026-01-15-x',
-			'2026-01-20-a',
 			'2026-01-30-c',
+			'2026-10-27-invitations-errors',
+			'2026-10-27-accounting-errors',
+			'2026-01-01-early',
 		]);
 		expect(bound.coreMigrations.map((m) => m.id)).toEqual([
 			'2026-01-10-b',
-			'2026-01-15-x',
-			'2026-01-20-a',
 			'2026-01-30-c',
-			'B-upper',
+			'2026-01-01-early',
+			'2026-10-27-accounting-errors',
+			'2026-10-27-invitations-errors',
 		]);
 	});
 

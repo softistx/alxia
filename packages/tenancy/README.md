@@ -108,8 +108,9 @@ one; on the `single` store both are the same database. `forModule` also takes
 a `ModuleWiringError` for a module the registry lacks, or a collection your
 `defineMongo` wiring does not hold (wire it with `collectionsOf(modules)` and
 `coreCollectionsOf(modules)`). Provision, `sync` and `migrate` take the
-migrations from the registry (`migrationsOf`, `coreMigrationsOf`), merged with
-those of `migrations` and `coreMigrations` and sorted by id.
+migrations from the registry (`migrationsOf`, `coreMigrationsOf`), sorted by id,
+then run those of `migrations` and `coreMigrations` after them, in the order
+given and never re-sorted.
 
 ## The header, id or slug
 
@@ -161,9 +162,10 @@ const results = await tenancy.migrateTenants({ kind: 'apply', dryRun: false });
 const failed = results.filter((r) => !r.ok); // `{ tenant, database, error }`; the others still ran
 ```
 
-Module and explicit migration lists are sorted by id (string order, `<`), so a new
-migration of one module that sorts before an applied one of another is applied,
-not refused.
+The migration lists the modules declare are sorted by id (string order, `<`), so a
+new migration of one module that sorts before an applied one of another is
+applied, not refused. The explicit `migrations` / `coreMigrations` run after
+them, in the order given, never re-sorted: a deployed list keeps its order.
 
 ## One database
 
