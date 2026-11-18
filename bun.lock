@@ -514,7 +514,7 @@
     },
     "packages/tenancy": {
       "name": "@alxia/tenancy",
-      "version": "0.7.0",
+      "version": "0.7.1",
       "devDependencies": {
         "@alxia/modules": "workspace:^",
         "@softistx/mongo": "^0.27.0",
