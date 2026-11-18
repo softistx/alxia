@@ -1,5 +1,13 @@
 # @alxia/tenancy
 
+## 0.7.1
+
+### Patch Changes
+
+- [#838](https://github.com/softistx/alxia/pull/838) [`06c913b`](https://github.com/softistx/alxia/commit/06c913b7ad4f8940d5a3ddfc3d2615bff286421b) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Fix the 0.7.0 reordering of explicit migration lists
+  
+  0.7.0 sorted the explicit `migrations` / `coreMigrations` by id together with the modules' lists, which made the runner refuse a deployed list passed in an order that is not id order. Only the module-declared lists are sorted by id now; the explicit lists run after them in the order given, as in 0.6. Fixes [#837](https://github.com/softistx/alxia/issues/837).
+
 ## 0.7.0
 
 ### Minor Changes
