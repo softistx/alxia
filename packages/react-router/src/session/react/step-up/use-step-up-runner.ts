@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { StepUpDialogProps } from './dialog-props';
 import { asksStepUp } from './phase';
 import {
@@ -29,8 +29,15 @@ export interface StepUpRunnerOptions<Request>
  * session is confirmed the same request is posted again and its answer
  * settles the run. One dialog serves every feature that shares the runner.
  *
- * `post` and `run` keep a stable identity enough for event handlers: `run`
- * reads the latest `post`. Not tied to a UI library: `dialogProps` are plain.
+ * `run` keeps one identity for the life of the component and reads the latest
+ * `post`. Not tied to a UI library: `dialogProps` are plain.
+ *
+ * One runner is backed by one fetcher key (one fetcher): a new submit on a
+ * fetcher supersedes the one in flight, so the answer of a replaced run never
+ * arrives to settle the run that replaced it. A run pending when the component
+ * unmounts resolves as `'cancelled'`. When the step-up spent the action's own
+ * code (`spendsCode`), the run resolves as `'cancelled'` and `confirmedNotice`
+ * is true: the page shows "confirmed, type a new code".
  *
  * @example
  * const fetcher = useFetcher<Outcome>({ key: 'item-actions' });
@@ -59,62 +66,100 @@ export function useStepUpRunner<Request, Outcome = unknown>({
 	dialogProps: StepUpDialogProps;
 	/** Cancels the pending run and closes the dialog. */
 	cancel(): void;
+	/** A second-factor step-up spent the request's code: the run is cancelled, ask for a new code. */
+	confirmedNotice: boolean;
 } {
-	type Pending = {
-		request: Request;
-		settle(outcome: Outcome | 'cancelled'): void;
-	};
-	const pending = useRef<Pending | undefined>(undefined);
+	const runs = useRef(pendingRuns<Request, Outcome>()).current;
 	const poster = useRef(post);
 	poster.current = post;
 	const [busy, setBusy] = useState(false);
+	const mounted = useRef(true);
 
 	const replay = useStepUpReplay<Request>({
 		answer,
-		action: pending.current?.request,
+		action: runs.last(),
 		replay() {
-			if (pending.current) void poster.current(pending.current.request);
+			const current = runs.current();
+			if (current) void poster.current(current);
 		},
 		request,
 		confirm,
 		...(spendsCode ? { spendsCode } : {}),
 	});
+	const cancelReplay = useRef(replay.cancel);
+	cancelReplay.current = replay.cancel;
 
 	useEffect(() => {
-		if (answer === undefined || !pending.current || asksStepUp(answer)) return;
-		const { settle } = pending.current;
-		pending.current = undefined;
-		setBusy(false);
-		settle(answer as Outcome);
-	}, [answer]);
+		mounted.current = true;
+		return () => {
+			mounted.current = false;
+			runs.settle('cancelled');
+		};
+	}, [runs]);
 
-	function drop() {
-		const current = pending.current;
-		pending.current = undefined;
-		setBusy(false);
-		current?.settle('cancelled');
-	}
+	const finish = useCallback(
+		(outcome: Outcome | 'cancelled') => {
+			if (runs.settle(outcome) && mounted.current) setBusy(false);
+		},
+		[runs],
+	);
 
-	// Stable for handlers: only refs and setters inside.
-	const runRef = useRef(
+	useEffect(() => {
+		if (answer === undefined || asksStepUp(answer)) return;
+		finish(answer as Outcome);
+	}, [answer, finish]);
+
+	// The code was spent by the step-up: nothing is replayed.
+	useEffect(() => {
+		if (replay.confirmedNotice) finish('cancelled');
+	}, [replay.confirmedNotice, finish]);
+
+	const run = useCallback(
 		(req: Request) =>
 			new Promise<Outcome | 'cancelled'>((resolve) => {
-				// A replaced run is settled, never left hanging.
-				pending.current?.settle('cancelled');
-				pending.current = { request: req, settle: resolve };
+				// A replaced run is settled and its step-up closed, never left hanging.
+				runs.settle('cancelled');
+				cancelReplay.current();
+				runs.start(req, resolve);
 				setBusy(true);
 				void poster.current(req);
 			}),
+		[runs],
 	);
 
-	const cancel = () => {
-		replay.cancel();
-		drop();
-	};
+	const cancel = useCallback(() => {
+		cancelReplay.current();
+		finish('cancelled');
+	}, [finish]);
+
 	return {
-		run: runRef.current,
+		run,
 		busy,
 		dialogProps: { ...replay.dialogProps, onCancel: cancel },
 		cancel,
+		confirmedNotice: replay.confirmedNotice,
+	};
+}
+
+/** The one pending run: its request (kept as `last` for the replay hook) and its settle. */
+function pendingRuns<Request, Outcome>() {
+	let pending:
+		| { request: Request; resolve(o: Outcome | 'cancelled'): void }
+		| undefined;
+	let last: Request | undefined;
+	return {
+		start(request: Request, resolve: (o: Outcome | 'cancelled') => void) {
+			pending = { request, resolve };
+			last = request;
+		},
+		current: () => pending?.request,
+		last: () => last,
+		/** Settles the pending run; false when none was pending. */
+		settle(outcome: Outcome | 'cancelled') {
+			const current = pending;
+			pending = undefined;
+			current?.resolve(outcome);
+			return current !== undefined;
+		},
 	};
 }

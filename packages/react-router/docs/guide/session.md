@@ -1979,7 +1979,7 @@ export function useItemActions(request: StepUpChannel, confirm: StepUpChannel) {
 
 `answer` is the settled answer: pass `undefined` while the fetcher works, so
 the answer of the previous request is not read again. `spendsCode` works as
-in `useStepUpReplay`. Returns `{ run, busy, dialogProps, cancel }`; `busy` is
+in `useStepUpReplay`. One runner is backed by one fetcher key: a new submit on a fetcher supersedes the one in flight, so the answer of a replaced run never settles the run that replaced it. A run pending at unmount resolves as `'cancelled'`. When a second-factor step-up spent the request's code (`spendsCode`), the run resolves as `'cancelled'` and `confirmedNotice` is true: render "confirmed, type a new code". Returns `{ run, busy, dialogProps, cancel, confirmedNotice }`; `busy` is
 true while a run is pending, behind the step-up included.
 
 ### `useStepUp`, `asksStepUp` and `stepUpDialogPhase`
