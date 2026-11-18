@@ -3,7 +3,7 @@ import type { Migration } from '@softistx/mongo/migrations';
 import { migrate } from '@softistx/mongo/migrations';
 import { visitTenants } from './each-tenant';
 import { unknownOrganization } from './errors';
-import { dbOf, migrateTargets } from './migrate';
+import { dbOf, migrateEachTenant, migrateTargets } from './migrate';
 import { bindModules } from './modules';
 import type {
 	EachTenant,
@@ -154,6 +154,15 @@ export function single<C, K = C, T extends Tenant = Tenant>(
 			}
 			return names;
 		},
+		migrateTenants: (mode) =>
+			migrateEachTenant(
+				// With no core apart the one database holds both lists.
+				apart ? migrations : [...coreMigrations, ...migrations],
+				async function* () {
+					yield { tenant: tenant.id, open: async () => mongo };
+				},
+				mode,
+			),
 		migrate: (mode) =>
 			migrateOne({ mongo, core, apart, migrations, coreMigrations }, mode),
 		async close() {},

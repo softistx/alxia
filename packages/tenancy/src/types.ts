@@ -127,6 +127,12 @@ export interface MigrationOutcome {
 	status: Awaited<ReturnType<typeof migrationStatus>>;
 }
 
+/** One tenant database's result of `migrateTenants`: its outcome, or why it failed. */
+export type TenantMigration = { tenant: string; database: string } & (
+	| { ok: true; outcome: MigrationOutcome }
+	| { ok: false; error: unknown }
+);
+
 export interface TenantStore<C, K, T extends Tenant, M> {
 	readonly kind: 'perOrganization' | 'single';
 	/** The host's core database handle, no actor. */
@@ -168,6 +174,14 @@ export interface TenantStore<C, K, T extends Tenant, M> {
 	sync(): Promise<string[]>;
 	/** `db:migrate`: the core list on the core database, the tenant list on each tenant's. */
 	migrate(mode: MigrateMode): Promise<MigrationOutcome[]>;
+	/**
+	 * The tenant databases only, never the core: for `apply`, each one is
+	 * synced (indexes) then migrated; `status` and `rollback` only read or
+	 * revert. Every tenant is visited and one failing is reported as
+	 * `{ ok: false, error }`, never stopping the others. Safe to re-run. A
+	 * rollback id the tenant list lacks is refused (`UnknownMigrationError`).
+	 */
+	migrateTenants(mode: MigrateMode): Promise<TenantMigration[]>;
 	/** Forgets what the store cached. The shared client is the caller's to close. */
 	close(): Promise<void>;
 }
@@ -175,8 +189,8 @@ export interface TenantStore<C, K, T extends Tenant, M> {
 export interface MigrationLists {
 	/**
 	 * The registry: indexes come from its collections (the databases' wiring),
-	 * migrations from `migrationsOf` and `coreMigrationsOf`, run before the
-	 * explicit lists below.
+	 * migrations from `migrationsOf` and `coreMigrationsOf`, merged with the
+	 * explicit lists below and sorted by id.
 	 */
 	modules?: readonly Module[];
 	/** Applied to every tenant database. */

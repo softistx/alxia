@@ -22,6 +22,7 @@ plugin, runs on either store and never names a database.
 | `activate(id, actor)` | `perOrganization` only: marks a `provisioning` tenant `active` through the registry; an active one is returned as is, an unknown or archived one is `unknown-organization` |
 | `sync()` | sync the core, then every tenant; the database names |
 | `migrate(mode)` | apply, status or rollback on the core, then every tenant |
+| `migrateTenants(mode)` | tenants only, never the core: for `apply`, sync then migrate each; every tenant is visited and a failure is reported as `{ tenant, database, ok: false, error }`; safe to re-run |
 | `close()` | forgets what the store cached; a no-op when the cache was handed in as `databases` |
 
 ### Sharing one cache of tenant databases
@@ -62,8 +63,8 @@ runs only the explicit migrations.
 
 Pass the registry as `modules` to `perOrganization` or `single` and the store
 reads the migrations from it: `migrationsOf` for each tenant database,
-`coreMigrationsOf` for the core one, in dependency order, before the explicit
-`migrations` and `coreMigrations`. Indexes come from the collections your
+`coreMigrationsOf` for the core one, merged with the explicit
+`migrations` and `coreMigrations` and sorted by id (see "Migration order"). Indexes come from the collections your
 `defineMongo` wiring holds, so wire them from the registry:
 
 ```ts
@@ -314,6 +315,36 @@ reverted or (dry run) pending. A rollback touches only the list that holds its
 id, and an id no list holds is refused before anything is reverted
 (`UnknownMigrationError`). One failing database stops the loop with its name in
 the error.
+
+### Migration order
+
+The tenant list and the core list are each sorted by id, by string order (`<`), across
+the modules and the explicit `migrations` / `coreMigrations` (which are merged
+into the module lists, not run after them). Without it a later module's applied
+migration made the runner refuse an earlier-listed pending one. Use ids that
+sort in the order you want them to run (a date prefix, `2026-01-30-name`).
+
+### Migrating the tenants alone
+
+A host that migrates its core database itself brings the existing tenants up to
+date with `migrateTenants`, in place of `migrate`:
+
+```ts
+const results = await tenancy.migrateTenants({ kind: 'apply', dryRun: false });
+for (const r of results) {
+	if (r.ok) console.log(r.tenant, r.outcome.ids); // ids applied, [] when up to date
+	else console.error(r.tenant, r.database, r.error);
+}
+if (results.some((r) => !r.ok)) process.exitCode = 1;
+```
+
+`apply` syncs each tenant database (indexes) then migrates it, so re-running is
+safe: an up-to-date tenant reports no ids. A dry run, `status` and `rollback`
+write no indexes. Unlike `migrate`, a failing tenant (its open, sync or
+migration) never stops the loop: it is reported and the others still run. On the
+single store the one database is the tenant, with no separate core database the
+core list runs first, then the tenant list. `database` is `''` when the open
+itself failed, since no database name is known.
 
 ## One database
 

@@ -80,13 +80,15 @@ A `RangeError`: `size` must be an integer of 1 or more.
 
 An `UnknownMigrationError` (`tenancy.unknown-migration`): neither the core list nor the tenant list holds
 that id, so nothing was reverted. Check the id with
-`tenancy.migrate({ kind: 'status' })`.
+`tenancy.migrate({ kind: 'status' })`. `migrateTenants` refuses an id the tenant
+list lacks the same way.
 
 ## `migration failed in <database>`
 
 The `cause` is the migration's error. The loop stopped at that database, so the
 ones after it were not touched. Fix the migration, then run it again; the
-databases already done skip it.
+databases already done skip it. `migrateTenants` never stops: the failing
+tenant comes back as `{ ok: false, error }` and the others still run.
 
 ## `eachTenant` stops at one tenant and the rest are never visited
 

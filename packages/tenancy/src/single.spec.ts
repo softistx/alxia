@@ -86,6 +86,26 @@ describe('the single store', () => {
 		expect(done[0]?.ids).toEqual(['t1']);
 	});
 
+	test('migrateTenants runs the one database, with the core list when no core is apart', async () => {
+		const mongo = await openTenantDb();
+		const store = single({
+			mongo,
+			tenant,
+			coreMigrations: markers('c1'),
+			migrations: markers('t1'),
+		});
+		const results = await store.migrateTenants({
+			kind: 'apply',
+			dryRun: false,
+		});
+		expect(results).toHaveLength(1);
+		const [only] = results;
+		expect(only?.ok && only.outcome.ids).toEqual(['c1', 't1']);
+		expect(only?.tenant).toBe(tenant.id);
+		const again = await store.migrateTenants({ kind: 'apply', dryRun: false });
+		expect(again[0]?.ok && again[0].outcome.ids).toEqual([]);
+	});
+
 	test('the core is apart by database name, not by handle', async () => {
 		const name = `same_${Date.now()}`;
 		const mongo = await openTenantDb(name);
