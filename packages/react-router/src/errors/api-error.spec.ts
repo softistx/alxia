@@ -151,5 +151,16 @@ describe('isThrottledReason and a throttled refusal', () => {
 				refused({ params: { reason: 'throttled', attemptsLeft: 0 } }),
 			),
 		).toBeUndefined();
+		expect(
+			attemptsLeftOf(refused({ reason: 'throttled', attemptsLeft: 2 })),
+		).toBeUndefined();
+	});
+
+	test('extensions.reason wins over params.reason', () => {
+		expect(
+			isThrottledReason(
+				refused({ reason: 'locked', params: { reason: 'throttled' } }),
+			),
+		).toBe(false);
 	});
 });

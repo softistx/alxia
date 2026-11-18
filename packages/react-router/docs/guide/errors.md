@@ -149,9 +149,11 @@ import {
 	type ApiErrorLike,
 } from '@alxia/react-router/errors';
 
-// Seconds to wait for a throttled code, else the tries it leaves.
-const wait = (error: ApiErrorLike) =>
-	isThrottledReason(error) ? retryAfterOf(error) : attemptsLeftOf(error);
+// A throttled code asks to wait; any other refusal says the tries it leaves.
+const reading = (error: ApiErrorLike) =>
+	isThrottledReason(error)
+		? { retryAfter: retryAfterOf(error) }
+		: { attemptsLeft: attemptsLeftOf(error) };
 ```
 
 [`signInFlow`'s `codeRefusal`](session.md#the-second-factor) words it for a
