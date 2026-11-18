@@ -654,6 +654,24 @@ const Claims = z.object({ sub: z.string(), role: z.enum(['admin', 'user']), team
 await jwt.sign({ sub: user.id, role: user.role, team: user.team });
 ```
 
+### `401 {"error":"unauthorized","reason":"insufficient_user_authentication"}`
+
+**When:** the token is valid, but `bearer({ authentication })` or
+`requireAuthentication` asked for more.
+
+```text
+401 WWW-Authenticate: Bearer error="insufficient_user_authentication", error_description="…", acr_values="mfa", max_age=300
+```
+
+**Why:** the token's `acr` is not an accepted value (or ranks below it
+under `acrOrder`), or its `auth_time` is older than `maxAge` seconds or
+missing. This is the RFC 9470 step-up challenge, not a broken token.
+
+**Fix:** the client restarts authorization with the header's `acr_values`
+and `max_age`, then retries with the new token. If a fresh token still
+fails, the issuer does not put `acr` or `auth_time` in access tokens: ask it
+to (`auth_time` is only issued when `max_age` was requested).
+
 ## Traps
 
 ### A token is still accepted long after it was issued

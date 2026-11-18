@@ -16,6 +16,10 @@ import {
 	type ValidationIssue,
 } from '@alxia/core';
 import type { JwtClaims, Verifier, VerifyResult } from './jwt';
+import {
+	type AuthenticationRequirement,
+	requireAuthentication,
+} from './step-up';
 
 export interface BearerOptions<Schema extends StandardSchemaV1 | undefined> {
 	readonly jwt: Verifier;
@@ -23,6 +27,13 @@ export interface BearerOptions<Schema extends StandardSchemaV1 | undefined> {
 	readonly schema?: Schema;
 	/** Reads the token from this cookie when no `Authorization` header carries one. */
 	readonly cookie?: string;
+	/**
+	 * What every request behind the guard needs of the user's authentication
+	 * (RFC 9470): a token that falls short gets the 401
+	 * `insufficient_user_authentication` challenge, with `acr_values` and
+	 * `max_age`. For one operation, use `requireAuthentication` in its route.
+	 */
+	readonly authentication?: AuthenticationRequirement;
 }
 
 /** The body of the 401. */
@@ -31,7 +42,8 @@ export interface UnauthorizedBody {
 	readonly reason:
 		| 'missing'
 		| Exclude<VerifyResult, { ok: true }>['reason']
-		| 'claims';
+		| 'claims'
+		| 'insufficient_user_authentication';
 	readonly issues?: readonly ValidationIssue[];
 }
 
@@ -86,6 +98,14 @@ export function bearer<Schema extends StandardSchemaV1 | undefined = undefined>(
 		if (token === undefined) return refuse(ctx, 'missing');
 		const verified = await options.jwt.verify(token);
 		if (!verified.ok) return refuse(ctx, verified.reason);
+		if (options.authentication !== undefined) {
+			const stepUp = requireAuthentication(
+				ctx,
+				verified.claims,
+				options.authentication,
+			);
+			if (stepUp !== undefined) return stepUp;
+		}
 		if (options.schema === undefined) {
 			return next({ user: verified.claims as User<Schema> });
 		}

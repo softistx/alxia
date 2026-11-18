@@ -26,6 +26,13 @@ Nothing scheduled yet.
 
 ## Shipped
 
+### 0.8.0
+
+- **Step-up authentication (RFC 9470).** `requireAuthentication` and
+  `bearer({ authentication })` answer `401 insufficient_user_authentication`
+  with `acr_values` and `max_age`; `acr`, `amr` and `auth_time` are typed
+  on the claims ([guide](guide/bearer-guard.md#step-up-authentication-rfc-9470)).
+
 ### 0.7.0
 
 - **Readiness.** `jwt.ready()` on a JWKS verifier answers whether keys are

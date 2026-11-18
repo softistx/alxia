@@ -20,3 +20,10 @@ export {
 	type Verifier,
 	type VerifyResult,
 } from './jwt';
+export {
+	type AuthenticationRequirement,
+	checkAuthentication,
+	requireAuthentication,
+	type StepUpBody,
+	type StepUpProblem,
+} from './step-up';

@@ -28,6 +28,12 @@ export interface JwtClaims {
 	readonly nbf?: number;
 	readonly iat?: number;
 	readonly jti?: string;
+	/** The authentication context class reference the user met (OpenID Connect, RFC 9470). */
+	readonly acr?: string;
+	/** The authentication methods used, e.g. `['pwd', 'otp']` (RFC 8176). */
+	readonly amr?: readonly string[];
+	/** When the user last authenticated, in seconds since the epoch. */
+	readonly auth_time?: number;
 	/** RFC 9068 (`profile: 'rfc9068'`): the client the token was issued to. */
 	readonly client_id?: string;
 	/** RFC 9068 (`profile: 'rfc9068'`): the granted scopes, space-separated. */

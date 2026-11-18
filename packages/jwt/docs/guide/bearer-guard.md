@@ -40,6 +40,7 @@ interface BearerOptions<Schema extends StandardSchemaV1 | undefined> {
 	readonly jwt: Verifier;
 	readonly schema?: Schema;
 	readonly cookie?: string;
+	readonly authentication?: AuthenticationRequirement;
 }
 ```
 
@@ -62,6 +63,7 @@ nothing to the context, and `bearer` adds `user`.
 | `jwt` | `Verifier` | — | Verifies the token: what [`createJwt`](tokens.md) returns, with a secret, a key pair or [an identity provider's JWKS](jwks.md), or any object with the same `verify`. |
 | `schema` | any Standard Schema | none | Checks the claims; `user` is its output. Without it, `user` is `JwtClaims`. |
 | `cookie` | `string` | none | A cookie to read the token from when no `Authorization: Bearer` header carries one. |
+| `authentication` | `AuthenticationRequirement` | none | A level of authentication every request behind the guard needs: see [Step-up authentication](#step-up-authentication-rfc-9470). |
 
 ## Where the token is read
 
@@ -120,7 +122,8 @@ interface UnauthorizedBody {
 		| 'malformed' | 'algorithm' | 'signature'     // from verify
 		| 'expired' | 'not_yet_valid' | 'issuer' | 'audience'
 		| 'key' | 'keys_unavailable' | 'type'             // a JWKS verifier only ('type': profile rfc9068)
-		| 'claims';                                   // refused by the schema
+		| 'claims'                                    // refused by the schema
+		| 'insufficient_user_authentication';         // valid, but weaker or older than `authentication` asks (RFC 9470)
 	readonly issues?: readonly ValidationIssue[];   // with 'claims' only
 }
 ```
@@ -166,6 +169,59 @@ cookie named by `cookie`.
 guarded route is either let through or answered this 401 — never a 500. A
 key that does not fit the algorithm is refused earlier, by `createJwt`, at
 startup ([Algorithms and keys](algorithms-and-keys.md#a-key-pair)).
+
+## Step-up authentication (RFC 9470)
+
+A token can be valid and still too weak for one operation (a payment, a
+change of e-mail). RFC 9470 answers it with a 401 that tells the client how
+to ask the user again. `user` types the claims an issuer uses for it: `acr`
+(the level met), `amr` (the methods) and `auth_time` (when the user last
+authenticated, in seconds).
+
+```ts
+import { bearer, requireAuthentication } from '@alxia/jwt';
+
+const app = alxia()
+	.use(bearer({ jwt }))
+	.get('/me', ({ user, reply }) => reply(200, { acr: user.acr ?? null }))
+	.post('/pay', (ctx) =>
+		requireAuthentication(ctx, ctx.user, {
+			acr: ['mfa', 'hwk'],   // accepted levels
+			maxAge: 300,           // the user authenticated within 5 minutes
+		}) ?? ctx.reply(200, 'paid'));
+```
+
+```http
+HTTP/1.1 401 Unauthorized
+WWW-Authenticate: Bearer error="insufficient_user_authentication", error_description="A stronger or more recent authentication is required", acr_values="mfa hwk", max_age=300
+
+{"error":"unauthorized","reason":"insufficient_user_authentication"}
+```
+
+The body carries only the reason; under `alxia({ errors: 'problem' })` it is
+an RFC 9457 problem with the same `reason`. The header lists the accepted
+`acr` values (space-separated) and `max_age` only when the requirement sets
+them. The client restarts authorization with them.
+
+```ts
+interface AuthenticationRequirement {
+	readonly acr?: string | readonly string[]; // accepted values, by preference
+	readonly maxAge?: number;                  // seconds since auth_time
+	readonly acrOrder?: readonly string[];     // weakest to strongest
+}
+```
+
+- **`acr`**: the token's `acr` must be one of the accepted values. With
+  `acrOrder: ['pwd', 'mfa', 'hwk']`, a level ranked at least as high as the
+  lowest accepted one passes too (`hwk` meets `acr: 'mfa'`). A value the
+  order does not list never outranks another.
+- **`maxAge`**: `auth_time` must be present and `now - auth_time <= maxAge`.
+  A token with no `auth_time` fails (ask the issuer to include it when
+  `max_age` is requested, as OpenID Connect providers do).
+- `checkAuthentication(claims, requirement)` is the same test as a boolean.
+- `bearer({ jwt, authentication })` applies one requirement to every route
+  behind the guard, after the token is verified; a refused token still gets
+  `invalid_token`.
 
 ## Roles after the guard
 
