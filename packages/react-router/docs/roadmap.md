@@ -269,6 +269,7 @@ Nothing queued; see Later.
   opens). `/session/model` imports nothing and is safe in a component: `safeNext`
   and `signInPath` (redirects that stay on the site), `TOTP_CODE`, and the
   step-up's `stepUpReducer` and `stepUpProps`. Every step that signs in, out, spends or mails refuses a cross-site post. `/errors` gains `attemptsLeftOf`.
+  `/errors` also exports `isThrottledReason`, and `attemptsLeftOf` answers `undefined` for a throttled refusal.
   See the [session guide](guide/session.md).
 
 ### 0.13.0

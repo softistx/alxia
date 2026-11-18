@@ -129,23 +129,29 @@ A wrong second-factor or step-up code is refused with `@softistx/janus`'s
 0 up (a string, a negative number, a missing key). `0` is a count: no try is
 left.
 
-A throttled refusal (`reason: 'throttled'`) spends no try, so
-`attemptsLeftOf` answers `undefined` for it even when the API sends
-`attemptsLeft: 0` beside it: a challenge that is only rate-limited is not
-spent. `isThrottledReason(error)` is the same test, exported for a `refused`
-callback that wants to treat the wait on its own:
-
-```ts
-import { isThrottledReason } from '@alxia/react-router/errors';
-
-const refused = (error: ApiErrorLike) =>
-	isThrottledReason(error) ? undefined : /* tries-left logic */ undefined;
-```
-
 ```ts
 import { attemptsLeftOf } from '@alxia/react-router/errors';
 
 attemptsLeftOf(error); // 3 after a wrong code, 0 on the last, undefined if uncounted
+```
+
+A throttled refusal (`reason: 'throttled'`) spends no try, so
+`attemptsLeftOf` answers `undefined` for it even when the API sends
+`attemptsLeft: 0` beside it: a challenge that is only rate-limited is not
+spent. `isThrottledReason(error)` is the same test, exported for a `refused`
+callback that handles the wait apart from the tries:
+
+```ts
+import {
+	attemptsLeftOf,
+	isThrottledReason,
+	retryAfterOf,
+	type ApiErrorLike,
+} from '@alxia/react-router/errors';
+
+// Seconds to wait for a throttled code, else the tries it leaves.
+const wait = (error: ApiErrorLike) =>
+	isThrottledReason(error) ? retryAfterOf(error) : attemptsLeftOf(error);
 ```
 
 [`signInFlow`'s `codeRefusal`](session.md#the-second-factor) words it for a
