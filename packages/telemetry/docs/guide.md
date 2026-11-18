@@ -50,6 +50,7 @@ interface Hooks {
 	readonly traced?: (ctx: RequestContext) => boolean;
 	readonly spanName?: (ctx: RequestContext) => string;
 	readonly traceResponse?: boolean;
+	readonly clientAddress?: boolean;
 }
 ```
 
@@ -243,7 +244,7 @@ await app.request('/range'); // 400; the span is ok, with no exception: the midd
 | `url.scheme` | `URL_SCHEME` | `http`; `https` behind a trusted TLS proxy | always |
 | `server.address` | `SERVER_ADDRESS` | the host name the client asked for | always |
 | `server.port` | `SERVER_PORT` | `3000`, a number | when the URL the client asked for names a port: the host's own, or a trusted proxy's `X-Forwarded-Port` |
-| `client.address` | `CLIENT_ADDRESS` | the caller's address, as the app's `ip` option reads it | when there is one: not through `app.request` |
+| `client.address` | `CLIENT_ADDRESS` | the caller's address, as the app's `ip` option reads it | when there is one: not through `app.request`; never with `clientAddress: false` |
 | `http.route` | `HTTP_ROUTE` | `/orders/:id` | once routing matched |
 | `http.response.status_code` | `HTTP_STATUS` | `200`, a number | always |
 | `graphql.operation.name` | `GRAPHQL_NAME` | `GetNotes`; a batch's names joined by commas | behind `@alxia/graphql`, for a named operation |
@@ -350,6 +351,7 @@ response.headers.get('traceparent'); // '00-<trace id>-<span id>-01'
 | `traced` | `(ctx: RequestContext) => boolean` | every request | whether a request gets a span |
 | `spanName` | `(ctx: RequestContext) => string` | `"<METHOD> <path>"` | the span's name when it opens, kept when no route matches |
 | `traceResponse` | `boolean` | `false` | sets `traceparent` on the response |
+| `clientAddress` | `boolean` | `true` | `false` leaves `client.address` (the caller's IP) off the server span, so no IP reaches an exporter |
 
 With `service`, every `TelemetryOptions`
 of `@softistx/telemetry` is accepted alongside:

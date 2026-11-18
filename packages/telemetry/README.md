@@ -110,6 +110,7 @@ telemetry as `instance` — adopted, never closed. And:
 | `traced` | every request | `(ctx) => boolean`: a health check |
 | `spanName` | `"<METHOD> <path>"` | the name the span opens with; a matched route renames it |
 | `traceResponse` | `false` | says `traceparent` back |
+| `clientAddress` | `true` | `false` leaves `client.address` (the caller's IP) off the span |
 
 A `traced` or `spanName` that throws costs its answer, never the request.
 
@@ -120,7 +121,7 @@ A `traced` or `spanName` that throws costs its answer, never the request.
 | `telemetry(options)` | the middleware, given to `app.use`, with the telemetry it writes to as `.telemetry`; what is after it reads `span` and `telemetry` |
 | `TelemetryContext` | what it adds to the context: `span` and `telemetry` |
 | `TelemetryMiddleware` | what `telemetry()` returns: a middleware adding `TelemetryContext`, with `.telemetry` |
-| `TelemetryPluginOptions` | its options: `service` and `@softistx/telemetry`'s options, or an `instance`; `traced`, `spanName`, `traceResponse` |
+| `TelemetryPluginOptions` | its options: `service` and `@softistx/telemetry`'s options, or an `instance`; `traced`, `spanName`, `traceResponse`, `clientAddress` |
 | `HTTP_METHOD`, `URL_PATH`, `URL_SCHEME`, `HTTP_ROUTE`, `HTTP_STATUS`, `SERVER_ADDRESS`, `SERVER_PORT`, `CLIENT_ADDRESS`, `GRAPHQL_NAME`, `GRAPHQL_TYPE` | the attribute names a server span carries: `http.request.method`, `url.path`, `url.scheme`, `http.route`, `http.response.status_code`, `server.address`, `server.port`, `client.address`, and behind `@alxia/graphql` `graphql.operation.name`, `graphql.operation.type` |
 
 ## Documentation

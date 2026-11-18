@@ -22,6 +22,8 @@ import type { TelemetryContext } from './telemetry';
 export interface Tracing {
 	readonly instance: Telemetry;
 	readonly traceResponse: boolean | undefined;
+	/** Whether `client.address` is recorded. */
+	readonly clientAddress: boolean;
 	/** Hands the response over as soon as there is one. */
 	readonly answer: (response: Response) => void;
 }
@@ -39,7 +41,13 @@ export async function traceRequest(
 	const { request, ip } = ctx;
 	// The span's own, not `SpanOptions.attributes`: those every span and log
 	// inside inherits, and a database call is not the request.
-	scope.attributes(requestAttributes(originalUrl(ctx), request.method, ip));
+	scope.attributes(
+		requestAttributes(
+			originalUrl(ctx),
+			request.method,
+			tracing.clientAddress ? ip : undefined,
+		),
+	);
 	if (request.headers.get('upgrade')?.toLowerCase() === 'websocket') {
 		onOperation(ctx, operationSpans(tracing.instance, scope.traceparent()));
 	}
