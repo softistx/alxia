@@ -307,9 +307,8 @@ server with it; in a Dockerfile, use an `oven/bun` image of 1.4.1 or later.
 ### `Error: @alxia/media/image needs @softistx/image, an optional peer that is not installed: bun add @softistx/image`
 
 `@alxia/media/image` imports `@softistx/image` when it is itself imported, so
-the app fails at startup, not at the first upload. Install the peer. It is on
-npm.softistx.com: map the `@softistx` scope in `bunfig.toml` and export
-`NPM_REGISTRY_TOKEN`, its read token, as the README shows:
+the app fails at startup, not at the first upload. Install the peer. It is public on
+npmjs:
 
 ```sh
 bun add @softistx/image

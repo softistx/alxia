@@ -42,13 +42,13 @@
 	},
 	"devDependencies": {
 		"@alxia/core": "workspace:^",
-		"@softistx/telemetry": "^0.3.0",
+		"@softistx/telemetry": "^0.4.0",
 		"@types/bun": "^1.4.4",
 		"zod": "^4.6.5"
 	},
 	"peerDependencies": {
 		"@alxia/core": "workspace:^",
-		"@softistx/telemetry": "^0.3.0",
+		"@softistx/telemetry": "^0.4.0",
 		"typescript": "^6.0.3 || ^7.0.0"
 	}
 }

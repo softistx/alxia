@@ -26,10 +26,6 @@ jobs:
     timeout-minutes: 25
     # No `environment: npm`: its develop-only branch policy blocks tag refs.
     # NPM_TOKEN is the softistx organisation secret.
-    env:
-      # Reads the private @softistx/* packages (bunfig.toml) in the install,
-      # the build and verify:artifacts.
-      NPM_REGISTRY_TOKEN: ${{ secrets.NPM_REGISTRY_TOKEN }}
     steps:
       - name: Checkout the tagged commit
         uses: actions/checkout@v4

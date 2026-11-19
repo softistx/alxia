@@ -43,13 +43,13 @@
 	"devDependencies": {
 		"@alxia/core": "workspace:^",
 		"@alxia/language": "workspace:^",
-		"@softistx/i18n": "^3.2.0",
+		"@softistx/i18n": "^3.2.1",
 		"@types/bun": "^1.4.4"
 	},
 	"peerDependencies": {
 		"@alxia/core": "workspace:^",
 		"@alxia/language": "workspace:^",
-		"@softistx/i18n": "^3.2.0",
+		"@softistx/i18n": "^3.2.1",
 		"typescript": "^6.0.3 || ^7.0.0"
 	}
 }

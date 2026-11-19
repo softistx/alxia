@@ -10,14 +10,7 @@ bun add @alxia/i18n @alxia/language @softistx/i18n@^3.2 @alxia/core
 bun add -d typescript
 ```
 
-`@softistx/i18n` is private, on npm.softistx.com. Map the scope in your
-project's `bunfig.toml` and export `NPM_REGISTRY_TOKEN`, its read token (ask the
-softistx org admins for one):
-
-```toml
-[install.scopes]
-"@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }
-```
+`@softistx/i18n` is public on npmjs: no scope entry or token is needed.
 
 ## Usage
 

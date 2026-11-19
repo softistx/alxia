@@ -46,20 +46,6 @@ symptom, under [Traps](#traps).
 - [Every guarded route answers 404](#every-guarded-route-answers-404)
 - [Routes that have nothing to do with the object answer 401 or 404](#routes-that-have-nothing-to-do-with-the-object-answer-401-or-404)
 
-## Install
-
-### `404 Not Found` or `401 Unauthorized` on `@softistx/janus`
-
-**Why:** `@softistx/janus` is private, on npm.softistx.com; the install has no registry or token for the `@softistx` scope.
-
-```toml
-# bunfig.toml
-[install.scopes]
-"@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }
-```
-
-Export `NPM_REGISTRY_TOKEN`, its read token, before `bun install`.
-
 ## Types: sessions and cookies
 
 ### `Property 'user' does not exist on type 'Context<…>'`

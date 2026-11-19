@@ -12,13 +12,7 @@ bun add @alxia/di @softistx/di @alxia/core
 bun add -d typescript
 ```
 
-`@softistx/di` is private, on npm.softistx.com. Map the scope in your
-project's `bunfig.toml` and export `NPM_REGISTRY_TOKEN`, its read token:
-
-```toml
-[install.scopes]
-"@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }
-```
+`@softistx/di` is public on npmjs: no scope entry or token is needed.
 
 The peers are `@alxia/core` (`^0.14.0`: `deps.lifecycle` reads the server `onStop` is given), `@softistx/di` (`^0.2.0`) and `typescript`
 (`^6.0.3 || ^7.0.0`): the Container is the app's own, built with its copy of
