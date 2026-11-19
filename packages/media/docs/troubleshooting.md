@@ -70,9 +70,9 @@ TypeScript error.
 
 ### `404 / no version matching, or 401 from npm.softistx.com`
 
-**When:** `bun add` or `bun install` of `@softistx/s3` or `@softistx/image`, with an `@softistx` scope entry pointing at `npm.softistx.com`.
+**When:** `bun add` or `bun install` of `@softistx/s3` or `@softistx/image`: against npmjs with a range older than the versions below (404 / no version matching), or through a leftover `@softistx` scope entry pointing at `npm.softistx.com` without its read token (401).
 
-**Why:** `@softistx/s3` before 0.13.1 and `@softistx/image` before 0.6.1 were never published on npmjs, which is the only registry of `@softistx`.
+**Why:** `@softistx/s3` before 0.13.1 and `@softistx/image` before 0.6.1 were never published on npmjs, which is the only registry of `@softistx`. The 401 comes from `npm.softistx.com` itself, which apps no longer hold a token for.
 
 **Fix:** drop the `@softistx` scope entry from `bunfig.toml` (or `.npmrc`) and bump to `@softistx/s3` `^0.13.1` and, for `@alxia/media/image`, `@softistx/image` `^0.6.1`.
 

@@ -56,9 +56,9 @@ nothing — what the response does that you did not expect.
 
 ### `404 / no version matching, or 401 from npm.softistx.com`
 
-**When:** `bun add @softistx/i18n` or `bun install`, with an `@softistx` scope entry pointing at `npm.softistx.com`.
+**When:** `bun add @softistx/i18n` or `bun install`: against npmjs with a range older than the versions below (404 / no version matching), or through a leftover `@softistx` scope entry pointing at `npm.softistx.com` without its read token (401).
 
-**Why:** versions before 3.2.1 were never published on npmjs, which is the only registry of `@softistx/i18n`.
+**Why:** versions before 3.2.1 were never published on npmjs, which is the only registry of `@softistx/i18n`. The 401 comes from `npm.softistx.com` itself, which apps no longer hold a token for.
 
 **Fix:** drop the `@softistx` scope entry from `bunfig.toml` (or `.npmrc`) and bump to `@softistx/i18n` `^3.2.1` or later.
 

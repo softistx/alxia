@@ -42,9 +42,9 @@ the server log, or, for what prints nothing, what you see in your traces.
 
 ### `404 / no version matching, or 401 from npm.softistx.com`
 
-**When:** `bun add` or `bun install` of `@softistx/telemetry`, with an `@softistx` scope entry pointing at `npm.softistx.com`.
+**When:** `bun add` or `bun install` of `@softistx/telemetry`: against npmjs with a range older than the versions below (404 / no version matching), or through a leftover `@softistx` scope entry pointing at `npm.softistx.com` without its read token (401).
 
-**Why:** versions before 0.4.0 were never published on npmjs, which is the only registry of `@softistx/telemetry`.
+**Why:** versions before 0.4.0 were never published on npmjs, which is the only registry of `@softistx/telemetry`. The 401 comes from `npm.softistx.com` itself, which apps no longer hold a token for.
 
 **Fix:** drop the `@softistx` scope entry from `bunfig.toml` (or `.npmrc`) and bump to `@softistx/telemetry` `^0.4.0` or later.
 

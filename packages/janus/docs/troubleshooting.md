@@ -54,9 +54,9 @@ symptom, under [Traps](#traps).
 
 ### `404 / no version matching, or 401 from npm.softistx.com`
 
-**When:** `bun add @softistx/janus` or `bun install`, with an `@softistx` scope entry pointing at `npm.softistx.com`.
+**When:** `bun add @softistx/janus` or `bun install`: against npmjs with a range older than the versions below (404 / no version matching), or through a leftover `@softistx` scope entry pointing at `npm.softistx.com` without its read token (401).
 
-**Why:** versions before 0.73.1 were never published on npmjs, which is the only registry of `@softistx/janus`.
+**Why:** versions before 0.73.1 were never published on npmjs, which is the only registry of `@softistx/janus`. The 401 comes from `npm.softistx.com` itself, which apps no longer hold a token for.
 
 **Fix:** drop the `@softistx` scope entry from `bunfig.toml` (or `.npmrc`) and bump to `@softistx/janus` `^0.73.1` or later.
 
