@@ -72,7 +72,7 @@ each through; its own refusals, a handle of several instances, a wired guard giv
 
 **When:** `bun add` or `bun install` of `@softistx/redis`: against npmjs with a range older than the versions below (404 / no version matching), or through a leftover `@softistx` scope entry pointing at `npm.softistx.com` without its read token (401).
 
-**Why:** `@softistx/redis` before 0.21.1 (0.21.0 included) was never published on npmjs, which is the only registry of `@softistx`. The 401 comes from `npm.softistx.com` itself, which apps no longer hold a token for.
+**Why:** `@softistx/redis` before 0.21.1 was never published on npmjs, which is the only registry of `@softistx`. The 401 comes from `npm.softistx.com` itself, which apps no longer hold a token for.
 
 **Fix:** drop the `@softistx` scope entry from `bunfig.toml` (or `.npmrc`) and bump to `@softistx/redis` `^0.24.0`.
 
