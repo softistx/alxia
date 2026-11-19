@@ -1,5 +1,11 @@
 # @alxia/telemetry
 
+## 0.9.2
+
+### Patch Changes
+
+- [#854](https://github.com/softistx/alxia/pull/854) [`073512c`](https://github.com/softistx/alxia/commit/073512c8563cea86eaffae730f94512a7a7c35db) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Move the `@softistx/*` peer ranges to versions published on npmjs (`i18n ^3.2.1`, `s3 ^0.13.1`, `janus` up to `<0.77.0`; the peers `image ^0.5.0 || ^0.6.0` and `telemetry ^0.3.0 || ^0.4.0` widen, with the devDependencies on `image 0.6.1` and `telemetry 0.4.x`); `@softistx/*` installs from npmjs with no scope entry or token.
+
 ## 0.9.1
 
 ### Patch Changes
