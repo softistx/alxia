@@ -37,6 +37,9 @@ jobs:
           fetch-depth: 0
       - name: Setup
         uses: ./.github/actions/setup
+        with:
+          # The post-setup cache save hangs and shows a good publish as cancelled.
+          save-cache: 'false'
       - name: Build packages
         run: bun run build
       - name: Verify the artifacts
