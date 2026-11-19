@@ -3,7 +3,7 @@
 # Installing @alxia needs no token; it is only read to publish.
 [install.scopes]
 "@alxia" = { url = "https://registry.npmjs.org", token = "$NPM_TOKEN" }
-# @softistx/* live on a private GitHub Packages registry: installing them
-# needs a token with read:packages ($GITHUB_TOKEN locally, the org's
-# PACKAGES_TOKEN secret in CI).
-"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+# @softistx/* live on the private registry https://npm.softistx.com/:
+# installing them needs its read token ($NPM_REGISTRY_TOKEN locally, the
+# NPM_REGISTRY_TOKEN secret in CI).
+"@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }

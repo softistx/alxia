@@ -59,16 +59,16 @@ nothing — what the response does that you did not expect.
 **When:** `bun add @softistx/i18n` or `bun install`, on a request to
 `npm.pkg.github.com`.
 
-**Why:** `@softistx/i18n` is private, on GitHub Packages, not on npmjs. Without
+**Why:** `@softistx/i18n` is private, on npm.softistx.com, not on npmjs. Without
 a scope entry Bun asks npmjs (404); without a token, or with one that cannot
 read the package, GitHub refuses (401).
 
-**Fix:** map the scope in `bunfig.toml` and export a token with `read:packages`
+**Fix:** map the scope in `bunfig.toml` and export its read token
 on the softistx organisation:
 
 ```toml
 [install.scopes]
-"@softistx" = { url = "https://npm.pkg.github.com", token = "$GITHUB_TOKEN" }
+"@softistx" = { url = "https://npm.pkg.github.com", token = "$NPM_REGISTRY_TOKEN" }
 ```
 
 ### Two copies of the i18n core after the move to `@softistx/i18n`

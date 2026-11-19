@@ -309,7 +309,7 @@ server with it; in a Dockerfile, use an `oven/bun` image of 1.4.1 or later.
 `@alxia/media/image` imports `@softistx/image` when it is itself imported, so
 the app fails at startup, not at the first upload. Install the peer. It is on
 GitHub Packages: map the `@softistx` scope in `bunfig.toml` and export
-`GITHUB_TOKEN`, a token with `read:packages`, as the README shows:
+`GITHUB_TOKEN`, its read token, as the README shows:
 
 ```sh
 bun add @softistx/image

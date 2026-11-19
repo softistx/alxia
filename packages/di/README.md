@@ -12,12 +12,12 @@ bun add @alxia/di @softistx/di @alxia/core
 bun add -d typescript
 ```
 
-`@softistx/di` is private, on GitHub Packages. Map the scope in your
-project's `bunfig.toml` and export `GITHUB_TOKEN`, a token with `read:packages`:
+`@softistx/di` is private, on npm.softistx.com. Map the scope in your
+project's `bunfig.toml` and export `NPM_REGISTRY_TOKEN`, its read token:
 
 ```toml
 [install.scopes]
-"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+"@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }
 ```
 
 The peers are `@alxia/core` (`^0.14.0`: `deps.lifecycle` reads the server `onStop` is given), `@softistx/di` (`^0.2.0`) and `typescript`

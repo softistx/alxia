@@ -11,12 +11,12 @@ bun add @alxia/janus @softistx/janus @alxia/core
 bun add -d typescript
 ```
 
-`@softistx/janus` is private, on GitHub Packages. Map its scope in your
-`bunfig.toml` and export a token that reads packages (`read:packages`):
+`@softistx/janus` is private, on npm.softistx.com. Map its scope in your
+`bunfig.toml` and export `NPM_REGISTRY_TOKEN`, its read token:
 
 ```toml
 [install.scopes]
-"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+"@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }
 ```
 
 It mirrors [`@softistx/janus-hono`](https://github.com/orgs/softistx/packages/npm/package/janus-hono):

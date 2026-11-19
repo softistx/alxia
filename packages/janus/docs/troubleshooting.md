@@ -50,12 +50,12 @@ symptom, under [Traps](#traps).
 
 ### `404 Not Found` or `401 Unauthorized` on `@softistx/janus`
 
-**Why:** `@softistx/janus` is private, on GitHub Packages; the install has no registry or token for the `@softistx` scope.
+**Why:** `@softistx/janus` is private, on npm.softistx.com; the install has no registry or token for the `@softistx` scope.
 
 ```toml
 # bunfig.toml
 [install.scopes]
-"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+"@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }
 ```
 
 Export `GITHUB_TOKEN` with `read:packages` before `bun install`.

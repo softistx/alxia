@@ -274,7 +274,7 @@ What to know:
   does not: the by-name store counts under `shop:api:<limit>/<windowMs>:<key>`,
   the wired one under `shop:api:<key>`, so counts restart:
   [troubleshooting](../troubleshooting.md#counts-restart-after-moving-a-rate-limit-to-the-wired-form).
-- **Both forms stay** on every `@softistx/redis` release in the peer range, 0.14 through 0.18.
+- **Both forms stay** on every `@softistx/redis` release in the peer range, 0.14 through 0.24.
 
 ## Naming keys
 

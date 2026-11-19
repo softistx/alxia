@@ -7,7 +7,7 @@ number on it. Every release, with each change it made, is in
 
 ## Now
 
-The peer accepts `@softistx/redis` 0.14 through 0.18 (was `^0.14.0` alone, which excluded 0.17 and 0.18). Nothing else changes in `@alxia/redis`. The development dependency is 0.18.0. From `@softistx/redis` 0.15 a client handed in unconnected connects in the background, so the app starts while Redis is down.
+The peer accepts `@softistx/redis` 0.14 through 0.24 (0.19 to 0.24 added; nothing in `@alxia/redis` depends on what changed). The development dependency is 0.24.0. From `@softistx/redis` 0.15 a client handed in unconnected connects in the background, so the app starts while Redis is down.
 
 Otherwise nothing in progress: `idempotency` as a middleware, the last change planned,
 shipped in 0.2.0 and finished in 0.3.0.

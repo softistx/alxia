@@ -10,12 +10,12 @@ bun add @alxia/i18n @alxia/language @softistx/i18n@^3.2 @alxia/core
 bun add -d typescript
 ```
 
-`@softistx/i18n` is private, on GitHub Packages. Give Bun the scope and a token
+`@softistx/i18n` is private, on npm.softistx.com. Give Bun the scope and a token
 with `read:packages` on the softistx organisation, in `bunfig.toml`:
 
 ```toml
 [install.scopes]
-"@softistx" = { url = "https://npm.pkg.github.com", token = "$GITHUB_TOKEN" }
+"@softistx" = { url = "https://npm.pkg.github.com", token = "$NPM_REGISTRY_TOKEN" }
 ```
 
 ## Usage

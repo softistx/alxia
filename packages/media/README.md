@@ -29,13 +29,13 @@ is an **optional** peer (`^0.5.0`), needed only for `@alxia/media/image`
 (`bun add @softistx/image`, on **Bun 1.4.1 or later**, where `Bun.Image`
 exists); `@alxia/media` alone never loads it.
 
-`@softistx/s3` and `@softistx/image` are on GitHub Packages, not npm. Map the
-scope in your project's `bunfig.toml` and export `GITHUB_TOKEN`, a token with
+`@softistx/s3` and `@softistx/image` are on npm.softistx.com, not npm. Map the
+scope in your project's `bunfig.toml` and export `NPM_REGISTRY_TOKEN`, a token with
 `read:packages`:
 
 ```toml
 [install.scopes]
-"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+"@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }
 ```
 
 ## Usage
