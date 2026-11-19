@@ -1,5 +1,11 @@
 # @alxia/di
 
+## 0.2.8
+
+### Patch Changes
+
+- [#852](https://github.com/softistx/alxia/pull/852) [`2bfae4e`](https://github.com/softistx/alxia/commit/2bfae4e0c609682311c845392b505e25e8a2e38b) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Require `@softistx/di` ^0.3.1, its first public version on npmjs (0.3.0 was never public there).
+
 ## 0.2.7
 
 ### Patch Changes
