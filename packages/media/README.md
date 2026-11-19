@@ -25,7 +25,7 @@ bun add -d typescript
 
 `@softistx/s3` is a peer: it is the bucket (`open` for streamed reads with
 `Range`, `put` with a declared size for streamed writes). `@softistx/image`
-is an **optional** peer (`^0.5.0`), needed only for `@alxia/media/image`
+is an **optional** peer (`^0.5.0 || ^0.6.0`), needed only for `@alxia/media/image`
 (`bun add @softistx/image`, on **Bun 1.4.1 or later**, where `Bun.Image`
 exists); `@alxia/media` alone never loads it.
 

@@ -6,6 +6,7 @@ nothing — what the response does that you did not expect.
 
 **Install**
 
+- [`404 / no version matching, or 401 from npm.softistx.com`](#404--no-version-matching-or-401-from-npmsoftistxcom)
 - [Two copies of the i18n core after the move to `@softistx/i18n`](#two-copies-of-the-i18n-core-after-the-move-to-softistxi18n)
 
 **At start-up**
@@ -52,6 +53,14 @@ nothing — what the response does that you did not expect.
 - [A cache serves one language to every visitor](#a-cache-serves-one-language-to-every-visitor)
 
 ## Install
+
+### `404 / no version matching, or 401 from npm.softistx.com`
+
+**When:** `bun add @softistx/i18n` or `bun install`, with an `@softistx` scope entry pointing at `npm.softistx.com`.
+
+**Why:** versions before 3.2.1 were never published on npmjs, which is the only registry of `@softistx/i18n`.
+
+**Fix:** drop the `@softistx` scope entry from `bunfig.toml` (or `.npmrc`) and bump to `@softistx/i18n` `^3.2.1` or later.
 
 ### Two copies of the i18n core after the move to `@softistx/i18n`
 

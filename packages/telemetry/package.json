@@ -48,7 +48,7 @@
 	},
 	"peerDependencies": {
 		"@alxia/core": "workspace:^",
-		"@softistx/telemetry": "^0.4.0",
+		"@softistx/telemetry": "^0.3.0 || ^0.4.0",
 		"typescript": "^6.0.3 || ^7.0.0"
 	}
 }

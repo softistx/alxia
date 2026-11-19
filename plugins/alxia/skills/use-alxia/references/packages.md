@@ -134,7 +134,7 @@ Start an alxia app: `bun create @alxia` writes a minimal API, a spec-first one, 
 Dependency injection for alxia on @softistx/di: a lazy Scope per request, disposed when it ends, and typed values exposed to the routes that read them
 
 - Entry points: `@alxia/di`
-- Peers: `@alxia/core` `^`, `@softistx/di` `^0.3.0`, `typescript` `^6.0.3 || ^7.0.0`
+- Peers: `@alxia/core` `^`, `@softistx/di` `^0.3.1`, `typescript` `^6.0.3 || ^7.0.0`
 - Read first: `node_modules/@alxia/di/README.md` (its API section)
 - Shipped docs:
   - `node_modules/@alxia/di/docs/README.md`: @alxia/di documentation
@@ -195,7 +195,7 @@ GraphQL for alxia with GraphQL Yoga: its plugins, subscriptions over SSE or WebS
 Translations for alxia on @softistx/i18n: t() bound to the request's language, keys typed by your catalogue, ICU messages
 
 - Entry points: `@alxia/i18n`
-- Peers: `@alxia/core` `^`, `@alxia/language` `^`, `@softistx/i18n` `^3.2.0`, `typescript` `^6.0.3 || ^7.0.0`
+- Peers: `@alxia/core` `^`, `@alxia/language` `^`, `@softistx/i18n` `^3.2.1`, `typescript` `^6.0.3 || ^7.0.0`
 - Read first: `node_modules/@alxia/i18n/README.md` (its API section)
 - Shipped docs:
   - `node_modules/@alxia/i18n/docs/README.md`: @alxia/i18n documentation
@@ -208,7 +208,7 @@ Translations for alxia on @softistx/i18n: t() bound to the request's language, k
 Identities and sessions for alxia on @softistx/janus: the user typed in the context, the session cookie kept and renewed, a typed 401
 
 - Entry points: `@alxia/janus`
-- Peers: `@alxia/core` `^`, `@softistx/janus` `>=0.38.1 <0.72.0`, `typescript` `^6.0.3 || ^7.0.0`
+- Peers: `@alxia/core` `^`, `@softistx/janus` `>=0.38.1 <0.77.0`, `typescript` `^6.0.3 || ^7.0.0`
 - Read first: `node_modules/@alxia/janus/README.md` (its API section)
 - Shipped docs:
   - `node_modules/@alxia/janus/docs/README.md`: @alxia/janus documentation
@@ -266,7 +266,7 @@ Request logging for alxia: a request id, structured log lines, Server-Timing, an
 Media through the API for alxia: kinds with their authorization, content types, size limit and throttle, and the routes that stream a private bucket's files with Range, ETag and 304; @alxia/media/image makes the PNG or WebP sizes of a picture at upload
 
 - Entry points: `@alxia/media`, `@alxia/media/image`
-- Peers: `@alxia/core` `^`, `@softistx/image` `^0.5.0` (optional), `@softistx/s3` `^0.13.0`, `typescript` `^6.0.3 || ^7.0.0`
+- Peers: `@alxia/core` `^`, `@softistx/image` `^0.5.0 || ^0.6.0` (optional), `@softistx/s3` `^0.13.1`, `typescript` `^6.0.3 || ^7.0.0`
 - Read first: `node_modules/@alxia/media/README.md` (its API section)
 - Shipped docs:
   - `node_modules/@alxia/media/docs/README.md`: @alxia/media documentation
@@ -422,7 +422,7 @@ Secure HTTP headers for alxia: HSTS, CSP, nosniff and the rest, each one adjusta
 Traces and logs for alxia on @softistx/telemetry: one server span per request around everything it runs, the traceparent continued, the route as its name
 
 - Entry points: `@alxia/telemetry`
-- Peers: `@alxia/core` `^`, `@softistx/telemetry` `^0.3.0`, `typescript` `^6.0.3 || ^7.0.0`
+- Peers: `@alxia/core` `^`, `@softistx/telemetry` `^0.3.0 || ^0.4.0`, `typescript` `^6.0.3 || ^7.0.0`
 - Read first: `node_modules/@alxia/telemetry/README.md` (its API section)
 - Shipped docs:
   - `node_modules/@alxia/telemetry/docs/README.md`: @alxia/telemetry documentation

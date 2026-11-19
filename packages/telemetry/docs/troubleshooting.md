@@ -3,6 +3,10 @@
 Each entry is headed by the text you see: an error from `tsc`, a line in
 the server log, or, for what prints nothing, what you see in your traces.
 
+**Install**
+
+- [`404 / no version matching, or 401 from npm.softistx.com`](#404--no-version-matching-or-401-from-npmsoftistxcom)
+
 **Types**
 
 - [`Property 'span' does not exist on type 'Context<…>'`](#property-span-does-not-exist-on-type-context)
@@ -33,6 +37,16 @@ the server log, or, for what prints nothing, what you see in your traces.
 - [`spanName` only shows on requests no route matched](#spanname-only-shows-on-requests-no-route-matched)
 - [A streamed request's span lasts as long as its stream](#a-streamed-requests-span-lasts-as-long-as-its-stream)
 - [A span has an exception, and its status is `ok`](#a-span-has-an-exception-and-its-status-is-ok)
+
+## Install
+
+### `404 / no version matching, or 401 from npm.softistx.com`
+
+**When:** `bun add` or `bun install` of `@softistx/telemetry`, with an `@softistx` scope entry pointing at `npm.softistx.com`.
+
+**Why:** versions before 0.4.0 were never published on npmjs, which is the only registry of `@softistx/telemetry`.
+
+**Fix:** drop the `@softistx` scope entry from `bunfig.toml` (or `.npmrc`) and bump to `@softistx/telemetry` `^0.4.0` or later.
 
 ## Types
 

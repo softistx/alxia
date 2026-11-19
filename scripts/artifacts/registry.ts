@@ -1,20 +1,19 @@
 /** Every package, `@softistx/*` included, is on npm's public registry. */
-function registryOf(name: string): { url: string; headers: HeadersInit } {
-	const path = name.replace('/', '%2F');
-	return { url: `https://registry.npmjs.org/${path}`, headers: {} };
+function registryUrl(name: string): string {
+	return `https://registry.npmjs.org/${name.replace('/', '%2F')}`;
 }
 
 /** Whether the package's registry knows the package. A network failure answers no. */
 export async function onRegistry(name: string): Promise<boolean> {
-	const { url, headers } = registryOf(name);
-	const res = await fetch(url, { method: 'HEAD', headers }).catch(() => null);
+	const res = await fetch(registryUrl(name), { method: 'HEAD' }).catch(
+		() => null,
+	);
 	return res?.ok ?? false;
 }
 
 /** The version npm's `latest` tag names. Throws when the registry cannot say. */
 export async function latestOnRegistry(name: string): Promise<string> {
-	const { url, headers } = registryOf(name);
-	const res = await fetch(`${url}/latest`, { headers });
+	const res = await fetch(`${registryUrl(name)}/latest`);
 	if (!res.ok) {
 		throw new Error(
 			`npm has no latest ${name}: ${res.status} ${res.statusText}`,

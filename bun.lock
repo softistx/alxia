@@ -319,7 +319,7 @@
       },
       "peerDependencies": {
         "@alxia/core": "workspace:^",
-        "@softistx/image": "^0.6.1",
+        "@softistx/image": "^0.5.0 || ^0.6.0",
         "@softistx/s3": "^0.13.1",
         "typescript": "^6.0.3 || ^7.0.0",
       },
@@ -508,7 +508,7 @@
       },
       "peerDependencies": {
         "@alxia/core": "workspace:^",
-        "@softistx/telemetry": "^0.4.0",
+        "@softistx/telemetry": "^0.3.0 || ^0.4.0",
         "typescript": "^6.0.3 || ^7.0.0",
       },
     },
