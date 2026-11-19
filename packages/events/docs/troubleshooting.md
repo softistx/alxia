@@ -1,5 +1,6 @@
 # Troubleshooting
 
+- [`404 / no version matching, or 401 from npm.softistx.com`](#404--no-version-matching-or-401-from-npmsoftistxcom)
 - [`Transaction numbers are only allowed on a replica set member or mongos`](#transaction-numbers-are-only-allowed-on-a-replica-set-member-or-mongos)
 - [`emit("x") needs the handle of a transaction`](#emitx-needs-the-handle-of-a-transaction)
 - [`"x" is not in any module's emits`](#x-is-not-in-any-modules-emits)
@@ -17,6 +18,14 @@
 - [`drain still found events after 100 rounds`](#drain-still-found-events-after-100-rounds)
 - [Events stay pending](#events-stay-pending)
 - [A subscriber ran twice](#a-subscriber-ran-twice)
+
+## `404 / no version matching, or 401 from npm.softistx.com`
+
+**When:** `bun add` or `bun install` of `@softistx/mongo` or `@softistx/redis`: against npmjs with a range older than the versions below (404 / no version matching), or through a leftover `@softistx` scope entry pointing at `npm.softistx.com` without its read token (401).
+
+**Why:** `@softistx/mongo` before 0.30.1 was never published on npmjs, which is the only registry of `@softistx`. `@softistx/redis` before 0.21.1 was not either: the peer ranges reach down to 0.27 and 0.14. The 401 comes from `npm.softistx.com` itself, which apps no longer hold a token for.
+
+**Fix:** drop the `@softistx` scope entry from `bunfig.toml` (or `.npmrc`) and bump to `@softistx/mongo` `^0.30.1` and `@softistx/redis` `^0.24.0`.
 
 ## `Transaction numbers are only allowed on a replica set member or mongos`
 

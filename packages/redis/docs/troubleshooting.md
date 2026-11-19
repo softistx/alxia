@@ -10,6 +10,7 @@ each through; its own refusals, a handle of several instances, a wired guard giv
 
 **Install and types**
 
+- [`404 / no version matching, or 401 from npm.softistx.com`](#404--no-version-matching-or-401-from-npmsoftistxcom)
 - [`error TS2307: Cannot find module '@alxia/rate-limit' or its corresponding type declarations.`](#error-ts2307-cannot-find-module-alxiarate-limit-or-its-corresponding-type-declarations)
 - [`error TS2307: Cannot find module '@alxia/cache' or its corresponding type declarations.`](#error-ts2307-cannot-find-module-alxiacache-or-its-corresponding-type-declarations)
 - [`Property 'cache' does not exist on type '… & RedisContext<…> …'`](#property-cache-does-not-exist-on-type---rediscontext-)
@@ -66,6 +67,14 @@ each through; its own refusals, a handle of several instances, a wired guard giv
 - [The handle is closed while something still uses it](#the-handle-is-closed-while-something-still-uses-it)
 
 ## Install and types
+
+### `404 / no version matching, or 401 from npm.softistx.com`
+
+**When:** `bun add` or `bun install` of `@softistx/redis`: against npmjs with a range older than the versions below (404 / no version matching), or through a leftover `@softistx` scope entry pointing at `npm.softistx.com` without its read token (401).
+
+**Why:** `@softistx/redis` before 0.21.1 was never published on npmjs, which is the only registry of `@softistx`. The 401 comes from `npm.softistx.com` itself, which apps no longer hold a token for.
+
+**Fix:** drop the `@softistx` scope entry from `bunfig.toml` (or `.npmrc`) and bump to `@softistx/redis` `^0.24.0`.
 
 ### `error TS2307: Cannot find module '@alxia/rate-limit' or its corresponding type declarations.`
 
