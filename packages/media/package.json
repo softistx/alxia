@@ -1,6 +1,6 @@
 {
 	"name": "@alxia/media",
-	"version": "0.11.1",
+	"version": "0.11.2",
 	"description": "Media through the API for alxia: kinds with their authorization, content types, size limit and throttle, and the routes that stream a private bucket's files with Range, ETag and 304; @alxia/media/image makes the PNG or WebP sizes of a picture at upload",
 	"license": "MIT",
 	"type": "module",
