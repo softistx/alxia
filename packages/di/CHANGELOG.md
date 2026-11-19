@@ -1,5 +1,11 @@
 # @alxia/di
 
+## 0.2.7
+
+### Patch Changes
+
+- [#846](https://github.com/softistx/alxia/pull/846) [`f128b9b`](https://github.com/softistx/alxia/commit/f128b9bb6234818db4e1b7546df26139f4bdd81b) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The `@softistx` peers are read from npm.softistx.com: the install instructions of the README and docs name the new registry and its `NPM_REGISTRY_TOKEN`.
+
 ## 0.2.6
 
 ### Patch Changes

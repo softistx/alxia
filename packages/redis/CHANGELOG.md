@@ -1,5 +1,11 @@
 # @alxia/redis
 
+## 0.7.7
+
+### Patch Changes
+
+- [#846](https://github.com/softistx/alxia/pull/846) [`f128b9b`](https://github.com/softistx/alxia/commit/f128b9bb6234818db4e1b7546df26139f4bdd81b) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The `@softistx/redis` peer also accepts 0.19 to 0.24; the development dependency is 0.24.0. Nothing in `@alxia/redis` changes, and the `@softistx` scope is read from npm.softistx.com.
+
 ## 0.7.6
 
 ### Patch Changes
