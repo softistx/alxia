@@ -154,7 +154,7 @@
     },
     "packages/di": {
       "name": "@alxia/di",
-      "version": "0.2.7",
+      "version": "0.2.8",
       "devDependencies": {
         "@alxia/core": "workspace:^",
         "@softistx/di": "^0.3.1",
