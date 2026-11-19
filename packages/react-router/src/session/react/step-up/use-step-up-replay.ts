@@ -125,6 +125,11 @@ export function useStepUpReplay<Action = never>({
 		setConfirmedNotice(false);
 	}
 
+	/** Clears `confirmedNotice` without sending or cancelling anything. */
+	function dismissNotice() {
+		setConfirmedNotice(false);
+	}
+
 	return {
 		open,
 		/** True after a step-up by the second factor spent the action's own code. */
@@ -132,6 +137,7 @@ export function useStepUpReplay<Action = never>({
 		dialogProps: dialogPropsOf(stepUp, open, cancel),
 		/** Closes the dialog without sending the action again. */
 		cancel,
+		dismissNotice,
 		stepUp,
 	};
 }

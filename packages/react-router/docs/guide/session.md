@@ -1943,7 +1943,8 @@ and returns a promise of its outcome, or of `'cancelled'`:
   answer settles the run;
 - cancelling the dialog (`dialogProps.onCancel` or `cancel()`) resolves the
   run as `'cancelled'`;
-- a second `run` replaces the pending one, which resolves as `'cancelled'`.
+- a second `run` replaces the pending one: it settles with its own action's
+  outcome when its `post` returned a promise (see below), else `'cancelled'`.
 
 It is UI-library-agnostic: `dialogProps` are the plain
 `StepUpDialogProps`. Features of one page share one runner, so one dialog and
@@ -1985,14 +1986,26 @@ run is pending, behind the step-up included.
   in flight, so the answer of a replaced run never settles the run that
   replaced it.
 - **Unmount.** A run pending at unmount resolves as `'cancelled'`.
+- **`post` returns the outcome.** `post` may return a promise: when it
+  resolves with a value, the run settles with it, so no fetcher is needed
+  (`post: (r) => save(r)`, then `const outcome = await run(input)`). A
+  refusal asking for a step-up opens the dialog as an answer would, and the
+  replay's value settles the run. A promise resolving with `undefined` (a
+  fetcher's `submit`) leaves the settling to `answer`.
 - **A failing `post`.** A `post` that throws or returns a rejected promise
-  (the replay included) resolves the run as `'cancelled'` and clears `busy`.
-  The error is not rethrown: handle it in `post` when it matters.
+  (the replay included) rejects the run with that error and clears `busy`,
+  so `try { await run(x) } catch { ... }` sees it. It no longer resolves
+  `'cancelled'`.
+- **A replaced run.** When its `post` returned a promise, the replaced run
+  settles with that promise's own outcome (or rejects with its error) once it
+  arrives, and never takes the next run's answer. Without a promise it
+  resolves `'cancelled'`.
 - **A stale answer.** An answer that arrives after `cancel()`, or one already
   held when the next run starts, never opens the dialog nor settles that run.
 - **`spendsCode`** works as in `useStepUpReplay`: when a second-factor step-up
   spent the request's code, the run resolves as `'cancelled'` and
   `confirmedNotice` is true, so the page shows "confirmed, type a new code".
+  `dismissNotice()` clears it without starting a run.
 
 ### `useStepUp`, `asksStepUp` and `stepUpDialogPhase`
 
