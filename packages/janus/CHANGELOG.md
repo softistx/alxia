@@ -1,5 +1,11 @@
 # @alxia/janus
 
+## 0.4.14
+
+### Patch Changes
+
+- [#857](https://github.com/softistx/alxia/pull/857) [`5b48eb7`](https://github.com/softistx/alxia/commit/5b48eb7390f29fcfa723b89e33b56ce6e3a78785) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Accept `@softistx/janus` 0.77 in the peer range (`>=0.38.1 <0.78.0`).
+
 ## 0.4.13
 
 ### Patch Changes
