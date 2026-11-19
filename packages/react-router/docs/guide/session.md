@@ -1845,7 +1845,8 @@ A sensitive action the API refuses with `step-up-required` answers with
 again once the session is confirmed. The dialog stays, saying so, until the
 replayed action is answered; an answer that asks for a step-up again reopens
 it. Cancelling forgets the step-up: a code accepted or a challenge granted
-after `cancel()` is ignored and replays nothing. It is generic over your own
+after `cancel()` is ignored and replays nothing. `dismissNotice()` clears
+`confirmedNotice` without sending or cancelling anything. It is generic over your own
 `post`s, so each intent keeps the fields your action types.
 
 An action that carries a one-time code (`spendsCode`) is not replayed after a
@@ -1996,7 +1997,8 @@ run is pending, behind the step-up included.
   (the replay included) rejects the run with that error and clears `busy`,
   so `try { await run(x) } catch { ... }` sees it. It no longer resolves
   `'cancelled'`.
-- **A replaced run.** When its `post` returned a promise, the replaced run
+- **A replaced run.** When its `post` returned a promise (a fetcher's
+  `submit` included, which then resolves `'cancelled'` once it settles), the replaced run
   settles with that promise's own outcome (or rejects with its error) once it
   arrives, and never takes the next run's answer. Without a promise it
   resolves `'cancelled'`.

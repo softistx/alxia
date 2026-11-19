@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { StepUpDialogProps } from './dialog-props';
+import { isThenable, pendingRuns } from './pending-runs';
 import { asksStepUp } from './phase';
 import {
 	type StepUpReplayOptions,
@@ -29,8 +30,8 @@ export interface StepUpRunnerOptions<Request>
  * session is confirmed the same request is posted again and its answer
  * settles the run. One dialog serves every feature that shares the runner.
  *
- * `post` may return a promise of the outcome (`run(() => save(input))`, as
- * `post: (r) => save(r)`): when it resolves with a value, the run settles with
+ * `post` may return a promise of the outcome (`post: (r) => save(r)`, then
+ * `await run(input)`): when it resolves with a value, the run settles with
  * it, a refusal asking for a step-up included (it opens the dialog and the
  * replay's value settles the run). A promise resolving with `undefined` (a
  * fetcher's `submit`) leaves the settling to the `answer` channel. An error
@@ -38,8 +39,9 @@ export interface StepUpRunnerOptions<Request>
  * rejects `run()` and clears `busy`.
  *
  * A run replaced by another `run` settles with its own action's outcome once
- * its promise arrives (or rejects with its error); when its `post` returned no
- * promise it resolves `'cancelled'`. Its late value never settles the next run.
+ * its promise arrives (or rejects with its error), so a replaced fetcher
+ * `submit` resolves `'cancelled'` once that promise settles; when its `post`
+ * returned no promise it resolves `'cancelled'` at once. Its late value never settles the next run.
  *
  * `run` keeps one identity for the life of the component and reads the latest
  * `post`. Not tied to a UI library: `dialogProps` are plain.
@@ -201,78 +203,5 @@ export function useStepUpRunner<Request, Outcome = unknown>({
 		cancel,
 		confirmedNotice: replay.confirmedNotice,
 		dismissNotice: replay.dismissNotice,
-	};
-}
-
-function isThenable(value: unknown): value is PromiseLike<unknown> {
-	return (
-		typeof value === 'object' &&
-		value !== null &&
-		typeof (value as { then?: unknown }).then === 'function'
-	);
-}
-
-/** The one pending run: its request (kept as `last` for the replay hook), its settle and its own promise. */
-function pendingRuns<Request, Outcome>() {
-	interface Pending {
-		n: number;
-		request: Request;
-		resolve(o: Outcome | 'cancelled'): void;
-		reject(error: unknown): void;
-		sent?: PromiseLike<unknown>;
-	}
-	let pending: Pending | undefined;
-	let last: Request | undefined;
-	let counter = 0;
-	return {
-		start(
-			request: Request,
-			resolve: (o: Outcome | 'cancelled') => void,
-			reject: (error: unknown) => void,
-		) {
-			pending = { n: ++counter, request, resolve, reject };
-			last = request;
-		},
-		current: () => pending?.request,
-		/** The pending run's number, to tell it from the one that replaced it. */
-		id: () => (pending ? pending.n : 0),
-		last: () => last,
-		/** Keeps the promise `post` returned for the run `n`, if still pending. */
-		sent(n: number, sent: PromiseLike<unknown>) {
-			if (pending?.n === n) pending.sent = sent;
-		},
-		/** Settles the pending run; false when none was pending. */
-		settle(outcome: Outcome | 'cancelled') {
-			const current = pending;
-			pending = undefined;
-			current?.resolve(outcome);
-			return current !== undefined;
-		},
-		/** Rejects the pending run with the error of its `post`. */
-		reject(error: unknown) {
-			const current = pending;
-			pending = undefined;
-			current?.reject(error);
-		},
-		/**
-		 * Closes the pending run for a new one: it settles with its own
-		 * promise's outcome (or error) when `post` returned one, else cancelled.
-		 */
-		replace() {
-			const current = pending;
-			pending = undefined;
-			if (!current) return;
-			const own = current.sent;
-			if (!own) return current.resolve('cancelled');
-			own.then(
-				(value) =>
-					current.resolve(
-						value === undefined || asksStepUp(value)
-							? 'cancelled'
-							: (value as Outcome),
-					),
-				current.reject,
-			);
-		},
 	};
 }
