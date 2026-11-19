@@ -1929,6 +1929,71 @@ exported, for a host that builds them itself.
 `failed`, `confirmed`) and is `undefined` before, so a dialog can tell a mailed
 code from an authenticator-app code.
 
+### `useStepUpRunner`
+
+`useStepUpReplay` leaves the bookkeeping to the page: the refused action, the
+fetcher's answer, the cancel. `useStepUpRunner` does it once, so a feature
+only declares its request type and its post. `run(request)` posts the request
+and returns a promise of its outcome, or of `'cancelled'`:
+
+- the answer that is not a step-up request settles the run, an error answer
+  included (it is the outcome, not a rejection);
+- a refusal carrying `stepUp` (`asksStepUp`) opens the dialog and keeps the run pending;
+  once the session is confirmed the same request is posted again and its
+  answer settles the run;
+- cancelling the dialog (`dialogProps.onCancel` or `cancel()`) resolves the
+  run as `'cancelled'`;
+- a second `run` replaces the pending one, which resolves as `'cancelled'`.
+
+It is UI-library-agnostic: `dialogProps` are the plain
+`StepUpDialogProps`. Features of one page share one runner, so one dialog and
+one pair of step-up channels serve them all (put the runner in a context
+provider and hand `run` to the features).
+
+```tsx
+import { useFetcher } from 'react-router';
+import {
+	type StepUpChannel,
+	useStepUpRunner,
+} from '@alxia/react-router/session/react';
+
+type ItemRequest = { intent: 'remove' | 'rename'; id: string; name?: string };
+type ItemOutcome = { ok: boolean; error?: string };
+
+export function useItemActions(request: StepUpChannel, confirm: StepUpChannel) {
+	const fetcher = useFetcher<ItemOutcome>({ key: 'item-actions' });
+	return useStepUpRunner<ItemRequest, ItemOutcome>({
+		answer: fetcher.state === 'idle' ? fetcher.data : undefined,
+		post: (r) =>
+			void fetcher.submit(r, { method: 'post', encType: 'application/json' }),
+		request, // the step-up channels, as for useStepUpReplay
+		confirm,
+	});
+}
+
+// const { run, busy, dialogProps } = useItemActions(request, confirm);
+// const outcome = await run({ intent: 'remove', id });
+// if (outcome === 'cancelled' || !outcome.ok) return;
+// return <YourStepUpDialog {...dialogProps} />;
+```
+
+`answer` is the settled answer: pass `undefined` while the fetcher works, so
+the answer of the previous request is not read again. `busy` is true while a
+run is pending, behind the step-up included.
+
+- **One runner, one fetcher key.** A new submit on a fetcher supersedes the one
+  in flight, so the answer of a replaced run never settles the run that
+  replaced it.
+- **Unmount.** A run pending at unmount resolves as `'cancelled'`.
+- **A failing `post`.** A `post` that throws or returns a rejected promise
+  (the replay included) resolves the run as `'cancelled'` and clears `busy`.
+  The error is not rethrown: handle it in `post` when it matters.
+- **A stale answer.** An answer that arrives after `cancel()`, or one already
+  held when the next run starts, never opens the dialog nor settles that run.
+- **`spendsCode`** works as in `useStepUpReplay`: when a second-factor step-up
+  spent the request's code, the run resolves as `'cancelled'` and
+  `confirmedNotice` is true, so the page shows "confirmed, type a new code".
+
 ### `useStepUp`, `asksStepUp` and `stepUpDialogPhase`
 
 `useStepUp({ request, confirm, onConfirmed })` is the part under it, for a host

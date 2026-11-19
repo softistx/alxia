@@ -10,3 +10,7 @@ export {
 	type StepUpReplayOptions,
 	useStepUpReplay,
 } from './use-step-up-replay';
+export {
+	type StepUpRunnerOptions,
+	useStepUpRunner,
+} from './use-step-up-runner';

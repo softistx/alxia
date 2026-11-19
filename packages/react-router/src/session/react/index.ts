@@ -15,9 +15,11 @@ export {
 	type StepUpDialogProps,
 	type StepUpOptions,
 	type StepUpReplayOptions,
+	type StepUpRunnerOptions,
 	stepUpDialogPhase,
 	useStepUp,
 	useStepUpReplay,
+	useStepUpRunner,
 } from './step-up';
 export {
 	type CodeField,
