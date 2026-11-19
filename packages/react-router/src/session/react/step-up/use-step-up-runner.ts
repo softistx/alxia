@@ -35,7 +35,8 @@ export interface StepUpRunnerOptions<Request>
  * One runner is backed by one fetcher key (one fetcher): a new submit on a
  * fetcher supersedes the one in flight, so the answer of a replaced run never
  * arrives to settle the run that replaced it. A run pending when the component
- * unmounts resolves as `'cancelled'`. When the step-up spent the action's own
+ * unmounts resolves as `'cancelled'`, and so does a run whose `post` throws or
+ * rejects (the error is not rethrown: handle it in `post` when it matters). When the step-up spent the action's own
  * code (`spendsCode`), the run resolves as `'cancelled'` and `confirmedNotice`
  * is true: the page shows "confirmed, type a new code".
  *
@@ -74,19 +75,46 @@ export function useStepUpRunner<Request, Outcome = unknown>({
 	poster.current = post;
 	const [busy, setBusy] = useState(false);
 	const mounted = useRef(true);
+	const latest = useRef(answer);
+	latest.current = answer;
+	// The answer held when the pending run started: it is not that run's answer.
+	const seen = useRef<unknown>(undefined);
+	const cancelReplay = useRef<() => void>(() => {});
+	const finishRef = useRef<(o: Outcome | 'cancelled') => void>(() => {});
+
+	// A post that throws or rejects settles its run as 'cancelled'.
+	const send = useCallback(
+		(req: Request) => {
+			const fail = () => {
+				if (runs.current() !== req) return;
+				cancelReplay.current();
+				finishRef.current('cancelled');
+			};
+			try {
+				const sent = poster.current(req);
+				if (sent) sent.then(undefined, fail);
+			} catch {
+				fail();
+			}
+		},
+		[runs],
+	);
 
 	const replay = useStepUpReplay<Request>({
-		answer,
+		// Only the answers of the pending run can open the step-up dialog.
+		answer:
+			runs.current() !== undefined && answer !== seen.current
+				? answer
+				: undefined,
 		action: runs.last(),
 		replay() {
 			const current = runs.current();
-			if (current) void poster.current(current);
+			if (current !== undefined) send(current);
 		},
 		request,
 		confirm,
 		...(spendsCode ? { spendsCode } : {}),
 	});
-	const cancelReplay = useRef(replay.cancel);
 	cancelReplay.current = replay.cancel;
 
 	useEffect(() => {
@@ -103,6 +131,7 @@ export function useStepUpRunner<Request, Outcome = unknown>({
 		},
 		[runs],
 	);
+	finishRef.current = finish;
 
 	useEffect(() => {
 		if (answer === undefined || asksStepUp(answer)) return;
@@ -120,11 +149,12 @@ export function useStepUpRunner<Request, Outcome = unknown>({
 				// A replaced run is settled and its step-up closed, never left hanging.
 				runs.settle('cancelled');
 				cancelReplay.current();
+				seen.current = latest.current;
 				runs.start(req, resolve);
 				setBusy(true);
-				void poster.current(req);
+				send(req);
 			}),
-		[runs],
+		[runs, send],
 	);
 
 	const cancel = useCallback(() => {

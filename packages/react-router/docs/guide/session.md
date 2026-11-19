@@ -1978,9 +1978,21 @@ export function useItemActions(request: StepUpChannel, confirm: StepUpChannel) {
 ```
 
 `answer` is the settled answer: pass `undefined` while the fetcher works, so
-the answer of the previous request is not read again. `spendsCode` works as
-in `useStepUpReplay`. One runner is backed by one fetcher key: a new submit on a fetcher supersedes the one in flight, so the answer of a replaced run never settles the run that replaced it. A run pending at unmount resolves as `'cancelled'`. When a second-factor step-up spent the request's code (`spendsCode`), the run resolves as `'cancelled'` and `confirmedNotice` is true: render "confirmed, type a new code". Returns `{ run, busy, dialogProps, cancel, confirmedNotice }`; `busy` is
-true while a run is pending, behind the step-up included.
+the answer of the previous request is not read again. `busy` is true while a
+run is pending, behind the step-up included.
+
+- **One runner, one fetcher key.** A new submit on a fetcher supersedes the one
+  in flight, so the answer of a replaced run never settles the run that
+  replaced it.
+- **Unmount.** A run pending at unmount resolves as `'cancelled'`.
+- **A failing `post`.** A `post` that throws or returns a rejected promise
+  (the replay included) resolves the run as `'cancelled'` and clears `busy`.
+  The error is not rethrown: handle it in `post` when it matters.
+- **A stale answer.** An answer that arrives after `cancel()`, or one already
+  held when the next run starts, never opens the dialog nor settles that run.
+- **`spendsCode`** works as in `useStepUpReplay`: when a second-factor step-up
+  spent the request's code, the run resolves as `'cancelled'` and
+  `confirmedNotice` is true, so the page shows "confirmed, type a new code".
 
 ### `useStepUp`, `asksStepUp` and `stepUpDialogPhase`
 
