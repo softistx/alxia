@@ -71,7 +71,7 @@ language it added are missing from `translate`, with no error.
 `@nxgt/i18n`, asked for by another package, is a second copy with its own
 catalogue state.
 
-**Fix:** replace `@nxgt/i18n` by `@softistx/i18n` `^3.2.0` everywhere, then check
+**Fix:** replace `@nxgt/i18n` by `@softistx/i18n` `^3.2.1` everywhere, then check
 that only one remains:
 
 ```sh

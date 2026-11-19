@@ -1,5 +1,6 @@
 # Troubleshooting
 
+- [`404 / no version matching, or 401 from npm.softistx.com`](#404--no-version-matching-or-401-from-npmsoftistxcom)
 - [`tenancy.errors.organization-required`](#tenancyerrorsorganization-required)
 - [`tenancy.errors.unknown-organization`](#tenancyerrorsunknown-organization)
 - [`tenancy.errors.slug-taken`](#tenancyerrorsslug-taken)
@@ -17,6 +18,14 @@
 - [An organisation stays `provisioning`](#an-organisation-stays-provisioning)
 - [A request with a valid header is a 404](#a-request-with-a-valid-header-is-a-404)
 - [A mock is not assignable to `Membership`](#a-mock-is-not-assignable-to-membership)
+
+## `404 / no version matching, or 401 from npm.softistx.com`
+
+**When:** `bun add` or `bun install` of `@softistx/mongo`: against npmjs with a range older than the versions below (404 / no version matching), or through a leftover `@softistx` scope entry pointing at `npm.softistx.com` without its read token (401).
+
+**Why:** `@softistx/mongo` before 0.30.1 was never published on npmjs, which is the only registry of `@softistx`. The range `>=0.27.0 <1` still lets a resolver look for 0.27 to 0.29. The 401 comes from `npm.softistx.com` itself, which apps no longer hold a token for.
+
+**Fix:** drop the `@softistx` scope entry from `bunfig.toml` (or `.npmrc`) and bump to `@softistx/mongo` `^0.30.1`.
 
 ## `tenancy.errors.organization-required`
 

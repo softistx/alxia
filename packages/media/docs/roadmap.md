@@ -52,7 +52,7 @@ Nothing scheduled yet.
 - Opt-in hooks for tenant-scoped, cropped pictures: `crop` on `withImageRendition`,
   `keepOriginal: false`, `keyPrefix`, refusals of your own from the `authorize*`
   callbacks, refusal parameters and the `uploaded` response hook.
-- `@softistx/image` peer range is `^0.5.0`; PNG renditions are encoded by it directly.
+- `@softistx/image` peer range is `^0.5.0` (now `^0.5.0 || ^0.6.0`); PNG renditions are encoded by it directly.
 
 ### 0.2.0
 

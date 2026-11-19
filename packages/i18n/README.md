@@ -161,7 +161,7 @@ request's language too, for a language `@softistx/i18n` has a catalogue for
 (`en`, `fr`, and what `registerCatalogue()` adds).
 
 Upgrading from 0.4.x to 0.5.0: the peer moved from `@nxgt/i18n` to
-`@softistx/i18n` `^3.2.0`. Replace one by the other in `package.json` and in
+`@softistx/i18n` `^3.2.1`. Replace one by the other in `package.json` and in
 imports, bump every package that peers it together, and remove `@nxgt/i18n`:
 two copies do not share catalogue state
 ([troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/i18n/docs/troubleshooting.md#two-copies-of-the-i18n-core-after-the-move-to-softistxi18n)).
