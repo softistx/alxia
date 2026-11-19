@@ -11,13 +11,7 @@ bun add @alxia/janus @softistx/janus @alxia/core
 bun add -d typescript
 ```
 
-`@softistx/janus` is private, on npm.softistx.com. Map its scope in your
-`bunfig.toml` and export `NPM_REGISTRY_TOKEN`, its read token:
-
-```toml
-[install.scopes]
-"@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }
-```
+`@softistx/janus` is public on npmjs: no scope entry or token is needed.
 
 It mirrors `@softistx/janus-hono`:
 the same cookie, the same rules, the same bodies.

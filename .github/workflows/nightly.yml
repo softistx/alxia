@@ -27,10 +27,6 @@ jobs:
     name: Artifacts
     runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     timeout-minutes: 10
-    env:
-      # Reads the private @softistx/* packages (bunfig.toml), in every install
-      # and in verify:artifacts.
-      NPM_REGISTRY_TOKEN: ${{ secrets.NPM_REGISTRY_TOKEN }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -51,10 +47,6 @@ jobs:
     name: Newest peers
     runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     timeout-minutes: 12
-    env:
-      # Reads the private @softistx/* packages (bunfig.toml), in every install
-      # and in verify:artifacts.
-      NPM_REGISTRY_TOKEN: ${{ secrets.NPM_REGISTRY_TOKEN }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -87,10 +79,6 @@ jobs:
     name: Floor peers
     runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     timeout-minutes: 12
-    env:
-      # Reads the private @softistx/* packages (bunfig.toml), in every install
-      # and in verify:artifacts.
-      NPM_REGISTRY_TOKEN: ${{ secrets.NPM_REGISTRY_TOKEN }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -128,10 +116,6 @@ jobs:
     name: Newest majors
     runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     timeout-minutes: 8
-    env:
-      # Reads the private @softistx/* packages (bunfig.toml), in every install
-      # and in verify:artifacts.
-      NPM_REGISTRY_TOKEN: ${{ secrets.NPM_REGISTRY_TOKEN }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -161,10 +145,6 @@ jobs:
     name: Templates
     runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     timeout-minutes: 10
-    env:
-      # Reads the private @softistx/* packages (bunfig.toml), in every install
-      # and in verify:artifacts.
-      NPM_REGISTRY_TOKEN: ${{ secrets.NPM_REGISTRY_TOKEN }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4

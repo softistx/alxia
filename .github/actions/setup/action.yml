@@ -42,9 +42,7 @@ runs:
     - name: Install dependencies
       # @alxia/* are public on npmjs and need no authentication to install;
       # only the release job authenticates for them, through bunfig.toml
-      # reading NPM_TOKEN. @softistx/* are private on npm.softistx.com:
-      # bunfig.toml reads their token from $NPM_REGISTRY_TOKEN, which every
-      # calling job sets at job level from secrets.NPM_REGISTRY_TOKEN.
+      # reading NPM_TOKEN. @softistx/* are public on npmjs too.
       #
       # No Biome step: ci.yml runs the Biome bun.lock resolved, `bunx biome ci`.
       run: bun i --frozen-lockfile

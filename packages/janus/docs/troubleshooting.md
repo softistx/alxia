@@ -4,6 +4,10 @@ Each entry is headed by the text you see: a TypeScript error, an exception
 in the log, or a response. A trap that prints nothing is headed by its
 symptom, under [Traps](#traps).
 
+**Install**
+
+- [`404 / no version matching, or 401 from npm.softistx.com`](#404--no-version-matching-or-401-from-npmsoftistxcom)
+
 **Types: sessions and cookies**
 
 - [`Property 'user' does not exist on type 'Context<…>'`](#property-user-does-not-exist-on-type-context)
@@ -48,17 +52,13 @@ symptom, under [Traps](#traps).
 
 ## Install
 
-### `404 Not Found` or `401 Unauthorized` on `@softistx/janus`
+### `404 / no version matching, or 401 from npm.softistx.com`
 
-**Why:** `@softistx/janus` is private, on npm.softistx.com; the install has no registry or token for the `@softistx` scope.
+**When:** `bun add @softistx/janus` or `bun install`: against npmjs with a range older than the versions below (404 / no version matching), or through a leftover `@softistx` scope entry pointing at `npm.softistx.com` without its read token (401).
 
-```toml
-# bunfig.toml
-[install.scopes]
-"@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }
-```
+**Why:** versions before 0.73.1 were never published on npmjs, which is the only registry of `@softistx/janus`. The 401 comes from `npm.softistx.com` itself, which apps no longer hold a token for.
 
-Export `NPM_REGISTRY_TOKEN`, its read token, before `bun install`.
+**Fix:** drop the `@softistx` scope entry from `bunfig.toml` (or `.npmrc`) and bump to `@softistx/janus` `^0.73.1` or later.
 
 ## Types: sessions and cookies
 

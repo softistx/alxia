@@ -13,13 +13,7 @@ bun add @alxia/tenancy @alxia/modules @softistx/mongo mongodb
 bun add -d typescript
 ```
 
-`@softistx/mongo` is private, on npm.softistx.com. Map the scope in your
-project's `bunfig.toml` and export `NPM_REGISTRY_TOKEN`, its read token:
-
-```toml
-[install.scopes]
-"@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }
-```
+`@softistx/mongo` is public on npmjs: no scope entry or token is needed.
 
 ## In 30 seconds
 

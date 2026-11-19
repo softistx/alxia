@@ -3,6 +3,10 @@
 Each entry is headed by what you see: a response, a thrown message or a
 TypeScript error.
 
+**Install**
+
+- [`404 / no version matching, or 401 from npm.softistx.com`](#404--no-version-matching-or-401-from-npmsoftistxcom)
+
 **Startup**
 
 - [`TypeError: defineMediaKind(): the name … must be lower-case words and digits joined by hyphens, starting with a letter`](#typeerror-definemediakind-the-name--must-be-lower-case-words-and-digits-joined-by-hyphens-starting-with-a-letter)
@@ -61,6 +65,16 @@ TypeScript error.
 - [`404` at a size the kind declares, for a file that exists](#404-at-a-size-the-kind-declares-for-a-file-that-exists)
 - [`403 forbidden` on a `DELETE`](#403-forbidden-on-a-delete)
 - [`404 not_found` on a `DELETE`](#404-not_found-on-a-delete)
+
+## Install
+
+### `404 / no version matching, or 401 from npm.softistx.com`
+
+**When:** `bun add` or `bun install` of `@softistx/s3` or `@softistx/image`: against npmjs with a range older than the versions below (404 / no version matching), or through a leftover `@softistx` scope entry pointing at `npm.softistx.com` without its read token (401).
+
+**Why:** `@softistx/s3` before 0.13.1 and `@softistx/image` before 0.6.1 were never published on npmjs, which is the only registry of `@softistx`. The 401 comes from `npm.softistx.com` itself, which apps no longer hold a token for.
+
+**Fix:** drop the `@softistx` scope entry from `bunfig.toml` (or `.npmrc`) and bump to `@softistx/s3` `^0.13.1` and, for `@alxia/media/image`, `@softistx/image` `^0.6.1`.
 
 ## Startup
 
@@ -307,9 +321,8 @@ server with it; in a Dockerfile, use an `oven/bun` image of 1.4.1 or later.
 ### `Error: @alxia/media/image needs @softistx/image, an optional peer that is not installed: bun add @softistx/image`
 
 `@alxia/media/image` imports `@softistx/image` when it is itself imported, so
-the app fails at startup, not at the first upload. Install the peer. It is on
-npm.softistx.com: map the `@softistx` scope in `bunfig.toml` and export
-`NPM_REGISTRY_TOKEN`, its read token, as the README shows:
+the app fails at startup, not at the first upload. Install the peer. It is public on
+npmjs:
 
 ```sh
 bun add @softistx/image

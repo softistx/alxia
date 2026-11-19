@@ -33,10 +33,6 @@ jobs:
     # 2.5, tests past 4 — over 12. Past 25 minutes it is hung, and the six-hour
     # default would hold the runner for nothing.
     timeout-minutes: 25
-    env:
-      # Reads the private @softistx/* packages (bunfig.toml), in every install
-      # and in verify:artifacts.
-      NPM_REGISTRY_TOKEN: ${{ secrets.NPM_REGISTRY_TOKEN }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4

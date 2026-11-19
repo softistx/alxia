@@ -26,16 +26,12 @@ jobs:
     name: Release
     runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     # Under a minute and a half up to 2026-09-27; then verify:artifacts moved
-    # into this job (installs every package as a consumer, private @softistx
+    # into this job (installs every package as a consumer, @softistx
     # peers included) and run 42059767550 (2026-11-05) was cut at 10 minutes
     # inside it. Generous on purpose: a publish killed half-way is worse than
     # one waited on, and the concurrency group above never cancels one under
     # way — this only stops a run that has hung.
     timeout-minutes: 25
-    env:
-      # Reads the private @softistx/* packages (bunfig.toml) in the install,
-      # the build and verify:artifacts, and changeset:version's lockfile install.
-      NPM_REGISTRY_TOKEN: ${{ secrets.NPM_REGISTRY_TOKEN }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4

@@ -214,7 +214,7 @@
 		"@alxia/secure-headers": "workspace:^",
 		"@nxgt/graphql-client": "^0.7.0",
 		"@react-router/dev": "^8.5.0",
-		"@softistx/janus": "^0.71.0",
+		"@softistx/janus": "^0.76.0",
 		"@types/bun": "^1.4.4",
 		"@types/react": "^19.3.0",
 		"@types/react-dom": "^19.3.0",
