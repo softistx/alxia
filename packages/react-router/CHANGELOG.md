@@ -1,5 +1,11 @@
 # @alxia/react-router
 
+## 0.80.0
+
+### Minor Changes
+
+- [#827](https://github.com/softistx/alxia/pull/827) [`7ed78ba`](https://github.com/softistx/alxia/commit/7ed78bae0f9f749e279d1c0fa11534dd54068237) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `useStepUpRunner` to `@alxia/react-router/session/react`: `run(request)` posts a sensitive action and resolves with its outcome or `'cancelled'`, opens the step-up when the answer asks for it and replays the same request once confirmed, and a cancelled dialog or a newer `run` resolves the pending run as `'cancelled'`.
+
 ## 0.79.0
 
 ### Minor Changes
