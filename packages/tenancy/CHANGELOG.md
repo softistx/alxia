@@ -1,5 +1,11 @@
 # @alxia/tenancy
 
+## 0.7.3
+
+### Patch Changes
+
+- [#849](https://github.com/softistx/alxia/pull/849) [`ee67635`](https://github.com/softistx/alxia/commit/ee67635114685536129cd3b2900fb1ba3a89f30c) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Widen the `@softistx/mongo` peer to `>=0.27.0 <1` ([#847](https://github.com/softistx/alxia/issues/847)); the development dependency is 0.30.1.
+
 ## 0.7.2
 
 ### Patch Changes
