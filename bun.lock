@@ -154,15 +154,15 @@
     },
     "packages/di": {
       "name": "@alxia/di",
-      "version": "0.2.6",
+      "version": "0.2.7",
       "devDependencies": {
         "@alxia/core": "workspace:^",
-        "@softistx/di": "^0.3.0",
+        "@softistx/di": "^0.3.1",
         "@types/bun": "^1.4.4",
       },
       "peerDependencies": {
         "@alxia/core": "workspace:^",
-        "@softistx/di": "^0.3.0",
+        "@softistx/di": "^0.3.1",
         "typescript": "^6.0.3 || ^7.0.0",
       },
     },
@@ -185,7 +185,7 @@
     },
     "packages/events": {
       "name": "@alxia/events",
-      "version": "0.2.2",
+      "version": "0.2.4",
       "devDependencies": {
         "@alxia/modules": "workspace:^",
         "@alxia/tenancy": "workspace:^",
@@ -238,7 +238,7 @@
     },
     "packages/i18n": {
       "name": "@alxia/i18n",
-      "version": "0.6.1",
+      "version": "0.6.2",
       "devDependencies": {
         "@alxia/core": "workspace:^",
         "@alxia/language": "workspace:^",
@@ -254,7 +254,7 @@
     },
     "packages/janus": {
       "name": "@alxia/janus",
-      "version": "0.4.11",
+      "version": "0.4.12",
       "devDependencies": {
         "@alxia/core": "workspace:^",
         "@alxia/i18n": "workspace:^",
@@ -310,7 +310,7 @@
     },
     "packages/media": {
       "name": "@alxia/media",
-      "version": "0.11.0",
+      "version": "0.11.1",
       "devDependencies": {
         "@alxia/core": "workspace:^",
         "@softistx/image": "^0.5.0",
@@ -462,7 +462,7 @@
     },
     "packages/redis": {
       "name": "@alxia/redis",
-      "version": "0.7.6",
+      "version": "0.7.7",
       "devDependencies": {
         "@alxia/cache": "workspace:^",
         "@alxia/core": "workspace:^",
@@ -499,7 +499,7 @@
     },
     "packages/telemetry": {
       "name": "@alxia/telemetry",
-      "version": "0.9.0",
+      "version": "0.9.1",
       "devDependencies": {
         "@alxia/core": "workspace:^",
         "@softistx/telemetry": "^0.3.0",
@@ -514,7 +514,7 @@
     },
     "packages/tenancy": {
       "name": "@alxia/tenancy",
-      "version": "0.7.1",
+      "version": "0.7.3",
       "devDependencies": {
         "@alxia/modules": "workspace:^",
         "@softistx/mongo": "^0.30.1",
@@ -1022,7 +1022,7 @@
 
     "@rollup/rollup-win32-x64-msvc": ["@rollup/rollup-win32-x64-msvc@4.64.0", "", { "os": "win32", "cpu": "x64" }, "sha512-nl+CTWIgOGszQmUz/kanfgrfFZ4qiwxKIfT/ryl3N3Ewk5tqizmYtNXiqb7Bu/fDtNgu1kyxdFiAUJNur3iysg=="],
 
-    "@softistx/di": ["@softistx/di@0.3.0", "https://npm.softistx.com/@softistx/di/-/di-0.3.0.tgz", { "peerDependencies": { "typescript": "^6.0.3" } }, "sha512-QERkDYLCNzfQxYJEl8hRs6LLSQlmoexI/DVRIcJi2Ab2D27eDjQgouXrB2sIxncDFcuAweeZepH1j0iZYXl37w=="],
+    "@softistx/di": ["@softistx/di@0.3.1", "https://npm.softistx.com/@softistx/di/-/di-0.3.1.tgz", { "peerDependencies": { "typescript": "^6.0.3" } }, "sha512-JmtHWJMUZ+4nhmCsGdLm+3M41Bgbs7TRdXlkYZRz5lUHxjRH5xZW3+9n1RRO9HuH8YyCiRbI57CcEDfApUZ5+w=="],
 
     "@softistx/i18n": ["@softistx/i18n@3.2.0", "https://npm.softistx.com/@softistx/i18n/-/i18n-3.2.0.tgz", { "dependencies": { "@formatjs/icu-messageformat-parser": "^3.5.20", "intl-messageformat": "^12.1.2", "lodash": "^4.18.1" }, "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-A3EIW8MEd2gOJH3tisUGVBBAEOn/IxPrLCXRPOFCjG+h8cR7nePB61xVqJ9K0aJTP1W9WqDijiV4lhvSnoaSNg=="],
 
