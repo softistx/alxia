@@ -260,13 +260,13 @@
         "@alxia/i18n": "workspace:^",
         "@alxia/language": "workspace:^",
         "@softistx/i18n": "^3.2.1",
-        "@softistx/janus": "^0.76.0",
+        "@softistx/janus": "^0.77.0",
         "@types/bun": "^1.4.4",
         "zod": "^4.6.5",
       },
       "peerDependencies": {
         "@alxia/core": "workspace:^",
-        "@softistx/janus": ">=0.38.1 <0.77.0",
+        "@softistx/janus": ">=0.38.1 <0.78.0",
         "typescript": "^6.0.3 || ^7.0.0",
       },
     },
@@ -392,7 +392,7 @@
         "@alxia/secure-headers": "workspace:^",
         "@nxgt/graphql-client": "^0.7.0",
         "@react-router/dev": "^8.5.0",
-        "@softistx/janus": "^0.76.0",
+        "@softistx/janus": "^0.77.0",
         "@types/bun": "^1.4.4",
         "@types/react": "^19.3.0",
         "@types/react-dom": "^19.3.0",
@@ -1038,7 +1038,7 @@
 
     "@softistx/image": ["@softistx/image@0.6.1", "", { "peerDependencies": { "@napi-rs/canvas": "^1.1.0", "@softistx/s3": "^0.13.1", "pdfjs-dist": "^6.5.0", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["@napi-rs/canvas", "@softistx/s3", "pdfjs-dist"] }, "sha512-FdNKEs6mlSU22b+ux+ImMyYwARZ0norTbY7ttlCN1YjXEENENyXQ+II7+dnuDhmR6XegRTCsNYAI4+z0E3f5DA=="],
 
-    "@softistx/janus": ["@softistx/janus@0.76.0", "", { "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-cBJCDBPmAKeMZ7qcgXZHlcrKstroYrvgIQ4kLjGI5GGkbfk5dFSoQ1znMO7ZljWRqT9EJf8W/Q2h+eZGLixwWg=="],
+    "@softistx/janus": ["@softistx/janus@0.77.0", "", { "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-jng1dkFpSH7Do4Zi579lm4D1izxMjycrcayuc7BmSVuY9fITB2VC+3C7UQg0mxftZtc+/YwkxkKprSRtPl8Blw=="],
 
     "@softistx/mongo": ["@softistx/mongo@0.30.1", "", { "peerDependencies": { "mongodb": ">=7.0.0 <8", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" } }, "sha512-rOrAkDQmobpNI1b/+oDSO0PVEVcIqBo+Ly6qwj4AuvFpfgZ4MOXfDWc7suZdaETbcwEqKUhNJzY9uaxya1+/tw=="],
 
