@@ -18,7 +18,7 @@
         "@alxia/compress": "^0.3.20",
         "@alxia/core": "^0.25.0",
         "@alxia/logger": "^0.6.17",
-        "@alxia/react-router": "^0.79.0",
+        "@alxia/react-router": "^0.80.0",
         "@alxia/secure-headers": "^0.5.10",
         "@react-router/serve": "^8.5.0",
         "isbot": "^5.2.2",
@@ -254,7 +254,7 @@
     },
     "packages/janus": {
       "name": "@alxia/janus",
-      "version": "0.4.10",
+      "version": "0.4.11",
       "devDependencies": {
         "@alxia/core": "workspace:^",
         "@alxia/i18n": "workspace:^",
@@ -380,7 +380,7 @@
     },
     "packages/react-router": {
       "name": "@alxia/react-router",
-      "version": "0.79.0",
+      "version": "0.80.0",
       "bin": {
         "alxia-react-router": "./dist/cli/index.js",
       },

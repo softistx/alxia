@@ -1,5 +1,13 @@
 # @alxia/janus
 
+## 0.4.11
+
+### Patch Changes
+
+- [#840](https://github.com/softistx/alxia/pull/840) [`3128e1d`](https://github.com/softistx/alxia/commit/3128e1dabc73a8d40ebf203c0aa881e45ed5f1ce) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Accept `@softistx/janus` 0.57 to 0.71
+  
+  The peer range is now `>=0.38.1 <0.72.0` (was `<0.57.0`), and the workspace is tested against `@softistx/janus` 0.71.0.
+
 ## 0.4.10
 
 ### Patch Changes
