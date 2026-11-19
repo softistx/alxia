@@ -62,7 +62,7 @@ async function mount() {
 			| undefined,
 		via: 'email' as 'email' | 'secondFactor',
 		/** Runs inside `post`: throw or return a rejected promise to fail it. */
-		onPost: undefined as ((r: Req) => void | Promise<void>) | undefined,
+		onPost: undefined as ((r: Req) => void | Promise<unknown>) | undefined,
 	};
 	let hook!: Hook;
 	function Page() {
@@ -101,6 +101,8 @@ async function mount() {
 		let done!: Promise<Out | 'cancelled'>;
 		await act(async () => {
 			done = hook.run(r);
+			// Marks a rejection handled: the spec asserts it on `done` later.
+			done.catch(() => {});
 		});
 		return { done };
 	};
@@ -299,33 +301,138 @@ describe('useStepUpRunner', () => {
 		expect(await done).toEqual({ ok: true });
 	});
 
-	test('a post that throws settles the run as cancelled and clears busy', async () => {
+	test('a post that throws rejects the run and clears busy', async () => {
 		const page = await mount();
 		page.state.onPost = () => {
 			throw new Error('boom');
 		};
 		const { done } = await page.run(a);
-		expect(await done).toBe('cancelled');
+		await expect(done).rejects.toThrow('boom');
 		expect(page.hook.busy).toBe(false);
 	});
 
-	test('a post that rejects settles the run as cancelled and clears busy', async () => {
+	test('a post that rejects rejects the run and clears busy', async () => {
 		const page = await mount();
 		page.state.onPost = () => Promise.reject(new Error('offline'));
 		const { done } = await page.run(a);
-		expect(await done).toBe('cancelled');
+		await expect(done).rejects.toThrow('offline');
 		await page.rerender();
 		expect(page.hook.busy).toBe(false);
 	});
 
-	test('a replay post that rejects settles the run as cancelled', async () => {
+	test('a replay post that rejects rejects the run', async () => {
 		const page = await mount();
 		const { done } = await behindStepUp(page, a);
 		page.state.onPost = () => Promise.reject(new Error('offline'));
 		page.state.confirm = { ok: true, intent: 'confirm-step-up' };
 		await page.rerender();
-		expect(await done).toBe('cancelled');
+		await expect(done).rejects.toThrow('offline');
 		expect(page.hook.busy).toBe(false);
+	});
+
+	test('a post returning the outcome settles the run with it', async () => {
+		const page = await mount();
+		page.state.onPost = () => Promise.resolve({ ok: true });
+		const { done } = await page.run(a);
+		expect(await done).toEqual({ ok: true });
+		await page.rerender();
+		expect(page.hook.busy).toBe(false);
+	});
+
+	test('a post returning a step-up refusal opens the dialog and the replay value settles the run', async () => {
+		const page = await mount();
+		page.state.onPost = () => Promise.resolve(refused);
+		const { done } = await page.run(a);
+		await page.rerender();
+		expect(page.hook.dialogProps.open).toBe(true);
+		page.state.request = granted;
+		await page.rerender();
+		page.state.onPost = () => Promise.resolve({ ok: true });
+		act(() => page.hook.dialogProps.onSubmit('123456'));
+		page.state.confirm = { ok: true, intent: 'confirm-step-up' };
+		await page.rerender();
+		expect(await done).toEqual({ ok: true });
+		await page.rerender();
+		expect(page.hook.dialogProps.open).toBe(false);
+		expect(page.posts).toEqual([a, a]);
+	});
+
+	test('a replaced run settles with its own outcome, never the next run answer', async () => {
+		const page = await mount();
+		const late: { resolve(v: unknown): void }[] = [];
+		page.state.onPost = () =>
+			new Promise((resolve) => {
+				late.push({ resolve });
+			});
+		const { done: first } = await page.run(a);
+		const { done: second } = await page.run(b);
+		await act(async () => late[1]?.resolve({ ok: true, error: 'second' }));
+		expect(await second).toEqual({ ok: true, error: 'second' });
+		await act(async () => late[0]?.resolve({ ok: false, error: 'first' }));
+		expect(await first).toEqual({ ok: false, error: 'first' });
+	});
+
+	test('a replaced run whose own post rejects rejects with that error', async () => {
+		const page = await mount();
+		const late: { reject(e: unknown): void }[] = [];
+		page.state.onPost = () =>
+			new Promise((_, reject) => {
+				late.push({ reject });
+			});
+		const { done: first } = await page.run(a);
+		await page.run(b);
+		const caught = first.then(
+			() => 'resolved',
+			(e: Error) => e.message,
+		);
+		await act(async () => late[0]?.reject(new Error('first failed')));
+		expect(await caught).toBe('first failed');
+		expect(page.hook.busy).toBe(true);
+	});
+
+	test('a replaced run whose promise resolves undefined or a step-up refusal settles cancelled', async () => {
+		const page = await mount();
+		const late: { resolve(v: unknown): void }[] = [];
+		page.state.onPost = () =>
+			new Promise((resolve) => {
+				late.push({ resolve });
+			});
+		const { done: first } = await page.run(a);
+		const { done: second } = await page.run(b);
+		const { done: third } = await page.run(a);
+		await act(async () => late[0]?.resolve(undefined));
+		expect(await first).toBe('cancelled');
+		await act(async () => late[1]?.resolve(refused));
+		expect(await second).toBe('cancelled');
+		expect(page.hook.dialogProps.open).toBe(false);
+		await act(async () => late[2]?.resolve({ ok: true }));
+		expect(await third).toEqual({ ok: true });
+	});
+
+	test('a post returning a step-up refusal, then cancel(), cancels the run and a new run is not opened by it', async () => {
+		const page = await mount();
+		page.state.onPost = () => Promise.resolve(refused);
+		const { done } = await page.run(a);
+		await page.rerender();
+		await act(async () => page.hook.cancel());
+		expect(await done).toBe('cancelled');
+		page.state.onPost = () => Promise.resolve({ ok: true });
+		const { done: next } = await page.run(b);
+		expect(await next).toEqual({ ok: true });
+		expect(page.hook.dialogProps.open).toBe(false);
+	});
+
+	test('dismissNotice clears confirmedNotice without a new run', async () => {
+		const page = await mount();
+		page.state.via = 'secondFactor';
+		await behindStepUp(page, { intent: 'disable', id: 'code' });
+		act(() => page.hook.dialogProps.onSubmit('123456'));
+		page.state.confirm = { ok: true, intent: 'confirm-step-up' };
+		await page.rerender();
+		expect(page.hook.confirmedNotice).toBe(true);
+		await act(async () => page.hook.dismissNotice());
+		expect(page.hook.confirmedNotice).toBe(false);
+		expect(page.posts).toHaveLength(1);
 	});
 
 	test('a code spent by a second-factor step-up cancels the run and shows the notice', async () => {
