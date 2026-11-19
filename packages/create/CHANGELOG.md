@@ -1,5 +1,11 @@
 # @alxia/create
 
+## 0.7.3
+
+### Patch Changes
+
+- [#844](https://github.com/softistx/alxia/pull/844) [`419aae9`](https://github.com/softistx/alxia/commit/419aae9970d21904e3449bf8c2ff8aeb6c6fc11f) Thanks [@SteveGT96](https://github.com/SteveGT96)! - New projects take the `@alxia/react-router` release with the `useStepUpRunner` outcome changes.
+
 ## 0.7.2
 
 ### Patch Changes
