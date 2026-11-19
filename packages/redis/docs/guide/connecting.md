@@ -106,7 +106,8 @@ try {
 
 `connectRedis` shares one client per URI, so every later call for the same
 URI must pass the same options, or it throws
-`TypeError: connectRedis: this URI is already connected with other options. Pass the same options everywhere, or close the first connection.` Close the
+`RedisError: connectRedis: this URI is already connected with other options. Pass the same options everywhere, or close the first connection.`
+(`code === 'URI_CONFLICT'` from `@softistx/redis` 0.24; a `TypeError` before). Close the
 check before the app connects, as above, or pass the same options
 everywhere.
 
@@ -274,7 +275,7 @@ What to know:
   does not: the by-name store counts under `shop:api:<limit>/<windowMs>:<key>`,
   the wired one under `shop:api:<key>`, so counts restart:
   [troubleshooting](../troubleshooting.md#counts-restart-after-moving-a-rate-limit-to-the-wired-form).
-- **Both forms stay** on every `@softistx/redis` release in the peer range, 0.14 through 0.18.
+- **Both forms stay** on every `@softistx/redis` release in the peer range, 0.14 through 0.24.
 
 ## Naming keys
 

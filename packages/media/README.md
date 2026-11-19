@@ -29,13 +29,13 @@ is an **optional** peer (`^0.5.0`), needed only for `@alxia/media/image`
 (`bun add @softistx/image`, on **Bun 1.4.1 or later**, where `Bun.Image`
 exists); `@alxia/media` alone never loads it.
 
-`@softistx/s3` and `@softistx/image` are on GitHub Packages, not npm. Map the
-scope in your project's `bunfig.toml` and export `GITHUB_TOKEN`, a token with
-`read:packages`:
+`@softistx/s3` and `@softistx/image` are on npm.softistx.com, not npm. Map the
+scope in your project's `bunfig.toml` and export `NPM_REGISTRY_TOKEN`, its read token
+(ask the softistx org admins for one):
 
 ```toml
 [install.scopes]
-"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+"@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }
 ```
 
 ## Usage
@@ -276,7 +276,7 @@ await bucket.put({ key: mediaPlace('files', prefix)(key, 'thumb') }, webp, {
 ## Images: `@alxia/media/image`
 
 It needs Bun 1.4.1 or later (`Bun.Image`) and the optional peer
-`@softistx/image`, from GitHub Packages with the `bunfig.toml` scope above.
+`@softistx/image`, from npm.softistx.com with the `bunfig.toml` scope above.
 Importing the subpath without the peer fails at startup with
 `@alxia/media/image needs @softistx/image, …`; a bundled server carries the
 peer in its bundle.

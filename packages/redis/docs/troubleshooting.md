@@ -22,7 +22,7 @@ each through; its own refusals, a handle of several instances, a wired guard giv
 - [`TypeError: defineIdempotency: an idempotent operation needs a name, for its keys`](#typeerror-defineidempotency-an-idempotent-operation-needs-a-name-for-its-keys)
 - [`RedisError: Connection closed`](#rediserror-connection-closed)
 - [`TypeError: redisStore: the definition "…" is not the rate this limit counts by`](#typeerror-redisstore-the-definition--is-not-the-rate-this-limit-counts-by)
-- [`TypeError: connectRedis: this URI is already connected with other options. Pass the same options everywhere, or close the first connection.`](#typeerror-connectredis-this-uri-is-already-connected-with-other-options-pass-the-same-options-everywhere-or-close-the-first-connection)
+- [`RedisError: connectRedis: this URI is already connected with other options. Pass the same options everywhere, or close the first connection.`](#rediserror-connectredis-this-uri-is-already-connected-with-other-options-pass-the-same-options-everywhere-or-close-the-first-connection)
 
 - [`TypeError: @alxia/redis: this @softistx/redis handle wires N Redis instances (…), and one is needed.`](#typeerror-alxiaredis-this-softistxredis-handle-wires-n-redis-instances--and-one-is-needed)
 - [`TypeError: defineRedis: instance "default" wires no cache, no channel, no rate limit and no idempotency. Pass the module that exports them, or drop the instance.`](#typeerror-defineredis-instance-default-wires-no-cache-no-channel-no-rate-limit-and-no-idempotency-pass-the-module-that-exports-them-or-drop-the-instance)
@@ -214,13 +214,15 @@ const connection = await connectRedis(Bun.env['REDIS_URL']!, { autoReconnect: fa
 See [Connecting](guide/connecting.md#when-redis-is-down), and the next
 entry before you mix options.
 
-### `TypeError: connectRedis: this URI is already connected with other options. Pass the same options everywhere, or close the first connection.`
+### `RedisError: connectRedis: this URI is already connected with other options. Pass the same options everywhere, or close the first connection.`
 
 **When:** a startup check calls `connectRedis(url, { autoReconnect: false })`
 and the app later calls `connectRedis(url)` for the same URL.
 
 **Why:** `connectRedis` shares one client per URI, and refuses to hand out
-a client opened with other options than those asked for.
+a client opened with other options than those asked for. It throws a
+`RedisError` with `code === 'URI_CONFLICT'` from `@softistx/redis` 0.24 (a
+`TypeError` before).
 
 **Fix:** close the check before the app connects, or pass the same options
 everywhere:

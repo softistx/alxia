@@ -162,7 +162,7 @@ Environment variables, validated and typed with any Standard Schema, secrets red
 An event bus for an application on @softistx/mongo and @softistx/redis: events written to a transactional outbox with the domain change, relayed to queues, delivered at least once and applied once through an inbox
 
 - Entry points: `@alxia/events`
-- Peers: `@alxia/modules` `^`, `@alxia/tenancy` `^`, `@softistx/mongo` `^0.27.0`, `@softistx/redis` `^0.14.0 || ^0.15.0 || ^0.16.0 || ^0.17.0 || ^0.18.0`, `mongodb` `^7.7.0`, `typescript` `^6.0.3 || ^7.0.0`, `zod` `^4.6.5`
+- Peers: `@alxia/modules` `^`, `@alxia/tenancy` `^`, `@softistx/mongo` `^0.27.0`, `@softistx/redis` `^0.14.0 || ^0.15.0 || ^0.16.0 || ^0.17.0 || ^0.18.0 || ^0.19.0 || ^0.20.0 || ^0.21.0 || ^0.22.0 || ^0.23.0 || ^0.24.0`, `mongodb` `^7.7.0`, `typescript` `^6.0.3 || ^7.0.0`, `zod` `^4.6.5`
 - Read first: `node_modules/@alxia/events/README.md` (its API section)
 - Shipped docs:
   - `node_modules/@alxia/events/docs/README.md`: @alxia/events documentation
@@ -391,7 +391,7 @@ Referential integrity and hard delete for records: a registry of what points at 
 Redis for alxia on @softistx/redis: a rate-limit store every process shares, idempotent routes, caches and locks in the context
 
 - Entry points: `@alxia/redis`
-- Peers: `@alxia/cache` `^` (optional), `@alxia/core` `^`, `@alxia/rate-limit` `^` (optional), `@softistx/redis` `^0.14.0 || ^0.15.0 || ^0.16.0 || ^0.17.0 || ^0.18.0`, `typescript` `^6.0.3 || ^7.0.0`, `zod` `^4.6.5`
+- Peers: `@alxia/cache` `^` (optional), `@alxia/core` `^`, `@alxia/rate-limit` `^` (optional), `@softistx/redis` `^0.14.0 || ^0.15.0 || ^0.16.0 || ^0.17.0 || ^0.18.0 || ^0.19.0 || ^0.20.0 || ^0.21.0 || ^0.22.0 || ^0.23.0 || ^0.24.0`, `typescript` `^6.0.3 || ^7.0.0`, `zod` `^4.6.5`
 - Read first: `node_modules/@alxia/redis/README.md` (its API section)
 - Shipped docs:
   - `node_modules/@alxia/redis/docs/README.md`: @alxia/redis documentation

@@ -17,16 +17,18 @@ bun add @alxia/redis @softistx/redis zod @alxia/core
 bun add -d typescript
 ```
 
-`@softistx/redis` is private, on GitHub Packages. Map the scope in your
-project's `bunfig.toml` and export `GITHUB_TOKEN`, a token with `read:packages`:
+`@softistx/redis` is public on npmjs and mirrored on `https://npm.softistx.com/`, the registry of the
+`@softistx` scope. Map the scope in your project's `bunfig.toml` and export
+`NPM_REGISTRY_TOKEN`, its read token (ask the softistx org admins for one), when you install through
+the mirror:
 
 ```toml
 [install.scopes]
-"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+"@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }
 ```
 
 They are peers, with `@alxia/rate-limit` for `redisStore` and `@alxia/cache`
-for `redisCacheStore`. The peer `@softistx/redis` is `^0.14.0 || ^0.15.0 || ^0.16.0 || ^0.17.0 || ^0.18.0`. `redisStore` reads the rate from the bound limit's `definition`. **Bun 1.4 or
+for `redisCacheStore`. The peer `@softistx/redis` is `^0.14.0 || ^0.15.0 || ^0.16.0 || ^0.17.0 || ^0.18.0 || ^0.19.0 || ^0.20.0 || ^0.21.0 || ^0.22.0 || ^0.23.0 || ^0.24.0`. `redisStore` reads the rate from the bound limit's `definition`. **Bun 1.4 or
 later**: Bun's `RedisClient` is what the nxgt packages run on.
 
 ## A shared rate limit

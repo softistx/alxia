@@ -48,7 +48,7 @@ Nothing scheduled yet.
 ### 0.5.0
 
 - **On `@softistx/i18n` `^3.2.0`.** The peer moved from `@nxgt/i18n`, which gets
-  no new version, to the private `@softistx` scope on GitHub Packages: replace
+  no new version, to the private `@softistx` scope on npm.softistx.com: replace
   one by the other and add the `bunfig.toml` scope entry shown in the README.
 
 ### 0.4.0

@@ -34,12 +34,8 @@ jobs:
     timeout-minutes: 25
     env:
       # Reads the private @softistx/* packages (bunfig.toml) in the install,
-      # the build and verify:artifacts. NOT on the changesets step: changesets/
-      # action v2 fails when env GITHUB_TOKEN differs from its `github-token`
-      # input ("The GITHUB_TOKEN environment variable is set and does not match
-      # the github-token input", run 42049734543, 2026-11-05), so that step sets
-      # its own GITHUB_TOKEN and passes PACKAGES_TOKEN apart.
-      GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+      # the build and verify:artifacts, and changeset:version's lockfile install.
+      NPM_REGISTRY_TOKEN: ${{ secrets.NPM_REGISTRY_TOKEN }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -58,9 +54,6 @@ jobs:
           # v2 ignores GITHUB_TOKEN in env for its own GitHub API calls.
           github-token: ${{ secrets.GITHUB_TOKEN }}
         env:
-          # Must equal the `github-token` input (see the env comment above);
-          # changelog-github reads it for PR metadata.
+          # changesets/action v2 fails when this differs from its `github-token`
+          # input, and changelog-github reads it for PR metadata.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Read by changeset:version's `bun install --lockfile-only`, which
-          # resolves the private @softistx peers the job token cannot read.
-          PACKAGES_TOKEN: ${{ secrets.PACKAGES_TOKEN }}

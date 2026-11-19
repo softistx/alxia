@@ -36,7 +36,7 @@ jobs:
     env:
       # Reads the private @softistx/* packages (bunfig.toml), in every install
       # and in verify:artifacts.
-      GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+      NPM_REGISTRY_TOKEN: ${{ secrets.NPM_REGISTRY_TOKEN }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4

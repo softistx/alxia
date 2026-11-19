@@ -13,12 +13,12 @@ bun add @alxia/tenancy @alxia/modules @softistx/mongo mongodb
 bun add -d typescript
 ```
 
-`@softistx/mongo` is private, on GitHub Packages. Map the scope in your
-project's `bunfig.toml` and export `GITHUB_TOKEN`, a token with `read:packages`:
+`@softistx/mongo` is private, on npm.softistx.com. Map the scope in your
+project's `bunfig.toml` and export `NPM_REGISTRY_TOKEN`, its read token:
 
 ```toml
 [install.scopes]
-"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+"@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }
 ```
 
 ## In 30 seconds

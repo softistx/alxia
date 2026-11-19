@@ -83,10 +83,10 @@ export async function installAsConsumer(
 		`${JSON.stringify(probe, null, 2)}\n`,
 	);
 
-	// The private @softistx scope, read with $GITHUB_TOKEN as the repository's own.
+	// The private @softistx scope, read with $NPM_REGISTRY_TOKEN as the repository's own.
 	await Bun.write(
 		join(workdir, 'bunfig.toml'),
-		'[install.scopes]\n"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }\n',
+		'[install.scopes]\n"@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }\n',
 	);
 
 	console.log('Installing them as a consumer would…');

@@ -447,12 +447,12 @@ that type; an object stored as any other type it does not accept is a download.
 is made into square renditions at upload, served at
 `<prefix>/<kind>/<key>/<size>`. It needs **Bun 1.4.1 or later**, where
 `Bun.Image` exists, and its optional peer `@softistx/image`. That peer is on
-GitHub Packages, not npm: map the scope in the project's `bunfig.toml` and
-export `GITHUB_TOKEN`, a token with `read:packages`, then install it:
+npm.softistx.com, not npmjs: map the scope in the project's `bunfig.toml` and
+export `NPM_REGISTRY_TOKEN`, its read token, then install it:
 
 ```toml
 [install.scopes]
-"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+"@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }
 ```
 
 ```sh
