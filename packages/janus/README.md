@@ -1,7 +1,7 @@
 # @alxia/janus
 
 Identities, sessions and permissions for [alxia](https://www.npmjs.com/package/@alxia/core),
-on [`@softistx/janus`](https://github.com/orgs/softistx/packages/npm/package/janus): your process,
+on `@softistx/janus`: your process,
 your database. The user typed in the context, the session cookie kept and
 renewed, janus's refusals answered with their status and a safe body. No
 dependency.
@@ -19,7 +19,7 @@ bun add -d typescript
 "@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }
 ```
 
-It mirrors [`@softistx/janus-hono`](https://github.com/orgs/softistx/packages/npm/package/janus-hono):
+It mirrors `@softistx/janus-hono`:
 the same cookie, the same rules, the same bodies.
 
 A BFF that calls a janus API, rather than running `@softistx/janus` itself, wants

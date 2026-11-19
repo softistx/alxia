@@ -74,7 +74,7 @@ The peers each package adds, with their versions, are in
 `references/packages.md` and in each README. The packages need `typescript`
 6 or 7. Every `@softistx/*` peer (janus, mongo, redis, image, i18n, di, telemetry, s3…)
 is private on `https://npm.softistx.com/`: the app's `bunfig.toml` points the
-`@softistx` scope at it with its read token (`$NPM_REGISTRY_TOKEN`); `@alxia/*` installs from npm with no token.
+`@softistx` scope at it with its read token (`$NPM_REGISTRY_TOKEN`); `@alxia/*` installs from npm with no token. A consumer gets the read token by asking the softistx org admins for an npm.softistx.com read token.
 
 ## 2. The wiring path
 

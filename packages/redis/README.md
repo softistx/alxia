@@ -17,8 +17,10 @@ bun add @alxia/redis @softistx/redis zod @alxia/core
 bun add -d typescript
 ```
 
-`@softistx/redis` is private, on `https://npm.softistx.com/`. Map the scope in your
-project's `bunfig.toml` and export `NPM_REGISTRY_TOKEN`, its read token:
+`@softistx/redis` is public on npmjs and mirrored on `https://npm.softistx.com/`, the registry of the
+`@softistx` scope. Map the scope in your project's `bunfig.toml` and export
+`NPM_REGISTRY_TOKEN`, its read token (ask the softistx org admins for one), when you install through
+the mirror:
 
 ```toml
 [install.scopes]

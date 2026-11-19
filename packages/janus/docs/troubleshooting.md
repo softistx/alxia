@@ -58,7 +58,7 @@ symptom, under [Traps](#traps).
 "@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }
 ```
 
-Export `GITHUB_TOKEN` with `read:packages` before `bun install`.
+Export `NPM_REGISTRY_TOKEN`, its read token, before `bun install`.
 
 ## Types: sessions and cookies
 

@@ -1022,21 +1022,21 @@
 
     "@rollup/rollup-win32-x64-msvc": ["@rollup/rollup-win32-x64-msvc@4.64.0", "", { "os": "win32", "cpu": "x64" }, "sha512-nl+CTWIgOGszQmUz/kanfgrfFZ4qiwxKIfT/ryl3N3Ewk5tqizmYtNXiqb7Bu/fDtNgu1kyxdFiAUJNur3iysg=="],
 
-    "@softistx/di": ["@softistx/di@0.3.0", "https://npm.pkg.github.com/download/@softistx/di/0.3.0/7743c6d322af55aaa387858554554e43bbfd2276", { "peerDependencies": { "typescript": "^6.0.3" } }, "sha512-QERkDYLCNzfQxYJEl8hRs6LLSQlmoexI/DVRIcJi2Ab2D27eDjQgouXrB2sIxncDFcuAweeZepH1j0iZYXl37w=="],
+    "@softistx/di": ["@softistx/di@0.3.0", "https://npm.softistx.com/@softistx/di/-/di-0.3.0.tgz", { "peerDependencies": { "typescript": "^6.0.3" } }, "sha512-QERkDYLCNzfQxYJEl8hRs6LLSQlmoexI/DVRIcJi2Ab2D27eDjQgouXrB2sIxncDFcuAweeZepH1j0iZYXl37w=="],
 
-    "@softistx/i18n": ["@softistx/i18n@3.2.0", "https://npm.pkg.github.com/download/@softistx/i18n/3.2.0/4ff3ef8ccca00d6e653b6c4d8fc090967bb3239d", { "dependencies": { "@formatjs/icu-messageformat-parser": "^3.5.20", "intl-messageformat": "^12.1.2", "lodash": "^4.18.1" }, "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-A3EIW8MEd2gOJH3tisUGVBBAEOn/IxPrLCXRPOFCjG+h8cR7nePB61xVqJ9K0aJTP1W9WqDijiV4lhvSnoaSNg=="],
+    "@softistx/i18n": ["@softistx/i18n@3.2.0", "https://npm.softistx.com/@softistx/i18n/-/i18n-3.2.0.tgz", { "dependencies": { "@formatjs/icu-messageformat-parser": "^3.5.20", "intl-messageformat": "^12.1.2", "lodash": "^4.18.1" }, "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-A3EIW8MEd2gOJH3tisUGVBBAEOn/IxPrLCXRPOFCjG+h8cR7nePB61xVqJ9K0aJTP1W9WqDijiV4lhvSnoaSNg=="],
 
-    "@softistx/image": ["@softistx/image@0.5.0", "https://npm.pkg.github.com/download/@softistx/image/0.5.0/36d85eb2a30f8d5e390fbf5ba2bb564dd6622f02", { "peerDependencies": { "@softistx/s3": "^0.13.0", "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-zFhX6K1shQeO4gLSzlRGbG9z81Et9uk9UDmfb+Ldlq96XWyIVhSAx2cL/a2mssazsNJEotW/yJVvJ75fzY5Svw=="],
+    "@softistx/image": ["@softistx/image@0.5.0", "https://npm.softistx.com/@softistx/image/-/image-0.5.0.tgz", { "peerDependencies": { "@softistx/s3": "^0.13.0", "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-zFhX6K1shQeO4gLSzlRGbG9z81Et9uk9UDmfb+Ldlq96XWyIVhSAx2cL/a2mssazsNJEotW/yJVvJ75fzY5Svw=="],
 
-    "@softistx/janus": ["@softistx/janus@0.71.0", "https://npm.pkg.github.com/download/@softistx/janus/0.71.0/8513b4771b02c0cc512f776880dc600241e72d39", { "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-YkmEEt5ZG2puGeKJ/i3k0dtnQ+pQxJRfO81GycznjPZsdfwyxSR0nalELAbW5+dkkHtGKHWGMesu6P+RxGsYwA=="],
+    "@softistx/janus": ["@softistx/janus@0.71.0", "https://npm.softistx.com/@softistx/janus/-/janus-0.71.0.tgz", { "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-tV93403OFXb6gKqcH7hk/cJ8XtdcUZNDMQKeUJX0tLDu5lGm1QOTZTFnZwUx3WEDHWf4cYEzFG6RFTiB7CH76w=="],
 
-    "@softistx/mongo": ["@softistx/mongo@0.27.0", "https://npm.pkg.github.com/download/@softistx/mongo/0.27.0/f4039b7167bc2d13fdb571500623af4828e8b0a5", { "peerDependencies": { "mongodb": ">=7.0.0 <8", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" } }, "sha512-HqJ6Ed//rLZ6Rbz6NsMgx2OmrmPl6WYYxSWBpQhCGndAtu7Jz6Cq0PMK48vbHP77mm9nVCU9Ee4UHXPNZlFNlA=="],
+    "@softistx/mongo": ["@softistx/mongo@0.27.0", "https://npm.softistx.com/@softistx/mongo/-/mongo-0.27.0.tgz", { "peerDependencies": { "mongodb": ">=7.0.0 <8", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" } }, "sha512-HqJ6Ed//rLZ6Rbz6NsMgx2OmrmPl6WYYxSWBpQhCGndAtu7Jz6Cq0PMK48vbHP77mm9nVCU9Ee4UHXPNZlFNlA=="],
 
     "@softistx/redis": ["@softistx/redis@0.24.0", "https://npm.softistx.com/@softistx/redis/-/redis-0.24.0.tgz", { "peerDependencies": { "redis-memory-server": ">=0.17.1 <0.18", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" }, "optionalPeers": ["redis-memory-server"] }, "sha512-x5g+9tfOPis7opHEGnsBLgKrsP1BgK8FuKh6RAV3xaSL+x2I0uhLJRWs0ktJtJVrv6lA0hVSTZgjyv6JZLbWbA=="],
 
-    "@softistx/s3": ["@softistx/s3@0.13.0", "https://npm.pkg.github.com/download/@softistx/s3/0.13.0/67fcf5e89a28b555c5467f2e5a6d0a61c68a7b78", { "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-0U0zavWQ4R4AwPfUFXA1QNRENsjxyV4reu10mkqC1MYTk94X3CqBXcbQFO+LpZmy7K8Y6xWY1mrqw4yGtN3aNw=="],
+    "@softistx/s3": ["@softistx/s3@0.13.0", "https://npm.softistx.com/@softistx/s3/-/s3-0.13.0.tgz", { "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-0U0zavWQ4R4AwPfUFXA1QNRENsjxyV4reu10mkqC1MYTk94X3CqBXcbQFO+LpZmy7K8Y6xWY1mrqw4yGtN3aNw=="],
 
-    "@softistx/telemetry": ["@softistx/telemetry@0.3.0", "https://npm.pkg.github.com/download/@softistx/telemetry/0.3.0/19886f05ba2ad41d201405e592d775453dca1f56", { "peerDependencies": { "typescript": "^6.0.3" } }, "sha512-0uX+DQxx+LundZq8Gd47aqjdKCRMiT1H8d9RKosU9LBk6/pNf9v3i/9NvUUqE8bkre5N1E6pTXhWHtP/f1nOkg=="],
+    "@softistx/telemetry": ["@softistx/telemetry@0.3.0", "https://npm.softistx.com/@softistx/telemetry/-/telemetry-0.3.0.tgz", { "peerDependencies": { "typescript": "^6.0.3" } }, "sha512-0uX+DQxx+LundZq8Gd47aqjdKCRMiT1H8d9RKosU9LBk6/pNf9v3i/9NvUUqE8bkre5N1E6pTXhWHtP/f1nOkg=="],
 
     "@tailwindcss/node": ["@tailwindcss/node@4.3.3", "", { "dependencies": { "@jridgewell/remapping": "^2.3.5", "enhanced-resolve": "^5.24.1", "jiti": "^2.7.0", "lightningcss": "1.32.0", "magic-string": "^0.30.21", "source-map-js": "^1.2.1", "tailwindcss": "4.3.3" } }, "sha512-/T8IKEsf9VTU6tLjgC7+sv2mOPtQxzE2jMw7u4Tt40Tx+QSZxpzh95/H6cMKoja9XuW7iMdLJYBB0o9G1CaAgg=="],
 

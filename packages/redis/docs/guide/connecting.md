@@ -106,7 +106,8 @@ try {
 
 `connectRedis` shares one client per URI, so every later call for the same
 URI must pass the same options, or it throws
-`TypeError: connectRedis: this URI is already connected with other options. Pass the same options everywhere, or close the first connection.` Close the
+`RedisError: connectRedis: this URI is already connected with other options. Pass the same options everywhere, or close the first connection.`
+(`code === 'URI_CONFLICT'` from `@softistx/redis` 0.24; a `TypeError` before). Close the
 check before the app connects, as above, or pass the same options
 everywhere.
 

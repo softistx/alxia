@@ -54,6 +54,6 @@ jobs:
           # v2 ignores GITHUB_TOKEN in env for its own GitHub API calls.
           github-token: ${{ secrets.GITHUB_TOKEN }}
         env:
-          # Must equal the `github-token` input (see the env comment above);
-          # changelog-github reads it for PR metadata.
+          # changesets/action v2 fails when this differs from its `github-token`
+          # input, and changelog-github reads it for PR metadata.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
