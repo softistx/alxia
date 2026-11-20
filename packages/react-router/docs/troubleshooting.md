@@ -2330,6 +2330,8 @@ refused.
   `/.well-known/openid-configuration` is unreachable, or names another
   `issuer` than the one configured (`issuer-mismatch` also when the callback's
   `iss` parameter names another issuer).
+  With `revokeOnLogout`, discovery can also fail at `logout`: it goes to
+  `onRevokeError`, never thrown, and the user is signed out locally.
 - `revoke-failed`: reported to `onRevokeError` only, never thrown: `logout`
   with `revokeOnLogout: true` could not reach the issuer's
   `revocation_endpoint` or got a non-2xx answer (`invalid_client`: the secret
