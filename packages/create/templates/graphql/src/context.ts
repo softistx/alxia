@@ -35,7 +35,7 @@ export function createBase(trusted: string[] | undefined) {
 
 export const base = createBase(env.TRUSTED_PROXIES);
 
-// A resolver's context: Yoga's, the base's (`env`, `db`, `viewer`) and the
+// A resolver's context: graxia's, the base's (`env`, `db`, `viewer`) and the
 // per-request `loaders` that src/app.ts's `context` option builds. The
 // generated `Resolvers` takes it (codegen.ts: `contextType`).
 export type Context = GraphQLContext<typeof base, { loaders: Loaders }>;
