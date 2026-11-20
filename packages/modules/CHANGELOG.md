@@ -1,6 +1,6 @@
 # @softistx/alxia-modules
 
-> Released as `@alxia/modules` up to the last version below; the package moved to `@softistx/alxia-modules` in the next minor.
+> Released as `@alxia/modules` up to 0.5.0; `@softistx/alxia-modules` from 0.6.0.
 
 ## 0.5.0
 

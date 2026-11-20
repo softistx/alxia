@@ -15,6 +15,10 @@ description: >-
 
 # Skill: Use the alxia packages
 
+Coming from `@alxia/*`? The packages moved to `@softistx/alxia*`: follow
+https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md
+first (names, first versions, codemod).
+
 This skill is the index: which package, which peers, which invariants. The
 detail lives in what each package ships, and **the installed copy is the one
 that matches the app's version**. Read it there, never from memory.

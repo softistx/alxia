@@ -6,7 +6,8 @@ description: >-
   the upgrading guide in between, lists the migrations that apply to this app,
   applies them, and runs the app's typecheck and the specs it touched. Use when
   asked to upgrade or bump @softistx/alxia or a sibling package, when a Renovate or
-  Dependabot PR bumps one, or when an app broke after a bump.
+  Dependabot PR bumps one, when an app broke after a bump, or when it still
+  depends on an old `@alxia/*` name (they moved to `@softistx/alxia*`).
 tools: Read, Grep, Glob, Bash, Write, Edit
 skills:
   - alxia:use-alxia
@@ -15,6 +16,13 @@ skills:
 You take the caller's app from the installed versions of the `@softistx/alxia*`
 packages to the target versions, the latest when none is named. The
 `use-alxia` skill is loaded for where the docs are and which contract holds.
+
+## 0. The scope move
+
+Done when no `@alxia/*` package is left. If one is installed (`@alxia/core`,
+`@alxia/graphql`, ...), apply the scope migration first, codemod and `bun add`
+ranges included: https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md.
+Then continue with the steps below on the new names.
 
 ## 1. The versions
 

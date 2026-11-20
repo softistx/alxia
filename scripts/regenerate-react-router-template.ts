@@ -60,7 +60,23 @@ export function addPlugin(config: string): string {
 	if ((config.match(/\breactRouter\(\)/g) ?? []).length !== 1) {
 		throw new Error('vite.config.ts: expected reactRouter() exactly once');
 	}
-	return IMPORT + config.replace(/\breactRouter\(\)/, 'reactRouter(), alxia()');
+	const plugged = config.replace(/\breactRouter\(\)/, 'reactRouter(), alxia()');
+	// Biome keeps the imports sorted: the alxia one goes before the first
+	// import that sorts after it, else after the last one.
+	const lines = plugged.split('\n');
+	const from = /^import .* from ["']([^"']+)["'];?$/;
+	let at = -1;
+	for (const [i, line] of lines.entries()) {
+		const specifier = from.exec(line)?.[1];
+		if (specifier === undefined) continue;
+		at = i + 1;
+		if (specifier > '@softistx/alxia-react-router/vite') {
+			at = i;
+			break;
+		}
+	}
+	lines.splice(Math.max(at, 0), 0, IMPORT.trimEnd());
+	return lines.join('\n');
 }
 
 /** The commands of another package manager, which `toBun` leaves none of. */

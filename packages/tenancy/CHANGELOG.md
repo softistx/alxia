@@ -1,6 +1,6 @@
 # @softistx/alxia-tenancy
 
-> Released as `@alxia/tenancy` up to the last version below; the package moved to `@softistx/alxia-tenancy` in the next minor.
+> Released as `@alxia/tenancy` up to 0.7.4; `@softistx/alxia-tenancy` from 0.8.0.
 
 ## 0.7.4
 

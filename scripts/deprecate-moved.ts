@@ -46,6 +46,8 @@ export const MOVED: readonly (readonly [old: string, next: string])[] = [
 	['@alxia/telemetry', '@softistx/alxia-telemetry'],
 	['@alxia/tenancy', '@softistx/alxia-tenancy'],
 	['@alxia/zod', '@softistx/alxia-zod'],
+	// Retired into openapi (0.3.0): one hop to the new name instead of two.
+	['@alxia/openapi-routes', '@softistx/alxia-openapi'],
 ];
 
 /** The only scope this script deprecates. */

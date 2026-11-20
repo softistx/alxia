@@ -1,6 +1,6 @@
 # @softistx/alxia-access
 
-> Released as `@alxia/access` up to the last version below; the package moved to `@softistx/alxia-access` in the next minor.
+> Released as `@alxia/access` up to 0.2.4; `@softistx/alxia-access` from 0.3.0.
 
 ## 0.2.4
 

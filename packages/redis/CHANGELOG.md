@@ -1,6 +1,6 @@
 # @softistx/alxia-redis
 
-> Released as `@alxia/redis` up to the last version below; the package moved to `@softistx/alxia-redis` in the next minor.
+> Released as `@alxia/redis` up to 0.7.9; `@softistx/alxia-redis` from 0.8.0.
 
 ## 0.7.9
 

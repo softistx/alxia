@@ -51,16 +51,16 @@ and `@alxia/react-router/vite` is `@softistx/alxia-react-router/vite`. `bun crea
    becomes `@softistx/alxia` and not `@softistx/alxia-core`:
 
    ```sh
-   rg -l --hidden --glob '!.git' --glob '!node_modules' --glob '!bun.lock' '@alxia/' . \
+   rg -l --hidden --glob '!.git' --glob '!node_modules' --glob '!bun.lock' --glob '!CHANGELOG.md' '@alxia/' . \
      | xargs perl -pi -e 's#\@alxia/core(?![\w-])#\@softistx/alxia#g; s#\@alxia/([a-z][a-z0-9-]*)#\@softistx/alxia-$1#g'
    ```
 
-   This also renames the dependency keys in `package.json`, but keeps their old ranges. Do not run it
-   on a `CHANGELOG.md` or a lockfile whose history must keep the old names: the lock is rewritten by
+   This also renames the dependency keys in `package.json`, but keeps their old ranges. The command skips every
+   `CHANGELOG.md` and the lockfile, whose history keeps the old names: the lock is rewritten by
    step 2. A project that names `@alxia/openapi-routes` or `@alxia/client` (retired) should drop them first.
 
    Without ripgrep, list the files with
-   `grep -rl --exclude-dir=node_modules --exclude-dir=.git --exclude=bun.lock "@alxia/" .` and pipe
+   `grep -rl --exclude-dir=node_modules --exclude-dir=.git --exclude=bun.lock --exclude=CHANGELOG.md "@alxia/" .` and pipe
    them to the same `xargs perl` line.
 
 2. Set the ranges to the new versions (the old ones match nothing). Use only the packages you have:
@@ -102,5 +102,5 @@ replace the imports.
 
 `@alxia/*` receives no further releases. Once the new names are published, each old package is
 deprecated on npm with the message `moved to <new name>`, so an install of the old name prints a
-warning. Nothing is unpublished: existing installs keep working. The deprecation is made by the
+warning. Nothing is unpublished: existing installs keep working. The retired `@alxia/openapi-routes` is deprecated the same way, pointing at `@softistx/alxia-openapi`. The deprecation is made by the
 publish workflow (`scripts/deprecate-moved.ts`), idempotently, and only after the replacement is on npm.

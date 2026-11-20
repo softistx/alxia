@@ -29,12 +29,17 @@ const quiet = () => {};
 describe('deprecate-moved', () => {
 	test('maps core to @softistx/alxia and the rest to @softistx/alxia-<x>', () => {
 		const moved = Object.fromEntries(MOVED);
-		expect(Object.keys(moved)).toHaveLength(29);
+		expect(Object.keys(moved)).toHaveLength(30);
 		expect(moved['@alxia/core']).toBe('@softistx/alxia');
 		expect(moved['@alxia/graphql']).toBe('@softistx/alxia-graphql');
 		expect(moved['@alxia/react-router']).toBe('@softistx/alxia-react-router');
 		for (const [old, next] of MOVED) {
 			if (old === '@alxia/core') continue;
+			// The one retired name: its package is now openapi.
+			if (old === '@alxia/openapi-routes') {
+				expect(next).toBe('@softistx/alxia-openapi');
+				continue;
+			}
 			expect(next).toBe(`@softistx/alxia-${old.slice('@alxia/'.length)}`);
 		}
 	});

@@ -1,6 +1,6 @@
 # @softistx/alxia-di
 
-> Released as `@alxia/di` up to the last version below; the package moved to `@softistx/alxia-di` in the next minor.
+> Released as `@alxia/di` up to 0.2.10; `@softistx/alxia-di` from 0.3.0.
 
 ## 0.2.10
 

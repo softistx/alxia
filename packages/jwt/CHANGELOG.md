@@ -1,6 +1,6 @@
 # @softistx/alxia-jwt
 
-> Released as `@alxia/jwt` up to the last version below; the package moved to `@softistx/alxia-jwt` in the next minor.
+> Released as `@alxia/jwt` up to 0.8.2; `@softistx/alxia-jwt` from 0.9.0.
 
 ## 0.8.2
 

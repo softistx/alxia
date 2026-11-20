@@ -1,6 +1,6 @@
 # @softistx/alxia-secure-headers
 
-> Released as `@alxia/secure-headers` up to the last version below; the package moved to `@softistx/alxia-secure-headers` in the next minor.
+> Released as `@alxia/secure-headers` up to 0.5.12; `@softistx/alxia-secure-headers` from 0.6.0.
 
 ## 0.5.12
 

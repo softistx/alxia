@@ -1,6 +1,6 @@
 # @softistx/alxia-janus
 
-> Released as `@alxia/janus` up to the last version below; the package moved to `@softistx/alxia-janus` in the next minor.
+> Released as `@alxia/janus` up to 0.4.16; `@softistx/alxia-janus` from 0.5.0.
 
 ## 0.4.16
 

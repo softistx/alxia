@@ -1,6 +1,6 @@
 # @softistx/alxia-rate-limit
 
-> Released as `@alxia/rate-limit` up to the last version below; the package moved to `@softistx/alxia-rate-limit` in the next minor.
+> Released as `@alxia/rate-limit` up to 0.6.7; `@softistx/alxia-rate-limit` from 0.7.0.
 
 ## 0.6.7
 

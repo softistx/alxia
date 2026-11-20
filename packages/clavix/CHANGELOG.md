@@ -1,6 +1,6 @@
 # @softistx/alxia-clavix
 
-> Released as `@alxia/clavix` up to the last version below; the package moved to `@softistx/alxia-clavix` in the next minor.
+> Released as `@alxia/clavix` up to 0.1.7; `@softistx/alxia-clavix` from 0.2.0.
 
 ## 0.1.7
 

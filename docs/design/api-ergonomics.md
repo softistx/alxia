@@ -1,5 +1,7 @@
 # API ergonomics before 0.1.0
 
+> Written when the packages were `@alxia/*`: read `@alxia/core` as `@softistx/alxia` and `@alxia/<name>` as `@softistx/alxia-<name>` (see the [migration guide](../../packages/core/docs/guide/migrating-from-alxia-scope.md)).
+
 Status: **approved** by the owner on 2026-10-02. Each slice below is one
 PR, built in the order given at the end.
 
@@ -18,7 +20,7 @@ shape we intend to keep.
   unreadable. The options are expected to go away anyway once routes come
   from codegen-alxia.
 
-  > **Since `@softistx/alxia` 0.4.0** a route is
+  > **Since `@alxia/core` 0.4.0** a route is
   > `get(path, options?, ...middlewares, handler)`, its schemas the
   > `validate(…)` and `responds(…)` middlewares, and its options `bodyLimit`
   > and `detail` only; see [Routes as a chain of steps](route-steps.md).
@@ -127,14 +129,14 @@ app
 To inventory in the same slice, package by package, against the rule
 above:
 
-- `@softistx/alxia-cache` already gives `ctx.cache`.
-- `@softistx/alxia-language` gives `language`.
-- `@softistx/alxia-i18n` gives `t`.
-- `@softistx/alxia-redis` gives `redis` and `cache`. These two collide with
-  `@softistx/alxia-cache`'s `cache`; that collision is already queued as a fix.
-- To check: `@softistx/alxia-jwt` (`bearer`), `@softistx/alxia-rate-limit` (resetting a key
-  from a route), `@softistx/alxia-logger` (a request-bound logger), and
-  `@softistx/alxia-telemetry` (the span).
+- `@alxia/cache` already gives `ctx.cache`.
+- `@alxia/language` gives `language`.
+- `@alxia/i18n` gives `t`.
+- `@alxia/redis` gives `redis` and `cache`. These two collide with
+  `@alxia/cache`'s `cache`; that collision is already queued as a fix.
+- To check: `@alxia/jwt` (`bearer`), `@alxia/rate-limit` (resetting a key
+  from a route), `@alxia/logger` (a request-bound logger), and
+  `@alxia/telemetry` (the span).
 
 ## Slice 3: extending the context, typed
 
@@ -142,13 +144,13 @@ What exists, and stays, is `decorate` (once per app), `derive` (per
 request) and `ContextOf<typeof app>`. Each types what the routes declared
 after it read. That is the "order is meaning" principle in `AGENTS.md`.
 
-Rejected: global augmentation (`declare module '@softistx/alxia' { interface
+Rejected: global augmentation (`declare module '@alxia/core' { interface
 Context { … } }`). It would type `user` on routes declared before the plugin
 that adds it, which is a lie the compiler would then repeat.
 
 Revisited at 0.4.0, and adopted in another shape: the app registers the
 chain that builds its context, never a key —
-`declare module '@softistx/alxia' { interface Register { context: typeof base } }`.
+`declare module '@alxia/core' { interface Register { context: typeof base } }`.
 Nothing reads it unchecked: `alxia()` and `defineMiddleware(fn)` still start
 from `BaseContext`; `defineRoutes()` carries the registered context as a
 requirement that `use` checks, as `definePlugin`'s; `AppContext`,

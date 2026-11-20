@@ -1,6 +1,6 @@
 # @softistx/alxia-cors
 
-> Released as `@alxia/cors` up to the last version below; the package moved to `@softistx/alxia-cors` in the next minor.
+> Released as `@alxia/cors` up to 0.3.22; `@softistx/alxia-cors` from 0.4.0.
 
 ## 0.3.22
 

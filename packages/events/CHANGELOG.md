@@ -1,6 +1,6 @@
 # @softistx/alxia-events
 
-> Released as `@alxia/events` up to the last version below; the package moved to `@softistx/alxia-events` in the next minor.
+> Released as `@alxia/events` up to 0.2.5; `@softistx/alxia-events` from 0.3.0.
 
 ## 0.2.5
 

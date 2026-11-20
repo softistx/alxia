@@ -1,6 +1,6 @@
 # @softistx/alxia-telemetry
 
-> Released as `@alxia/telemetry` up to the last version below; the package moved to `@softistx/alxia-telemetry` in the next minor.
+> Released as `@alxia/telemetry` up to 0.9.4; `@softistx/alxia-telemetry` from 0.10.0.
 
 ## 0.9.4
 

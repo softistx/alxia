@@ -1,6 +1,6 @@
 # @softistx/alxia-language
 
-> Released as `@alxia/language` up to the last version below; the package moved to `@softistx/alxia-language` in the next minor.
+> Released as `@alxia/language` up to 0.3.23; `@softistx/alxia-language` from 0.4.0.
 
 ## 0.3.23
 

@@ -1,6 +1,6 @@
 # @softistx/alxia-zod
 
-> Released as `@alxia/zod` up to the last version below; the package moved to `@softistx/alxia-zod` in the next minor.
+> Released as `@alxia/zod` up to 0.2.0; `@softistx/alxia-zod` from 0.3.0.
 
 ## 0.2.0
 

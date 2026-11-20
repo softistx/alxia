@@ -1,6 +1,6 @@
 # @softistx/alxia-proxy
 
-> Released as `@alxia/proxy` up to the last version below; the package moved to `@softistx/alxia-proxy` in the next minor.
+> Released as `@alxia/proxy` up to 0.4.18; `@softistx/alxia-proxy` from 0.5.0.
 
 ## 0.4.18
 

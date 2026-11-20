@@ -1,6 +1,6 @@
 # @softistx/alxia-cache
 
-> Released as `@alxia/cache` up to the last version below; the package moved to `@softistx/alxia-cache` in the next minor.
+> Released as `@alxia/cache` up to 0.3.22; `@softistx/alxia-cache` from 0.4.0.
 
 ## 0.3.22
 
