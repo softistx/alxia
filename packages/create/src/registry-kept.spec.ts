@@ -32,11 +32,11 @@ describe('bumpDependencies, a pin kept as the template has it', () => {
 			'@graphql-codegen/cli': ['7.4.3', '7.4.4'],
 			'@graphql-codegen/typescript': ['6.1.0', '6.1.1'],
 			'@graphql-codegen/typescript-resolvers': ['6.1.0', '6.1.1'],
-			graphql: ['16.11.0', '17.0.2'],
+			graphql: ['17.0.2', '17.1.0'],
 		});
 		stop = fake.stop;
 		const manifest: Manifest = {
-			dependencies: { graphql: '^16.11.0' },
+			dependencies: { graphql: '^17.1.0' },
 			devDependencies: {
 				'@graphql-codegen/cli': '7.4.3',
 				'@graphql-codegen/typescript': '6.1.0',
@@ -50,7 +50,7 @@ describe('bumpDependencies, a pin kept as the template has it', () => {
 			'@graphql-codegen/typescript-resolvers': '6.1.0',
 		});
 		// graphql itself moves, within what @alxia/graphql accepts.
-		expect(manifest.dependencies?.['graphql']).toBe('^17.0.2');
+		expect(manifest.dependencies?.['graphql']).toBe('^17.1.0');
 	});
 
 	test('a failing registry does not name a kept pin', async () => {
