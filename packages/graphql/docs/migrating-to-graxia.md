@@ -172,6 +172,51 @@ export const refuse = (headers?: Headers): Response =>
 	new Response(null, { status: 401, ...(headers ? { headers } : {}) });
 ```
 
+- **`setResult` in the after-hook of `onValidate` is refused.** An Envelop
+  plugin (through `@graxia/envelop`) that calls `setResult` there gets a
+  `GraxiaConfigError`, by design. Call `setResult` in `onValidate` itself, or
+  add validation rules (`addValidationRule`, or `setValidationFn` to wrap the rules) instead of rewriting the
+  result afterwards. See `@graxia/envelop`'s
+  [troubleshooting](https://github.com/softistx/graxia/blob/develop/packages/envelop/docs/troubleshooting.md)
+  ("calls setResult in the after-hook of onValidate…") and the hook table of
+  its [Envelop guide](https://github.com/softistx/graxia/blob/develop/packages/envelop/docs/guide/envelop.md).
+- **Variable-coercion errors carry `extensions.code: 'BAD_USER_INPUT'`**
+  from graxia. Errors graphql raises before any field runs (a bad
+  variable, an unknown operation name) are stamped with it when they have no
+  code of their own. App code or specs that reshape those errors into a code of
+  their own, or assert the old absence of a code, must accept `BAD_USER_INPUT`.
+- **graxia's operation limits are on by default.** `limits` caps `depth` (12),
+  `aliases` (30), `directives` (50), `rootFields` (20) and `cost` (5 000). An
+  app that already has its own depth, alias, root-field or cost rules (or specs
+  that probe their thresholds) turns graxia's off, or aligns the two:
+
+```ts
+// file: src/limits.ts
+import type { OperationLimits } from '@graxia/core';
+
+// Turn off what the app's own rules already enforce…
+export const off: OperationLimits = {
+	depth: false,
+	aliases: false,
+	rootFields: false,
+	directives: false,
+	cost: false,
+};
+
+// …or keep graxia's and align the numbers.
+export const aligned: OperationLimits = { depth: 8, cost: { max: 2_000 } };
+// Pass one of them as `createGraxia({ …, limits: off })`.
+```
+
+- **A hard-coded `status: 400` on validation refusals is redundant under
+  `application/graphql-response+json`.** graxia honours
+  `extensions.http.status`, and a validation failure already answers 400 for a
+  client that accepts `application/graphql-response+json`; for plain
+  `application/json` the unchanged default is 200. Keep an explicit status only
+  to force a code for plain JSON clients, and set it as
+  `extensions: { http: { status: 400 } }` on the error rather than in a layer
+  around the server.
+
 ## Options
 
 | Option | Now |
@@ -293,5 +338,9 @@ prefix, `GraphQLContext<typeof app>`, `oncePerRequest`, `freshPerMutation`,
     WebSocket), and read `OPERATION_ABORTED` from an aborted executor call.
 11. Call `await executor.dispose()` when a `graphqlExecutor` is done (a spec's
     `afterAll`, a job's shutdown).
-12. Run the app's specs, then `graphqlClient` against a few refusals (an
+12. Replace `setResult` in an `onValidate` after-hook, accept
+    `extensions.code: 'BAD_USER_INPUT'` on variable errors, turn off or align
+    graxia's default `limits` with the app's own, and drop a redundant
+    hard-coded `status: 400`.
+13. Run the app's specs, then `graphqlClient` against a few refusals (an
     oversized body, a mutation over `GET`, a missing header).
