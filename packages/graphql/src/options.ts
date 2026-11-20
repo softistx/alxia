@@ -1,0 +1,123 @@
+/**
+ * What `graphql()` and `graphqlExecutor()` share: alxia's options mapped
+ * onto `createGraxia`'s, the legacy names (`maxTokens`, `maxNesting`,
+ * `parseCache`, `maskedErrors`) kept, and the operation reporter.
+ */
+import type { GraxiaOptions } from '@graxia/core';
+import { type ExplorerOptions, explorerPlugins } from './explorer';
+import { reportsOperations } from './operation';
+import { rejectRemoved } from './removed';
+
+export type { RemovedOptions } from './removed';
+
+/** The cache sizes of the parse cache (graxia weighs by entries and ttl, not bytes). */
+export interface ParseCacheOptions {
+	/** Ignored by graxia, which has no byte budget. Kept for source compatibility. */
+	readonly maxBytes?: number;
+	readonly max?: number;
+	/** Milliseconds. */
+	readonly ttl?: number;
+}
+
+export interface LegacyOptions {
+	/** @deprecated Use `limits: { tokens }`. Works until the next minor. */
+	readonly maxTokens?: number | false;
+	/** @deprecated Use `limits: { nesting }`. Works until the next minor. */
+	readonly maxNesting?: number | false;
+	/** @deprecated Use `caches: { parse }`, or `caches: false`. Works until the next minor. */
+	readonly parseCache?: false | ParseCacheOptions;
+	/** `false` is graxia's `maskErrors: false`. */
+	readonly maskedErrors?: boolean;
+}
+
+interface Wiring {
+	readonly ws: false | { keepAlive?: number | false | undefined };
+	readonly bodyLimit?: number | undefined;
+	/** Whose name an error carries. */
+	readonly caller?: 'graphqlExecutor(' | undefined;
+}
+
+type Limits = NonNullable<GraxiaOptions['limits']>;
+type Caches = GraxiaOptions['caches'];
+type Subscriptions = NonNullable<GraxiaOptions['subscriptions']>;
+
+function limitsOf(
+	legacy: {
+		readonly maxTokens: number | false | undefined;
+		readonly maxNesting: number | false | undefined;
+	},
+	bodyLimit: number | undefined,
+	limits: GraxiaOptions['limits'],
+): Limits {
+	return {
+		...(legacy.maxTokens === undefined ? {} : { tokens: legacy.maxTokens }),
+		...(legacy.maxNesting === undefined ? {} : { nesting: legacy.maxNesting }),
+		...(bodyLimit === undefined ? {} : { bodyBytes: bodyLimit }),
+		...limits,
+	};
+}
+
+function cachesOf(
+	parseCache: LegacyOptions['parseCache'],
+	caches: Caches,
+): Caches {
+	if (caches !== undefined) return caches;
+	if (parseCache === undefined || parseCache === false) {
+		return parseCache === false ? false : undefined;
+	}
+	return {
+		parse: {
+			...(parseCache.max === undefined ? {} : { max: parseCache.max }),
+			...(parseCache.ttl === undefined ? {} : { ttlMs: parseCache.ttl }),
+		},
+	};
+}
+
+function subscriptionsOf(ws: Wiring['ws']): Subscriptions {
+	if (ws === false) return { sse: true, ws: false };
+	const { keepAlive } = ws;
+	if (keepAlive === undefined) return { sse: true, ws: true };
+	return {
+		sse: true,
+		ws: { keepAliveMs: keepAlive === false ? 0 : Math.ceil(keepAlive) },
+	};
+}
+
+export function graxiaOptions(options: object, wiring: Wiring): GraxiaOptions {
+	rejectRemoved(options, wiring.caller);
+	const {
+		maxTokens,
+		maxNesting,
+		parseCache,
+		maskedErrors,
+		ide,
+		graphiql,
+		sandbox,
+		path: _path,
+		ws: _ws,
+		bodyLimit: _bodyLimit,
+		plugins = [],
+		limits,
+		caches,
+		...rest
+	} = options as GraxiaOptions &
+		LegacyOptions &
+		ExplorerOptions & {
+			path?: unknown;
+			ws?: unknown;
+			bodyLimit?: unknown;
+		};
+	return {
+		...rest,
+		path: false,
+		plugins: [
+			...plugins,
+			...explorerPlugins({ ide, graphiql, sandbox }),
+			reportsOperations(),
+		],
+		limits: limitsOf({ maxTokens, maxNesting }, wiring.bodyLimit, limits),
+		caches: cachesOf(parseCache, caches),
+		...(maskedErrors === false ? { maskErrors: false } : {}),
+		subscriptions: subscriptionsOf(wiring.ws),
+	} as GraxiaOptions;
+}

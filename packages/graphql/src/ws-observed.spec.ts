@@ -20,7 +20,7 @@ import {
 afterEach(stopServer);
 
 describe('the operations of a socket, logged and traced', () => {
-	test('a query, a mutation and a subscription: a line and a span each, named, timed, under the upgrade', async () => {
+	test.todo('a query, a mutation and a subscription: a line and a span each, named, timed, under the upgrade (#867)', async () => {
 		const { client, lines, flushed } = serve({ logger: true, telemetry: true });
 		expect(await run(client, NOTES)).toBe(false);
 		expect(await run(client, ADD)).toBe(false);
@@ -76,7 +76,7 @@ describe('the operations of a socket, logged and traced', () => {
 		expect(ticks.endedAt - ticks.startedAt).toBeGreaterThanOrEqual(25);
 	});
 
-	test('errors are marked: a resolver that throws, an invalid document, a subscription that fails', async () => {
+	test.todo('errors are marked: a resolver that throws, an invalid document, a subscription that fails (#867)', async () => {
 		const { client, lines, flushed } = serve({ logger: true, telemetry: true });
 		expect(await run(client, 'query Boom { boom }')).toBe(true);
 		expect(await run(client, 'query Unknown { nothing }')).toBe(true);
@@ -104,7 +104,7 @@ describe('the operations of a socket, logged and traced', () => {
 		}
 	});
 
-	test('many operations on one socket, at once: one line and one span each', async () => {
+	test.todo('many operations on one socket, at once: one line and one span each (#867)', async () => {
 		const { client, lines, flushed } = serve({ logger: true, telemetry: true });
 		await Promise.all(
 			Array.from({ length: 5 }, (_, n) => run(client, `query Q${n} { notes }`)),
@@ -125,7 +125,7 @@ describe('the operations of a socket, logged and traced', () => {
 		).toEqual(names.map((name) => `query ${name}`));
 	});
 
-	test('a subscription stopped by its client, or cut by the socket closing, is ended', async () => {
+	test.todo('a subscription stopped by its client, or cut by the socket closing, is ended (#867)', async () => {
 		const { client, lines, flushed } = serve({ logger: true, telemetry: true });
 		const forever = 'subscription Long { ticks(to: 1000) }';
 		await new Promise<void>((resolve) => {

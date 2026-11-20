@@ -6,7 +6,7 @@
  */
 import { describe, expect, expectTypeOf, test } from 'bun:test';
 import { alxia, type BaseContext, type NextFunction } from '@alxia/core';
-import { createSchema } from 'graphql-yoga';
+import { createSchema } from '@graxia/core';
 import { type GraphQLContext, graphql } from './graphql';
 
 /** A guard as `bearer()` is one: `viewer` for what follows, or a 401. */
@@ -18,7 +18,7 @@ const guard = ({ request, reply }: BaseContext, next: NextFunction) =>
 /** A fresh app each time: an app is built in place. */
 const guarded = () => alxia({ prefix: '/api' }).use(guard);
 
-const schema = createSchema<GraphQLContext<ReturnType<typeof guarded>>>({
+const schema = createSchema<GraphQLContext<ReturnType<typeof guarded>>>()({
 	typeDefs: /* GraphQL */ 'type Query { me: String! }',
 	resolvers: {
 		Query: {
@@ -43,18 +43,14 @@ const post = (
 
 describe('graphql behind middlewares', () => {
 	test('a guard given to use answers 401, else resolvers read what it adds', async () => {
-		const app = guarded().plugin((app) =>
-			graphql(app, { schema, logging: false }),
-		);
+		const app = guarded().plugin((app) => graphql(app, { schema }));
 		expect((await post(app, '/api/graphql')).status).toBe(401);
 		const ok = await post(app, '/api/graphql', { authorization: 'Bearer ok' });
 		expect(await ok.json()).toEqual({ data: { me: 'ok' } });
 	});
 
 	test('mounted under a prefix, the guard comes along', async () => {
-		const served = guarded().plugin((app) =>
-			graphql(app, { schema, logging: false }),
-		);
+		const served = guarded().plugin((app) => graphql(app, { schema }));
 		const root = alxia({ prefix: '/v1' }).plugin(served);
 		expect((await post(root, '/v1/api/graphql')).status).toBe(401);
 		const mounted = await post(root, '/v1/api/graphql', {
@@ -76,7 +72,7 @@ describe('graphql behind middlewares', () => {
 				if (Math.sign(1) > 0) throw new Error('store down');
 				return next({ viewer: 'never' });
 			})
-			.plugin((app) => graphql(app, { schema, logging: false }));
+			.plugin((app) => graphql(app, { schema }));
 		const response = await post(app, '/graphql');
 		expect(response.status).toBe(503);
 		expect(await response.json()).toEqual({ error: 'unavailable' });

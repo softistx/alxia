@@ -1050,7 +1050,7 @@ app.listen(3000);
 `listen({ onListen })` is told the URL, the routes and the table in every
 mode, in place of the print. The page loads nothing and brings its own
 Content-Security-Policy, which `@alxia/secure-headers` keeps; a GraphQL
-error stays in Yoga's `errors[]`. Declared on any mode: a factory given
+error stays in the GraphQL response's `errors[]`. Declared on any mode: a factory given
 uncalled throws (`use(): argument 1 looks like a factory (cors): call it,
 use(cors())`) — mark your own with `markFactory(fn)` — and `compose(...)`
 joins middlewares past the 8 a call types:

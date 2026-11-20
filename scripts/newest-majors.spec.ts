@@ -17,10 +17,10 @@ const graphql: Manifest = {
 	name: '@alxia/graphql',
 	peerDependencies: {
 		graphql: '^16.11.0 || ^17.0.0',
-		'graphql-yoga': '^5.16.0',
+		'@graxia/core': '^0.7.0',
 		typescript: '^6.0.3 || ^7.0.0',
 	},
-	devDependencies: { graphql: '^16.11.0', 'graphql-yoga': '^5.16.0' },
+	devDependencies: { graphql: '^16.11.0', '@graxia/core': '^0.7.0' },
 };
 const latest = new Map([
 	['typescript', '7.0.2'],
@@ -43,7 +43,7 @@ describe('rewrite', () => {
 		expect(result.root.overrides).toEqual({ typescript: '~7.0.2' });
 		expect(result.packages.get('g')?.devDependencies).toEqual({
 			graphql: '^17.0.2',
-			'graphql-yoga': '^5.16.0',
+			'@graxia/core': '^0.7.0',
 		});
 		expect(result.warnings).toEqual([]);
 		expect(graphql.devDependencies?.graphql).toBe('^16.11.0');

@@ -215,7 +215,7 @@ or CI.
   written, within the range alxia's packages accept: TypeScript within
   `^6.0.3 || ^7.0.0`, Vite within `^7.0.0 || ^8.0.0`, React Router and its
   packages within `^8.0.0`, Zod within `^4.2.0`, `graphql` within `^17.1.0` and `@graxia/core`
-  within `^0.7.0`; what no alxia package
+  within `^0.6.3`; what no alxia package
   constrains goes to npm's `latest`. A newer major outside alxia's range is
   left out, and the output says so.
 - **Biome** is pinned exactly, and written exactly: the newest patch of the

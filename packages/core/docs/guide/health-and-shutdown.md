@@ -242,7 +242,7 @@ and a new signal is given to the requests.
 
 An `@alxia/graphql` endpoint drains like any route: a query or a mutation
 in flight is answered, and a subscription over server-sent events is
-ended when the shutdown starts — Yoga's stream is cancelled, as when the
+ended when the shutdown starts — graxia's stream is cancelled, as when the
 client leaves, and the client reads the end of the stream and reconnects
 to another instance. `health()` mounts beside it.
 

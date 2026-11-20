@@ -1,3 +1,13 @@
+// graxia owns these now; re-exported under alxia's names.
+export {
+	type CostlessStore,
+	type FieldDecision,
+	type FieldLimit,
+	type FieldRateLimitOptions,
+	type FieldRule,
+	fieldRateLimit,
+	limitFromStore,
+} from '@graxia/core';
 export { type BoundedStreamOptions, boundedStream } from './bounded-stream';
 export {
 	type ExecutorCall,
@@ -8,15 +18,6 @@ export {
 	type GraphQLExecutorOptions,
 	graphqlExecutor,
 } from './executor';
-export {
-	type CostlessStore,
-	type FieldDecision,
-	type FieldLimit,
-	type FieldRateLimitOptions,
-	type FieldRule,
-	fieldRateLimit,
-	limitFromStore,
-} from './field-rate-limit';
 export {
 	type GraphQLContext,
 	type GraphQLOptions,
@@ -29,6 +30,5 @@ export {
 	freshPerMutation,
 	oncePerRequest,
 } from './once-per-request';
-export { type SameOriginOptions, sameOrigin } from './same-origin';
-export { renderSandbox, SANDBOX_POLICY, type SandboxOptions } from './sandbox';
+export type { SandboxOptions } from './sandbox';
 export type { GraphQLWsOptions } from './ws';

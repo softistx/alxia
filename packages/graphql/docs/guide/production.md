@@ -8,7 +8,7 @@ attacker. Seven points, each a few lines, from the
 whose files they are (`src/context.ts` holds the base, which each app builds on with `base.fork()`). Add the packages the snippets use:
 
 ```sh
-bun add @alxia/rate-limit @envelop/depth-limit @graphql-yoga/plugin-csrf-prevention @graphql-yoga/plugin-persisted-operations
+bun add @alxia/rate-limit @envelop/depth-limit
 ```
 
 ## Rate limit the endpoint
@@ -325,22 +325,18 @@ A bearer token in a header cannot be sent by another site's form. A
 cookie to `/graphql`. `SameSite=Lax` on the cookie is the first line (a
 cross-site `POST` does not carry it); two more close the rest.
 
-- Yoga's CSRF prevention plugin refuses a request without a custom header
-  (`x-graphql-yoga-csrf` by default): a browser cannot add one to a request
-  across origins without a CORS preflight, which `@alxia/cors` answers only
-  for the origins you named.
-- Require `application/json` on a `POST`, which an HTML form cannot send. Yoga
-  also accepts a form-encoded `POST` and a `GET` query, the two a form or a
-  link can make, so this is a middleware before the endpoint.
+- Graxia's CSRF prevention (on by default, below) refuses a request without a
+  custom header: a browser cannot add one to a request across origins without
+  a CORS preflight, which `@alxia/cors` answers only for the origins you named.
+- Require `application/json` on a `POST`, which an HTML form cannot send. A
+  form-encoded `POST` and a `GET` query are the two a form or a link can make,
+  so this is a middleware before the endpoint.
 
 ```ts
 // file: src/csrf.ts
 import { defineMiddleware, HttpError } from '@alxia/core';
-import { useCSRFPrevention } from '@graphql-yoga/plugin-csrf-prevention';
 
-export const csrf = useCSRFPrevention({ requestHeaders: ['x-csrf'] });
-
-// A POST that is not JSON is refused with a 415 before Yoga reads it.
+// A POST that is not JSON is refused with a 415 before graxia reads it.
 export const jsonOnly = defineMiddleware(async ({ request }, next) => {
 	if (request.method === 'POST' && !request.headers.get('content-type')?.startsWith('application/json')) {
 		throw new HttpError(415, { error: 'unsupported_media_type' });
@@ -349,68 +345,30 @@ export const jsonOnly = defineMiddleware(async ({ request }, next) => {
 });
 ```
 
-`@alxia/graphql` ships the origin check as a Yoga plugin, `sameOrigin`. It
-answers 403 `FORBIDDEN` (no CORS header, `cache-control: no-store`) before
-anything is parsed when the request has an `Origin` that is not the
-endpoint's own host (`Origin: null` included), or when a `POST` is not
-`application/json`. A request with no `Origin`, which is not a browser, passes.
-List it first:
-
-```ts
-import { alxia } from '@alxia/core';
-import { graphql, sameOrigin } from '@alxia/graphql';
-import { createSchema } from 'graphql-yoga';
-
-const schema = createSchema({
-	typeDefs: 'type Query { ping: String }',
-	resolvers: { Query: { ping: () => 'pong' } },
-});
-
-graphql(alxia(), {
-	schema,
-	plugins: [
-		sameOrigin({
-			// Behind a proxy that rewrites the host, or a trusted sibling:
-			allow: ['https://app.example.com'],
-			// json: false lets form-encoded POSTs through; refuse: (request) => Response
-			// chooses the answer.
-		}),
-	],
-});
-```
-
-It compares hosts, not origins, because behind a TLS-terminating proxy
-`request.url` may say `http` while the browser's `Origin` says `https`. Use it
-beside `SameSite` on the cookie. For a `POST` it replaces the `jsonOnly`
-middleware above (a 403 instead of a 415). A request with no `Origin`, such as
-a cross-site `GET` navigation, passes, which the custom header would block. An
-origin served by Yoga's `cors` option must also be listed in `allow`, or its
-preflight is refused.
+`@alxia/graphql` runs on graxia, whose `csrf` option is on by default: a
+`GET`, or a `POST` that is not JSON, needs one of the headers
+`x-graphql-csrf`, `graphql-require-preflight`, `apollo-require-preflight` or
+`x-apollo-operation-name`, and a WebSocket upgrade from another origin is
+refused. Answer 403 `CSRF_HEADER_REQUIRED` otherwise. Tune it with
+`csrf: { sameOrigin: true }` adds an origin check for a cookie session (off by default), and `csrf: false` turns it all off. Use it beside `SameSite` on
+the cookie.
 
 ## Persisted operations, briefly
 
 A client that sends only the hash of an operation it registered at build
-time cannot send any other: the strongest limit on what it can ask. Yoga's
-[persisted operations plugin](https://the-guild.dev/graphql/yoga-server/docs/features/persisted-operations)
-works as it does elsewhere, since it is a Yoga plugin in the route:
+time cannot send any other: the strongest limit on what it can ask. Graxia's
+`trustedDocuments` takes the manifest, and its `strict` mode refuses any
+document that was not registered:
 
-```ts
+```ts no-check
 // file: src/persisted.ts
-import { usePersistedOperations } from '@graphql-yoga/plugin-persisted-operations';
-import type { Plugin } from 'graphql-yoga';
+import { alxia } from '@alxia/core';
+import { graphql } from '@alxia/graphql';
 
 // Hash to document: from a file the build wrote, here a literal.
-export const operations = new Map([
-	['5f1bb2a0c2a0', '{ notes { text } }'],
-]);
+const manifest = { '5f1bb2a0c2a0': '{ notes { text } }' };
 
-// `allowArbitraryOperations: false` refuses any document that was not
-// registered, the point of it. Apollo's `extensions.persistedQuery.sha256Hash`
-// names the operation.
-export const persisted: Plugin = usePersistedOperations({
-	allowArbitraryOperations: false,
-	getPersistedOperation: (hash) => operations.get(hash) ?? null,
-});
+graphql(alxia(), { schema, trustedDocuments: { manifest, mode: 'strict' } });
 ```
 
 ## Together
@@ -423,7 +381,7 @@ export const persisted: Plugin = usePersistedOperations({
 // file: src/production.ts
 import { logger } from '@alxia/logger';
 import { base } from './context';
-import { csrf, jsonOnly } from './csrf';
+import { jsonOnly } from './csrf';
 import { depthLimit } from './depth';
 import { introspectionOnlyInDev } from './introspection';
 import { limitTo } from './limits';
@@ -440,8 +398,7 @@ export const production = base.fork()
 		graphql(app, {
 			schema,
 			context: () => ({ loaders: createLoaders() }),
-			logging: false,
-			plugins: [depthLimit(8), introspectionOnlyInDev, csrf],
+			plugins: [depthLimit(8), introspectionOnlyInDev],
 		}),
 	);
 ```

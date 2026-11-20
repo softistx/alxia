@@ -6,13 +6,13 @@
  */
 import { expect, test } from 'bun:test';
 import { alxia, health } from '@alxia/core';
-import { createClient } from 'graphql-ws';
-import { createSchema } from 'graphql-yoga';
+import { createSchema } from '@graxia/core';
+import { createClient } from '../test/ws-client';
 import { graphql } from './graphql';
 
 const ended: string[] = [];
 
-const schema = createSchema({
+const schema = createSchema()({
 	typeDefs: /* GraphQL */ `
 		type Query { ok: Boolean }
 		type Subscription { ticks: Int! }
@@ -38,7 +38,7 @@ const schema = createSchema({
 test('a shutdown closes the sockets with 1001 and completes their subscriptions', async () => {
 	const app = alxia()
 		.plugin(health())
-		.plugin((app) => graphql(app, { schema, ws: true, logging: false }));
+		.plugin((app) => graphql(app, { schema, ws: true }));
 	const server = app.listen({ port: 0, signals: false });
 	const url = new URL('/graphql', server.url);
 	url.protocol = 'ws:';
@@ -51,11 +51,11 @@ test('a shutdown closes the sockets with 1001 and completes their subscriptions'
 	});
 	const ticks: number[] = [];
 	const done = new Promise<unknown>((resolve) => {
-		client.subscribe<{ ticks: number }>(
+		client.subscribe(
 			{ query: 'subscription { ticks }' },
 			{
 				next: ({ data }) => {
-					if (data) ticks.push(data.ticks);
+					if (data) ticks.push(data['ticks']);
 				},
 				error: resolve,
 				complete: () => resolve('complete'),

@@ -22,18 +22,9 @@ describe('PEER_RANGES', () => {
 			zod: (await peersOf('zod'))['zod'] as string,
 			'react-router': reactRouter['react-router'] as string,
 			vite: reactRouter['vite'] as string,
-			graphql: '^17.1.0',
-			'@graxia/core': '^0.7.0',
+			graphql: graphqlPeers['graphql'] as string,
+			'@graxia/core': graphqlPeers['@graxia/core'] as string,
 		});
-		// Until @alxia/graphql runs on graxia (alxia#865) it still declares
-		// Yoga's graphql 16 || 17 range and no @graxia/core peer: the floor of
-		// each range here must stay inside what the package accepts.
-		for (const name of ['graphql', '@graxia/core'] as const) {
-			const peer = graphqlPeers[name];
-			if (peer === undefined) continue;
-			const floor = PEER_RANGES[name].replace(/^\^/, '');
-			expect(Bun.semver.satisfies(floor, peer)).toBe(true);
-		}
 		for (const dir of ['react-router', 'zod', 'graphql']) {
 			expect((await peersOf(dir))['typescript']).toBe(PEER_RANGES.typescript);
 		}

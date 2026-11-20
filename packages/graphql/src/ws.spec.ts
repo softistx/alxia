@@ -8,8 +8,8 @@
  */
 import { afterEach, describe, expect, test } from 'bun:test';
 import { alxia, type BaseContext, type NextFunction } from '@alxia/core';
-import { createClient, type FormattedExecutionResult } from 'graphql-ws';
-import { createSchema, type Plugin } from 'graphql-yoga';
+import { createSchema, type GraxiaPlugin } from '@graxia/core';
+import { createClient, type FormattedExecutionResult } from '../test/ws-client';
 import { type GraphQLContext, graphql } from './graphql';
 
 const guard = ({ request, reply }: BaseContext, next: NextFunction) =>
@@ -21,7 +21,7 @@ const guard = ({ request, reply }: BaseContext, next: NextFunction) =>
 const base = () => alxia().use(guard);
 let count = 0;
 
-const schema = createSchema<GraphQLContext<ReturnType<typeof base>>>({
+const schema = createSchema<GraphQLContext<ReturnType<typeof base>>>()({
 	typeDefs: /* GraphQL */ `
 		type Query { me: String!, client: String, boom: String, tagged: String }
 		type Mutation { increment: Int! }
@@ -49,9 +49,9 @@ const schema = createSchema<GraphQLContext<ReturnType<typeof base>>>({
 });
 
 /** A plugin of Yoga's, run on the socket's operations as on the endpoint's. */
-const tagging: Plugin = {
-	onContextBuilding: ({ extendContext }) =>
-		extendContext({ tag: 'plugin' } as object),
+const tagging: GraxiaPlugin = {
+	name: 'tagging',
+	onContext: () => ({ tag: 'plugin' }),
 };
 
 let stop: (() => Promise<void>) | undefined;
@@ -62,7 +62,7 @@ afterEach(async () => {
 
 function serve() {
 	const app = base().plugin((app) =>
-		graphql(app, { schema, ws: true, plugins: [tagging], logging: false }),
+		graphql(app, { schema, ws: true, plugins: [tagging] }),
 	);
 	const server = app.listen({ port: 0, signals: false });
 	stop = () => app.stop(true);
@@ -175,7 +175,7 @@ describe('graphql({ ws: true })', () => {
 		expect(await refused.json()).toEqual({ error: 'unauthorized' });
 	});
 
-	test('the subprotocol is named in the 101, any other refused with 4406', async () => {
+	test('the subprotocol is named in the 101, a socket that offers none refused with 400', async () => {
 		const { ws } = serve();
 		const target = new URL(ws);
 		target.searchParams.set('token', 'ok');
@@ -185,11 +185,19 @@ describe('graphql({ ws: true })', () => {
 		});
 		expect(socket.protocol).toBe('graphql-transport-ws');
 		socket.close();
-		const legacy = new WebSocket(target);
-		const closed = await new Promise<CloseEvent>((resolve) => {
-			legacy.onclose = resolve;
-		});
-		expect(closed.code).toBe(4406);
+		const legacy = await fetch(
+			new URL(target.pathname + target.search, `http://${target.host}`),
+			{
+				headers: {
+					connection: 'upgrade',
+					upgrade: 'websocket',
+					'sec-websocket-version': '13',
+					'sec-websocket-key': 'dGhlIHNhbXBsZSBub25jZQ==',
+				},
+			},
+		);
+		expect(legacy.status).toBe(400);
+		expect(await legacy.text()).toContain('graphql-transport-ws');
 	});
 
 	test('server-sent events are still served', async () => {
