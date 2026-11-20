@@ -1,6 +1,7 @@
 import type { Alxia, BaseContext, Empty, RoutePath } from '@alxia/core';
 import {
 	type ContextInit,
+	type ContextOf,
 	type CoreContext,
 	createGraxia,
 	type GraxiaOptions,
@@ -66,6 +67,10 @@ export interface GraphQLOptions<
 	Path extends RoutePath,
 	SchemaCtx = unknown,
 	Made extends object = object,
+	Plugins extends readonly GraxiaPlugin<any, any>[] = readonly GraxiaPlugin<
+		any,
+		any
+	>[],
 > extends Omit<
 			GraxiaOptions<ServerContext<Ctx>, GraphQLSchema, any, Made>,
 			Passed
@@ -76,7 +81,7 @@ export interface GraphQLOptions<
 	readonly context?: (
 		init: ContextInit<ServerContext<Ctx>>,
 	) => Made | Promise<Made>;
-	readonly plugins?: readonly GraxiaPlugin<any, any>[];
+	readonly plugins?: Plugins;
 	readonly limits?: GraxiaOptions['limits'];
 	readonly caches?: GraxiaOptions['caches'];
 	readonly ide?: 'graphiql' | 'apollo-sandbox' | false;
@@ -86,6 +91,19 @@ export interface GraphQLOptions<
 	readonly ws?: boolean | GraphQLWsOptions;
 	readonly bodyLimit?: number;
 }
+
+/**
+ * The parameter of a `context` factory that reads the app's `serverContext`,
+ * typed from the app: `context: ({ serverContext }: GraphQLContextInit<typeof app>) => …`,
+ * with no `['~context']` to write.
+ */
+export type GraphQLContextInit<App> = App extends {
+	readonly '~context': infer Ctx;
+}
+	? ContextInit<ServerContext<Ctx>>
+	: {
+			readonly '~error': 'GraphQLContextInit needs the type of an app: GraphQLContextInit<typeof app>';
+		};
 
 type ProvidesContext<Provided, Required> = Provided extends Required
 	? unknown
@@ -107,10 +125,17 @@ export function graphql<
 	SchemaCtx,
 	Made extends object = Empty,
 	const Path extends RoutePath = '/graphql',
+	const Plugins extends readonly GraxiaPlugin<
+		any,
+		any
+	>[] = readonly GraxiaPlugin<any, any>[],
 >(
 	app: Alxia<Ctx, Prefix>,
-	options: GraphQLOptions<Ctx, Path, SchemaCtx, Made> &
-		ProvidesContext<CoreContext & ServerContext<Ctx> & Made, SchemaCtx>,
+	options: GraphQLOptions<Ctx, Path, SchemaCtx, Made, Plugins> &
+		ProvidesContext<
+			CoreContext & ServerContext<Ctx> & Made & ContextOf<Plugins>,
+			SchemaCtx
+		>,
 ): Alxia<Ctx, Prefix> {
 	const { path = '/graphql' as Path, ws = false, bodyLimit } = options;
 	if (typeof ws === 'object') checkKeepAlive(ws);

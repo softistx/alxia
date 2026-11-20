@@ -118,9 +118,8 @@ A `GET` has no `Content-Type`.
 
 `persisted` is the hash of an operation the app registered. It is sent as
 Apollo's `extensions.persistedQuery: { version: 1, sha256Hash }`, the shape
-graxia's persisted-operations plugin reads by default. With no
-document, only the hash is sent, so an app that allows nothing else
-(`allowArbitraryOperations: false`) can be tested; `TData` is yours to name,
+graxia's `trustedDocuments` reads. With no document, only the hash is
+sent, so an app in `strict` mode can be tested; `TData` is yours to name,
 since nothing types it:
 
 ```ts
@@ -132,11 +131,12 @@ const result = await client.query<{ notes: { text: string }[] }>({
 ```
 
 With a document too, both are sent (Apollo's automatic persisted queries
-register one that way). An unknown hash is the server's own answer, not a
-client error: with the plugin's defaults, `errors[0].message` is
-`PersistedQueryNotFound`, with code `PERSISTED_QUERY_NOT_IN_LIST`; a
-document sent to an app that allows only persisted ones is
-`PersistedQueryOnly`.
+register one that way, when `trustedDocuments.apq` is on). An unknown hash is
+the server's own answer, not a client error: `errors[0].message` is
+`PersistedQueryNotFound` (code `PERSISTED_QUERY_NOT_FOUND`), or
+`PersistedQueryNotSupported` with `apq` off; a document sent to an app in
+`strict` mode is `Only persisted documents are allowed.`
+(`PERSISTED_QUERY_ONLY`).
 
 An app that names an operation by an **id** in an extension of its own
 (a custom `extractPersistedOperationId`) is sent that extension: `extensions`

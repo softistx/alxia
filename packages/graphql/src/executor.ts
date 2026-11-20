@@ -1,7 +1,6 @@
 import type { Empty } from '@alxia/core';
 import { createGraxia, type GraxiaOptions } from '@graxia/core';
 import type { GraphQLSchema } from 'graphql';
-import { getOperationAST, parse } from 'graphql';
 import { graxiaOptions, type LegacyOptions } from './options';
 
 /** What an in-process call asks for: a GraphQL-over-HTTP request's parameters. */
@@ -46,20 +45,13 @@ export interface GraphQLExecutorOptions<SchemaCtx = unknown>
 }
 
 /** Runs one operation in process. */
-export type GraphQLExecutor<ServerCtx> = (
+export type GraphQLExecutor<ServerCtx> = ((
 	request: ExecutorRequest,
 	context: ServerCtx,
 	call?: ExecutorCall,
-) => Promise<ExecutorResult>;
-
-const SUBSCRIPTION_REFUSED: ExecutorResult = {
-	errors: [
-		{
-			message:
-				'graphqlExecutor runs queries and mutations, not a subscription.',
-			extensions: { code: 'SUBSCRIPTION_NOT_SUPPORTED' },
-		},
-	],
+) => Promise<ExecutorResult>) & {
+	/** Releases what the instance holds (plugins' `onDispose`, in-flight operations). A call after it rejects. */
+	dispose(): Promise<void>;
 };
 
 /** A `GraphQLError` as its plain shape; an error that is already plain stays. */
@@ -69,7 +61,7 @@ function plain(error: { toJSON?: () => ExecutorError }): ExecutorError {
 		: (error as ExecutorError);
 }
 
-/** Runs a GraphQL operation in the process, through `graxia.execute`. Queries and mutations only. */
+/** Runs a GraphQL operation in the process, through `graxia.execute`. Queries and mutations only (graxia refuses a subscription). */
 export function graphqlExecutor<
 	SchemaCtx,
 	ServerCtx = Omit<SchemaCtx, 'signal'>,
@@ -80,14 +72,13 @@ export function graphqlExecutor<
 			{ ws: false, caller: 'graphqlExecutor(' },
 		),
 		csrf: false,
+		subscriptions: { sse: false, ws: false },
 	} as never);
-	return async (request, context, call) => {
-		try {
-			const op = getOperationAST(parse(request.query), request.operationName);
-			if (op?.operation === 'subscription') return SUBSCRIPTION_REFUSED;
-		} catch {
-			// a document that does not parse is answered by graxia
-		}
+	const run = async (
+		request: ExecutorRequest,
+		context: ServerCtx,
+		call?: ExecutorCall,
+	): Promise<ExecutorResult> => {
 		const body = await (graxia.execute as any)({
 			document: request.query,
 			...(request.operationName !== undefined && {
@@ -106,5 +97,6 @@ export function graphqlExecutor<
 			}),
 		};
 	};
+	return Object.assign(run, { dispose: () => graxia.dispose() });
 }
 export type { Empty };

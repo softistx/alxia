@@ -21,6 +21,7 @@ export {
 } from './executor';
 export {
 	type GraphQLContext,
+	type GraphQLContextInit,
 	type GraphQLOptions,
 	type GraphQLWsContext,
 	graphql,

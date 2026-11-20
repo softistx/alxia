@@ -212,7 +212,7 @@ core ◄── openapi, graphql, cors, secure-headers, compress, rate-limit, jwt
          media   (peer: @softistx/s3; @softistx/image, optional, for /image; dev: its testing subpath, SeaweedFS, for the specs)
          redis ◄── rate-limit, cache (optional peers: the stores' contracts)
          graphql        (peers: @graxia/core, @graxia/graphiql, graphql;
-                         dev: logger, rate-limit, telemetry, @softistx/telemetry for its specs)
+                         dev: logger, telemetry, @softistx/telemetry for its specs)
          react-router   (peers: react-router; dev: secure-headers, for the headers spec of server.spec.ts; proxy, optional, for /mcp; @nxgt/graphql-client, optional, for /subscription/react (imports react and @nxgt/graphql-client/react alone; its rules are `backoff`, `classify`, `versions`, `scheduler` and `reconnect`, apart from React and spec'd with a fake clock); vite, optional, for /vite; jose, optional, for /oidc (imports react-router and jose alone, plus /session's cookie and `safeNext` files; boundary.spec.ts); react, react-dom and isbot, optional, for /pwa/react, /session/react, /lists, /oauth/react, /link, /fetcher, /document and /entry; workbox-* (six), optional, for /pwa/worker; /pwa imports nothing, /session/react, /lists and /link only react and react-router, /fetcher only react and react-router (boundary.spec.ts), /document only react, /entry react, react-dom, react-router and, without an `isBot` option, isbot, /errors and /api-keys only react-router (and react for types), /session only react-router and /errors' files, /session/model nothing, /subscription, /media and /media/client nothing (their same-site rule is `/errors/cross-site.ts`, and the headers they build and the token guard `/errors/upstream-headers.ts`, which import nothing), /pwa/server only core, /pwa/build only Node's built-ins; dev: openapi, compress, intl-messageformat, zod, graphql, @nxgt/graphql-client, @softistx/janus for its specs)
 zod             (peer: zod; dev: core for its specs)
 env             (standalone; dev: core for its Register spec)
@@ -352,7 +352,7 @@ of 2026-11-05, "CI stays light": the single runner queued five jobs of about
   (`||` alternatives or `>=a <b`), in every package that installs it, then
   the same build, typecheck, tests and `verify:artifacts`. The lock and the
   weekly `nxgt-versions` check hold the top of those ranges. The `@graxia/*`
-  peers (`@graxia/core` `^0.7.0`, `@graxia/graphiql` `^0.2`) are floored the
+  peers (`@graxia/core` `^0.9.0`, `@graxia/graphiql` `^0.2.3`) are floored the
   same way, in one list of scopes (`@nxgt/`, `@graxia/`) with no per-package
   case. Informational like its siblings; never commit what it writes.
 - **Newest majors**: `scripts/newest-majors.ts` pins each widened peer to

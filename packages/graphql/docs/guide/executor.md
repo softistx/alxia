@@ -69,5 +69,7 @@ browser request to forge, while the route has it on by default.
 - It runs queries and mutations. A subscription is answered with an error
   whose code is `SUBSCRIPTION_NOT_SUPPORTED`.
 - Its parse cache is its own, apart from the route's.
+- It holds a graxia instance: `await executor.dispose()` when you are done
+  (a test's `afterAll`, a job's shutdown). A call after it rejects.
 
 See also: [Plugins and options](plugins.md), [the typed context](context.md).

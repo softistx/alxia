@@ -88,7 +88,7 @@ graphql(app, { schema, plugins: [slowOperations] });
 
 Two plugins with the same `name` throw a `GraxiaConfigError` where
 `graphql()` is declared. A plugin that adds to the context (`onContext`
-returns the added fields) is the way to give a resolver a value; for one that
+returns the added fields) is the way to give a resolver a value, and what it adds is part of the context the schema is checked against (a `plugins` array literal is read as a tuple, so each plugin's added fields count); for one that
 depends on the request alone, the `context` option does the same
 ([The typed context](context.md#the-context-option)).
 
