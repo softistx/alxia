@@ -63,6 +63,12 @@ cast is needed. A field defined twice **throws** a `GraxiaConfigError` naming
 (Yoga's tools let the last one win). `freshPerMutation` takes the same array
 and returns an array, each map wrapped on its own.
 
+`createSchema` also adds the `@cost` and `@listSize` directives (for the
+operation cost) and, unless `incremental: false`, `@defer` and `@stream` to the
+schema (a directive the SDL already declares is kept). A `schema.graphql`
+printed from the Yoga schema, or a snapshot of it, no longer matches: print it
+again from the new schema and commit the result.
+
 ```ts
 // file: src/schema-maps.ts
 import { createSchema } from '@graxia/core';
@@ -148,6 +154,9 @@ Many Yoga plugins have a graxia option now: depth, aliases and cost limits
   `respond(new Response(null, { status: 401 }))` answers; a `throw` is an
   unexpected failure and answers 500. `onResponse` has no `respond`: it
   replaces the response with `setResponse`.
+- **`respond` stops the plugins after it.** Once a plugin answers with
+  `respond`, the later plugins' hooks of that stage do not run. Put the plugins
+  that only add headers or record something before the ones that may refuse.
 - **Per-operation checks go in `onParams`.** `onRequest` runs for every
   request that reaches the endpoint, the GraphiQL page's `GET` included, so a
   check there blocks the IDE too.
@@ -200,6 +209,10 @@ that offers no subprotocol now gets an HTTP 400 at the upgrade. See
   no pings ([troubleshooting](troubleshooting.md#typeerror-graphqlapp--ws--keepalive-0---keepalive-is-the-milliseconds-between-pings-a-positive-number-up-to-2147483647-or-false-for-none)).
 - A binary frame is refused: the socket closes with `4400`, so send text
   frames ([troubleshooting](troubleshooting.md#a-websocket-closes-with-4400-after-the-first-message)).
+- A subscription sent as a plain JSON `POST` (no `Accept: text/event-stream`)
+  is refused with a `SUBSCRIPTION_NOT_SUPPORTED` error whose message names the
+  transports that are on. Clients must send `Accept: text/event-stream` or use
+  the WebSocket.
 
 ## IDE
 
@@ -263,17 +276,21 @@ prefix, `GraphQLContext<typeof app>`, `oncePerRequest`, `freshPerMutation`,
 2. Swap the peers: remove `graphql-yoga` and `graphql-ws`, add `@graxia/core`,
    `@graxia/graphiql`; add `@graxia/envelop` only to use Envelop plugins.
 3. Import `createSchema` from `@graxia/core` and curry it: `createSchema<Ctx>()({ … })`;
-   pass several resolver maps as an array, not a cast.
+   pass several resolver maps as an array, not a cast; print `schema.graphql`
+   again (graxia adds `@cost`, `@listSize` and, unless `incremental: false`,
+   `@defer`, `@stream`).
 4. Annotate the `context` option's argument with `ServerContext`, and read the
    app's values from `serverContext`.
-5. Rewrite each Yoga plugin (`definePlugin`) or wrap it (`fromEnvelop`).
+5. Rewrite each Yoga plugin (`definePlugin`) or wrap it (`fromEnvelop`), the
+   plugins that only add headers before the ones that `respond`.
 6. Rename `maxTokens`, `maxNesting`, `parseCache` and `maskedErrors` to
    `limits`, `caches` and `maskErrors`.
 7. Replace `sameOrigin()`, `renderSandbox`, `logging`, `requestId` and `cors`.
 8. Send a CSRF header from every client that uses `GET` or a non-JSON `POST`.
 9. Match refusals by their code, not by Yoga's messages.
 10. Write `ws: { keepAlive: false }` instead of `keepAlive: 0`, send text frames
-    over WebSocket, and read `OPERATION_ABORTED` from an aborted executor call.
+    over WebSocket, send subscriptions with `Accept: text/event-stream` (or over
+    WebSocket), and read `OPERATION_ABORTED` from an aborted executor call.
 11. Call `await executor.dispose()` when a `graphqlExecutor` is done (a spec's
     `afterAll`, a job's shutdown).
 12. Run the app's specs, then `graphqlClient` against a few refusals (an
