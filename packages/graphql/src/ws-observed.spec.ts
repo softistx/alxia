@@ -20,7 +20,7 @@ import {
 afterEach(stopServer);
 
 describe('the operations of a socket, logged and traced', () => {
-	test.todo('a query, a mutation and a subscription: a line and a span each, named, timed, under the upgrade (#867)', async () => {
+	test('a query, a mutation and a subscription: a line and a span each, named, timed, under the upgrade (#867)', async () => {
 		const { client, lines, flushed } = serve({ logger: true, telemetry: true });
 		expect(await run(client, NOTES)).toBe(false);
 		expect(await run(client, ADD)).toBe(false);
@@ -76,7 +76,7 @@ describe('the operations of a socket, logged and traced', () => {
 		expect(ticks.endedAt - ticks.startedAt).toBeGreaterThanOrEqual(25);
 	});
 
-	test.todo('errors are marked: a resolver that throws, an invalid document, a subscription that fails (#867)', async () => {
+	test('errors are marked: a resolver that throws, an invalid document, a subscription that fails (#867)', async () => {
 		const { client, lines, flushed } = serve({ logger: true, telemetry: true });
 		expect(await run(client, 'query Boom { boom }')).toBe(true);
 		expect(await run(client, 'query Unknown { nothing }')).toBe(true);
@@ -104,7 +104,7 @@ describe('the operations of a socket, logged and traced', () => {
 		}
 	});
 
-	test.todo('many operations on one socket, at once: one line and one span each (#867)', async () => {
+	test('many operations on one socket, at once: one line and one span each (#867)', async () => {
 		const { client, lines, flushed } = serve({ logger: true, telemetry: true });
 		await Promise.all(
 			Array.from({ length: 5 }, (_, n) => run(client, `query Q${n} { notes }`)),
@@ -125,7 +125,7 @@ describe('the operations of a socket, logged and traced', () => {
 		).toEqual(names.map((name) => `query ${name}`));
 	});
 
-	test.todo('a subscription stopped by its client, or cut by the socket closing, is ended (#867)', async () => {
+	test('a subscription stopped by its client, or cut by the socket closing, is ended (#867)', async () => {
 		const { client, lines, flushed } = serve({ logger: true, telemetry: true });
 		const forever = 'subscription Long { ticks(to: 1000) }';
 		await new Promise<void>((resolve) => {
@@ -154,5 +154,35 @@ describe('the operations of a socket, logged and traced', () => {
 			'subscription Cut',
 		]);
 		expect(spans.map((span) => span.name)).toContain('subscription Cut');
+	});
+});
+
+describe('a subscription whose source is a native generator', () => {
+	test('a source that throws, and a consumer that leaves early, end the operation', async () => {
+		const { client, lines, flushed } = serve({ logger: true, telemetry: true });
+		expect(await run(client, 'subscription Broken { broken }')).toBe(true);
+		await new Promise<void>((resolve) => {
+			const stop = client.subscribe(
+				{ query: 'subscription Early { ticks(to: 1000) }' },
+				{
+					next: () => {
+						stop();
+						resolve();
+					},
+					error: () => {},
+					complete: () => {},
+				},
+			);
+		});
+		await Bun.sleep(30);
+		await client.dispose();
+		const spans = await flushed();
+		expect(
+			operationLines(lines).map(({ message, outcome }) => [message, outcome]),
+		).toEqual([
+			['subscription Broken errors', 'errors'],
+			['subscription Early', 'ok'],
+		]);
+		expect(spans.map((span) => span.name)).toContain('subscription Early');
 	});
 });

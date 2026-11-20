@@ -180,7 +180,9 @@ which operation it executes. Behind `use(logger())` the request's line
 carries `operationName` and `operationType`, and behind
 `use(telemetry({ … }))` its span is named `query GetNotes`, with
 OpenTelemetry's `graphql.operation.name` and `graphql.operation.type`. A
-batched body is one line and one span, `batch`, with every name.
+batched body is one line and one span, `batch`, with every name. graxia's
+own telemetry is off by default, so an operation is one span; see
+[graxia's own spans](https://github.com/softistx/alxia/blob/develop/packages/graphql/docs/guide/endpoint.md#graxias-own-spans).
 
 ```ts
 const app = alxia()
