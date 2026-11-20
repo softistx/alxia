@@ -1348,7 +1348,7 @@ template pins exactly:
 | `react-router`, `@react-router/*` | `^8.0.0`, `@alxia/react-router`'s; the `@react-router/*` packages take `react-router`'s version, which `@react-router/node` pins exactly |
 | `@biomejs/biome` | its own minor, from the exact version the template pins (`~2.5.15`): written exactly, `2.5.16`, never `^`. A minor of Biome may add a recommended rule |
 | `graphql` | `^17.1.0`, `@alxia/graphql`'s and `@graxia/core`'s |
-| `@graxia/core` | `^0.10.0 \|\| ^0.11.0 \|\| ^0.12.0 \|\| ^0.13.0`, `@alxia/graphql`'s |
+| `@graxia/core` | `^0.10.0 \|\| ^0.11.0 \|\| ^0.12.0 \|\| ^0.13.0 \|\| ^0.14.0`, `@alxia/graphql`'s |
 | `@graxia/graphiql` | `^0.2.4`, `@alxia/graphql`'s: it serves the IDE |
 | `@graphql-codegen/cli`, `@graphql-codegen/typescript`, `@graphql-codegen/typescript-resolvers` | none: the template's exact versions, 7.4.3, 6.1.0 and 6.1.0, are kept, for the reason `@nxgt/openapi-codegen`'s are: `generate --check` |
 | `@nxgt/openapi-codegen` | none: the template's exact version, `0.11.0`, is kept. Any release may write `src/generated/` differently, and `bun run verify` checks it with `generate --check` |

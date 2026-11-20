@@ -58,6 +58,7 @@ symptom. Coming from the Yoga-based releases, read
 - [The logger, CORS or secure headers miss the endpoint](#the-logger-cors-or-secure-headers-miss-the-endpoint)
 - [An anonymous request to a missing path is a 401](#an-anonymous-request-to-a-missing-path-is-a-401)
 - [A WebSocket client cannot connect: `Expected 101 status code`](#a-websocket-client-cannot-connect-expected-101-status-code)
+- [Every WebSocket operation is refused by a client-header check](#every-websocket-operation-is-refused-by-a-client-header-check)
 - [An idle subscription over SSE is reset after about 10 seconds](#an-idle-subscription-over-sse-is-reset-after-about-10-seconds)
 - [The IDE page is blank](#the-ide-page-is-blank)
 - [GraphiQL is served in production](#graphiql-is-served-in-production)
@@ -800,6 +801,37 @@ SSE:
 ```ts
 graphql(app, { schema, graphiql: { subscriptionsProtocol: 'SSE' } });
 ```
+
+### Every WebSocket operation is refused by a client-header check
+
+**When:** an `onParams` plugin refuses a request without a client header
+(`x-client`, an API key), HTTP works, and every operation over the WebSocket is
+refused although the connection is acknowledged.
+
+**Why:** `onParams` runs for each WebSocket operation too, and a browser's
+upgrade request carries no custom header.
+
+**Fix:** skip the socket operations with `connectionParams`, which `onParams`
+receives only for an operation over a WebSocket (needs `@graxia/core` 0.14).
+Authenticate the socket in `ws.onConnect` or the `context` option instead.
+
+```ts
+// file: src/require-client-header.ts
+import { definePlugin } from '@graxia/core';
+
+export const requireClientHeader = definePlugin()({
+	name: 'require-client-header',
+	onParams: ({ request, connectionParams, respond }) => {
+		if (connectionParams) return; // a socket operation
+		if (!request.headers.get('x-client'))
+			respond(new Response('Missing x-client', { status: 400 }));
+	},
+});
+```
+
+Never test the `Upgrade` header to tell a socket from HTTP: over HTTP it can be forged.
+A socket opened with no payload is not skipped either: refuse it in `onConnect`
+(`return connectionParams !== undefined`).
 
 ### An idle subscription over SSE is reset after about 10 seconds
 
