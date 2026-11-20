@@ -143,6 +143,11 @@ before you trust it. A header the upgrade's middlewares set with
 `set.headers` is sent with the `101`; set during an operation, it goes
 nowhere.
 
+**Client-header checks.** A plugin's `onParams` also runs for each socket
+operation, and a browser's upgrade request carries no custom header: skip those
+operations with `if (connectionParams) return`, never with the `Upgrade` header.
+See [the troubleshooting entry](../troubleshooting.md#every-websocket-operation-is-refused-by-a-client-header-check).
+
 ## Logging and tracing
 
 The upgrade is answered before the first operation runs, so its request

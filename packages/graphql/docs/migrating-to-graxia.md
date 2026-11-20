@@ -31,6 +31,16 @@ bun add graphql@^17.1.0
 | bundled GraphiQL of Yoga | `@graxia/graphiql` `^0.2.4` (required) |
 | Envelop plugins | not a peer: install `@graxia/envelop` yourself to use Envelop plugins |
 
+`@graxia/graphiql` peers on exactly one core minor, so install the one that matches:
+
+| `@graxia/core` | `@graxia/graphiql` |
+| --- | --- |
+| 0.10 | 0.2.4 |
+| 0.11 | 0.2.5 |
+| 0.12 | 0.2.6 |
+| 0.13 | 0.2.7 |
+| 0.14 | 0.2.8 |
+
 ```sh
 bun remove graphql-yoga graphql-ws
 bun add @graxia/core @graxia/graphiql graphql

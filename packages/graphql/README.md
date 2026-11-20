@@ -19,6 +19,16 @@ required. CSRF protection is graxia's default (on): a `GET` needs one of the
 `x-graphql-csrf`, `graphql-require-preflight`, `apollo-require-preflight` or
 `x-apollo-operation-name` headers.
 
+`@graxia/graphiql` peers on exactly one core minor, so install the one that matches:
+
+| `@graxia/core` | `@graxia/graphiql` |
+| --- | --- |
+| 0.10 | 0.2.4 |
+| 0.11 | 0.2.5 |
+| 0.12 | 0.2.6 |
+| 0.13 | 0.2.7 |
+| 0.14 | 0.2.8 |
+
 ## Usage
 
 ```ts

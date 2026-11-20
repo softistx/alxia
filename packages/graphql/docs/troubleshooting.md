@@ -60,6 +60,7 @@ symptom. Coming from the Yoga-based releases, read
 - [A WebSocket client cannot connect: `Expected 101 status code`](#a-websocket-client-cannot-connect-expected-101-status-code)
 - [Every WebSocket operation is refused by a client-header check](#every-websocket-operation-is-refused-by-a-client-header-check)
 - [An idle subscription over SSE is reset after about 10 seconds](#an-idle-subscription-over-sse-is-reset-after-about-10-seconds)
+- [unmet peer `@graxia/core` from `@graxia/graphiql`](#unmet-peer-graxiacore-from-graxiagraphiql)
 - [The IDE page is blank](#the-ide-page-is-blank)
 - [GraphiQL is served in production](#graphiql-is-served-in-production)
 - [GraphiQL does not open in development, or in a test](#graphiql-does-not-open-in-development-or-in-a-test)
@@ -813,7 +814,8 @@ upgrade request carries no custom header.
 
 **Fix:** skip the socket operations with `connectionParams`, which `onParams`
 receives only for an operation over a WebSocket (needs `@graxia/core` 0.14).
-Authenticate the socket in `ws.onConnect` or the `context` option instead.
+Authenticate the socket in the `context` option instead: read
+`init.connectionParams` and throw when it is missing or wrong.
 
 ```ts
 // file: src/require-client-header.ts
@@ -830,8 +832,9 @@ export const requireClientHeader = definePlugin()({
 ```
 
 Never test the `Upgrade` header to tell a socket from HTTP: over HTTP it can be forged.
-A socket opened with no payload is not skipped either: refuse it in `onConnect`
-(`return connectionParams !== undefined`).
+A socket opened with no payload is not skipped either: refuse it in the
+`context` option (`if (!connectionParams) throw …`) or with an upgrade guard
+([upgrade middlewares](guide/websockets.md#the-upgrade-runs-the-apps-middlewares)).
 
 ### An idle subscription over SSE is reset after about 10 seconds
 
@@ -873,6 +876,18 @@ declare function check(): Promise<void>;
 
 subscribe: () => boundedStream(source, { idleMs: 90_000, totalMs: 600_000, checkEveryMs: 30_000, check })
 ```
+
+### unmet peer `@graxia/core` from `@graxia/graphiql`
+
+**When:** `bun install` warns that `@graxia/graphiql` wants a `@graxia/core`
+other than the one installed, or the install holds two copies of core.
+
+**Why:** each `@graxia/graphiql` release peers on exactly one core minor
+(0.2.4 on core 0.10, 0.2.5 on 0.11, 0.2.6 on 0.12, 0.2.7 on 0.13, 0.2.8 on
+0.14).
+
+**Fix:** install the graphiql that matches your core, for example
+`bun add @graxia/graphiql@^0.2.8` with `@graxia/core` 0.14.
 
 ### The IDE page is blank
 
