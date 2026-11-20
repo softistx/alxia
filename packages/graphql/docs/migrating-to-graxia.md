@@ -26,10 +26,20 @@ bun add graphql@^17.1.0
 
 | Before | After |
 | --- | --- |
-| `graphql-yoga` | `@graxia/core` `^0.10.0 \|\| ^0.11.0 \|\| ^0.12.0 \|\| ^0.13.0` (0.10 sets the HTTP status from errors again) |
+| `graphql-yoga` | `@graxia/core` `^0.10.0 \|\| ^0.11.0 \|\| ^0.12.0 \|\| ^0.13.0 \|\| ^0.14.0` (0.10 sets the HTTP status from errors again) |
 | `graphql-ws` (for `ws`) | nothing: graxia speaks `graphql-transport-ws` |
 | bundled GraphiQL of Yoga | `@graxia/graphiql` `^0.2.4` (required) |
 | Envelop plugins | not a peer: install `@graxia/envelop` yourself to use Envelop plugins |
+
+`@graxia/graphiql` peers on exactly one core minor, so install the one that matches:
+
+| `@graxia/core` | `@graxia/graphiql` |
+| --- | --- |
+| 0.10 | 0.2.4 |
+| 0.11 | 0.2.5 |
+| 0.12 | 0.2.6 |
+| 0.13 | 0.2.7 |
+| 0.14 | 0.2.8 |
 
 ```sh
 bun remove graphql-yoga graphql-ws
@@ -272,6 +282,44 @@ that offers no subprotocol now gets an HTTP 400 at the upgrade. See
   is refused with a `SUBSCRIPTION_NOT_SUPPORTED` error whose message names the
   transports that are on. Clients must send `Accept: text/event-stream` or use
   the WebSocket.
+
+### `connectionParams` and client-header checks
+
+The payload of `connection_init` is read in the `context` option as
+`init.connectionParams` (`@graxia/core` 0.14 types it: no cast; `undefined` over
+HTTP and SSE, and for a socket opened without a payload):
+
+```ts
+// file: src/schema-connection-params.ts
+import { alxia } from '@alxia/core';
+import { graphql } from '@alxia/graphql';
+import { createSchema } from '@graxia/core';
+
+const schema = createSchema()({
+	typeDefs: /* GraphQL */ `type Query { hello: String! }`,
+	resolvers: { Query: { hello: () => 'world' } },
+});
+
+export const app = alxia().plugin((app) =>
+	graphql(app, {
+		schema,
+		context: ({ connectionParams, request }) => ({
+			token:
+				typeof connectionParams?.['token'] === 'string'
+					? connectionParams['token']
+					: (request.headers.get('authorization') ?? undefined),
+		}),
+	}),
+);
+```
+
+The trap: a plugin's `onParams` hook also runs for every WebSocket operation,
+and a browser's upgrade request carries no custom header, so a client-header
+check there refuses every socket operation. Skip the socket operations with
+`if (connectionParams) return`, which `onParams` receives only for an operation
+over a WebSocket. Never test the `Upgrade` header: over HTTP it can be forged.
+See graxia's [WebSocket guide](https://github.com/softistx/graxia/blob/develop/packages/core/docs/guide/websocket.md#header-checks-in-onparams)
+and the [troubleshooting entry](troubleshooting.md#every-websocket-operation-is-refused-by-a-client-header-check).
 
 ## IDE
 
