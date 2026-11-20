@@ -69,6 +69,14 @@ schema (a directive the SDL already declares is kept). A `schema.graphql`
 printed from the Yoga schema, or a snapshot of it, no longer matches: print it
 again from the new schema and commit the result.
 
+A schema that graphql's own `graphql()` or `execute()` also runs (a second
+endpoint, a script, a spec that skips graxia) needs `incremental: false`.
+graphql refuses a schema that declares `@defer` and `@stream`: "The provided
+schema unexpectedly contains experimental directives (@defer or @stream)…".
+Its result has that error and no `data`, so every spec that reads `data`
+fails at once. With `incremental: false` that schema serves no `@defer` or
+`@stream`. See graxia's [schema guide](https://github.com/softistx/graxia/blob/develop/packages/core/docs/guide/schema.md).
+
 ```ts
 // file: src/schema-maps.ts
 import { createSchema } from '@graxia/core';
@@ -329,7 +337,8 @@ prefix, `GraphQLContext<typeof app>`, `oncePerRequest`, `freshPerMutation`,
 3. Import `createSchema` from `@graxia/core` and curry it: `createSchema<Ctx>()({ … })`;
    pass several resolver maps as an array, not a cast; print `schema.graphql`
    again (graxia adds `@cost`, `@listSize` and, unless `incremental: false`,
-   `@defer`, `@stream`).
+   `@defer`, `@stream`); build with `incremental: false` a schema that
+   graphql's plain `graphql()` or `execute()` also runs.
 4. Annotate the `context` option's argument with `ServerContext`, and read the
    app's values from `serverContext`.
 5. Rewrite each Yoga plugin (`definePlugin`) or wrap it (`fromEnvelop`), the
