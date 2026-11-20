@@ -1692,7 +1692,7 @@ with `Authorization: DPoP` and a proof for it.
 
 `revokeOnLogout: true` makes `logout` also revoke the refresh and access tokens at the issuer's `revocation_endpoint`
 (RFC 7009, same client authentication and DPoP proof as the token endpoint); a failure never blocks the sign-out and goes
-to `onRevokeError(error)`, and a stalled endpoint is aborted after `revokeTimeoutMs` (3000 ms):
+to `onRevokeError(error)`, and a stalled endpoint is aborted after `revokeTimeoutMs` (3000 ms, a positive finite number or `oidcClient` throws a `TypeError`):
 
 ```ts
 const oidc = oidcClient({ /* … */ revokeOnLogout: true, onRevokeError: (e) => console.warn(e.code) });

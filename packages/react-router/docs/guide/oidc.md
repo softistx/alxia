@@ -136,8 +136,9 @@ failed discovery is passed to `onRevokeError` (an `OidcError` with the code
 `revoke-failed`, or `discovery-failed`), then the cookie is cleared and the
 redirect sent. A revocation endpoint that does not answer is aborted after
 `revokeTimeoutMs` (3 seconds by default, both calls together; a positive
-finite number, else `oidcClient` throws) and reported the same way. Without a `revocation_endpoint`, or without a session cookie,
-nothing is called. A refresh token is revoked only when the session has one
+finite number, else `oidcClient` throws) and reported the same way; the access token is then not attempted, so it stays valid at the
+issuer until it expires. Without a `revocation_endpoint`, or without a
+session cookie, nothing is called. A refresh token is revoked only when the session has one
 (`offline_access`).
 
 `requireOidcUser` throws a redirect to `signInPath` (`/sign-in` by default)
