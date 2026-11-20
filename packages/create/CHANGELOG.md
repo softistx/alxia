@@ -1,5 +1,11 @@
 # @alxia/create
 
+## 0.8.2
+
+### Patch Changes
+
+- [#895](https://github.com/softistx/alxia/pull/895) [`00a724a`](https://github.com/softistx/alxia/commit/00a724a85058d7d633da0bb8bf4ec5ebdf9bad79) Thanks [@SteveGT96](https://github.com/SteveGT96)! - accept @graxia/core 0.11
+
 ## 0.8.1
 
 ### Patch Changes
