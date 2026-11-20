@@ -1,6 +1,6 @@
 {
 	"name": "@softistx/alxia-compress",
-	"version": "0.3.22",
+	"version": "0.4.0",
 	"description": "Response compression for alxia: zstd, Brotli, gzip and deflate, negotiated, streamed, with no dependency",
 	"license": "MIT",
 	"type": "module",

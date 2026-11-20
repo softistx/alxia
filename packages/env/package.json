@@ -1,6 +1,6 @@
 {
 	"name": "@softistx/alxia-env",
-	"version": "0.5.1",
+	"version": "0.6.0",
 	"description": "Environment variables, validated and typed with any Standard Schema, secrets redacted, failing at startup with every issue",
 	"license": "MIT",
 	"type": "module",

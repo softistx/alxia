@@ -1,6 +1,6 @@
 {
 	"name": "@softistx/alxia-telemetry",
-	"version": "0.9.4",
+	"version": "0.10.0",
 	"description": "Traces and logs for alxia on @softistx/telemetry: one server span per request around everything it runs, the traceparent continued, the route as its name",
 	"license": "MIT",
 	"type": "module",
