@@ -160,7 +160,7 @@ describe('graphqlClient, persisted operations', () => {
 });
 
 describe('graphqlClient, CSRF', () => {
-	test('a GET carries graxia\'s CSRF header by default, so CSRF stays on', async () => {
+	test("a GET carries graxia's CSRF header by default, so CSRF stays on", async () => {
 		const result = await graphqlClient(registered).query({
 			persisted: 'hash-hello',
 			method: 'GET',
@@ -196,9 +196,10 @@ describe('graphqlClient, CSRF', () => {
 				return registered.fetch(request);
 			},
 		};
-		await graphqlClient(spy, { headers: { 'x-graphql-csrf': 'mine' } }).query(
-			{ persisted: 'hash-hello', method: 'GET' },
-		);
+		await graphqlClient(spy, { headers: { 'x-graphql-csrf': 'mine' } }).query({
+			persisted: 'hash-hello',
+			method: 'GET',
+		});
 		expect(seen).toEqual(['mine']);
 	});
 
