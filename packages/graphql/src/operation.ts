@@ -18,8 +18,10 @@ import { type DocumentNode, getOperationAST } from 'graphql';
 
 type Report = Parameters<typeof reportOperation>[1];
 
-/** Temporary, until graxia#135 hands a plugin the host context at validation. */
-/** The sockets being upgraded, by their request: the host context each carries. */
+/**
+ * The sockets being upgraded, by their request: the host context each carries.
+ * Temporary, until graxia#135 hands a plugin the host context at validation.
+ */
 const upgrading = new WeakMap<Request, object>();
 const hostKey = createStateKey<object>('alxia-socket-host');
 const nameKey = createStateKey<string | null>('alxia-operation-name');

@@ -709,7 +709,7 @@ const app = base.plugin((app) => graphql(app, { schema }));
 `operationName`, and the span of `@alxia/telemetry` is named
 `POST /graphql`.
 
-**Why:** an operation is reported only when Yoga executes it. A request
+**Why:** an operation is reported only when graxia executes it (graxia's own telemetry is off by default). A request
 refused before that (a syntax error, a document that fails validation) names
 none; an operation over `ws: true` is a line and a span of its own, not
 the upgrade's ([the WebSocket guide](guide/websockets.md#logging-and-tracing));
@@ -722,6 +722,19 @@ it.
 update `@alxia/core`, `@alxia/graphql`, `@alxia/logger` and
 `@alxia/telemetry` together. See
 [the endpoint guide](guide/endpoint.md#the-operation-in-the-log-and-the-trace).
+
+### graxia's parse, validate or resolver spans are missing
+
+**When:** `@alxia/telemetry` shows the operation's span but none of graxia's
+`graphql.parse`, `graphql.validate` or resolver spans.
+
+**Why:** `graphql()` sets graxia's `telemetry` to `false`, so an operation is
+one span, `@alxia/telemetry`'s. Temporary, until graxia#137.
+
+**Fix:** pass `telemetry: { … }` to `graphql()` to bring them back. Each
+operation is then spanned twice, by graxia and by `@alxia/telemetry`, until
+graxia adds `telemetry.operationSpans: false`. See
+[graxia's own spans](guide/endpoint.md#graxias-own-spans).
 
 ### The logger, CORS or secure headers miss the endpoint
 

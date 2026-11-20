@@ -11,7 +11,10 @@ Nothing in progress.
 
 ## Next
 
-Nothing scheduled yet.
+- **Drop two temporary workarounds.** `telemetry: false` (graxia#137, a
+  `telemetry.operationSpans: false` option) and the upgrade-request map that
+  lets a validation failure over a socket reach its observers (graxia#135)
+  go once graxia ships them.
 
 ## Later
 
