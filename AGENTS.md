@@ -352,7 +352,7 @@ of 2026-11-05, "CI stays light": the single runner queued five jobs of about
   (`||` alternatives or `>=a <b`), in every package that installs it, then
   the same build, typecheck, tests and `verify:artifacts`. The lock and the
   weekly `nxgt-versions` check hold the top of those ranges. The `@graxia/*`
-  peers (`@graxia/core` `^0.9.0`, `@graxia/graphiql` `^0.2.3`) are floored the
+  peers (`@graxia/core` `^0.10.0`, `@graxia/graphiql` `^0.2.3`) are floored the
   same way, in one list of scopes (`@nxgt/`, `@graxia/`) with no per-package
   case. Informational like its siblings; never commit what it writes.
 - **Newest majors**: `scripts/newest-majors.ts` pins each widened peer to

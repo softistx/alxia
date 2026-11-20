@@ -13,7 +13,7 @@ bun add -d typescript
 bun add @graxia/envelop @envelop/depth-limit # install yourself to use Envelop plugins
 ```
 
-`@graxia/core` (`^0.9.0`), `@graxia/graphiql` (`^0.2.3`) and `graphql` (17.1 or later) are peers:
+`@graxia/core` (`^0.10.0`), `@graxia/graphiql` (`^0.2.3`) and `graphql` (17.1 or later) are peers:
 the package declares no dependency. `@graxia/graphiql` serves the IDE and is
 required. CSRF protection is graxia's default (on): a `GET` needs one of the
 `x-graphql-csrf`, `graphql-require-preflight`, `apollo-require-preflight` or
@@ -415,7 +415,7 @@ See
 | `GraphQLContext<App, UserContext?>` | what a resolver reads |
 | `oncePerRequest(request, key, load)` | `load()`'s value, computed at most once per request object and `key` (a `string`); returns `T`, a promise kept as the same promise, a throw or rejection not kept |
 | `clearRequestCache(request)` | empties what `oncePerRequest` kept for that request object; the next call loads again; returns `void` |
-| `freshPerMutation(resolvers)` | the same resolvers (same type) with each function of `Mutation` wrapped to call `clearRequestCache(context)` first: each root mutation field starts empty, its sub-fields share, a query is untouched |
+| `freshPerMutation(resolvers)` | the same resolvers (same type; an array of maps gives an array) with each function of `Mutation` wrapped to call `clearRequestCache(context)` first: each root mutation field starts empty, its sub-fields share, a query is untouched |
 | `fieldRateLimit({ fields, key?, ipv6Prefix?, code? })` | re-exported from `@graxia/core`, a plugin, listed first: consumes the number of selections (aliases and fragments expanded) of each chosen field on its limit, keyed by `key(context)` (the client address by default, its IPv6 network under `ipv6Prefix`); 429 `RATE_LIMITED` (`code`) with `retryAfter`, or 400 `FIELD_SELECTED_ONCE` for a `single` field; units spent before a refusal stay spent |
 | `limitFromStore(store, policy?)` | an `@alxia/rate-limit` store as a `FieldLimit`: one consume per unit of cost, stopped at the first refusal (up to `limit + 1` round trips); `policy` may come from `store.policy` and must not differ from it |
 | `FieldLimit`, `FieldDecision`, `FieldRule`, `FieldRateLimitOptions`, `CostlessStore` | their types |

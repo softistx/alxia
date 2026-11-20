@@ -80,7 +80,7 @@ package declares no dependency, so the app installs them.
 bun add @alxia/graphql @graxia/core @graxia/graphiql graphql
 ```
 
-`@graxia/core` must be 0.9 or later. After a move from Yoga,
+`@graxia/core` must be 0.10 or later. After a move from Yoga,
 `bun remove graphql-yoga graphql-ws` ([Migrating to graxia](migrating-to-graxia.md)).
 
 ## CSRF
