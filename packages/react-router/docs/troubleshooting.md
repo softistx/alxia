@@ -2334,12 +2334,13 @@ refused.
   `onRevokeError`, never thrown, and the user is signed out locally.
 - `revoke-failed`: reported to `onRevokeError` only, never thrown: `logout`
   with `revokeOnLogout: true` could not reach the issuer's
-  `revocation_endpoint` got a non-2xx answer, or did not answer within `revokeTimeoutMs` (3000 ms by default) (`invalid_client`: the secret
-  or authentication method; a 5xx: the issuer). The user is signed out locally
-  all the same, but the refresh token may still be valid at the issuer until
-  it expires: retry on the issuer's side, or check its revocation settings.
-  Nothing is revoked, and nothing is reported, when discovery has no
-  `revocation_endpoint`.
+  `revocation_endpoint`, got a non-2xx answer (`invalid_client`: the secret or
+  authentication method; a 5xx: the issuer), or did not answer within
+  `revokeTimeoutMs` (3000 ms by default, both calls together). The user is
+  signed out locally all the same, but the refresh token may still be valid at
+  the issuer until it expires: retry on the issuer's side, or check its
+  revocation settings. Nothing is revoked, and nothing is reported, when
+  discovery has no `revocation_endpoint`.
 - `par-failed`: `signIn` could not push the authorization request. The message
   holds the issuer's `error` (`invalid_client`: the secret or authentication
   method; `invalid_request`: a parameter the issuer refuses, often a

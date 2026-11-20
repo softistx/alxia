@@ -681,6 +681,45 @@ describe('oidc logout with revokeOnLogout', () => {
 		expect(response.headers.getSetCookie()[0]).toMatch(/Max-Age=0/);
 	});
 
+	test('a fetcher that ignores the signal is cut at revokeTimeoutMs, and the access token is skipped', async () => {
+		const { fake, handle } = issuer({ revocation: true });
+		const errors: OidcError[] = [];
+		let calls = 0;
+		const oidc = relyingParty(
+			fake,
+			(url, init) => {
+				if (!url.endsWith('/revoke')) return handle(url, init);
+				calls++;
+				return new Promise<Response>(() => {});
+			},
+			{
+				revokeOnLogout: true,
+				revokeTimeoutMs: 50,
+				onRevokeError: (e: OidcError) => errors.push(e),
+			},
+		);
+		const { target, challenge } = await startSignIn(oidc, fake);
+		const done = await oidc.callback(
+			callbackRequest(
+				`code=abc&state=${target.searchParams.get('state')}`,
+				challenge,
+			),
+		);
+		const response = await oidc.logout(out(cookieHeader(done)));
+		expect(calls).toBe(1);
+		expect(errors.map((e) => e.code)).toEqual(['revoke-failed']);
+		expect(response.headers.getSetCookie()[0]).toMatch(/Max-Age=0/);
+	});
+
+	test('revokeTimeoutMs must be a positive finite number', () => {
+		const { fake, handle } = issuer();
+		for (const bad of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+			expect(() =>
+				relyingParty(fake, handle, { revokeTimeoutMs: bad }),
+			).toThrow(/revokeTimeoutMs/);
+		}
+	});
+
 	test('without a revocation_endpoint nothing is called', async () => {
 		const { fake, oidc, cookie } = await signedIn(
 			{ revocation: false },

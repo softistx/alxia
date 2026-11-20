@@ -260,6 +260,14 @@ export function oidcClient(options: OidcOptions): OidcClient {
 	if (dpopAlg !== undefined && !['ES256', 'EdDSA'].includes(dpopAlg)) {
 		throw new TypeError("oidcClient(): dpop.alg must be 'ES256' or 'EdDSA'.");
 	}
+	if (
+		options.revokeTimeoutMs !== undefined &&
+		!(Number.isFinite(options.revokeTimeoutMs) && options.revokeTimeoutMs > 0)
+	) {
+		throw new TypeError(
+			'oidcClient(): revokeTimeoutMs must be a positive finite number of milliseconds.',
+		);
+	}
 	const nonces = nonceMemory();
 	const signing = (key: DpopKey | undefined) =>
 		key ? { key, nonces, now } : undefined;
