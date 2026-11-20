@@ -461,7 +461,7 @@ appears in `chain()`.
 
 - **`fallBackTo(language)`** is kept in the request's frame, so concurrent
   requests never see each other's steps. It does nothing outside a request.
-  Call it as soon as the app knows — in a `derive` or Yoga's `context` — and
+  Call it as soon as the app knows — in a `derive` or the GraphQL `context` option — and
   before the `t()` calls it should affect.
 - **`chain()`** returns that list for the request running (`[fallback]` plus
   `fallbacks(fallback)` outside one), for data the app labels itself: pick
