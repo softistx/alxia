@@ -26,9 +26,9 @@ bun add graphql@^17.1.0
 
 | Before | After |
 | --- | --- |
-| `graphql-yoga` | `@graxia/core` `^0.9.0` |
+| `graphql-yoga` | `@graxia/core` `^0.10.0` (0.10 sets the HTTP status from errors again) |
 | `graphql-ws` (for `ws`) | nothing: graxia speaks `graphql-transport-ws` |
-| bundled GraphiQL of Yoga | `@graxia/graphiql` `^0.2.3` (required) |
+| bundled GraphiQL of Yoga | `@graxia/graphiql` `^0.2.4` (required) |
 | Envelop plugins | not a peer: install `@graxia/envelop` yourself to use Envelop plugins |
 
 ```sh
@@ -53,6 +53,23 @@ const base = alxia().decorate({ greeting: 'hello' });
 export const schema = createSchema<GraphQLContext<typeof base>>()({
 	typeDefs: /* GraphQL */ `type Query { hello: String! }`,
 	resolvers: { Query: { hello: (_, __, { greeting }) => greeting } },
+});
+```
+
+`resolvers` takes one map or an array of maps, as Yoga's `resolvers: [a, b]`
+did: graxia merges them per type and field, and each map stays checked, so no
+cast is needed. A field defined twice **throws** a `GraxiaConfigError` naming
+`Type.field` at schema build: the order of the maps never decides a conflict
+(Yoga's tools let the last one win). `freshPerMutation` takes the same array
+and returns an array, each map wrapped on its own.
+
+```ts
+// file: src/schema-maps.ts
+import { createSchema } from '@graxia/core';
+
+export const schema = createSchema()({
+	typeDefs: /* GraphQL */ `type Query { a: String b: String }`,
+	resolvers: [{ Query: { a: () => 'A' } }, { Query: { b: () => 'B' } }],
 });
 ```
 
@@ -108,10 +125,47 @@ import { useDepthLimit } from '@envelop/depth-limit';
 export const plugins = [fromEnvelop([useDepthLimit({ maxDepth: 8 })])];
 ```
 
+**Janus.** `useJanus()` was a Yoga plugin. Use `@softistx/janus-graphql`
+`>=0.36.0` and its `/graxia` entry, `janusGraxia(options)`, in `plugins`.
+`fromEnvelop` refuses the old plugin at boot, since it relies on Yoga's
+`onResponse` hook; wrapping it is not a way around.
+
+<!-- Temporary, until nxgt-janus#1003 is released -->
+`@softistx/janus-graphql` 0.36.0 still declares `@graxia/core ^0.9.0`; expect a
+peer warning until its next release.
+
+```diff
+-import { useJanus } from '@softistx/janus-graphql';
++import { janusGraxia } from '@softistx/janus-graphql/graxia';
+-plugins: [useJanus(options)],
++plugins: [janusGraxia(options)],
+```
+
 Many Yoga plugins have a graxia option now: depth, aliases and cost limits
 (`limits`), persisted operations (`trustedDocuments`), response masking
 (`maskErrors`), CORS stays in `@alxia/cors`. See
 [Plugins and options](guide/plugins.md).
+
+## Traps in graxia plugins
+
+- **Refuse with `respond`, never `throw`.** In `onRequest` and `onParams`,
+  `respond(new Response(null, { status: 401 }))` answers; a `throw` is an
+  unexpected failure and answers 500. `onResponse` has no `respond`: it
+  replaces the response with `setResponse`.
+- **Per-operation checks go in `onParams`.** `onRequest` runs for every
+  request that reaches the endpoint, the GraphiQL page's `GET` included, so a
+  check there blocks the IDE too.
+- **An after-hook's `result` can be `undefined`.** The function an `onExecute`
+  hook returns receives `{ result, setResult }` with `result` typed
+  `ExecutionOutput | undefined`: test it before reading it.
+- **`exactOptionalPropertyTypes` and `ResponseInit`.** `headers: undefined` is
+  refused, so build the init conditionally:
+
+```ts
+// file: src/refuse.ts
+export const refuse = (headers?: Headers): Response =>
+	new Response(null, { status: 401, ...(headers ? { headers } : {}) });
+```
 
 ## Options
 
@@ -161,8 +215,25 @@ GraphiQL comes from `@graxia/graphiql`, a required peer; `ide`, `graphiql` and
 
 - Errors are always masked. Throw `exposedError(code, message)` from
   `@graxia/core` (or a `GraphQLError`) for what a client may read.
-- Yoga's `extensions.http.status` is no longer read: the status comes from
-  graxia's rules, and the app's layers still answer an auth error before.
+- `extensions.http.status` and `extensions.http.headers` on an error set the
+  HTTP response again, as under Yoga (`@graxia/core` 0.10, graxia#147), for a
+  single operation answered as plain JSON; a subscription that fails before
+  its first event is not covered yet (graxia#150)
+  <!-- Temporary, until graxia#150 -->. `errorHttp: false` turns it off:
+  the media type decides and `extensions` are untouched. The app's layers still
+  answer an auth error before.
+- Server code reading `error.extensions['http']` needs index access once
+  Yoga's `http` augmentation is gone (with `noPropertyAccessFromIndexSignature`).
+
+```ts
+// file: src/error-http.ts
+import { type ErrorHttp, exposedError } from '@graxia/core';
+
+export const taken = () =>
+	exposedError('CONFLICT', 'Email taken.', {
+		extensions: { http: { status: 409 } satisfies ErrorHttp },
+	}); // HTTP 409; http is stripped from the response
+```
 - A refusal has a code: `BODY_TOO_LARGE` (413), `UNSUPPORTED_MEDIA_TYPE` (415),
   `QUERY_REQUIRED` (400), `METHOD_NOT_ALLOWED` (405, a mutation over `GET`),
   `NOT_ACCEPTABLE` (406), `CSRF_HEADER_REQUIRED` (403). Yoga's `BAD_REQUEST`
@@ -194,7 +265,8 @@ prefix, `GraphQLContext<typeof app>`, `oncePerRequest`, `freshPerMutation`,
 1. Move to `graphql@^17.1.0`.
 2. Swap the peers: remove `graphql-yoga` and `graphql-ws`, add `@graxia/core`,
    `@graxia/graphiql`; add `@graxia/envelop` only to use Envelop plugins.
-3. Import `createSchema` from `@graxia/core` and curry it: `createSchema<Ctx>()({ … })`.
+3. Import `createSchema` from `@graxia/core` and curry it: `createSchema<Ctx>()({ … })`;
+   pass several resolver maps as an array, not a cast.
 4. Annotate the `context` option's argument with `ServerContext`, and read the
    app's values from `serverContext`.
 5. Rewrite each Yoga plugin (`definePlugin`) or wrap it (`fromEnvelop`).

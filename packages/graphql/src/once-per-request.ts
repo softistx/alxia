@@ -44,8 +44,23 @@ export function clearRequestCache(request: object): void {
  * `clearRequestCache(context)` before it runs: each root mutation field starts
  * with an empty cache, its own sub-fields share it, and a query (no wrapped
  * field) keeps one cache for the whole request. Other types are untouched.
+ *
+ * It returns the same type it was given: an array of maps (what
+ * `createSchema` takes for `resolvers`) stays an array, each map wrapped on its
+ * own, so graxia still merges them (a field defined twice throws there) and
+ * each map stays checked.
  */
-export function freshPerMutation<R extends object>(resolvers: R): R {
+export function freshPerMutation<R extends object>(resolvers: R): R;
+export function freshPerMutation(
+	resolvers: object | readonly object[],
+): unknown {
+	if (Array.isArray(resolvers)) {
+		return resolvers.map((map: object) => freshPerMutation(map));
+	}
+	return wrapMutation(resolvers);
+}
+
+function wrapMutation<R extends object>(resolvers: R): R {
 	const mutation = (resolvers as { Mutation?: unknown }).Mutation as
 		| Record<string, unknown>
 		| undefined;

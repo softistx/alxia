@@ -333,6 +333,9 @@ const resolvers = freshPerMutation({
 });
 ```
 
+Given an array of maps (what `createSchema`'s `resolvers` accepts), it returns
+an array: each map is wrapped on its own and graxia merges them afterwards.
+
 - Each root mutation field starts with an empty cache; its sub-fields share
   it. A query has no wrapped field, so it keeps one cache.
 - Only functions of `Mutation` are wrapped; other types and non-function

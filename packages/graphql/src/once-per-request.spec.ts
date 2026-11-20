@@ -165,3 +165,33 @@ describe('freshPerMutation', () => {
 		expect(await go({}, {}, undefined, {})).toBe('done');
 	});
 });
+
+describe('freshPerMutation with an array of maps', () => {
+	test('an array stays an array, each Mutation wrapped on its own', () => {
+		const ctx = {};
+		const maps = freshPerMutation([
+			{ Mutation: { a: () => 'a' }, Query: { q: () => 'q' } },
+			{ Mutation: { b: () => 'b' } },
+		]);
+		expect(Array.isArray(maps)).toBe(true);
+		expect(maps).toHaveLength(2);
+		let loads = 0;
+		const load = () => ++loads;
+		oncePerRequest(ctx, 'k', load);
+		for (const map of maps) {
+			const mutation: Record<string, unknown> = map.Mutation;
+			for (const field of Object.values(mutation)) {
+				if (typeof field === 'function') field({}, {}, ctx, {});
+			}
+		}
+		oncePerRequest(ctx, 'k', load);
+		expect(loads).toBe(2);
+	});
+
+	test('a map with no Mutation is returned as is', () => {
+		const m = { Query: { q: () => 1 } };
+		expect(freshPerMutation(m)).toBe(m);
+		const [only] = freshPerMutation([m]);
+		expect(only).toBe(m);
+	});
+});
