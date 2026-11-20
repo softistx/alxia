@@ -107,19 +107,21 @@ defineModule({
 // A stand-in for graxia 0.12's schema types, so this package needs no graxia
 // dependency. It mirrors packages/core/src/schema/types.ts of softistx/graxia
 // (`@graxia/core`, dist/schema/types.d.ts): when that shape changes, update
-// this copy.
+// this copy. Known simplifications: `info` is `unknown`, a scalar is the
+// `{ serialize }` shape instead of `GraphQLScalarType`, and `SchemaOptions`
+// has no `typeDefs`.
 interface GraphQLScalarTypeLike {
 	serialize(value: unknown): unknown;
 }
-type MapResolver<Ctx> = (
+type MapResolver<Ctx, Result = unknown> = (
 	parent: any,
 	args: any,
 	ctx: Ctx,
 	info: unknown,
-) => unknown;
+) => Result | Promise<Result>;
 type SubscriptionFieldResolver<Ctx> = {
 	resolve?: MapResolver<Ctx>;
-	subscribe?: MapResolver<Ctx>;
+	subscribe?: MapResolver<Ctx, AsyncIterable<unknown>>;
 };
 type TypeResolvers<Ctx> = {
 	[field: string]:
@@ -132,8 +134,8 @@ type TypeResolvers<Ctx> = {
 		ctx: any,
 		info: any,
 		abstractType: any,
-	) => string | undefined | null;
-	__isTypeOf?: (value: any, ctx: any, info: any) => boolean;
+	) => string | undefined | null | Promise<string | undefined | null>;
+	__isTypeOf?: (value: any, ctx: any, info: any) => boolean | Promise<boolean>;
 };
 type EnumValues = Record<string, string | number>;
 type Resolvers<Ctx> = {
@@ -193,7 +195,13 @@ const withResolvers = defineModule({
 	resolvers: {
 		Query: { notes: (_parent, _args, ctx) => ctx.id },
 		Note: { __resolveType: () => 'Note' },
-		Subscription: { changed: { subscribe: (_parent, _args, ctx) => ctx.id } },
+		Subscription: {
+			changed: {
+				subscribe: async function* (_parent, _args, ctx) {
+					yield ctx.id;
+				},
+			},
+		},
 	},
 });
 
@@ -201,6 +209,17 @@ assert<Equal<ReturnType<typeof resolversOf>, Resolvers<AppCtx>[]>>();
 createSchema<AppCtx>()({ resolvers: resolversOf([withResolvers, items]) });
 // @ts-expect-error these resolvers expect an AppCtx, not an OtherCtx
 createSchema<OtherCtx>()({ resolvers: resolversOf([withResolvers]) });
+
+const asyncResolvers = defineModule({
+	name: 'async-resolvers',
+	resolvers: {
+		Node: {
+			__resolveType: async () => 'Note',
+			__isTypeOf: async () => true,
+		},
+	},
+});
+createSchema<AppCtx>()({ resolvers: resolversOf([asyncResolvers]) });
 
 defineModule({
 	name: 'bad-resolvers',
