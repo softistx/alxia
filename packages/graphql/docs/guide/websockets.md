@@ -174,6 +174,10 @@ const app = alxia()
   `subscription OnNote`, with `graphql.operation.name` and
   `graphql.operation.type`, an error when answered with errors. No span
   lasts as long as the socket.
+- Under `@defer` and `@stream` an operation lasts until its last payload
+  (`hasNext: false`), not its first: it ends with errors when a deferred
+  fragment or a streamed item failed, and when its client leaves mid-stream it
+  ends there, once.
 - An error is an operation answered with errors: a resolver that threw
   (in `errors[]`), a document that does not validate, a subscription that
   failed. A message that does not parse names no operation, and is not
@@ -186,7 +190,8 @@ const app = alxia()
   they do.
 
 `graphql()` tells them with core's `startOperation`, from a graxia plugin on
-`onExecute` and `onSubscribe` (a query or mutation ends with its result, a
+`onExecute` and `onSubscribe` (a query or mutation ends with its result, an
+`@defer`/`@stream` one with its last payload, a
 subscription when its `signal` aborts), and they subscribe
 during the upgrade with `onOperation`: no package imports another
 ([core's plugin guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/writing-a-plugin.md)).

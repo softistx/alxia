@@ -45,6 +45,63 @@ const isStream = (result: unknown): boolean =>
 	result !== null &&
 	Symbol.asyncIterator in result;
 
+interface Incremental {
+	readonly initialResult: unknown;
+	readonly subsequentResults: AsyncGenerator<unknown, void, void>;
+}
+
+/** An `@defer`/`@stream` result: its first payload, then the rest. */
+const isIncremental = (result: unknown): result is Incremental =>
+	typeof result === 'object' &&
+	result !== null &&
+	'initialResult' in result &&
+	'subsequentResults' in result;
+
+/** A payload with errors: its own, or one of its `incremental` or `completed` entries. */
+const carriesErrors = (chunk: unknown): boolean => {
+	if (typeof chunk !== 'object' || chunk === null) return false;
+	const payload = chunk as {
+		errors?: unknown;
+		incremental?: unknown;
+		completed?: unknown;
+	};
+	if (Array.isArray(payload.errors) && payload.errors.length > 0) return true;
+	return [payload.incremental, payload.completed].some(
+		(entries) =>
+			Array.isArray(entries) &&
+			entries.some(
+				(entry) =>
+					typeof entry === 'object' &&
+					entry !== null &&
+					Array.isArray((entry as { errors?: unknown }).errors) &&
+					(entry as { errors: unknown[] }).errors.length > 0,
+			),
+	);
+};
+
+/**
+ * `subsequentResults`, ending the operation once it is done, thrown or
+ * left by its client, with `errors` when a payload carried some.
+ */
+async function* observed(
+	chunks: AsyncGenerator<unknown, void, void>,
+	outcome: OperationOutcome,
+	end: (outcome: OperationOutcome) => void,
+): AsyncGenerator<unknown, void, void> {
+	let current = outcome;
+	try {
+		for await (const chunk of chunks) {
+			if (carriesErrors(chunk)) current = 'errors';
+			yield chunk;
+		}
+	} catch (error) {
+		current = 'errors';
+		throw error;
+	} finally {
+		end(current);
+	}
+}
+
 const failed = (result: unknown): OperationOutcome =>
 	typeof result === 'object' && result !== null && 'errors' in result
 		? 'errors'
@@ -71,7 +128,19 @@ export function reportsOperations() {
 			if (report === undefined) return;
 			reportOperation(contextValue as object, report);
 			const end = startOperation(contextValue as object, report);
-			return ({ result }) => end(failed(result));
+			const signal = (contextValue as { signal?: AbortSignal }).signal;
+			return ({ result, setResult }) => {
+				if (!isIncremental(result)) return end(failed(result));
+				// `@defer`/`@stream`: the operation lasts until its last payload.
+				const first = carriesErrors(result.initialResult) ? 'errors' : 'ok';
+				const subsequentResults = observed(
+					result.subsequentResults,
+					first,
+					end,
+				);
+				signal?.addEventListener('abort', () => end(first), { once: true });
+				setResult({ ...result, subsequentResults } as never);
+			};
 		},
 		onSubscribe: ({ args, state }) => {
 			const { document, operationName, contextValue } = args as Executed;
