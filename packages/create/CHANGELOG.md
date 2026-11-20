@@ -1,5 +1,11 @@
 # @alxia/create
 
+## 0.8.1
+
+### Patch Changes
+
+- [#893](https://github.com/softistx/alxia/pull/893) [`a8eeb0a`](https://github.com/softistx/alxia/commit/a8eeb0af20702fdd4c411a5a819b63d4087127aa) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The `graphql` template depends on `@graxia/core` `^0.10.0` and `@graxia/graphiql` `^0.2.4`.
+
 ## 0.8.0
 
 ### Minor Changes
