@@ -129,9 +129,7 @@ describe('graphqlClient', () => {
 			headers: { accept: 'application/graphql-response+json' },
 		});
 		expect(result.status).toBe(400);
-		expect(result.errors?.[0]?.extensions?.['code']).toBe(
-			'BAD_USER_INPUT',
-		);
+		expect(result.errors?.[0]?.extensions?.['code']).toBe('BAD_USER_INPUT');
 	});
 
 	test('the HTTP status: 413 over the body limit, with no JSON to read', async () => {

@@ -45,7 +45,7 @@ describe('the refusal codes graxia gives an endpoint', () => {
 		expect(await codeOf(response)).toBe('QUERY_REQUIRED');
 	});
 
-	test('a PUT stays alxia's 405', async () => {
+	test('a PUT stays a 405 as on any route', async () => {
 		const response = await app.request('/graphql', { method: 'PUT' });
 		expect(response.status).toBe(405);
 	});
