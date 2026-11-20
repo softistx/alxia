@@ -1,6 +1,6 @@
 {
 	"name": "@alxia/graphql",
-	"version": "0.18.1",
+	"version": "0.18.2",
 	"description": "GraphQL for alxia served by @graxia/core: its plugins, subscriptions over SSE or WebSocket and GraphiQL, behind the app's hooks, its resolvers reading the app's typed context",
 	"license": "MIT",
 	"type": "module",

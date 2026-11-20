@@ -1,5 +1,11 @@
 # @alxia/graphql
 
+## 0.18.2
+
+### Patch Changes
+
+- [#903](https://github.com/softistx/alxia/pull/903) [`2e3a74a`](https://github.com/softistx/alxia/commit/2e3a74a97bb61985e0f5fbccfb351989490713b8) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Over a socket, an operation under `@defer` or `@stream` now ends in the logger and the telemetry with its last payload (`errors` when a deferred fragment or streamed item failed), instead of `ok` at its first, and ends once, with the outcome so far, when its client leaves.
+
 ## 0.18.1
 
 ### Patch Changes
