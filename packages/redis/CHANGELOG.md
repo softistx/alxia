@@ -1,5 +1,14 @@
 # @alxia/redis
 
+## 0.7.8
+
+### Patch Changes
+
+- Updated dependencies [[`164a808`](https://github.com/softistx/alxia/commit/164a808cd78c29cb538e468e5669e12069808c32)]:
+  - @alxia/core@0.26.0
+  - @alxia/cache@0.3.21
+  - @alxia/rate-limit@0.6.6
+
 ## 0.7.7
 
 ### Patch Changes
