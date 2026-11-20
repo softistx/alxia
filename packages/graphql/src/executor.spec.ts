@@ -112,7 +112,7 @@ describe('graphqlExecutor', () => {
 		expect(result.data).toBeUndefined();
 	});
 
-	test.todo('stops on the signal it is given (#869)', async () => {
+	test('resolves OPERATION_ABORTED when the signal aborts while it runs', async () => {
 		const controller = new AbortController();
 		const pending = execute(
 			{ query: '{ slow }' },
@@ -120,7 +120,25 @@ describe('graphqlExecutor', () => {
 			{ signal: controller.signal },
 		);
 		controller.abort();
-		await expect(pending).rejects.toThrow();
+		const result = await pending;
+		expect(result.data).toBeUndefined();
+		expect(result.errors?.[0]?.extensions?.['code']).toBe('OPERATION_ABORTED');
+	});
+
+	test('resolves OPERATION_ABORTED for a signal aborted before the call', async () => {
+		const result = await execute(
+			{ query: '{ me }' },
+			{ viewer: 'ada' },
+			{ signal: AbortSignal.abort() },
+		);
+		expect(result.data).toBeUndefined();
+		expect(result.errors?.[0]?.extensions?.['code']).toBe('OPERATION_ABORTED');
+	});
+
+	test('answers errors as plain objects, not GraphQLError instances', async () => {
+		const result = await execute({ query: '{ boom }' }, { viewer: null });
+		const error = result.errors?.[0];
+		expect(Object.getPrototypeOf(error)).toBe(Object.prototype);
 	});
 
 	test('types the context from the schema', () => {

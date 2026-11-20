@@ -148,19 +148,19 @@ await client.query({ extensions: { documentId: 'abc123' } });
 
 ## CSRF
 
-The client sends **no CSRF header of its own**: its name belongs to the app
-(`x-graphql-yoga-csrf` by default in Yoga's `useCSRFPrevention`, `x-csrf` in
-the [recipe](https://github.com/softistx/alxia/blob/develop/docs/recipes/graphql-api.md)),
-and a spec that never sends it could not see the plugin refuse. Put it in the
-client's `headers`, as a browser app does in its own client. Yoga's plugin lets
-a JSON `POST` through with no header, since a browser needs a preflight for
-that content type, but refuses a `GET` (no content type) with a 403
-(`Required CSRF header(s) not present`): test that with a `GET` without the
-header, and the app's real traffic with it.
+A `GET` carries graxia's CSRF header, `x-graphql-csrf: 1`, by default, so a
+spec passes on an app that keeps `csrf` on (graxia's default). A JSON `POST`
+needs none (a browser preflights that content type) and is sent without.
+
+An app that lists its own header (`csrf: { requireHeader: ['x-my-app'] }`)
+names it in `csrfHeader`; `false` sends none, to test the refusal. A header
+you set in `headers` or in a call is kept.
 
 ```ts
-const production = graphqlClient(app, { headers: { 'x-csrf': '1' } });
-expect((await graphqlClient(app).query('{ me { name } }', { method: 'GET' })).status).toBe(403);
+graphqlClient(app); // GET sends x-graphql-csrf
+graphqlClient(app, { csrfHeader: 'x-my-app' });
+const refused = await graphqlClient(app, { csrfHeader: false }).query('{ me { name } }', { method: 'GET' });
+expect(refused.status).toBe(403); // CSRF_HEADER_REQUIRED
 ```
 
 ## Not covered
