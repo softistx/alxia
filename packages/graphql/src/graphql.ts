@@ -9,6 +9,7 @@ import {
 import type { GraphiQLOptions } from '@graxia/graphiql';
 import type { GraphQLSchema } from 'graphql';
 import { declareEndpoint } from './endpoint';
+import type { DevOfRequest } from './explorer';
 import { graphqlHandler } from './handler';
 import {
 	graxiaOptions,
@@ -113,14 +114,16 @@ export function graphql<
 ): Alxia<Ctx, Prefix> {
 	const { path = '/graphql' as Path, ws = false, bodyLimit } = options;
 	if (typeof ws === 'object') checkKeepAlive(ws);
+	const devs: DevOfRequest = new WeakMap();
 	const graxia = createGraxia(
 		graxiaOptions(options, {
+			devs,
 			ws: ws === false ? false : ws === true ? {} : ws,
 			bodyLimit,
 		}) as never,
 	);
 	app.onStop(() => graxia.dispose());
-	const handler = graphqlHandler(graxia);
+	const handler = graphqlHandler(graxia, devs);
 	declareEndpoint(
 		app as never,
 		path,

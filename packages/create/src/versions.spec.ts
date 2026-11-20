@@ -24,6 +24,7 @@ describe('PEER_RANGES', () => {
 			vite: reactRouter['vite'] as string,
 			graphql: graphqlPeers['graphql'] as string,
 			'@graxia/core': graphqlPeers['@graxia/core'] as string,
+			'@graxia/graphiql': graphqlPeers['@graxia/graphiql'] as string,
 		});
 		for (const dir of ['react-router', 'zod', 'graphql']) {
 			expect((await peersOf(dir))['typescript']).toBe(PEER_RANGES.typescript);
