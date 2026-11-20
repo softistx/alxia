@@ -51,6 +51,7 @@ export function graphqlSocket(
 			},
 		};
 		const host = serverContext(ctx as never);
+		// Temporary, until graxia#135.
 		upgraded(ctx.request, host);
 		const refused = await (graxia.upgrade as any)(ctx.request, standIn, host);
 		if (refused !== undefined || captured === undefined) return refused;

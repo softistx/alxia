@@ -18,6 +18,7 @@ import { type DocumentNode, getOperationAST } from 'graphql';
 
 type Report = Parameters<typeof reportOperation>[1];
 
+/** Temporary, until graxia#135 hands a plugin the host context at validation. */
 /** The sockets being upgraded, by their request: the host context each carries. */
 const upgrading = new WeakMap<Request, object>();
 const hostKey = createStateKey<object>('alxia-socket-host');
@@ -64,14 +65,21 @@ function marking(
 	return {
 		[Symbol.asyncIterator]() {
 			const iterator = source[Symbol.asyncIterator]();
-			const next = iterator.next.bind(iterator);
-			return Object.assign(Object.create(iterator), {
-				next: () =>
-					next().catch((error: unknown) => {
-						open.outcome = 'errors';
-						throw error;
-					}),
-			});
+			const mark = (error: unknown): never => {
+				open.outcome = 'errors';
+				throw error;
+			};
+			const wrapped: AsyncIterator<unknown> = {
+				next: (...args) => iterator.next(...args).catch(mark),
+				[Symbol.asyncIterator]: () => wrapped,
+			} as AsyncIterator<unknown>;
+			if (iterator.return) {
+				wrapped.return = (value) => iterator.return?.(value) as never;
+			}
+			if (iterator.throw) {
+				wrapped.throw = (error) => iterator.throw?.(error) as never;
+			}
+			return wrapped;
 		},
 	};
 }
@@ -96,14 +104,12 @@ export function reportsOperations() {
 				if (report !== undefined) startOperation(host, report)('errors');
 			};
 		},
-		onExecute: ({ args, state }) => {
+		onExecute: ({ args }) => {
 			const { document, operationName, contextValue } = args as Executed;
 			const report = describe(document, operationName);
 			if (report === undefined) return;
 			reportOperation(contextValue as object, report);
 			const end = startOperation(contextValue as object, report);
-			const open = { outcome: 'ok' as OperationOutcome };
-			state.set(openKey, open);
 			return ({ result }) => end(failed(result));
 		},
 		onSubscribe: ({ args, state }) => {
@@ -118,6 +124,7 @@ export function reportsOperations() {
 			context.signal?.addEventListener('abort', () => end(open.outcome), {
 				once: true,
 			});
+			// Temporary, until graxia#136 (an error of the source, and of a chunk, seen by a hook).
 			// The stream is created; a refusal arrives as a result, not a stream.
 			return ({ result, setResult }) => {
 				if (isStream(result)) {

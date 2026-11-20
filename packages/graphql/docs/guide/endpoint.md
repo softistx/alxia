@@ -274,3 +274,10 @@ Headers, a custom path, typed documents and the HTTP status are in
 - [GraphiQL and Apollo Sandbox](ide.md): the page a browser gets.
 - [GraphQL over WebSocket](websockets.md): `ws`, for `graphql-ws`
   clients.
+
+## graxia's own spans
+
+`graphql()` sets graxia's `telemetry` to `false`, so `@alxia/telemetry`'s span is the
+operation's only one: graxia's parse, validate and resolver spans are not
+emitted. Pass `telemetry: { … }` to turn them back on; operations are then
+spanned twice until graxia offers `telemetry.operationSpans: false`.

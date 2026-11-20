@@ -156,3 +156,33 @@ describe('the operations of a socket, logged and traced', () => {
 		expect(spans.map((span) => span.name)).toContain('subscription Cut');
 	});
 });
+
+describe('a subscription whose source is a native generator', () => {
+	test('a source that throws, and a consumer that leaves early, end the operation', async () => {
+		const { client, lines, flushed } = serve({ logger: true, telemetry: true });
+		expect(await run(client, 'subscription Broken { broken }')).toBe(true);
+		await new Promise<void>((resolve) => {
+			const stop = client.subscribe(
+				{ query: 'subscription Early { ticks(to: 1000) }' },
+				{
+					next: () => {
+						stop();
+						resolve();
+					},
+					error: () => {},
+					complete: () => {},
+				},
+			);
+		});
+		await Bun.sleep(30);
+		await client.dispose();
+		const spans = await flushed();
+		expect(
+			operationLines(lines).map(({ message, outcome }) => [message, outcome]),
+		).toEqual([
+			['subscription Broken errors', 'errors'],
+			['subscription Early', 'ok'],
+		]);
+		expect(spans.map((span) => span.name)).toContain('subscription Early');
+	});
+});
