@@ -11,11 +11,6 @@ Nothing in progress.
 
 ## Next
 
-- **Drop two temporary workarounds.** `telemetry: false` (graxia#137, a
-  `telemetry.operationSpans: false` option) and the upgrade-request map that
-  lets a validation failure over a socket reach its observers (graxia#135)
-  go once graxia ships them.
-
 ## Later
 
 - **Weighing validation results.** Yoga keeps the validation errors of a
@@ -30,7 +25,8 @@ Nothing in progress.
 
 ### Unreleased
 
-- **Body limit and refusal codes from graxia.** `bodyLimit` is graxia's `limits.bodyBytes`: a body past it is a `413` with `extensions.code: 'BODY_TOO_LARGE'`, a form or `application/graphql` body a `415 UNSUPPORTED_MEDIA_TYPE`, and every refusal graxia builds has a stable code (`GraxiaErrorCode` is re-exported as a type); `@graxia/core` `^0.7.0` is the peer floor ([guide](guide/production.md#cap-what-a-request-costs)).
+- **Two temporary workarounds dropped.** graxia 0.8.0 ships `telemetry.operationSpans: false` (graxia#137) and hands a plugin the `serverContext` at validation (graxia#135), so `graphql()` sets `telemetry: { operationSpans: false }` and a validation failure over a socket reaches its observers natively; a throwing subscription source is seen by `onResultChunk` too (graxia#136).
+- **Body limit and refusal codes from graxia.** `bodyLimit` is graxia's `limits.bodyBytes`: a body past it is a `413` with `extensions.code: 'BODY_TOO_LARGE'`, a form or `application/graphql` body a `415 UNSUPPORTED_MEDIA_TYPE`, and every refusal graxia builds has a stable code (`GraxiaErrorCode` is re-exported as a type); `@graxia/core` `^0.8.0` is the peer floor ([guide](guide/production.md#cap-what-a-request-costs)).
 - **`sameOrigin`.** A Yoga plugin for a cookie-authenticated endpoint: a foreign `Origin` (`null` included) and a non-JSON `POST` are answered 403 `FORBIDDEN` before anything is parsed; `allow`, `json` and `refuse` tune it ([guide](guide/production.md#csrf-for-a-cookie-authenticated-api)).
 - **`fieldRateLimit`.** A Yoga plugin that counts every selection of chosen fields (aliases and fragments expanded) and consumes that cost on a limit keyed by the client, answering a 429 `RATE_LIMITED` (or the `code` you pass) with `retryAfter`, the client grouped by its IPv6 network under `ipv6Prefix`; `limitFromStore` adapts an `@alxia/rate-limit` store, `single` refuses a field written twice ([guide](guide/production.md#count-a-field-not-a-request)).
 - **`graphqlExecutor(options)`.** A query or a mutation run in process through the same Yoga setup as `graphql()` (plugins, token and nesting limits, parse cache, error masking), with a server context the caller gives, for an MCP tool or a job ([guide](guide/executor.md)).

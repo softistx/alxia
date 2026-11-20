@@ -721,7 +721,7 @@ const app = base.plugin((app) => graphql(app, { schema }));
 `operationName`, and the span of `@alxia/telemetry` is named
 `POST /graphql`.
 
-**Why:** an operation is reported only when graxia executes it (graxia's own telemetry is off by default). A request
+**Why:** an operation is reported only when graxia executes it (graxia's own operation span is off, and its parse, validate and execute spans nest under `@alxia/telemetry`'s span). A request
 refused before that (a syntax error, a document that fails validation) names
 none; an operation over `ws: true` is a line and a span of its own, not
 the upgrade's ([the WebSocket guide](guide/websockets.md#logging-and-tracing));
@@ -738,7 +738,8 @@ update `@alxia/core`, `@alxia/graphql`, `@alxia/logger` and
 ### graxia's parse, validate or resolver spans are missing
 
 **When:** `@alxia/telemetry` shows the operation's span but none of graxia's
-`graphql.parse`, `graphql.validate` or resolver spans.
+`graphql.parse`, `graphql.validate` or resolver spans, or no host span is
+active when the request arrives.
 
 **Why:** `graphql()` sets graxia's `telemetry` to `{ operationSpans: false }`,
 which keeps the parse, validate and execute spans but not the resolver spans
