@@ -4,7 +4,11 @@
  * `parseCache`, `maskedErrors`) kept, and the operation reporter.
  */
 import type { GraxiaOptions } from '@graxia/core';
-import { type ExplorerOptions, explorerPlugins } from './explorer';
+import {
+	type DevOfRequest,
+	type ExplorerOptions,
+	explorerPlugins,
+} from './explorer';
 import { reportsOperations } from './operation';
 import { rejectRemoved } from './removed';
 
@@ -31,6 +35,8 @@ export interface LegacyOptions {
 }
 
 interface Wiring {
+	/** Filled by the endpoint handler; the executor serves no page and gives none. */
+	readonly devs?: DevOfRequest | undefined;
 	readonly ws: false | { keepAlive?: number | false | undefined };
 	readonly bodyLimit?: number | undefined;
 	/** Whose name an error carries. */
@@ -108,11 +114,18 @@ export function graxiaOptions(options: object, wiring: Wiring): GraxiaOptions {
 			bodyLimit?: unknown;
 		};
 	return {
+		// Temporary, until graxia#137 (`telemetry.operationSpans: false`).
+		// @alxia/telemetry spans the operations; graxia's own would double them,
+		// and this also turns off its parse, validate and resolver spans.
+		telemetry: false,
 		...rest,
 		path: false,
 		plugins: [
 			...plugins,
-			...explorerPlugins({ ide, graphiql, sandbox }),
+			...explorerPlugins(
+				{ ide, graphiql, sandbox },
+				wiring.devs ?? new WeakMap(),
+			),
 			reportsOperations(),
 		],
 		limits: limitsOf({ maxTokens, maxNesting }, wiring.bodyLimit, limits),

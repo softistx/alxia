@@ -60,7 +60,8 @@ routes on `base` and returns it.
 | `parseCache` | `false \| { maxBytes?, max?, ttl? }` | 64 MiB, 1 024 documents, 3 600 000 ms | The cache of parsed documents, one per endpoint, bounded by estimated bytes. `false` parses every request. Cannot be given with Yoga's `parserAndValidationCache`, which replaces it. |
 | `bodyLimit` | `number` | the app's earlier `bodyLimit()`, else `1_048_576` (1 MiB) | The most bytes a `POST` body may hold: graxia's `limits.bodyBytes`. Past it graxia answers `413` with `extensions.code: 'BODY_TOO_LARGE'`, whether the size is declared or counted. A positive whole number of bytes, else graxia's `TypeError` where `graphql()` is declared. A `multipart` upload needs a larger one: see [Cap what a request costs](production.md#cap-what-a-request-costs). |
 | `cors`, `logging`, `requestId` | removed | — | Throw a `TypeError` naming the fix: `@alxia/cors` for CORS, graxia's `onUnexpected` and `@alxia/logger` for logs, graxia's `x-request-id` for the id: see [troubleshooting](../troubleshooting.md#graphqlapp--logging--requestid-or-cors-throws-a-typeerror). |
-| every other Yoga option | | Yoga's | `plugins`, `context`, `maskedErrors`, `batching`… passed to `createYoga` as they are: see [Yoga's plugins and options](yoga.md). |
+| `telemetry` | graxia's `telemetry` option | `false` | Temporary, until graxia#137. graxia's own spans are off, so `@alxia/telemetry`'s is the operation's only one. `telemetry: { … }` brings back graxia's parse, validate and resolver spans, and doubles the operation spans: see [graxia's own spans](#graxias-own-spans). |
+| every other option | | graxia's | `plugins`, `context`, `maskedErrors`, `batching`… given to graxia's `createGraxia`, which this package wraps: see [Plugins and options](yoga.md). |
 
 `graphqlEndpoint` is not an option: `path` sets it.
 
@@ -139,7 +140,7 @@ What the middlewares added is in each resolver's context: that is the next page,
 
 ## What it answers
 
-Yoga answers the request; the package passes its status, headers and body
+graxia answers the request; the package passes its status, headers and body
 through as the route's reply, and adds a `Content-Security-Policy` to an
 IDE page ([GraphiQL and Apollo Sandbox](ide.md)).
 
@@ -164,9 +165,9 @@ the replies of the middlewares before them — a guard's `401`, say.
 ## The operation in the log and the trace
 
 Every call is a `POST /graphql`, so the route alone cannot tell `GetNotes`
-from `AddNote`. For each operation Yoga executes or subscribes to,
+from `AddNote`. For each operation graxia executes or subscribes to,
 `graphql()` reports its type and name to the middlewares around it
-(`reportOperation` of `@alxia/core`, a Yoga plugin it adds after yours),
+(`reportOperation` of `@alxia/core`, a graxia plugin it adds after yours),
 and no package imports another: `@alxia/logger` adds `operationName` and
 `operationType` to the request's line, and `@alxia/telemetry` names its
 span `query GetNotes` with `graphql.operation.name` and
@@ -194,10 +195,19 @@ const app = alxia()
   own, told to the observers around the upgrade
   ([WebSocket guide](websockets.md#logging-and-tracing)).
 
+### graxia's own spans
+
+`graphql()` sets graxia's `telemetry` to `false`, over HTTP and over a
+WebSocket alike, so `@alxia/telemetry`'s span is the operation's only one:
+graxia's parse, validate and resolver spans are not emitted. Pass
+`telemetry: { … }` to turn them back on; each operation is then spanned
+twice until graxia offers `telemetry.operationSpans: false`
+(graxia#137, which removes this default).
+
 ## Errors, health and shutdown
 
 **GraphQL errors stay GraphQL's.** A resolver that throws, a query that
-does not validate, is an entry of `errors[]` in Yoga's answer — inside a
+does not validate, is an entry of `errors[]` in graxia's answer — inside a
 `200`, as the GraphQL over HTTP specification has it — whatever
 `@alxia/core`'s `errors` option says. `alxia({ errors: 'problem' })`
 applies to the HTTP layer around the endpoint: `@alxia/jwt`'s 401 before
@@ -236,8 +246,8 @@ app.listen({ port: 4000 }); // SIGTERM: /ready 503, queries answered, subscripti
 
 The endpoint runs in process through `app.fetch`, like every alxia route:
 no server, no port. `graphqlClient` from `@alxia/graphql/testing` sends the
-operation and reads the answer; `logging: false` keeps Yoga's logger quiet
-in the test output.
+operation and reads the answer; graxia writes nothing to the console for a request, and
+reports unexpected failures through `onUnexpected`.
 
 ```ts
 import { describe, expect, test } from 'bun:test';

@@ -690,6 +690,7 @@ none.
 
 A GraphQL API on [graxia](https://github.com/softistx/graxia) and graphql 17,
 served by `@alxia/graphql` as a route of the app, behind its middlewares.
+Its dependencies are `@alxia/core`, `@alxia/env`, `@alxia/graphql`, `@graxia/core`, `@graxia/graphiql` (the IDE, a required peer of `@alxia/graphql`), `dataloader`, `graphql` and `zod`.
 It is schema first, as the `api` project is spec first: `schema.graphql` is
 written first, the resolvers are typed from it.
 
@@ -1348,6 +1349,7 @@ template pins exactly:
 | `@biomejs/biome` | its own minor, from the exact version the template pins (`~2.5.15`): written exactly, `2.5.16`, never `^`. A minor of Biome may add a recommended rule |
 | `graphql` | `^17.1.0`, `@alxia/graphql`'s and `@graxia/core`'s |
 | `@graxia/core` | `^0.7.0`, `@alxia/graphql`'s |
+| `@graxia/graphiql` | `^0.2.0`, `@alxia/graphql`'s: it serves the IDE |
 | `@graphql-codegen/cli`, `@graphql-codegen/typescript`, `@graphql-codegen/typescript-resolvers` | none: the template's exact versions, 7.4.3, 6.1.0 and 6.1.0, are kept, for the reason `@nxgt/openapi-codegen`'s are: `generate --check` |
 | `@nxgt/openapi-codegen` | none: the template's exact version, `0.11.0`, is kept. Any release may write `src/generated/` differently, and `bun run verify` checks it with `generate --check` |
 | anything else: `react`, `isbot`, Tailwind, `@types/*` | no alxia range: npm's `latest` |

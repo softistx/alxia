@@ -57,7 +57,7 @@ of each kind works against one deployment.
 graphql(app, { schema, ws: { path: '/graphql/ws', keepAlive: 30_000 } });
 ```
 
-A socket at a path of its own runs the endpoint's Yoga: its plugins are
+A socket at a path of its own runs the endpoint's graxia instance: its plugins are
 set up once, for both. Queries, mutations and subscriptions all run over a
 socket. The socket
 route shows in the route table `listen` prints in dev, as `WS /graphql`.
@@ -110,13 +110,13 @@ offers it; a client that offers only another subprotocol is closed with
 
 ## The context of an operation over the socket
 
-Each operation runs through Yoga's envelop, as over HTTP: its plugins
-apply — Envelop's and Yoga's, masked errors, depth limits — and its
+Each operation runs through graxia, as over HTTP: its plugins
+apply — masked errors, depth limits — and its
 `context` option is called. The context holds:
 
 - what the upgrade's middlewares added, `set` and `ip` included;
 - `params`: the operation's `query`, `variables`, `operationName`;
-- `request`: the upgrade's URL and headers, as a `POST` — to Yoga an
+- `request`: the upgrade's URL and headers, as a `POST` — to graxia an
   operation over the socket is one, so a mutation runs — its `signal`
   aborted when the socket closes;
 - `connectionParams`: what the client sent when it connected
@@ -177,10 +177,15 @@ const app = alxia()
   (in `errors[]`), a document that does not validate, a subscription that
   failed. A message that does not parse names no operation, and is not
   told.
+- graxia's own spans are off by default (`telemetry: false`), so an operation
+  is one span, `@alxia/telemetry`'s; pass `telemetry` to `graphql()` to turn
+  graxia's back on.
 - Without either observer, nothing is told, and the operations run as
   they do.
 
-`graphql()` tells them with core's `startOperation`, and they subscribe
+`graphql()` tells them with core's `startOperation`, from a graxia plugin on
+`onExecute` and `onSubscribe` (a query or mutation ends with its result, a
+subscription when its `signal` aborts), and they subscribe
 during the upgrade with `onOperation`: no package imports another
 ([core's plugin guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/writing-a-plugin.md)).
 

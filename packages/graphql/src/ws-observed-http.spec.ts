@@ -15,7 +15,7 @@ import {
 afterEach(stopServer);
 
 describe('the observers, absent or over HTTP', () => {
-	test.todo('with the logger alone, lines and no span; with neither, the operations run all the same (#867)', async () => {
+	test('with the logger alone, lines and no span; with neither, the operations run all the same (#867)', async () => {
 		const logged = serve({ logger: true });
 		expect(await run(logged.client, NOTES)).toBe(false);
 		await logged.client.dispose();

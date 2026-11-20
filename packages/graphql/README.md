@@ -168,7 +168,7 @@ graphql(app, {
   | --- | --- |
   | none (default) | GraphiQL in dev (`isDev`), nothing otherwise |
   | `'graphiql'` | GraphiQL (`@graxia/graphiql`), everywhere; `graphiql` takes its options |
-  | `'apollo-sandbox'` | [Apollo Sandbox](https://www.apollographql.com/docs/graphos/platform/sandbox), embedded, pointed at the address the page was opened at, prefix included — `https` behind a proxy that terminates TLS ([IDE guide](https://github.com/softistx/alxia/blob/develop/packages/graphql/docs/guide/ide.md#apollo-sandbox)). `sandbox` takes `title`, `initialDocument`, `initialHeaders`, `pollForSchemaUpdates`, `includeCookies` |
+  | `'apollo-sandbox'` | [Apollo Sandbox](https://www.apollographql.com/docs/graphos/platform/sandbox), embedded, pointed at the address the page was opened at, prefix included — `https` behind a proxy that terminates TLS ([IDE guide](https://github.com/softistx/alxia/blob/develop/packages/graphql/docs/guide/ide.md#apollo-sandbox)). `sandbox` takes `title`, `initialDocument`, `initialHeaders`, `includeCookies` |
   | `false` | none |
 - **CORS** is `@alxia/cors`'s for the whole app; `cors` is not an option of
   `graphql()`.
@@ -180,7 +180,9 @@ which operation it executes. Behind `use(logger())` the request's line
 carries `operationName` and `operationType`, and behind
 `use(telemetry({ … }))` its span is named `query GetNotes`, with
 OpenTelemetry's `graphql.operation.name` and `graphql.operation.type`. A
-batched body is one line and one span, `batch`, with every name.
+batched body is one line and one span, `batch`, with every name. graxia's
+own telemetry is off by default, so an operation is one span; see
+[graxia's own spans](https://github.com/softistx/alxia/blob/develop/packages/graphql/docs/guide/endpoint.md#graxias-own-spans).
 
 ```ts
 const app = alxia()
@@ -409,7 +411,7 @@ See
 | `ExecutorRequest`, `ExecutorResult`, `ExecutorError`, `ExecutorCall`, `GraphQLExecutor`, `GraphQLExecutorOptions` | its types |
 | `GraphQLWsOptions` | `ws`'s options: `path`, `keepAlive` |
 | `GraphQLWsContext` | what an operation over WebSocket adds to the context: `connectionParams` |
-| `SandboxOptions` | its options: `title`, `initialDocument`, `initialHeaders`, `pollForSchemaUpdates`, `includeCookies` |
+| `SandboxOptions` | its options: `title`, `initialDocument`, `initialHeaders`, `includeCookies` |
 | `GraphQLContext<App, UserContext?>` | what a resolver reads |
 | `oncePerRequest(request, key, load)` | `load()`'s value, computed at most once per request object and `key` (a `string`); returns `T`, a promise kept as the same promise, a throw or rejection not kept |
 | `clearRequestCache(request)` | empties what `oncePerRequest` kept for that request object; the next call loads again; returns `void` |

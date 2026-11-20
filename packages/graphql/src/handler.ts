@@ -1,6 +1,12 @@
 /** The route handler of the endpoint behind `graphql()`: each request goes to graxia. */
-import { type BaseContext, type StatusCode, shutdownSignal } from '@alxia/core';
+import {
+	type BaseContext,
+	isDev,
+	type StatusCode,
+	shutdownSignal,
+} from '@alxia/core';
 import type { Graxia } from '@graxia/core';
+import type { DevOfRequest } from './explorer';
 
 export type GraphQLServerContext = Record<string, any>;
 
@@ -21,11 +27,12 @@ export function serverContext(
 	return server;
 }
 
-export function graphqlHandler(graxia: Graxia<any>) {
+export function graphqlHandler(graxia: Graxia<any>, devs: DevOfRequest) {
 	return async function graphql(
 		ctx: Record<string, unknown> & BaseContext & { readonly route: string },
 	) {
 		const { reply } = ctx;
+		devs.set(ctx.request, isDev(ctx));
 		const response = await graxia.fetch(
 			ctx.request,
 			serverContext(ctx) as never,

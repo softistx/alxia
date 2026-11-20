@@ -29,7 +29,7 @@ symptom.
 **Responses**
 
 - [`200 {"errors":[{"message":"Unexpected error.", … "code":"INTERNAL_SERVER_ERROR"}}]}`](#200-errorsmessageunexpected-error--codeinternal_server_error)
-- [`403 Required CSRF header(s) not present` from the test client](#403-required-csrf-headers-not-present-from-the-test-client)
+- [`403 CSRF_HEADER_REQUIRED` from the test client](#403-csrf_header_required-from-the-test-client)
 - [`PersistedQueryNotFound` or `PersistedQueryOnly`](#persistedquerynotfound-or-persistedqueryonly)
 - [`405 {"error":"method_not_allowed"}` on `OPTIONS /graphql`](#405-errormethod_not_allowed-on-options-graphql)
 - [`405 {"errors":[{"message":"Can only perform a mutation operation from a POST request."}]}`](#405-errorsmessagecan-only-perform-a-mutation-operation-from-a-post-request)
@@ -37,6 +37,7 @@ symptom.
 - [`413 … "code":"BODY_TOO_LARGE"` on `POST /graphql`](#413--codebody_too_large-on-post-graphql)
 - [`415 … "code":"UNSUPPORTED_MEDIA_TYPE"`](#415--codeunsupported_media_type)
 - [`graphqlExecutor runs queries and mutations, not a subscription.`](#graphqlexecutor-runs-queries-and-mutations-not-a-subscription)
+- [`The operation was aborted.` from `graphqlExecutor`](#the-operation-was-aborted-from-graphqlexecutor)
 - [`Syntax Error: Document contains more than 15000 tokens. Parsing aborted.`](#syntax-error-document-contains-more-than-15000-tokens-parsing-aborted)
 - [`Syntax Error: Document is nested more than 1000 levels deep. Parsing aborted.`](#syntax-error-document-is-nested-more-than-1000-levels-deep-parsing-aborted)
 - [`Syntax Error: Document is nested too deeply to parse.`](#syntax-error-document-is-nested-too-deeply-to-parse)
@@ -421,6 +422,21 @@ differ from the store's own `policy`.
 
 **Fix:** give whole numbers, or leave the policy out for a store that has one.
 
+### `The operation was aborted.` from `graphqlExecutor`
+
+**When:** a call with a `signal` that aborted (before the call, or while it
+ran) no longer rejects; a spec or a caller that expects a rejection fails.
+
+**Why:** the executor resolves `{ errors: [{ extensions: { code: 'OPERATION_ABORTED' } }] }`,
+with no `data`, as the endpoint answers a client that left.
+
+**Fix:** read the code instead of catching:
+
+```ts
+const { errors } = await execute(request, context, { signal });
+if (errors?.[0]?.extensions?.code === 'OPERATION_ABORTED') return;
+```
+
 ### `Syntax Error: Document contains more than 15000 tokens. Parsing aborted.`
 
 **When:** a query is answered with `GRAPHQL_PARSE_FAILED` (400 under
@@ -545,19 +561,19 @@ a 413.
 **Fix:** send `Content-Type: application/json` with `{"query": …}`. For a file
 upload, enable graxia's `uploads` and send `multipart/form-data`.
 
-### `403 Required CSRF header(s) not present` from the test client
+### `403 CSRF_HEADER_REQUIRED` from the test client
 
-**When:** `graphqlClient(app).query(…, { method: 'GET' })` on an app with
-Yoga's `useCSRFPrevention`.
+**When:** `graphqlClient(app, { csrfHeader: false })`, or an app whose
+`csrf.requireHeader` lists a header other than `x-graphql-csrf`, answers a
+`GET` with a 403.
 
-**Why:** a `GET` has no `Content-Type`, so the plugin asks for its header,
-and the client sends none of its own: its name is the app's. A JSON `POST`
-passes without it.
+**Why:** the client sends `x-graphql-csrf` on a `GET` by default. An app
+that replaced the list does not accept it, and `false` sends none.
 
-**Fix:** the app's header, in the client's `headers`:
+**Fix:** name the app's header:
 
 ```ts
-graphqlClient(app, { headers: { 'x-csrf': '1' } });
+graphqlClient(app, { csrfHeader: 'x-my-app' });
 ```
 
 ### `PersistedQueryNotFound` or `PersistedQueryOnly`
@@ -705,7 +721,7 @@ const app = base.plugin((app) => graphql(app, { schema }));
 `operationName`, and the span of `@alxia/telemetry` is named
 `POST /graphql`.
 
-**Why:** an operation is reported only when Yoga executes it. A request
+**Why:** an operation is reported only when graxia executes it (graxia's own telemetry is off by default). A request
 refused before that (a syntax error, a document that fails validation) names
 none; an operation over `ws: true` is a line and a span of its own, not
 the upgrade's ([the WebSocket guide](guide/websockets.md#logging-and-tracing));
@@ -718,6 +734,19 @@ it.
 update `@alxia/core`, `@alxia/graphql`, `@alxia/logger` and
 `@alxia/telemetry` together. See
 [the endpoint guide](guide/endpoint.md#the-operation-in-the-log-and-the-trace).
+
+### graxia's parse, validate or resolver spans are missing
+
+**When:** `@alxia/telemetry` shows the operation's span but none of graxia's
+`graphql.parse`, `graphql.validate` or resolver spans.
+
+**Why:** `graphql()` sets graxia's `telemetry` to `false`, so an operation is
+one span, `@alxia/telemetry`'s. Temporary, until graxia#137.
+
+**Fix:** pass `telemetry: { … }` to `graphql()` to bring them back. Each
+operation is then spanned twice, by graxia and by `@alxia/telemetry`, until
+graxia adds `telemetry.operationSpans: false`. See
+[graxia's own spans](guide/endpoint.md#graxias-own-spans).
 
 ### The logger, CORS or secure headers miss the endpoint
 
@@ -896,11 +925,13 @@ graphql(app, { schema, ide: false });
 **When:** a browser's `GET` at the endpoint gets a JSON result, or
 `Must provide query string.`, where GraphiQL used to open.
 
-**Why:** without `ide`, GraphiQL is served in the serving app's dev alone,
-on only under `NODE_ENV=development`; `bun test` sets `NODE_ENV=test`.
+**Why:** without `ide`, GraphiQL is served in the serving app's dev alone:
+`alxia({ dev })`, else `NODE_ENV=development`. An explicit `dev: false`
+turns it off even under `NODE_ENV=development`, and `bun test` sets
+`NODE_ENV=test`.
 
-**Fix:** run the `dev` script with `NODE_ENV=development`, or give the IDE
-explicitly where it must open:
+**Fix:** run the `dev` script with `NODE_ENV=development` (or give
+`alxia({ dev: true })`), or give the IDE explicitly where it must open:
 
 ```ts
 graphql(app, { schema, ide: 'graphiql' });
