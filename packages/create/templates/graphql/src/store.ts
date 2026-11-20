@@ -1,4 +1,4 @@
-import { createPubSub } from "graphql-yoga";
+import { createPubSub } from "@graxia/core";
 
 export interface UserRecord {
   id: string;
