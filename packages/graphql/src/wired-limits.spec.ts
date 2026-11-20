@@ -40,7 +40,11 @@ describe('maxTokens', () => {
 	});
 
 	test('false turns the limit off, and limits.tokens says the same', async () => {
-		expect(await run({ maxTokens: false }, long)).toBe('ran');
+		const huge = `{ ${'ping '.repeat(16_000)}}`;
+		expect(await run({}, huge)).toBe('GRAPHQL_PARSE_FAILED at 15000');
+		expect(await run({ maxTokens: false }, huge)).not.toStartWith(
+			'GRAPHQL_PARSE_FAILED',
+		);
 		expect(await run({ limits: { tokens: 6 } }, long)).toBe(
 			'GRAPHQL_PARSE_FAILED at 6',
 		);
@@ -58,7 +62,11 @@ describe('maxNesting', () => {
 	});
 
 	test('false turns the limit off, and limits.nesting says the same', async () => {
-		expect(await run({ maxNesting: false }, nested)).toBe('ran');
+		const deep = `{ ping(a: ${'['.repeat(1_100)}${']'.repeat(1_100)}) }`;
+		expect(await run({}, deep)).toBe('GRAPHQL_PARSE_FAILED at 1000');
+		expect(await run({ maxNesting: false }, deep)).not.toStartWith(
+			'GRAPHQL_PARSE_FAILED',
+		);
 		expect(await run({ limits: { nesting: 1 } }, nested)).toBe(
 			'GRAPHQL_PARSE_FAILED at 1',
 		);

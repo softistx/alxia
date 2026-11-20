@@ -21,9 +21,14 @@ const KEY = 'graxiaSocket';
 export function checkKeepAlive(options: GraphQLWsOptions): void {
 	const { keepAlive } = options;
 	if (keepAlive === undefined || keepAlive === false) return;
-	if (typeof keepAlive !== 'number' || !(keepAlive > 0)) {
+	const valid =
+		typeof keepAlive === 'number' &&
+		Number.isFinite(keepAlive) &&
+		keepAlive > 0 &&
+		keepAlive <= 2 ** 31 - 1;
+	if (!valid) {
 		throw new TypeError(
-			`graphql(app, { ws: { keepAlive: ${keepAlive} } }): keepAlive is the milliseconds between pings, a positive number, or false for none`,
+			`graphql(app, { ws: { keepAlive: ${keepAlive} } }): keepAlive is the milliseconds between pings, a positive number up to ${2 ** 31 - 1}, or false for none`,
 		);
 	}
 }
@@ -62,12 +67,7 @@ export function graphqlSocket(
 			graxia.websocket.open?.(socket.raw as never);
 		},
 		async message(socket: GraphQLSocket, message: unknown) {
-			// graxia reads text frames alone: a binary one is its text.
-			const text =
-				typeof message === 'string'
-					? message
-					: new TextDecoder().decode(message as ArrayBufferView);
-			await graxia.websocket.message?.(socket.raw as never, text as never);
+			await graxia.websocket.message?.(socket.raw as never, message as never);
 		},
 		async close(socket: GraphQLSocket, code: number, reason: string) {
 			await graxia.websocket.close?.(socket.raw as never, code, reason);

@@ -86,10 +86,17 @@ describe('a GraphQL app in dev', () => {
 	});
 
 	test('the IDE is still served to a browser at the endpoint', async () => {
-		const response = await app().request('/graphql', {
-			headers: { accept: BROWSER },
-		});
-		expect(response.status).toBe(200);
-		expect(await response.text()).toContain('GraphiQL');
+		const env = Bun.env.NODE_ENV;
+		Bun.env.NODE_ENV = 'development';
+		try {
+			const response = await app().request('/graphql', {
+				headers: { accept: BROWSER },
+			});
+			expect(response.status).toBe(200);
+			expect(await response.text()).toContain('GraphiQL');
+		} finally {
+			if (env === undefined) delete Bun.env.NODE_ENV;
+			else Bun.env.NODE_ENV = env;
+		}
 	});
 });

@@ -40,7 +40,7 @@ describe('the observers, absent or over HTTP', () => {
 		expect(await bare.flushed()).toEqual([]);
 	});
 
-	test.todo('over HTTP, as before: one line and one span per request, named for its operation (#867)', async () => {
+	test.todo('over HTTP, as before: one line and one span per request, named for its operation (#868)', async () => {
 		const { app, client, lines, flushed } = serve({
 			logger: true,
 			telemetry: true,

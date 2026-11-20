@@ -3,9 +3,12 @@
  * onto `createGraxia`'s, the legacy names (`maxTokens`, `maxNesting`,
  * `parseCache`, `maskedErrors`) kept, and the operation reporter.
  */
-import { apolloSandbox, graphiql } from '@graxia/graphiql';
+import type { GraxiaOptions } from '@graxia/core';
+import { type ExplorerOptions, explorerPlugins } from './explorer';
 import { reportsOperations } from './operation';
-import type { SandboxOptions } from './sandbox';
+import { rejectRemoved } from './removed';
+
+export type { RemovedOptions } from './removed';
 
 /** The cache sizes of the parse cache (graxia weighs by entries and ttl, not bytes). */
 export interface ParseCacheOptions {
@@ -27,111 +30,92 @@ export interface LegacyOptions {
 	readonly maskedErrors?: boolean;
 }
 
-interface Mapped {
-	readonly ide?: 'graphiql' | 'apollo-sandbox' | false | undefined;
-	readonly graphiql?: object | undefined;
-	readonly sandbox?: SandboxOptions | undefined;
+interface Wiring {
+	readonly ws: false | { keepAlive?: number | false | undefined };
+	readonly bodyLimit?: number | undefined;
 }
 
-export function graxiaOptions(
-	options: object,
-	extra: {
-		ws: false | { keepAlive?: number | false | undefined };
-		bodyLimit?: number | undefined;
+type Limits = NonNullable<GraxiaOptions['limits']>;
+type Caches = GraxiaOptions['caches'];
+type Subscriptions = NonNullable<GraxiaOptions['subscriptions']>;
+
+function limitsOf(
+	legacy: {
+		readonly maxTokens: number | false | undefined;
+		readonly maxNesting: number | false | undefined;
 	},
-): Record<string, any> {
+	bodyLimit: number | undefined,
+	limits: GraxiaOptions['limits'],
+): Limits {
+	return {
+		...(legacy.maxTokens === undefined ? {} : { tokens: legacy.maxTokens }),
+		...(legacy.maxNesting === undefined ? {} : { nesting: legacy.maxNesting }),
+		...(bodyLimit === undefined ? {} : { bodyBytes: bodyLimit }),
+		...limits,
+	};
+}
+
+function cachesOf(
+	parseCache: LegacyOptions['parseCache'],
+	caches: Caches,
+): Caches {
+	if (caches !== undefined) return caches;
+	if (parseCache === undefined || parseCache === false) {
+		return parseCache === false ? false : undefined;
+	}
+	return {
+		parse: {
+			...(parseCache.max === undefined ? {} : { max: parseCache.max }),
+			...(parseCache.ttl === undefined ? {} : { ttlMs: parseCache.ttl }),
+		},
+	};
+}
+
+function subscriptionsOf(ws: Wiring['ws']): Subscriptions {
+	if (ws === false) return { sse: true, ws: false };
+	const { keepAlive } = ws;
+	if (keepAlive === undefined) return { sse: true, ws: true };
+	return {
+		sse: true,
+		ws: { keepAliveMs: keepAlive === false ? 0 : Math.ceil(keepAlive) },
+	};
+}
+
+export function graxiaOptions(options: object, wiring: Wiring): GraxiaOptions {
+	rejectRemoved(options);
 	const {
 		maxTokens,
 		maxNesting,
 		parseCache,
 		maskedErrors,
 		ide,
-		graphiql: graphiqlOptions,
+		graphiql,
 		sandbox,
 		path: _path,
 		ws: _ws,
 		bodyLimit: _bodyLimit,
-		cors: _cors,
-		logging: _logging,
-		requestId: _requestId,
 		plugins = [],
 		limits,
 		caches,
 		...rest
-	} = options as Record<string, any> &
-		Mapped & {
-			maxTokens?: number | false;
-			maxNesting?: number | false;
-			parseCache?: false | ParseCacheOptions;
+	} = options as GraxiaOptions &
+		LegacyOptions &
+		ExplorerOptions & {
+			path?: unknown;
+			ws?: unknown;
+			bodyLimit?: unknown;
 		};
-	const explorer =
-		ide === 'apollo-sandbox'
-			? [
-					apolloSandbox({
-						enabled: true,
-						...(sandbox?.title === undefined ? {} : { title: sandbox.title }),
-						initialState: {
-							...(sandbox?.initialDocument === undefined
-								? {}
-								: { document: sandbox.initialDocument }),
-							...(sandbox?.initialHeaders === undefined
-								? {}
-								: { headers: sandbox.initialHeaders }),
-							...(sandbox?.includeCookies === undefined
-								? {}
-								: { includeCookies: sandbox.includeCookies }),
-						},
-					} as never),
-				]
-			: ide === false
-				? []
-				: [
-						graphiql({
-							...(ide === 'graphiql' ? { enabled: true } : {}),
-							...(graphiqlOptions ?? {}),
-						} as never),
-					];
 	return {
 		...rest,
 		path: false,
-		schema: (options as any).schema,
-		plugins: [...plugins, ...explorer, reportsOperations()],
-		limits: {
-			...(maxTokens === undefined ? {} : { tokens: maxTokens }),
-			...(maxNesting === undefined ? {} : { nesting: maxNesting }),
-			...(extra.bodyLimit === undefined ? {} : { bodyBytes: extra.bodyLimit }),
-			...limits,
-		},
-		caches:
-			caches ??
-			(parseCache === false
-				? false
-				: parseCache === undefined
-					? undefined
-					: {
-							parse: {
-								...(parseCache.max === undefined
-									? {}
-									: { max: parseCache.max }),
-								...(parseCache.ttl === undefined
-									? {}
-									: { ttlMs: parseCache.ttl }),
-							},
-						}),
+		plugins: [
+			...plugins,
+			...explorerPlugins({ ide, graphiql, sandbox }),
+			reportsOperations(),
+		],
+		limits: limitsOf({ maxTokens, maxNesting }, wiring.bodyLimit, limits),
+		caches: cachesOf(parseCache, caches),
 		...(maskedErrors === false ? { maskErrors: false } : {}),
-		subscriptions: {
-			sse: true,
-			ws:
-				extra.ws === false
-					? false
-					: extra.ws.keepAlive === undefined
-						? true
-						: {
-								keepAliveMs:
-									extra.ws.keepAlive === false
-										? 0
-										: Math.ceil(extra.ws.keepAlive),
-							},
-		},
-	};
+		subscriptions: subscriptionsOf(wiring.ws),
+	} as GraxiaOptions;
 }

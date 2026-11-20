@@ -28,8 +28,6 @@ symptom.
 
 **Responses**
 
-- [`x-request-id` echoed, or `Request processed` logged, on Yoga 6](#x-request-id-echoed-or-request-processed-logged-on-yoga-6)
-- [`log.child is not a function`](#logchild-is-not-a-function)
 - [`200 {"errors":[{"message":"Unexpected error.", … "code":"INTERNAL_SERVER_ERROR"}}]}`](#200-errorsmessageunexpected-error--codeinternal_server_error)
 - [`403 Required CSRF header(s) not present` from the test client](#403-required-csrf-headers-not-present-from-the-test-client)
 - [`PersistedQueryNotFound` or `PersistedQueryOnly`](#persistedquerynotfound-or-persistedqueryonly)
@@ -92,25 +90,25 @@ app that leaves `ws` off never needs it, so it is not installed with
 bun add graphql-ws
 ```
 
-## Same origin
+## CSRF
 
-### `Cross-origin requests are not allowed`
+### `CSRF_HEADER_REQUIRED`
 
-A request was answered 403 `FORBIDDEN` by `sameOrigin`. Its `Origin` is not the
-endpoint's host (behind a proxy that rewrites the host, or from a trusted
-sibling or a CORS-enabled origin), or it is a `POST` that is not
-`application/json`. Name the origin, or send JSON:
+A `GET`, or a `POST` that is not JSON, was answered 403: it carries none of
+the CSRF headers graxia asks for by default. Send one of `x-graphql-csrf`,
+`graphql-require-preflight`, `apollo-require-preflight` or
+`x-apollo-operation-name`, or set `csrf: false` on `graphql()`.
 
-```ts
-import { sameOrigin } from '@alxia/graphql';
+### `sameOrigin` or `renderSandbox` is not exported
 
-sameOrigin({ allow: ['https://app.example.com'] }); // or { json: false }
-```
+Both were removed with Yoga. The origin check is graxia's `csrf` option, on
+by default; the Sandbox page is `ide: 'apollo-sandbox'`.
 
-### `sameOrigin({ allow }): "…" is neither an origin nor a host`
+### `graphql(app, { logging })`, `requestId` or `cors` throws a `TypeError`
 
-An `allow` entry is empty or an origin that does not parse. Give
-`https://app.example.com` or `app.example.com`.
+These options were Yoga's and are gone. Unexpected failures go to
+`onUnexpected` (`console.error`, off in production); log requests with
+`@alxia/logger`; mount `@alxia/cors` on the app before `graphql()`.
 
 ## Types
 
@@ -489,42 +487,6 @@ a fraction, `NaN` or a string.
 **Why:** `maxNesting` is a count of nesting levels.
 
 **Fix:** a positive whole number, or `false` for no limit.
-
-### `x-request-id` echoed, or `Request processed` logged, on Yoga 6
-
-**When:** with `@alxia/graphql` 0.13.0 and below on `graphql-yoga` 6, a request
-carrying `x-request-id: forged` is answered with that header and logged with
-`requestId: "forged"`, and every request logs an INFO `Request processed` line.
-
-**Why:** Yoga 6 trusts the incoming header by default and logs at INFO when
-`logging` is not set. Yoga 5 has no request id option, and logs no such line.
-
-**Fix:** upgrade `@alxia/graphql`. The endpoint passes `requestId: false` (the
-app issues its own id) and defaults `logging` to `'warn'` on both majors (Yoga 5 ignores `requestId`;
-on either, Yoga's info lines are gone unless asked for). To get Yoga's id
-back, pass `requestId: true` (the header stays untrusted) or an object; to get
-the INFO line, pass `logging: true` or `'info'`.
-
-### `log.child is not a function`
-
-**When:** every request answers 500 with `TypeError: serverContext.log.child is
-not a function`, on `graphql-yoga` 6, with a custom `logging` such as
-`{ debug() {}, info() {}, warn() {}, error() {} }`.
-
-**Why:** Yoga 6 scopes a logger to each request with `log.child(...)`, so a
-custom `logging` must be a `@graphql-hive/logger` `Logger`. Yoga 5 took any
-object with `debug`, `info`, `warn` and `error`. `logging: false`, a level
-and `true` work on both.
-
-**Fix:** give a `Logger` (it also works on Yoga 5):
-
-```ts
-import { Logger } from '@graphql-hive/logger';
-
-graphql(app, { schema, logging: new Logger({ level: 'warn' }) });
-```
-
-Or turn Yoga's logger off: `graphql(app, { schema, logging: false })`.
 
 ### `200 {"errors":[{"message":"Unexpected error.", … "code":"INTERNAL_SERVER_ERROR"}}]}`
 

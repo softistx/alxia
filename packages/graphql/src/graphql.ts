@@ -6,10 +6,15 @@ import {
 	type GraxiaOptions,
 	type GraxiaPlugin,
 } from '@graxia/core';
+import type { GraphiQLOptions } from '@graxia/graphiql';
 import type { GraphQLSchema } from 'graphql';
 import { declareEndpoint } from './endpoint';
 import { graphqlHandler } from './handler';
-import { graxiaOptions, type LegacyOptions } from './options';
+import {
+	graxiaOptions,
+	type LegacyOptions,
+	type RemovedOptions,
+} from './options';
 import type { SandboxOptions } from './sandbox';
 import { checkKeepAlive, type GraphQLWsOptions, graphqlSocket } from './ws';
 
@@ -64,7 +69,8 @@ export interface GraphQLOptions<
 			GraxiaOptions<ServerContext<Ctx>, GraphQLSchema, any, Made>,
 			Passed
 		>,
-		LegacyOptions {
+		LegacyOptions,
+		RemovedOptions {
 	readonly schema: GraphQLSchema & { readonly '~context'?: SchemaCtx };
 	readonly context?: (
 		init: ContextInit<ServerContext<Ctx>>,
@@ -73,7 +79,7 @@ export interface GraphQLOptions<
 	readonly limits?: GraxiaOptions['limits'];
 	readonly caches?: GraxiaOptions['caches'];
 	readonly ide?: 'graphiql' | 'apollo-sandbox' | false;
-	readonly graphiql?: object;
+	readonly graphiql?: GraphiQLOptions | false;
 	readonly sandbox?: SandboxOptions;
 	readonly path?: Path;
 	readonly ws?: boolean | GraphQLWsOptions;

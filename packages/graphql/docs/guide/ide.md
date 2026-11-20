@@ -2,8 +2,7 @@
 
 This page covers what a browser gets when it opens the endpoint — Yoga's
 GraphiQL, Apollo Sandbox, or nothing — their options, the
-`Content-Security-Policy` each loads under, and `renderSandbox` for serving
-the Sandbox yourself.
+`Content-Security-Policy` each loads under.
 
 ```ts
 import { alxia } from '@alxia/core';
@@ -128,7 +127,7 @@ into the page's HTML and script, so a title or document from configuration
 cannot break out of it.
 
 The page loads the Sandbox's script from Apollo's CDN and frames
-`sandbox.embed.apollographql.com`; it is sent with `SANDBOX_POLICY`:
+`sandbox.embed.apollographql.com`; it is sent with `sandboxContentSecurityPolicy()` from `@graxia/graphiql`:
 
 ```text
 default-src 'self'; script-src 'self' 'unsafe-inline' https://embeddable-sandbox.cdn.apollographql.com; style-src 'self' 'unsafe-inline'; frame-src https://sandbox.embed.apollographql.com; img-src 'self' data: https:; connect-src 'self'
@@ -156,40 +155,6 @@ const app = alxia()
 	.use(defaultPolicy)
 	.plugin((app) => graphql(app, { schema }));
 ```
-
-## `renderSandbox`
-
-```ts no-check
-function renderSandbox(endpoint: string, options?: SandboxOptions): string;
-const SANDBOX_POLICY: string;
-```
-
-The page `ide: 'apollo-sandbox'` serves, as an HTML string, for a Sandbox
-you serve yourself: at another path than the endpoint, or pointed at
-another server. `endpoint` is a URL, or a path the page resolves in the
-browser against its own address — so `'/graphql'` is asked over `https`
-when the page was opened over `https`, proxy or not. Send it with
-`SANDBOX_POLICY`:
-
-```ts
-import { alxia } from '@alxia/core';
-import { graphql, renderSandbox, SANDBOX_POLICY } from '@alxia/graphql';
-
-const app = alxia()
-	.plugin((app) => graphql(app, { schema, ide: false }))
-	.get('/explorer', ({ reply }) =>
-		reply(200, renderSandbox('/graphql', { title: 'Users API' }), {
-			headers: {
-				'content-type': 'text/html;charset=utf-8',
-				'content-security-policy': SANDBOX_POLICY,
-			},
-		}),
-	);
-```
-
-Pass the path the browser sees when a proxy serves the app under one of its
-own — `renderSandbox('/v1/graphql')` — and a full URL for an endpoint on
-another server: `renderSandbox('https://api.example.com/graphql')`.
 
 ## See also
 

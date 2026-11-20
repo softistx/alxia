@@ -2,7 +2,7 @@
  * `ws`'s options on a real server: a socket at a path of its own, run by
  * the endpoint's one Yoga — its plugins set up once — under a group's
  * prefix too; `keepAlive`'s pings, none with `false`, and a value that
- * would ping in a loop refused; and a message sent as a binary frame.
+ * would ping in a loop refused; and a binary frame refused.
  */
 import { afterEach, describe, expect, test } from 'bun:test';
 import { alxia } from '@alxia/core';
@@ -111,22 +111,29 @@ describe('graphql({ ws: { keepAlive } })', () => {
 	});
 
 	test('a value that is not a positive number is refused where graphql() is declared', () => {
-		for (const keepAlive of [0, -1, Number.NaN]) {
+		for (const keepAlive of [0, -1, Number.NaN, Infinity, 2 ** 31]) {
 			expect(() =>
 				alxia().plugin((app) => graphql(app, { schema, ws: { keepAlive } })),
 			).toThrow(
-				`graphql(app, { ws: { keepAlive: ${keepAlive} } }): keepAlive is the milliseconds between pings, a positive number, or false for none`,
+				`graphql(app, { ws: { keepAlive: ${keepAlive} } }): keepAlive is the milliseconds between pings, a positive number up to 2147483647, or false for none`,
 			);
 		}
 	});
 
-	test('a message sent as a binary frame is read as text', async () => {
-		const { socket, received } = await opened(serve({})('/api/graphql'));
-		socket.send(new TextEncoder().encode('{"type":"connection_init"}'));
-		while (received.length === 0) await Bun.sleep(5);
-		expect(JSON.parse(received[0] as string)).toEqual({
-			type: 'connection_ack',
+	test('the largest keepAlive is accepted', () => {
+		expect(() =>
+			alxia().plugin((app) =>
+				graphql(app, { schema, ws: { keepAlive: 2 ** 31 - 1 } }),
+			),
+		).not.toThrow();
+	});
+
+	test('a message sent as a binary frame closes the socket with 4400, as graxia does', async () => {
+		const { socket } = await opened(serve({})('/api/graphql'));
+		const closed = new Promise<number>((resolve) => {
+			socket.addEventListener('close', (event) => resolve(event.code));
 		});
-		socket.close();
+		socket.send(new TextEncoder().encode('{"type":"connection_init"}'));
+		expect(await closed).toBe(4400);
 	});
 });

@@ -20,7 +20,6 @@ const app = alxia().plugin((app) =>
 		schema,
 		plugins: [useExecutionCancellation()], // stop resolvers when the client goes away
 		batching: { limit: 5 },
-		logging: Bun.env['NODE_ENV'] === 'production' ? 'warn' : 'debug',
 	}),
 );
 ```
@@ -38,7 +37,7 @@ owns:
 | `schema` | required, and checked against the app's context ([The typed context](context.md)) |
 
 Everything else — `plugins`, `context`, `maskedErrors`, `batching`,
-`logging`, `landingPage`, `healthCheckEndpoint`, `parserAndValidationCache`,
+`landingPage`, `healthCheckEndpoint`, `parserAndValidationCache`,
 `multipart`… — goes to `createYoga` as it is, with Yoga's defaults. Its
 reference is [Yoga's documentation](https://the-guild.dev/graphql/yoga-server/docs).
 
