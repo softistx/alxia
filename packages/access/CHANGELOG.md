@@ -1,5 +1,12 @@
 # @alxia/access
 
+## 0.2.4
+
+### Patch Changes
+
+- Updated dependencies [[`2cc502f`](https://github.com/softistx/alxia/commit/2cc502f4dce8bfec9c5596af118bcb4a35f69334)]:
+  - @alxia/modules@0.5.0
+
 ## 0.2.3
 
 ### Patch Changes
