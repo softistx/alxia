@@ -108,6 +108,8 @@ export function graxiaOptions(options: object, wiring: Wiring): GraxiaOptions {
 			bodyLimit?: unknown;
 		};
 	return {
+		// @alxia/telemetry spans the operations; graxia's own would double them.
+		telemetry: false,
 		...rest,
 		path: false,
 		plugins: [

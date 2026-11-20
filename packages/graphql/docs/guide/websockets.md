@@ -177,10 +177,15 @@ const app = alxia()
   (in `errors[]`), a document that does not validate, a subscription that
   failed. A message that does not parse names no operation, and is not
   told.
+- graxia's own spans are off by default (`telemetry: false`), so an operation
+  is one span, `@alxia/telemetry`'s; pass `telemetry` to `graphql()` to turn
+  graxia's back on.
 - Without either observer, nothing is told, and the operations run as
   they do.
 
-`graphql()` tells them with core's `startOperation`, and they subscribe
+`graphql()` tells them with core's `startOperation`, from a graxia plugin on
+`onExecute` and `onSubscribe` (a query or mutation ends with its result, a
+subscription when its `signal` aborts), and they subscribe
 during the upgrade with `onOperation`: no package imports another
 ([core's plugin guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/writing-a-plugin.md)).
 

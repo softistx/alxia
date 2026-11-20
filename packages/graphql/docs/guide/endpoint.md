@@ -164,9 +164,9 @@ the replies of the middlewares before them — a guard's `401`, say.
 ## The operation in the log and the trace
 
 Every call is a `POST /graphql`, so the route alone cannot tell `GetNotes`
-from `AddNote`. For each operation Yoga executes or subscribes to,
+from `AddNote`. For each operation graxia executes or subscribes to,
 `graphql()` reports its type and name to the middlewares around it
-(`reportOperation` of `@alxia/core`, a Yoga plugin it adds after yours),
+(`reportOperation` of `@alxia/core`, a graxia plugin it adds after yours),
 and no package imports another: `@alxia/logger` adds `operationName` and
 `operationType` to the request's line, and `@alxia/telemetry` names its
 span `query GetNotes` with `graphql.operation.name` and

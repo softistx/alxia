@@ -7,6 +7,7 @@
 import type { BaseContext, NextFunction, RoutePath, Socket } from '@alxia/core';
 import type { Graxia } from '@graxia/core';
 import { serverContext } from './handler';
+import { upgraded } from './operation';
 
 export interface GraphQLWsOptions {
 	/** Where a client opens its socket. The endpoint's own path by default. */
@@ -49,11 +50,9 @@ export function graphqlSocket(
 				return true;
 			},
 		};
-		const refused = await (graxia.upgrade as any)(
-			ctx.request,
-			standIn,
-			serverContext(ctx as never),
-		);
+		const host = serverContext(ctx as never);
+		upgraded(ctx.request, host);
+		const refused = await (graxia.upgrade as any)(ctx.request, standIn, host);
 		if (refused !== undefined || captured === undefined) return refused;
 		for (const [name, value] of new Headers(captured.headers)) {
 			ctx.set.headers.set(name, value);
