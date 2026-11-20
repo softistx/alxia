@@ -64,7 +64,8 @@ cast is needed. A field defined twice **throws** a `GraxiaConfigError` naming
 and returns an array, each map wrapped on its own.
 
 `createSchema` also adds the `@cost` and `@listSize` directives (for the
-operation cost) and `@defer` and `@stream` to the schema. A `schema.graphql`
+operation cost) and, unless `incremental: false`, `@defer` and `@stream` to the
+schema (a directive the SDL already declares is kept). A `schema.graphql`
 printed from the Yoga schema, or a snapshot of it, no longer matches: print it
 again from the new schema and commit the result.
 
@@ -209,9 +210,9 @@ that offers no subprotocol now gets an HTTP 400 at the upgrade. See
 - A binary frame is refused: the socket closes with `4400`, so send text
   frames ([troubleshooting](troubleshooting.md#a-websocket-closes-with-4400-after-the-first-message)).
 - A subscription sent as a plain JSON `POST` (no `Accept: text/event-stream`)
-  gets a 200 with a `SUBSCRIPTION_NOT_SUPPORTED` error naming the transports
-  that are on ([troubleshooting](troubleshooting.md#subscriptions-are-not-supported-over-this-transport-subscriptionssse-is-false)). Clients must ask for the
-  event stream or use the WebSocket.
+  is refused with a `SUBSCRIPTION_NOT_SUPPORTED` error whose message names the
+  transports that are on. Clients must send `Accept: text/event-stream` or use
+  the WebSocket.
 
 ## IDE
 
@@ -276,7 +277,8 @@ prefix, `GraphQLContext<typeof app>`, `oncePerRequest`, `freshPerMutation`,
    `@graxia/graphiql`; add `@graxia/envelop` only to use Envelop plugins.
 3. Import `createSchema` from `@graxia/core` and curry it: `createSchema<Ctx>()({ … })`;
    pass several resolver maps as an array, not a cast; print `schema.graphql`
-   again (graxia adds `@cost`, `@listSize`, `@defer`, `@stream`).
+   again (graxia adds `@cost`, `@listSize` and, unless `incremental: false`,
+   `@defer`, `@stream`).
 4. Annotate the `context` option's argument with `ServerContext`, and read the
    app's values from `serverContext`.
 5. Rewrite each Yoga plugin (`definePlugin`) or wrap it (`fromEnvelop`), the
