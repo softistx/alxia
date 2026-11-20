@@ -88,15 +88,17 @@ declare module '@alxia/modules' {
 		collection: CollectionConfig; // collections, coreCollections
 		scope: Scope; // what a job's run receives
 		duration: Duration; // a job's backoff.base
+		resolvers: Resolvers<Ctx>; // resolvers, e.g. graxia's resolver map
 	}
 }
 
 migrationsOf(modules); // Migration[], no cast
 collectionsOf(modules); // Record<string, CollectionConfig>
 jobsOf(modules)[0].job.run; // (scope: Scope, now: Date) => Promise<unknown>
+resolversOf(modules); // Resolvers<Ctx>[], no cast
 ```
 
-`Migration`, `CollectionConfig`, `Scope` and `Duration` above are the host's
+`Migration`, `CollectionConfig`, `Scope`, `Duration` and `Resolvers` above are the host's
 own types; the package defines none. A registered `collection` type must accept
 the collections of the kernel modules the host registers too (for example
 `eventsModule`'s `_outbox` and `_inbox`), or their manifests stop compiling.
@@ -111,6 +113,7 @@ existing code compiles unchanged. A registered slot is checked in
 | Reader | Returns |
 | --- | --- |
 | `typeDefsOf`, `codesOf` | the lists concatenated in order |
+| `resolversOf` | the resolver maps in order, modules without any left out: `createSchema()({ typeDefs, resolvers: resolversOf(modules) })` takes it as is |
 | `permissionsOf` | every permission once |
 | `defaultGrantsOf` | permissions by role, merged across modules |
 | `collectionsOf`, `coreCollectionsOf` | collections by name |

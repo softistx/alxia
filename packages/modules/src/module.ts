@@ -34,8 +34,9 @@ export interface ModuleDefinition<Name extends string = string> {
 	coreCollections?: Readonly<Record<string, SlotOf<'collection', unknown>>>;
 	// The module's GraphQL SDL, one string per file.
 	typeDefs?: readonly string[];
-	// The module's resolvers, as the host's GraphQL layer types them.
-	resolvers?: Readonly<Record<string, unknown>>;
+	// The module's resolvers: the host's registered `resolvers` slot (graxia's
+	// `Resolvers<Ctx>`, say), else an open map.
+	resolvers?: SlotOf<'resolvers', Readonly<Record<string, unknown>>>;
 	// What the module's service is, built per request from the request's scope.
 	services?: (scope: never) => unknown;
 	// Permissions the module declares, each `<area>:read` or `<area>:manage`

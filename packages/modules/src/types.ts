@@ -18,6 +18,7 @@ import type { Module } from './module';
 //       collection: CollectionConfig; // collections, coreCollections
 //       scope: Scope;                // what a job's `run` receives
 //       duration: Duration;          // a job's `backoff.base`
+//       resolvers: Resolvers<Ctx>;   // `resolvers`, graxia's resolver map
 //     }
 //   }
 // biome-ignore lint/suspicious/noEmptyInterface: an interface, to be merged
@@ -26,7 +27,7 @@ export interface Register {}
 // What a slot is: the type the host registered, or `Fallback` (`unknown`, a
 // `string` for `duration`, `never` for `scope`) when it registered none.
 export type SlotOf<
-	Key extends 'migration' | 'collection' | 'scope' | 'duration',
+	Key extends 'migration' | 'collection' | 'scope' | 'duration' | 'resolvers',
 	Fallback,
 > = Key extends keyof Register ? Register[Key] : Fallback;
 

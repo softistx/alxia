@@ -5,6 +5,7 @@ import {
 	defineModule,
 	type jobsOf,
 	type migrationsOf,
+	resolversOf,
 } from '@alxia/modules';
 
 // Type-level regression for typed manifest slots: the host registers them
@@ -19,6 +20,13 @@ interface CollectionConfig {
 interface Scope {
 	organizationId: string;
 }
+// Stands for graxia's `Resolvers<Ctx>` (an index of per-type field maps);
+// the package never imports it.
+interface Resolvers {
+	[type: string]: {
+		[field: string]: (parent: any, args: any, ctx: { id: string }) => unknown;
+	};
+}
 type Duration = `${number}${'s' | 'm' | 'h'}`;
 
 declare module '@alxia/modules' {
@@ -27,6 +35,7 @@ declare module '@alxia/modules' {
 		collection: CollectionConfig;
 		scope: Scope;
 		duration: Duration;
+		resolvers: Resolvers;
 	}
 }
 
@@ -100,6 +109,25 @@ defineModule({
 			run: async (scope: number) => scope,
 		},
 	},
+});
+
+// graxia's `createSchema()({ resolvers })` takes `R | readonly R[]`.
+declare function createSchema(options: {
+	resolvers?: Resolvers | readonly Resolvers[];
+}): void;
+
+const withResolvers = defineModule({
+	name: 'with-resolvers',
+	resolvers: { Query: { notes: (_parent, _args, ctx) => ctx.id } },
+});
+
+assert<Equal<ReturnType<typeof resolversOf>, Resolvers[]>>();
+createSchema({ resolvers: resolversOf([withResolvers, items]) });
+
+defineModule({
+	name: 'bad-resolvers',
+	// @ts-expect-error a resolver map is an index of per-type field maps
+	resolvers: { Query: 1 },
 });
 
 export { items };

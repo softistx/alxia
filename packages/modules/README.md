@@ -92,12 +92,12 @@ rest of the package is plain TypeScript.
 | --- | --- |
 | `defineModule(definition)` | the manifest, frozen, with its literal type kept |
 | `resolveModules(list)` | checks the list and returns it in dependency order; throws `ModuleGraphError` |
-| `typeDefsOf`, `codesOf`, `permissionsOf`, `emitsOf`, `defaultGrantsOf`, `collectionsOf`, `coreCollectionsOf`, `migrationsOf`, `coreMigrationsOf`, `jobsOf`, `textsOf` | what the host reads from a resolved list |
+| `typeDefsOf`, `codesOf`, `permissionsOf`, `emitsOf`, `defaultGrantsOf`, `collectionsOf`, `coreCollectionsOf`, `migrationsOf`, `coreMigrationsOf`, `jobsOf`, `textsOf`, `resolversOf` | what the host reads from a resolved list |
 | `assertBoundaries(registry, glob \| config, options)` | a test helper: throws listing every import that breaks the boundaries, with its rule (Bun only); `config` is `{ root, roots, layers, aliases }` |
 | `boundaryViolations(files, registry, options)`, `importsOf(text)` | the pure checker, and the import scanner it uses |
 | `assertJobQueues(jobs, hasQueue)` | throws `ModuleGraphError` `modules.job-without-queue` for each module whose jobs the host has no queue for, naming the module and its jobs; `hasQueue(module)` is the host's lookup |
 | `ModuleGraphError`, `ModuleGraphErrorCode` | the error `resolveModules` and the readers throw: a `code` (`modules.duplicate-module`, `modules.unknown-dependency`, `modules.dependency-cycle`, `modules.duplicate-declaration`, `modules.job-without-queue`) and a message. `permissionsOf`, `emitsOf` and `jobsOf` throw it for a permission, an event type or a qualified job name two modules declare, never merging silently |
-| `Register` | merged by the app to name its registry and to type the slots `migration`, `collection`, `scope` and `duration` once |
+| `Register` | merged by the app to name its registry and to type the slots `migration`, `collection`, `scope`, `duration` and `resolvers` once |
 | `ModuleMongo`, `ModuleHandle`, `ModuleCoreMongo`, `ModuleCoreHandle`, `ModuleName`, `CollectionsOf`, `CoreCollectionsOf`, `ViewOf`, `Registered`, `SlotOf`, `JobScope` | the types derived from the registry |
 | `Module`, `ModuleDefinition`, `ModuleJob`, `NamedJob`, `BoundaryOptions`, `BoundaryConfig`, `BoundaryRoot`, `BoundaryCheck`, `BoundaryViolation` | the other types |
 

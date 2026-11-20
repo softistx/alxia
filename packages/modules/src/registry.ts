@@ -100,6 +100,17 @@ function mergeRecords<T>(
 export const typeDefsOf = (modules: readonly Module[]): string[] =>
 	modules.flatMap((module) => module.typeDefs ?? []);
 
+// The modules' resolver maps, in order, those without resolvers left out.
+// Typed by the registered `resolvers` slot, so a graxia `createSchema()`
+// takes the array as is: `resolvers: resolversOf(modules)`.
+export const resolversOf = (
+	modules: readonly Module[],
+): SlotOf<'resolvers', Readonly<Record<string, unknown>>>[] =>
+	modules.flatMap(
+		(module): SlotOf<'resolvers', Readonly<Record<string, unknown>>>[] =>
+			module.resolvers ? [module.resolvers] : [],
+	);
+
 export const codesOf = (modules: readonly Module[]): string[] =>
 	modules.flatMap((module) => module.codes ?? []);
 
