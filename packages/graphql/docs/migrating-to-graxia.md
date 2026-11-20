@@ -26,7 +26,7 @@ bun add graphql@^17.1.0
 
 | Before | After |
 | --- | --- |
-| `graphql-yoga` | `@graxia/core` `^0.10.0` (0.10 sets the HTTP status from errors again) |
+| `graphql-yoga` | `@graxia/core` `^0.10.0 \|\| ^0.11.0` (0.10 sets the HTTP status from errors again) |
 | `graphql-ws` (for `ws`) | nothing: graxia speaks `graphql-transport-ws` |
 | bundled GraphiQL of Yoga | `@graxia/graphiql` `^0.2.4` (required) |
 | Envelop plugins | not a peer: install `@graxia/envelop` yourself to use Envelop plugins |
@@ -126,13 +126,13 @@ export const plugins = [fromEnvelop([useDepthLimit({ maxDepth: 8 })])];
 ```
 
 **Janus.** `useJanus()` was a Yoga plugin. Use `@softistx/janus-graphql`
-`>=0.36.0` and its `/graxia` entry, `janusGraxia(options)`, in `plugins`.
+`^0.36.1` (or later) and its `/graxia` entry, `janusGraxia(options)`, in `plugins`.
 `fromEnvelop` refuses the old plugin at boot, since it relies on Yoga's
 `onResponse` hook; wrapping it is not a way around.
 
-<!-- Temporary, until nxgt-janus#1003 is released -->
-`@softistx/janus-graphql` 0.36.0 still declares `@graxia/core ^0.9.0`; expect a
-peer warning until its next release.
+<!-- Temporary, until nxgt-janus#1005 is released -->
+`@softistx/janus-graphql` 0.36.1 declares `@graxia/core ^0.9.0 || ^0.10.0`; on
+`@graxia/core` 0.11, expect a harmless peer warning until its next release.
 
 ```diff
 -import { useJanus } from '@softistx/janus-graphql';
@@ -217,9 +217,10 @@ GraphiQL comes from `@graxia/graphiql`, a required peer; `ide`, `graphiql` and
   `@graxia/core` (or a `GraphQLError`) for what a client may read.
 - `extensions.http.status` and `extensions.http.headers` on an error set the
   HTTP response again, as under Yoga (`@graxia/core` 0.10, graxia#147), for a
-  single operation answered as plain JSON; a subscription that fails before
-  its first event is not covered yet (graxia#150)
-  <!-- Temporary, until graxia#150 -->. `errorHttp: false` turns it off:
+  single operation answered as plain JSON. The first event of a subscription
+  refused before its stream opens honours it too, from `@graxia/core` 0.11.0:
+  the answer is an event-stream response carrying the status and headers;
+  `spec: true` drops the status there, as in Yoga. `errorHttp: false` turns it off:
   the media type decides and `extensions` are untouched. The app's layers still
   answer an auth error before.
 - Server code reading `error.extensions['http']` needs index access once
