@@ -1,5 +1,12 @@
 # @alxia/di
 
+## 0.2.9
+
+### Patch Changes
+
+- Updated dependencies [[`164a808`](https://github.com/softistx/alxia/commit/164a808cd78c29cb538e468e5669e12069808c32)]:
+  - @alxia/core@0.26.0
+
 ## 0.2.8
 
 ### Patch Changes

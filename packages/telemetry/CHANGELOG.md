@@ -1,5 +1,13 @@
 # @alxia/telemetry
 
+## 0.9.3
+
+### Patch Changes
+
+- [#884](https://github.com/softistx/alxia/pull/884) [`ca1a821`](https://github.com/softistx/alxia/commit/ca1a8212c9d9989429f1f192db26e7d8a152abe9) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Accepts @softistx/telemetry ^0.5.0 as peer.
+- Updated dependencies [[`164a808`](https://github.com/softistx/alxia/commit/164a808cd78c29cb538e468e5669e12069808c32)]:
+  - @alxia/core@0.26.0
+
 ## 0.9.2
 
 ### Patch Changes

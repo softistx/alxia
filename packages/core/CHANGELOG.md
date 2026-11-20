@@ -1,5 +1,11 @@
 # @alxia/core
 
+## 0.26.0
+
+### Minor Changes
+
+- [#863](https://github.com/softistx/alxia/pull/863) [`164a808`](https://github.com/softistx/alxia/commit/164a808cd78c29cb538e468e5669e12069808c32) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `dayIn(timeZone, now?)`, the `YYYY-MM-DD` an instant falls on in an IANA time zone, and `startOfDayIn(timeZone, now?)`, the instant that day began there (DST-safe).
+
 ## 0.25.0
 
 ### Minor Changes
