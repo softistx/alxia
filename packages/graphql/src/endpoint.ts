@@ -36,7 +36,9 @@ export function declareEndpoint(
 	let mounted: Mounted | undefined;
 	// The GET just declared has the POST's scope, so the limit an earlier
 	// `bodyLimit()` gave it is read from it: it is the one graxia enforces.
-	route.get(path, (ctx: never) => (mounted as Mounted).handler(ctx));
+	route.get(path, function graphql(ctx: never) {
+		return (mounted as Mounted).handler(ctx);
+	});
 	const inherited = app.routes.at(-1)?.bodyLimit;
 	mounted = mount(bodyLimit ?? inherited ?? DEFAULT_BODY_LIMIT);
 	route.post(path, { bodyLimit: HOST_LIMIT_OFF }, mounted.handler);
