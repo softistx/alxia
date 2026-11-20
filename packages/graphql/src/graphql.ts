@@ -1,17 +1,19 @@
 import type { Alxia, BaseContext, Empty, RoutePath } from '@alxia/core';
-import type {
-	GraphQLSchemaWithContext,
-	YogaInitialContext,
-	YogaServerOptions,
-} from 'graphql-yoga';
+import {
+	type ContextInit,
+	type CoreContext,
+	createGraxia,
+	type GraxiaOptions,
+	type GraxiaPlugin,
+} from '@graxia/core';
+import type { GraphQLSchema } from 'graphql';
 import { declareEndpoint } from './endpoint';
-import { graphqlHandler, type YogaContext } from './handler';
-import type { ParseCacheOptions } from './parse-limits';
+import { graphqlHandler } from './handler';
+import { graxiaOptions, type LegacyOptions } from './options';
 import type { SandboxOptions } from './sandbox';
-import { type GraphQLWsOptions, graphqlSocket } from './ws';
-import { yogaFor } from './yoga';
+import { checkKeepAlive, type GraphQLWsOptions, graphqlSocket } from './ws';
 
-/** The parts of a route's context Yoga owns, or that mean nothing to a resolver. */
+/** The parts of a route's context graxia owns, or that mean nothing to a resolver. */
 type RouteOnly =
 	| 'params'
 	| 'query'
@@ -22,121 +24,62 @@ type RouteOnly =
 	| 'redirect';
 
 /**
- * What alxia hands Yoga for each request: the context its middlewares built —
- * `user`, `db`, `log`… — with `request`, `url`, `ip` and `set`, through
- * which a resolver sets a cookie or a header on the response.
+ * What alxia hands graxia for each request as its `serverContext`: the
+ * context its middlewares built with `request`, `url`, `ip` and `set`.
  */
 export type ServerContext<Ctx> = Omit<BaseContext & Ctx, RouteOnly>;
 
-/**
- * What an operation over WebSocket adds to its context (`ws` on): the
- * `connectionParams` the client sent when it connected. `undefined` over
- * HTTP, and for a client that sent none.
- */
+/** What an operation over WebSocket adds to its context: the client's `connectionParams`. */
 export interface GraphQLWsContext {
 	readonly connectionParams?: Readonly<Record<string, unknown>>;
 }
 
 /**
- * What a resolver reads as its context: Yoga's own, the app's, what
- * the `context` option adds, and over WebSocket the `connectionParams`. Type a schema with it:
- *
- * ```ts
- * const base = alxia().use(bearer({ jwt }));
- * const schema = createSchema<GraphQLContext<typeof base>>({ ... });
- * ```
+ * What a resolver reads as its context: graxia's `signal`, the app's, what
+ * the `context` option adds, and over WebSocket the `connectionParams`.
  */
 export type GraphQLContext<App, UserContext = Empty> = App extends {
 	readonly '~context': infer Ctx;
 }
-	? YogaInitialContext & ServerContext<Ctx> & GraphQLWsContext & UserContext
-	: // Not `never`: a schema typed with `never` would let every resolver
-		// read anything until `graphql()` refused it.
-		{
+	? CoreContext & ServerContext<Ctx> & GraphQLWsContext & UserContext
+	: {
 			readonly '~error': 'GraphQLContext needs the type of an app: GraphQLContext<typeof app>';
 		};
 
+type Passed =
+	| 'path'
+	| 'schema'
+	| 'context'
+	| 'subscriptions'
+	| 'plugins'
+	| 'limits'
+	| 'caches';
+
 export interface GraphQLOptions<
-	ServerCtx extends YogaContext,
-	UserCtx extends YogaContext,
+	Ctx,
 	Path extends RoutePath,
 	SchemaCtx = unknown,
+	Made extends object = object,
 > extends Omit<
-		YogaServerOptions<ServerCtx, UserCtx>,
-		'graphqlEndpoint' | 'cors' | 'schema' | 'graphiql'
-	> {
-	/**
-	 * What a browser gets at the endpoint: Yoga's GraphiQL, Apollo Sandbox,
-	 * or nothing. By default, GraphiQL in the serving app's dev alone
-	 * (`isDev`: `alxia({ dev })`, else `NODE_ENV=development`), nothing
-	 * otherwise; `graphiql` or `apollo-sandbox` serves one everywhere.
-	 */
+			GraxiaOptions<ServerContext<Ctx>, GraphQLSchema, any, Made>,
+			Passed
+		>,
+		LegacyOptions {
+	readonly schema: GraphQLSchema & { readonly '~context'?: SchemaCtx };
+	readonly context?: (
+		init: ContextInit<ServerContext<Ctx>>,
+	) => Made | Promise<Made>;
+	readonly plugins?: readonly GraxiaPlugin<any, any>[];
+	readonly limits?: GraxiaOptions['limits'];
+	readonly caches?: GraxiaOptions['caches'];
 	readonly ide?: 'graphiql' | 'apollo-sandbox' | false;
-	/** GraphiQL's options, Yoga's own, when `ide` is `graphiql`. */
-	readonly graphiql?: Exclude<
-		YogaServerOptions<ServerCtx, UserCtx>['graphiql'],
-		boolean
-	>;
-	/** Apollo Sandbox's options, when `ide` is `apollo-sandbox`. */
+	readonly graphiql?: object;
 	readonly sandbox?: SandboxOptions;
-	/**
-	 * The schema, from Yoga's `createSchema`, Pothos, or any tool that types
-	 * its context. Its context must be one the app builds: a resolver that
-	 * reads `user` behind no middleware that adds one is a compile error.
-	 */
-	readonly schema: GraphQLSchemaWithContext<SchemaCtx>;
-	/** Where the endpoint is, under the app's prefix. `/graphql` by default. */
 	readonly path?: Path;
-	/**
-	 * Yoga's own CORS. Off by default: `@alxia/cors` answers for the whole
-	 * app, this endpoint included.
-	 */
-	readonly cors?: YogaServerOptions<ServerCtx, UserCtx>['cors'];
-	/**
-	 * GraphQL over WebSocket too, the `graphql-transport-ws` protocol of
-	 * Apollo Client's and urql's default link, served by the optional peer
-	 * `graphql-ws` at the endpoint's path: `true`, or where and how often it
-	 * pings. Off by default: subscriptions are served over server-sent
-	 * events, which stay served beside it.
-	 */
 	readonly ws?: boolean | GraphQLWsOptions;
-	/**
-	 * The most tokens a document may hold, 15 000 by default (Apollo
-	 * Router's own), or `false` for no cap. A longer document is refused by
-	 * the parser before anything runs, as Yoga refuses any document it
-	 * cannot parse: `GRAPHQL_PARSE_FAILED`.
-	 */
-	readonly maxTokens?: number | false;
-	/**
-	 * The most levels of `{`, `(` and `[` a document may nest, 1 000 by
-	 * default, or `false` for no limit. A deeper document is refused before
-	 * the parser recurses into it, as `GRAPHQL_PARSE_FAILED`: graphql-js
-	 * overflows the stack a few thousand levels down, well under
-	 * `maxTokens`. A document that overflows it anyway is refused the same
-	 * way.
-	 */
-	readonly maxNesting?: number | false;
-	/**
-	 * The cache of parsed documents, one per endpoint, weighed by its tokens and bytes:
-	 * `maxBytes` (64 MiB by default), `max` documents (1 024) and `ttl`
-	 * milliseconds (one hour). `false` parses every request. Yoga's own
-	 * `parserAndValidationCache` replaces it, and cannot be given with it.
-	 */
-	readonly parseCache?: false | ParseCacheOptions;
-	/**
-	 * The most bytes a `POST` body may hold, over which core answers a 413.
-	 * Without it, the `bodyLimit()` the app declared before `graphql()`
-	 * applies as it is; without that, 1 MiB. An upload through a
-	 * `multipart` mutation needs a larger one.
-	 */
 	readonly bodyLimit?: number;
 }
 
-/**
- * The check Yoga's types leave out: the context the app builds must hold
- * what the schema's resolvers read. A mistake comes back as a `schema`
- * whose type is the message.
- */
 type ProvidesContext<Provided, Required> = Provided extends Required
 	? unknown
 	: {
@@ -148,50 +91,30 @@ type ProvidesContext<Provided, Required> = Provided extends Required
 		};
 
 /**
- * A GraphQL endpoint on `app`, served by [GraphQL Yoga](https://the-guild.dev/graphql/yoga-server):
- * `GET` and `POST` at `path`, behind every middleware given to `use` on `app`
- * before it. A guard before it guards it; what the middlewares added is in each
- * resolver's context, typed. Yoga's options pass through — `plugins`
- * (Envelop's and Yoga's), `graphiql`, `maskedErrors`, `batching`… —
- * and subscriptions are served over server-sent events, and over
- * WebSocket too with `ws: true`.
- *
- * ```ts
- * const app = alxia()
- *   .use(bearer({ jwt }))
- *   .plugin((app) => graphql(app, { schema, plugins: [useDepthLimit()] }));
- * ```
+ * A GraphQL endpoint on `app`, served by `@graxia/core`: `GET` and `POST`
+ * at `path`, behind every middleware given to `use` on `app` before it.
  */
 export function graphql<
 	Ctx extends object,
 	Prefix extends string,
 	SchemaCtx,
-	UserCtx extends YogaContext = Empty,
+	Made extends object = Empty,
 	const Path extends RoutePath = '/graphql',
 >(
 	app: Alxia<Ctx, Prefix>,
-	options: GraphQLOptions<ServerContext<Ctx>, UserCtx, Path, SchemaCtx> &
-		ProvidesContext<
-			YogaInitialContext & ServerContext<Ctx> & UserCtx,
-			SchemaCtx
-		>,
+	options: GraphQLOptions<Ctx, Path, SchemaCtx, Made> &
+		ProvidesContext<CoreContext & ServerContext<Ctx> & Made, SchemaCtx>,
 ): Alxia<Ctx, Prefix> {
-	const {
-		path = '/graphql' as Path,
-		cors = false,
-		ide,
-		graphiql,
-		sandbox,
-		ws = false,
-		bodyLimit,
-		...yogaOptions
-	} = options;
-	const yogaAt = yogaFor<UserCtx>(yogaOptions, { cors, ide, graphiql });
-	const handler = graphqlHandler(
-		yogaAt,
-		ide === 'apollo-sandbox' ? (sandbox ?? {}) : false,
+	const { path = '/graphql' as Path, ws = false, bodyLimit } = options;
+	if (typeof ws === 'object') checkKeepAlive(ws);
+	const graxia = createGraxia(
+		graxiaOptions(options, {
+			ws: ws === false ? false : ws === true ? {} : ws,
+			bodyLimit,
+		}) as never,
 	);
-
+	app.onStop(() => graxia.dispose());
+	const handler = graphqlHandler(graxia);
 	declareEndpoint(
 		app as never,
 		path,
@@ -199,7 +122,7 @@ export function graphql<
 		bodyLimit,
 		ws === false
 			? undefined
-			: graphqlSocket(yogaAt, path, ws === true ? {} : ws),
+			: graphqlSocket(graxia, path, ws === true ? {} : ws),
 	);
 	return app as never;
 }

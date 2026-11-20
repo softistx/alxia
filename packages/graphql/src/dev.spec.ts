@@ -5,10 +5,10 @@
  */
 import { describe, expect, spyOn, test } from 'bun:test';
 import { alxia } from '@alxia/core';
-import { createSchema } from 'graphql-yoga';
+import { createSchema } from '@graxia/core';
 import { graphql } from './graphql';
 
-const schema = createSchema({
+const schema = createSchema()({
 	typeDefs: /* GraphQL */ `
 		type Query {
 			hello: String!

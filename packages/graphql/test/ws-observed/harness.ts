@@ -1,22 +1,22 @@
 /**
  * A real server with `@alxia/graphql` over `ws: true`, behind
  * `@alxia/logger` and `@alxia/telemetry` as asked, its log lines and its
- * spans, and a `graphql-ws` client: for the `ws-observed` specs.
+ * spans, and an in-process graphql-transport-ws client: for the `ws-observed` specs.
  */
 import { alxia } from '@alxia/core';
 import { type LogEntry, logger } from '@alxia/logger';
 import { telemetry } from '@alxia/telemetry';
+import { createSchema } from '@graxia/core';
 import {
 	createTelemetry,
 	type SpanRecord,
 	type Telemetry,
 	uninstallTelemetry,
 } from '@softistx/telemetry';
-import { type Client, createClient } from 'graphql-ws';
-import { createSchema } from 'graphql-yoga';
 import { graphql } from '../../src/graphql';
+import { type Client, createClient } from '../ws-client';
 
-const schema = createSchema({
+const schema = createSchema()({
 	typeDefs: /* GraphQL */ `
 		type Query { notes: [String!]!, boom: String }
 		type Mutation { add(text: String!): String! }
@@ -83,9 +83,7 @@ export function serve(observers: { logger?: boolean; telemetry?: boolean }) {
 		app = app.use(logger({ write: (entry) => lines.push(entry) }));
 	}
 	if (observers.telemetry) app = app.use(telemetry({ instance }));
-	const served = app.plugin((app) =>
-		graphql(app, { schema, ws: true, logging: false }),
-	);
+	const served = app.plugin((app) => graphql(app, { schema, ws: true }));
 	const server = served.listen({ port: 0, signals: false });
 	stop = () => served.stop(true);
 	const ws = new URL('/graphql', server.url);

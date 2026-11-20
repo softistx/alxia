@@ -1,13 +1,11 @@
 import { describe, expect, expectTypeOf, test } from 'bun:test';
 import { alxia } from '@alxia/core';
-import { useCSRFPrevention } from '@graphql-yoga/plugin-csrf-prevention';
-import { usePersistedOperations } from '@graphql-yoga/plugin-persisted-operations';
+import { createSchema } from '@graxia/core';
 import { parse, type TypedQueryDocumentNode } from 'graphql';
-import { createSchema } from 'graphql-yoga';
 import { graphql } from '../graphql';
 import { graphqlClient } from './client';
 
-const schema = createSchema({
+const schema = createSchema()({
 	typeDefs: /* GraphQL */ `
 		type Query {
 			hello(name: String = "world"): String!
@@ -19,41 +17,28 @@ const schema = createSchema({
 });
 
 const HELLO = 'query Hello($name: String) { hello(name: $name) }';
-const operations = new Map([
-	['hash-hello', HELLO],
-	['id-hello', HELLO],
-]);
+const manifest = { 'hash-hello': HELLO, 'id-hello': HELLO };
+/** graxia's CSRF default is on: a GET carries one of its headers (#869 makes the client send it). */
+const csrf = { headers: { 'x-graphql-csrf': '1' } };
 
-const open = alxia().plugin((app) => graphql(app, { schema, logging: false }));
-/** Only what is registered runs; an operation's id is Yoga's default. */
+const open = alxia().plugin((app) => graphql(app, { schema, csrf: false }));
+/** Only what is registered runs, by the hash of an Apollo persisted query. */
 const registered = alxia().plugin((app) =>
-	graphql(app, {
-		schema,
-		logging: false,
-		plugins: [
-			useCSRFPrevention({ requestHeaders: ['x-csrf'] }),
-			usePersistedOperations({
-				allowArbitraryOperations: false,
-				getPersistedOperation: (hash) => operations.get(hash) ?? null,
-			}),
-		],
-	}),
+	graphql(app, { schema, trustedDocuments: { manifest, mode: 'strict' } }),
 );
 /** An app that reads the id from its own extension. */
 const byId = alxia().plugin((app) =>
 	graphql(app, {
 		schema,
-		logging: false,
-		plugins: [
-			usePersistedOperations({
-				allowArbitraryOperations: false,
-				extractPersistedOperationId: ({ extensions }) =>
-					typeof extensions?.['documentId'] === 'string'
-						? extensions['documentId']
-						: null,
-				getPersistedOperation: (id) => operations.get(id) ?? null,
-			}),
-		],
+		csrf: false,
+		trustedDocuments: {
+			manifest,
+			mode: 'strict',
+			extractKey: ({ extensions }) =>
+				typeof extensions?.['documentId'] === 'string'
+					? extensions['documentId']
+					: undefined,
+		},
 	}),
 );
 
@@ -112,8 +97,6 @@ describe('graphqlClient, GET', () => {
 });
 
 describe('graphqlClient, persisted operations', () => {
-	const csrf = { headers: { 'x-csrf': '1' } };
-
 	test('a hash alone, over POST and over GET', async () => {
 		const client = graphqlClient(registered, csrf);
 		for (const method of ['POST', 'GET'] as const) {
@@ -159,12 +142,14 @@ describe('graphqlClient, persisted operations', () => {
 		const client = graphqlClient(registered, csrf);
 		const unknown = await client.query({ persisted: 'nope' });
 		expect(unknown.data).toBeUndefined();
-		expect(unknown.errors?.[0]?.message).toBe('PersistedQueryNotFound');
+		expect(unknown.errors?.[0]?.message).toBe('PersistedQueryNotSupported');
 		expect(unknown.errors?.[0]?.extensions?.code).toBe(
-			'PERSISTED_QUERY_NOT_IN_LIST',
+			'PERSISTED_QUERY_NOT_SUPPORTED',
 		);
 		const arbitrary = await client.query('{ hello }');
-		expect(arbitrary.errors?.[0]?.message).toBe('PersistedQueryOnly');
+		expect(arbitrary.errors?.[0]?.message).toBe(
+			'Only persisted documents are allowed.',
+		);
 	});
 
 	test('a document and a hash are both sent', async () => {
@@ -187,7 +172,7 @@ describe('graphqlClient, CSRF', () => {
 		const allowed = await graphqlClient(registered).query({
 			persisted: 'hash-hello',
 			method: 'GET',
-			headers: { 'x-csrf': '1' },
+			...csrf,
 		});
 		expect(allowed.status).toBe(200);
 	});

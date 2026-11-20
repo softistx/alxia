@@ -3,8 +3,8 @@
  * `@alxia/telemetry` — which operation each request executes.
  */
 import { reportOperation } from '@alxia/core';
+import { definePlugin } from '@graxia/core';
 import { getOperationAST } from 'graphql';
-import type { Plugin } from 'graphql-yoga';
 
 interface Executed {
 	readonly document: Parameters<typeof getOperationAST>[0];
@@ -12,7 +12,6 @@ interface Executed {
 	readonly contextValue: unknown;
 }
 
-/** Reports the operation of `args`: its type, and its name when it has one. */
 function report(args: Executed): void {
 	const operation = getOperationAST(args.document, args.operationName);
 	if (operation === undefined || operation === null) return;
@@ -22,14 +21,11 @@ function report(args: Executed): void {
 	});
 }
 
-/**
- * A Yoga plugin reporting each operation Yoga executes or subscribes to,
- * through core's `reportOperation`: a batched body reports each of its
- * operations, a request refused before it executes none.
- */
-export function reportsOperations(): Plugin {
-	return {
-		onExecute: ({ args }) => report(args),
-		onSubscribe: ({ args }) => report(args),
-	};
+/** A graxia plugin reporting each operation graxia executes or subscribes to. */
+export function reportsOperations() {
+	return definePlugin({
+		name: 'alxia-report-operations',
+		onExecute: ({ args }) => report(args as Executed),
+		onSubscribe: ({ args }) => report(args as Executed),
+	});
 }
