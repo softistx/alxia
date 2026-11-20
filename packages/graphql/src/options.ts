@@ -114,10 +114,10 @@ export function graxiaOptions(options: object, wiring: Wiring): GraxiaOptions {
 			bodyLimit?: unknown;
 		};
 	return {
-		// Temporary, until graxia#137 (`telemetry.operationSpans: false`).
-		// @alxia/telemetry spans the operations; graxia's own would double them,
-		// and this also turns off its parse, validate and resolver spans.
-		telemetry: false,
+		// @alxia/telemetry spans the operations; graxia's own operation span would
+		// double it, so only its step spans (parse, validate, execute) stay, as
+		// children of the active host span.
+		telemetry: { operationSpans: false },
 		...rest,
 		path: false,
 		plugins: [

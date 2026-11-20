@@ -181,7 +181,7 @@ carries `operationName` and `operationType`, and behind
 `use(telemetry({ … }))` its span is named `query GetNotes`, with
 OpenTelemetry's `graphql.operation.name` and `graphql.operation.type`. A
 batched body is one line and one span, `batch`, with every name. graxia's
-own telemetry is off by default, so an operation is one span; see
+own operation span is off by default (`telemetry: { operationSpans: false }`), so an operation is one span, with graxia's parse, validate and execute spans under it; see
 [graxia's own spans](https://github.com/softistx/alxia/blob/develop/packages/graphql/docs/guide/endpoint.md#graxias-own-spans).
 
 ```ts

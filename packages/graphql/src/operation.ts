@@ -6,7 +6,9 @@
  * (`startOperation`) from graxia's `onExecute` and `onSubscribe` hooks and
  * the operation's `signal`, as graxia's guide to observing each socket
  * operation describes; a document refused by validation never executes, so
- * `onValidate` tells that one, finding the socket through `upgraded`.
+ * `onValidate` tells that one, finding the socket through the `serverContext`
+ * graxia gives it. A throwing subscription source reaches `onResultChunk` as
+ * an error chunk, which ends the operation with errors.
  */
 import {
 	type OperationOutcome,
@@ -18,21 +20,10 @@ import { type DocumentNode, getOperationAST } from 'graphql';
 
 type Report = Parameters<typeof reportOperation>[1];
 
-/**
- * The sockets being upgraded, by their request: the host context each carries.
- * Temporary, until graxia#135 hands a plugin the host context at validation.
- */
-const upgrading = new WeakMap<Request, object>();
-const hostKey = createStateKey<object>('alxia-socket-host');
 const nameKey = createStateKey<string | null>('alxia-operation-name');
 const openKey = createStateKey<{ outcome: OperationOutcome }>(
 	'alxia-operation-open',
 );
-
-/** Remembers `host`, the context of the upgrade of `request`, for its operations. */
-export function upgraded(request: Request, host: object): void {
-	upgrading.set(request, host);
-}
 
 interface Executed {
 	readonly document: DocumentNode;
@@ -49,61 +40,29 @@ function describe(
 	return { type: operation.operation, name: operation.name?.value };
 }
 
-const failed = (result: unknown): OperationOutcome =>
-	typeof result === 'object' && result !== null && 'errors' in result
-		? 'errors'
-		: 'ok';
-
 const isStream = (result: unknown): boolean =>
 	typeof result === 'object' &&
 	result !== null &&
 	Symbol.asyncIterator in result;
 
-/** `source`, its failure marked on `open`: a source that throws ends the operation with errors. */
-function marking(
-	source: AsyncIterable<unknown>,
-	open: { outcome: OperationOutcome },
-): AsyncIterable<unknown> {
-	return {
-		[Symbol.asyncIterator]() {
-			const iterator = source[Symbol.asyncIterator]();
-			const mark = (error: unknown): never => {
-				open.outcome = 'errors';
-				throw error;
-			};
-			const wrapped: AsyncIterator<unknown> = {
-				next: (...args) => iterator.next(...args).catch(mark),
-				[Symbol.asyncIterator]: () => wrapped,
-			} as AsyncIterator<unknown>;
-			if (iterator.return) {
-				wrapped.return = (value) => iterator.return?.(value) as never;
-			}
-			if (iterator.throw) {
-				wrapped.throw = (error) => iterator.throw?.(error) as never;
-			}
-			return wrapped;
-		},
-	};
-}
+const failed = (result: unknown): OperationOutcome =>
+	typeof result === 'object' && result !== null && 'errors' in result
+		? 'errors'
+		: 'ok';
 
 /** A graxia plugin reporting each operation graxia executes or subscribes to. */
 export function reportsOperations() {
 	return definePlugin({
 		name: 'alxia-report-operations',
-		onRequest: ({ request, state }) => {
-			const host = upgrading.get(request);
-			if (host !== undefined) state.set(hostKey, host);
-		},
 		onParse: ({ params, state }) => {
-			if (state.has(hostKey)) state.set(nameKey, params.operationName ?? null);
+			state.set(nameKey, params.operationName ?? null);
 		},
-		onValidate: ({ document, state }) => {
-			const host = state.get(hostKey);
-			if (host === undefined) return;
+		onValidate: ({ document, serverContext, state }) => {
 			return ({ errors }) => {
 				if (errors === undefined || errors.length === 0) return;
 				const report = describe(document, state.get(nameKey));
-				if (report !== undefined) startOperation(host, report)('errors');
+				if (report !== undefined)
+					startOperation(serverContext, report)('errors');
 			};
 		},
 		onExecute: ({ args }) => {
@@ -126,13 +85,9 @@ export function reportsOperations() {
 			context.signal?.addEventListener('abort', () => end(open.outcome), {
 				once: true,
 			});
-			// Temporary, until graxia#136 (an error of the source, and of a chunk, seen by a hook).
-			// The stream is created; a refusal arrives as a result, not a stream.
-			return ({ result, setResult }) => {
-				if (isStream(result)) {
-					setResult(marking(result as AsyncIterable<unknown>, open) as never);
-					return;
-				}
+			// A stream is created; a refusal arrives as a result, not a stream.
+			return ({ result }) => {
+				if (isStream(result)) return;
 				open.outcome = failed(result);
 				end(open.outcome);
 			};

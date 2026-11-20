@@ -60,7 +60,7 @@ routes on `base` and returns it.
 | `parseCache` | `false \| { maxBytes?, max?, ttl? }` | 64 MiB, 1 024 documents, 3 600 000 ms | The cache of parsed documents, one per endpoint, bounded by estimated bytes. `false` parses every request. Cannot be given with Yoga's `parserAndValidationCache`, which replaces it. |
 | `bodyLimit` | `number` | the app's earlier `bodyLimit()`, else `1_048_576` (1 MiB) | The most bytes a `POST` body may hold: graxia's `limits.bodyBytes`. Past it graxia answers `413` with `extensions.code: 'BODY_TOO_LARGE'`, whether the size is declared or counted. A positive whole number of bytes, else a `GraxiaConfigError` (it extends `Error`) with the message `limits.bodyBytes must be a positive integer`, thrown where `graphql()` is declared, before any route. A `multipart` upload needs a larger one: see [Cap what a request costs](production.md#cap-what-a-request-costs). |
 | `cors`, `logging`, `requestId` | removed | — | Throw a `TypeError` naming the fix: `@alxia/cors` for CORS, graxia's `onUnexpected` and `@alxia/logger` for logs, graxia's `x-request-id` for the id: see [troubleshooting](../troubleshooting.md#graphqlapp--logging--requestid-or-cors-throws-a-typeerror). |
-| `telemetry` | graxia's `telemetry` option | `false` | Temporary, until graxia#137. graxia's own spans are off, so `@alxia/telemetry`'s is the operation's only one. `telemetry: { … }` brings back graxia's parse, validate and resolver spans, and doubles the operation spans: see [graxia's own spans](#graxias-own-spans). |
+| `telemetry` | graxia's `telemetry` option | `{ operationSpans: false }` | graxia makes no operation span of its own, so `@alxia/telemetry`'s is the operation's only one; graxia's parse, validate and execute spans nest under it. `false` turns graxia's telemetry off altogether: see [graxia's own spans](#graxias-own-spans). |
 | every other option | | graxia's | `plugins`, `context`, `maskedErrors`, `batching`… given to graxia's `createGraxia`, which this package wraps: see [Plugins and options](yoga.md). |
 
 `graphqlEndpoint` is not an option: `path` sets it.
@@ -197,12 +197,16 @@ const app = alxia()
 
 ### graxia's own spans
 
-`graphql()` sets graxia's `telemetry` to `false`, over HTTP and over a
-WebSocket alike, so `@alxia/telemetry`'s span is the operation's only one:
-graxia's parse, validate and resolver spans are not emitted. Pass
-`telemetry: { … }` to turn them back on; each operation is then spanned
-twice until graxia offers `telemetry.operationSpans: false`
-(graxia#137, which removes this default).
+`graphql()` sets graxia's `telemetry` to `{ operationSpans: false }`, over
+HTTP and over a WebSocket alike. graxia then makes no request or operation
+span of its own, so `@alxia/telemetry`'s span is the operation's only one,
+and its step spans (`graphql.parse`, `graphql.validate`, `graphql.execute`)
+are children of that span, which is active when the request arrives. With
+no span active (no `@alxia/telemetry` in front), graxia spans the request
+and the operation itself, as usual. Pass `telemetry: { resolverSpans: true }`
+(or any other graxia telemetry option) to add resolver spans, or
+`telemetry: false` to turn graxia's telemetry off altogether, step spans
+included. See graxia's telemetry guide for the options.
 
 ## Errors, health and shutdown
 

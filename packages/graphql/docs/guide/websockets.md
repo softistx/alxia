@@ -177,9 +177,10 @@ const app = alxia()
   (in `errors[]`), a document that does not validate, a subscription that
   failed. A message that does not parse names no operation, and is not
   told.
-- graxia's own spans are off by default (`telemetry: false`), so an operation
-  is one span, `@alxia/telemetry`'s; pass `telemetry` to `graphql()` to turn
-  graxia's back on.
+- graxia makes no operation span of its own (`telemetry: { operationSpans:
+  false }`), so an operation is one span, `@alxia/telemetry`'s, with graxia's
+  parse, validate and execute spans under the upgrade's span; pass `telemetry`
+  to `graphql()` to change that.
 - Without either observer, nothing is told, and the operations run as
   they do.
 

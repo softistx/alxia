@@ -61,7 +61,20 @@ describe('the observers, absent or over HTTP', () => {
 			operationName: 'GetNotes',
 			operationType: 'query',
 		});
-		// graxia's own spans are children of it: the request's is the root.
+		// graxia makes no operation span of its own (`operationSpans: false`);
+		// its step spans are children of @alxia/telemetry's, in the same trace.
+		const operation = spans.find((span) => span.name === 'query GetNotes');
+		const steps = spans.filter((span) => span.name.startsWith('graphql.'));
+		expect(steps.map((span) => span.name).sort()).toEqual(
+			expect.arrayContaining(['graphql.parse', 'graphql.validate']),
+		);
+		expect(spans.filter((span) => span.name === 'graphql.request')).toEqual([]);
+		for (const step of steps) {
+			expect(step.parent).toBe(operation?.context.spanId);
+			expect(String(step.context.traceId)).toBe(
+				String(operation?.context.traceId),
+			);
+		}
 		const span = spans.find(
 			(span) => span.name === 'query GetNotes' && span.parent === undefined,
 		);
