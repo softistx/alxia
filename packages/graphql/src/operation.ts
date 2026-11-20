@@ -8,7 +8,10 @@
  * operation describes; a document refused by validation never executes, so
  * `onValidate` tells that one, finding the socket through the `serverContext`
  * graxia gives it. A throwing subscription source reaches `onResultChunk` as
- * an error chunk, which ends the operation with errors.
+ * an error chunk, which ends the operation with errors. Under `@defer` and
+ * `@stream` over a socket, the operation ends with its last payload, with
+ * `errors` when one carried errors, or once with the outcome so far when its
+ * client leaves.
  */
 import {
 	type OperationOutcome,
@@ -16,7 +19,12 @@ import {
 	startOperation,
 } from '@alxia/core';
 import { createStateKey, definePlugin } from '@graxia/core';
-import { type DocumentNode, getOperationAST } from 'graphql';
+import {
+	type DocumentNode,
+	type ExperimentalIncrementalExecutionResults,
+	getOperationAST,
+	type LegacyExperimentalIncrementalExecutionResults,
+} from 'graphql';
 
 type Report = Parameters<typeof reportOperation>[1];
 
@@ -45,6 +53,80 @@ const isStream = (result: unknown): boolean =>
 	result !== null &&
 	Symbol.asyncIterator in result;
 
+type IncrementalResults =
+	| ExperimentalIncrementalExecutionResults
+	| LegacyExperimentalIncrementalExecutionResults;
+
+/** An `@defer`/`@stream` result: its first payload, then the rest (graxia's own guard). */
+const isIncremental = (result: unknown): result is IncrementalResults =>
+	typeof result === 'object' &&
+	result !== null &&
+	'initialResult' in result &&
+	typeof (result as { subsequentResults?: { next?: unknown } })
+		.subsequentResults?.next === 'function';
+
+/** A payload with errors: its own, or one of its `incremental` or `completed` entries. */
+const carriesErrors = (chunk: unknown): boolean => {
+	if (typeof chunk !== 'object' || chunk === null) return false;
+	const payload = chunk as {
+		errors?: unknown;
+		incremental?: unknown;
+		completed?: unknown;
+	};
+	if (Array.isArray(payload.errors) && payload.errors.length > 0) return true;
+	return [payload.incremental, payload.completed].some(
+		(entries) =>
+			Array.isArray(entries) &&
+			entries.some(
+				(entry) =>
+					typeof entry === 'object' &&
+					entry !== null &&
+					Array.isArray((entry as { errors?: unknown }).errors) &&
+					(entry as { errors: unknown[] }).errors.length > 0,
+			),
+	);
+};
+
+/**
+ * `chunks`, ending the operation once: when it is done, when a payload
+ * rejects (`errors`), or when its client leaves (`return`), with the outcome
+ * so far. A plain iterator and not a generator, so that `return()` reaches
+ * `chunks` at once even while a `next()` is pending, as graxia's source needs.
+ */
+function observed<Chunks extends AsyncGenerator<unknown, void, void>>(
+	chunks: Chunks,
+	progress: { outcome: OperationOutcome },
+	end: (outcome: OperationOutcome) => void,
+): Chunks {
+	const wrapped = {
+		async next() {
+			try {
+				const step = await chunks.next();
+				if (step.done === true) end(progress.outcome);
+				else if (carriesErrors(step.value)) progress.outcome = 'errors';
+				return step;
+			} catch (error) {
+				progress.outcome = 'errors';
+				end('errors');
+				throw error;
+			}
+		},
+		return(value?: void) {
+			end(progress.outcome);
+			return chunks.return(value);
+		},
+		throw(error?: unknown) {
+			return chunks.throw(error);
+		},
+		[Symbol.asyncIterator]() {
+			return wrapped;
+		},
+	};
+	// graphql's generator type also asks for `Symbol.asyncDispose`, which
+	// graxia never calls: the cast stands for that one member.
+	return wrapped as unknown as Chunks;
+}
+
 const failed = (result: unknown): OperationOutcome =>
 	typeof result === 'object' && result !== null && 'errors' in result
 		? 'errors'
@@ -71,7 +153,31 @@ export function reportsOperations() {
 			if (report === undefined) return;
 			reportOperation(contextValue as object, report);
 			const end = startOperation(contextValue as object, report);
-			return ({ result }) => end(failed(result));
+			return ({ result, setResult }) => {
+				if (!isIncremental(result)) return end(failed(result));
+				// `@defer`/`@stream`: the operation lasts until its last payload, or
+				// until its client leaves.
+				const progress = {
+					outcome: carriesErrors(result.initialResult)
+						? ('errors' as const)
+						: ('ok' as const),
+				};
+				const signal = (contextValue as { signal?: AbortSignal }).signal;
+				const onAbort = () => finish(progress.outcome);
+				const finish = (outcome: OperationOutcome) => {
+					signal?.removeEventListener('abort', onAbort);
+					end(outcome);
+				};
+				signal?.addEventListener('abort', onAbort, { once: true });
+				const subsequentResults = observed(
+					result.subsequentResults,
+					progress,
+					finish,
+				);
+				// The spread of a union keeps both formats' members apart, so
+				// TypeScript cannot see the result as one of them again.
+				setResult({ ...result, subsequentResults } as typeof result);
+			};
 		},
 		onSubscribe: ({ args, state }) => {
 			const { document, operationName, contextValue } = args as Executed;
