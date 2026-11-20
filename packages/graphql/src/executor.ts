@@ -27,6 +27,10 @@ export interface ExecutorResult {
 
 /** Per call: the signal that stops the operation, as a client leaving does. */
 export interface ExecutorCall {
+	/**
+	 * An aborted signal, before the call or while it runs, resolves to
+	 * `{ errors: [{ extensions: { code: 'OPERATION_ABORTED' } }] }`: it never rejects.
+	 */
 	readonly signal?: AbortSignal;
 }
 
@@ -57,6 +61,13 @@ const SUBSCRIPTION_REFUSED: ExecutorResult = {
 		},
 	],
 };
+
+/** A `GraphQLError` as its plain shape; an error that is already plain stays. */
+function plain(error: { toJSON?: () => ExecutorError }): ExecutorError {
+	return typeof error.toJSON === 'function'
+		? error.toJSON()
+		: (error as ExecutorError);
+}
 
 /** Runs a GraphQL operation in the process, through `graxia.execute`. Queries and mutations only. */
 export function graphqlExecutor<
@@ -91,7 +102,7 @@ export function graphqlExecutor<
 		return {
 			...(body.data !== undefined && { data: body.data }),
 			...(body.errors !== undefined && {
-				errors: JSON.parse(JSON.stringify(body.errors)),
+				errors: body.errors.map(plain),
 			}),
 		};
 	};

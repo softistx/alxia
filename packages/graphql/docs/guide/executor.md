@@ -36,8 +36,20 @@ const { data, errors } = await execute(
 | `call.signal` | an `AbortSignal` that stops the operation |
 
 It answers `{ data?, errors? }`, plain JSON as the endpoint's body would be:
-a GraphQL error is in `errors`, not thrown. A rejected `signal` rejects the
-promise.
+a GraphQL error is in `errors`, not thrown. An aborted `signal` does not reject: see below.
+
+## Aborting
+
+An aborted `signal`, before the call or while the operation runs, resolves to
+`{ errors: [{ message: 'The operation was aborted.', extensions: { code: 'OPERATION_ABORTED' } }] }`
+with no `data`. It never rejects, and `context.signal` aborts so a resolver
+can stop its work. Errors come back as plain objects, not `GraphQLError`
+instances.
+
+```ts
+const result = await execute({ query }, context, { signal: AbortSignal.timeout(2_000) });
+if (result.errors?.[0]?.extensions?.code === 'OPERATION_ABORTED') retryLater();
+```
 
 ## Its options
 

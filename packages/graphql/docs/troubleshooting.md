@@ -29,13 +29,14 @@ symptom.
 **Responses**
 
 - [`200 {"errors":[{"message":"Unexpected error.", … "code":"INTERNAL_SERVER_ERROR"}}]}`](#200-errorsmessageunexpected-error--codeinternal_server_error)
-- [`403 Required CSRF header(s) not present` from the test client](#403-required-csrf-headers-not-present-from-the-test-client)
+- [`403 CSRF_HEADER_REQUIRED` from the test client](#403-csrf_header_required-from-the-test-client)
 - [`PersistedQueryNotFound` or `PersistedQueryOnly`](#persistedquerynotfound-or-persistedqueryonly)
 - [`405 {"error":"method_not_allowed"}` on `OPTIONS /graphql`](#405-errormethod_not_allowed-on-options-graphql)
 - [`405 {"errors":[{"message":"Can only perform a mutation operation from a POST request."}]}`](#405-errorsmessagecan-only-perform-a-mutation-operation-from-a-post-request)
 - [`406` with an empty body](#406-with-an-empty-body)
 - [`413 {"error":"content_too_large", …}`](#413-errorcontent_too_large--on-post-graphql)
 - [`graphqlExecutor runs queries and mutations, not a subscription.`](#graphqlexecutor-runs-queries-and-mutations-not-a-subscription)
+- [`The operation was aborted.` from `graphqlExecutor`](#the-operation-was-aborted-from-graphqlexecutor)
 - [`Syntax Error: Document contains more than 15000 tokens. Parsing aborted.`](#syntax-error-document-contains-more-than-15000-tokens-parsing-aborted)
 - [`Syntax Error: Document is nested more than 1000 levels deep. Parsing aborted.`](#syntax-error-document-is-nested-more-than-1000-levels-deep-parsing-aborted)
 - [`Syntax Error: Document is nested too deeply to parse.`](#syntax-error-document-is-nested-too-deeply-to-parse)
@@ -421,6 +422,21 @@ differ from the store's own `policy`.
 
 **Fix:** give whole numbers, or leave the policy out for a store that has one.
 
+### `The operation was aborted.` from `graphqlExecutor`
+
+**When:** a call with a `signal` that aborted (before the call, or while it
+ran) no longer rejects; a spec or a caller that expects a rejection fails.
+
+**Why:** the executor resolves `{ errors: [{ extensions: { code: 'OPERATION_ABORTED' } }] }`,
+with no `data`, as the endpoint answers a client that left.
+
+**Fix:** read the code instead of catching:
+
+```ts
+const { errors } = await execute(request, context, { signal });
+if (errors?.[0]?.extensions?.code === 'OPERATION_ABORTED') return;
+```
+
 ### `Syntax Error: Document contains more than 15000 tokens. Parsing aborted.`
 
 **When:** a query is answered with `GRAPHQL_PARSE_FAILED` (400 under
@@ -533,19 +549,19 @@ upload by `multipart` for example:
 graphql(app, { schema, bodyLimit: 5 * 1024 * 1024 });
 ```
 
-### `403 Required CSRF header(s) not present` from the test client
+### `403 CSRF_HEADER_REQUIRED` from the test client
 
-**When:** `graphqlClient(app).query(…, { method: 'GET' })` on an app with
-Yoga's `useCSRFPrevention`.
+**When:** `graphqlClient(app, { csrfHeader: false })`, or an app whose
+`csrf.requireHeader` lists a header other than `x-graphql-csrf`, answers a
+`GET` with a 403.
 
-**Why:** a `GET` has no `Content-Type`, so the plugin asks for its header,
-and the client sends none of its own: its name is the app's. A JSON `POST`
-passes without it.
+**Why:** the client sends `x-graphql-csrf` on a `GET` by default. An app
+that replaced the list does not accept it, and `false` sends none.
 
-**Fix:** the app's header, in the client's `headers`:
+**Fix:** name the app's header:
 
 ```ts
-graphqlClient(app, { headers: { 'x-csrf': '1' } });
+graphqlClient(app, { csrfHeader: 'x-my-app' });
 ```
 
 ### `PersistedQueryNotFound` or `PersistedQueryOnly`
