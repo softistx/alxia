@@ -1,5 +1,11 @@
 # @alxia/graphql
 
+## 0.18.5
+
+### Patch Changes
+
+- [#914](https://github.com/softistx/alxia/pull/914) [`6f511c9`](https://github.com/softistx/alxia/commit/6f511c9dce440cdb779db6a0ade9eaf6646e212c) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Accept `@graxia/core` 0.14: the peer range adds `^0.14.0`. The migration guide and the troubleshooting page cover `init.connectionParams` and the `onParams` client-header check that must skip WebSocket operations.
+
 ## 0.18.4
 
 ### Patch Changes
