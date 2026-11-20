@@ -206,6 +206,18 @@ describe('ide', () => {
 		expect(await page.text()).toContain('<title>Apollo Sandbox</title>');
 	});
 
+	test('apollo-sandbox is served outside dev too', async () => {
+		const deployed = alxia({ dev: false })
+			.decorate({ users })
+			.derive(() => ({ viewer: null as string | null }))
+			.plugin((app) => graphql(app, { schema, ide: 'apollo-sandbox' }));
+		const page = await deployed.request('/graphql', {
+			headers: { accept: 'text/html' },
+		});
+		expect(page.headers.get('content-type')).toContain('text/html');
+		expect(await page.text()).toContain('<title>Apollo Sandbox</title>');
+	});
+
 	test('false: no IDE at all', async () => {
 		const bare = alxia()
 			.decorate({ users })

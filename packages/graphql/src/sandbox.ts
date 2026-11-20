@@ -10,8 +10,6 @@ export interface SandboxOptions {
 	readonly initialDocument?: string;
 	/** Headers every operation sends, shown and editable in the Sandbox. */
 	readonly initialHeaders?: Readonly<Record<string, string>>;
-	/** Whether the Sandbox polls the schema as it changes. On by default. */
-	readonly pollForSchemaUpdates?: boolean;
 	/** Whether operations send the browser's cookies: a session cookie. On by default. */
 	readonly includeCookies?: boolean;
 }

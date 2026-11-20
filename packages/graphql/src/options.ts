@@ -118,7 +118,10 @@ export function graxiaOptions(options: object, wiring: Wiring): GraxiaOptions {
 		path: false,
 		plugins: [
 			...plugins,
-			...explorerPlugins({ ide, graphiql, sandbox }, wiring.devs ?? new WeakMap()),
+			...explorerPlugins(
+				{ ide, graphiql, sandbox },
+				wiring.devs ?? new WeakMap(),
+			),
 			reportsOperations(),
 		],
 		limits: limitsOf({ maxTokens, maxNesting }, wiring.bodyLimit, limits),

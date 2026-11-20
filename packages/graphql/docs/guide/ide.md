@@ -96,7 +96,6 @@ interface SandboxOptions {
 	readonly title?: string;
 	readonly initialDocument?: string;
 	readonly initialHeaders?: Readonly<Record<string, string>>;
-	readonly pollForSchemaUpdates?: boolean;
 	readonly includeCookies?: boolean;
 }
 ```
@@ -106,7 +105,6 @@ interface SandboxOptions {
 | `title` | `string` | `'Apollo Sandbox'` | The page's `<title>`. |
 | `initialDocument` | `string` | none | The operation the Sandbox opens with. |
 | `initialHeaders` | `Record<string, string>` | none | Headers every operation sends, shown and editable in the Sandbox. |
-| `pollForSchemaUpdates` | `boolean` | `true` | Whether the Sandbox polls the schema as it changes. |
 | `includeCookies` | `boolean` | `true` | Whether operations send the browser's cookies, such as a session cookie. |
 
 ```ts

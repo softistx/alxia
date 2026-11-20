@@ -41,7 +41,7 @@ describe("graphql()'s ide", () => {
 });
 
 describe("GraphiQL's policy", () => {
-	test("its own files alone, no third-party host, no worker, framed by no one", async () => {
+	test('its own files alone, no third-party host, no worker, framed by no one', async () => {
 		const page = await served(true).request('/graphql', html);
 		const body = await page.text();
 		expect(body).toMatch(/src="\?graphiql-asset=[\w.-]+\.js"/);
