@@ -64,7 +64,10 @@ export function graphqlExecutor<
 	ServerCtx = Omit<SchemaCtx, 'signal'>,
 >(options: GraphQLExecutorOptions<SchemaCtx>): GraphQLExecutor<ServerCtx> {
 	const graxia = createGraxia({
-		...graxiaOptions({ ...options, ide: false }, { ws: false }),
+		...graxiaOptions(
+			{ ...options, ide: false },
+			{ ws: false, caller: 'graphqlExecutor(' },
+		),
 		csrf: false,
 	} as never);
 	return async (request, context, call) => {

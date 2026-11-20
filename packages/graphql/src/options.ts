@@ -33,6 +33,8 @@ export interface LegacyOptions {
 interface Wiring {
 	readonly ws: false | { keepAlive?: number | false | undefined };
 	readonly bodyLimit?: number | undefined;
+	/** Whose name an error carries. */
+	readonly caller?: 'graphqlExecutor(' | undefined;
 }
 
 type Limits = NonNullable<GraxiaOptions['limits']>;
@@ -82,7 +84,7 @@ function subscriptionsOf(ws: Wiring['ws']): Subscriptions {
 }
 
 export function graxiaOptions(options: object, wiring: Wiring): GraxiaOptions {
-	rejectRemoved(options);
+	rejectRemoved(options, wiring.caller);
 	const {
 		maxTokens,
 		maxNesting,

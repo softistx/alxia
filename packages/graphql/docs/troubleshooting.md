@@ -101,8 +101,8 @@ the CSRF headers graxia asks for by default. Send one of `x-graphql-csrf`,
 
 ### `sameOrigin` or `renderSandbox` is not exported
 
-Both were removed with Yoga. The origin check is graxia's `csrf` option, on
-by default; the Sandbox page is `ide: 'apollo-sandbox'`.
+Both were removed with Yoga. The origin check is graxia's `csrf: { sameOrigin: true }`
+(off by default; the CSRF header check is on); the Sandbox page is `ide: 'apollo-sandbox'`.
 
 ### `graphql(app, { logging })`, `requestId` or `cors` throws a `TypeError`
 

@@ -350,7 +350,7 @@ export const jsonOnly = defineMiddleware(async ({ request }, next) => {
 `x-graphql-csrf`, `graphql-require-preflight`, `apollo-require-preflight` or
 `x-apollo-operation-name`, and a WebSocket upgrade from another origin is
 refused. Answer 403 `CSRF_HEADER_REQUIRED` otherwise. Tune it with
-`csrf: { ... }`, or `csrf: false` to turn it off. Use it beside `SameSite` on
+`csrf: { sameOrigin: true }` adds an origin check for a cookie session (off by default), and `csrf: false` turns it all off. Use it beside `SameSite` on
 the cookie.
 
 ## Persisted operations, briefly

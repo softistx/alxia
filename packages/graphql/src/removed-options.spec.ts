@@ -12,9 +12,9 @@ const schema = createSchema()({
 
 const REMOVED = {
 	logging: 'onUnexpected',
-	requestId: 'x-request-id',
+	requestId: 'never echoes the client',
 	cors: '@alxia/cors',
-	sameOrigin: 'csrf',
+	sameOrigin: 'csrf: { sameOrigin: true }',
 } as const;
 
 describe('removed options', () => {
@@ -25,6 +25,9 @@ describe('removed options', () => {
 				TypeError,
 			);
 			expect(() => alxia().plugin((app) => graphql(app, options))).toThrow(fix);
+			expect(() => graphqlExecutor(options)).toThrow(
+				`graphqlExecutor({ ${name} }): `,
+			);
 			expect(() => graphqlExecutor(options)).toThrow(fix);
 		});
 	}
