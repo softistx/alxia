@@ -7,7 +7,7 @@
 import { describe, expect, test } from 'bun:test';
 import { alxia } from '@alxia/core';
 import { createSchema } from '@graxia/core';
-import { freshPerMutation, graphql } from './index';
+import { freshPerMutation, graphql, oncePerRequest } from './index';
 
 const typeDefs =
 	'type Query { a: String b: String } type Mutation { m: String }';
@@ -51,14 +51,36 @@ describe('an array of resolver maps', () => {
 		expect((await run(schema, '{ a b }')).data).toEqual({ a: 'A', b: 'B' });
 	});
 
-	test('freshPerMutation over the array keeps the maps mergeable', async () => {
+	test('freshPerMutation over the array keeps the maps mergeable and reloads per mutation field', async () => {
+		let seeded = 0;
 		const schema = createSchema()({
 			typeDefs,
 			resolvers: freshPerMutation([
 				{ Query: { a: () => 'A' } },
-				{ Query: { b: () => 'B' }, Mutation: { m: () => 'M' } },
+				{
+					Query: { b: () => 'B' },
+					Mutation: {
+						m: (_p: unknown, _a: unknown, ctx: object) => {
+							return String(oncePerRequest(ctx, 'seed', () => ++seeded));
+						},
+					},
+				},
 			]),
 		});
 		expect((await run(schema, '{ a b }')).data).toEqual({ a: 'A', b: 'B' });
+		const res = (await graphql(alxia(), { schema, csrf: false }).request(
+			'/graphql',
+			{
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ query: 'mutation { x: m y: m }' }),
+			},
+		)) as Response;
+		expect(((await res.json()) as { data: unknown }).data).toEqual({
+			x: '1',
+			y: '2',
+		});
+		// the cache was cleared before the second root field, so it loaded again
+		expect(seeded).toBe(2);
 	});
 });

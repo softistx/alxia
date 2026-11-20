@@ -167,36 +167,31 @@ describe('freshPerMutation', () => {
 });
 
 describe('freshPerMutation with an array of maps', () => {
-	const call = (f: unknown, ...a: unknown[]) =>
-		(f as (...x: unknown[]) => unknown)(...a);
-
-	test('wraps the Mutation of each map and keeps the array, order and types', () => {
+	test('an array stays an array, each Mutation wrapped on its own', () => {
 		const ctx = {};
-		const [first, second] = freshPerMutation([
+		const maps = freshPerMutation([
 			{ Mutation: { a: () => 'a' }, Query: { q: () => 'q' } },
 			{ Mutation: { b: () => 'b' } },
 		]);
-		expect(first).toBeDefined();
-		expect(second).toBeDefined();
-		const firstMap = first ?? {
-			Mutation: { a: () => '' },
-			Query: { q: () => '' },
-		};
-		const secondMap = second ?? { Mutation: { b: () => '' } };
-		expect(call(firstMap.Mutation.a, {}, {}, ctx, {})).toBe('a');
+		expect(Array.isArray(maps)).toBe(true);
+		expect(maps).toHaveLength(2);
 		let loads = 0;
 		const load = () => ++loads;
 		oncePerRequest(ctx, 'k', load);
-		call(secondMap.Mutation.b, {}, {}, ctx, {});
+		for (const map of maps) {
+			const mutation: Record<string, unknown> = map.Mutation;
+			for (const field of Object.values(mutation)) {
+				if (typeof field === 'function') field({}, {}, ctx, {});
+			}
+		}
 		oncePerRequest(ctx, 'k', load);
 		expect(loads).toBe(2);
-		expect(call(firstMap.Query.q)).toBe('q');
 	});
 
 	test('a map with no Mutation is returned as is', () => {
 		const m = { Query: { q: () => 1 } };
 		expect(freshPerMutation(m)).toBe(m);
-		expect(freshPerMutation([m])).toEqual([m]);
-		expect(freshPerMutation([m]).every((x) => x === m)).toBe(true);
+		const [only] = freshPerMutation([m]);
+		expect(only).toBe(m);
 	});
 });

@@ -5,7 +5,7 @@
 import { describe, expect, test } from 'bun:test';
 import { alxia } from '@alxia/core';
 import { createSchema, exposedError } from '@graxia/core';
-import { graphql } from './graphql';
+import { type GraphQLOptions, graphql } from './graphql';
 
 const schema = createSchema()({
 	typeDefs: 'type Query { taken: String }',
@@ -20,7 +20,7 @@ const schema = createSchema()({
 	},
 });
 
-const ask = (options: object) =>
+const ask = (options: Partial<GraphQLOptions<object, '/graphql'>>) =>
 	graphql(alxia(), { schema, csrf: false, ...options }).request(
 		'/graphql?query=%7Btaken%7D',
 		{ headers: { accept: 'application/json' } },

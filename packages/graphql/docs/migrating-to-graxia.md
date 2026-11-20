@@ -28,7 +28,7 @@ bun add graphql@^17.1.0
 | --- | --- |
 | `graphql-yoga` | `@graxia/core` `^0.10.0` (0.10 sets the HTTP status from errors again) |
 | `graphql-ws` (for `ws`) | nothing: graxia speaks `graphql-transport-ws` |
-| bundled GraphiQL of Yoga | `@graxia/graphiql` `^0.2.3` (required) |
+| bundled GraphiQL of Yoga | `@graxia/graphiql` `^0.2.4` (required) |
 | Envelop plugins | not a peer: install `@graxia/envelop` yourself to use Envelop plugins |
 
 ```sh
@@ -130,6 +130,10 @@ export const plugins = [fromEnvelop([useDepthLimit({ maxDepth: 8 })])];
 `fromEnvelop` refuses the old plugin at boot, since it relies on Yoga's
 `onResponse` hook; wrapping it is not a way around.
 
+<!-- Temporary, until the janus-graphql release that accepts @graxia/core ^0.10.0 -->
+`@softistx/janus-graphql` 0.36.0 still declares `@graxia/core ^0.9.0`; expect a
+peer warning until its next release.
+
 ```diff
 -import { useJanus } from '@softistx/janus-graphql';
 +import { janusGraxia } from '@softistx/janus-graphql/graxia';
@@ -195,17 +199,17 @@ GraphiQL comes from `@graxia/graphiql`, a required peer; `ide`, `graphiql` and
   single operation answered as plain JSON. `errorHttp: false` turns it off:
   the media type decides and `extensions` are untouched. The app's layers still
   answer an auth error before.
-- Under graphql 17's types `extensions` is an index signature: read
-  `error.extensions['http']`, not `error.extensions.http`.
+- Server code reading `error.extensions['http']` needs index access once
+  Yoga's `http` augmentation is gone (with `noPropertyAccessFromIndexSignature`).
 
 ```ts
 // file: src/error-http.ts
-import { exposedError } from '@graxia/core';
+import { type ErrorHttp, exposedError } from '@graxia/core';
 
 export const taken = () =>
 	exposedError('CONFLICT', 'Email taken.', {
-		extensions: { http: { status: 409 } },
-	}); // HTTP 409; a client reads extensions['http'] only before graxia strips it
+		extensions: { http: { status: 409 } satisfies ErrorHttp },
+	}); // HTTP 409; http is stripped from the response
 ```
 - A refusal has a code: `BODY_TOO_LARGE` (413), `UNSUPPORTED_MEDIA_TYPE` (415),
   `QUERY_REQUIRED` (400), `METHOD_NOT_ALLOWED` (405, a mutation over `GET`),
