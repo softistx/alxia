@@ -175,13 +175,13 @@ export const refuse = (headers?: Headers): Response =>
 - **`setResult` in the after-hook of `onValidate` is refused.** An Envelop
   plugin (through `@graxia/envelop`) that calls `setResult` there gets a
   `GraxiaConfigError`, by design. Call `setResult` in `onValidate` itself, or
-  add validation rules (`addRule`, or wrap the rules) instead of rewriting the
+  add validation rules (`addValidationRule`, or `setValidationFn` to wrap the rules) instead of rewriting the
   result afterwards. See `@graxia/envelop`'s
   [troubleshooting](https://github.com/softistx/graxia/blob/develop/packages/envelop/docs/troubleshooting.md)
   ("calls setResult in the after-hook of onValidate…") and the hook table of
   its [Envelop guide](https://github.com/softistx/graxia/blob/develop/packages/envelop/docs/guide/envelop.md).
 - **Variable-coercion errors carry `extensions.code: 'BAD_USER_INPUT'`**
-  (unlike Yoga). Errors graphql raises before any field runs (a bad
+  from graxia. Errors graphql raises before any field runs (a bad
   variable, an unknown operation name) are stamped with it when they have no
   code of their own. App code or specs that reshape those errors into a code of
   their own, or assert the old absence of a code, must accept `BAD_USER_INPUT`.
@@ -199,6 +199,7 @@ export const off: OperationLimits = {
 	depth: false,
 	aliases: false,
 	rootFields: false,
+	directives: false,
 	cost: false,
 };
 
