@@ -1,7 +1,7 @@
 {
-	"name": "@alxia/media",
+	"name": "@softistx/alxia-media",
 	"version": "0.11.4",
-	"description": "Media through the API for alxia: kinds with their authorization, content types, size limit and throttle, and the routes that stream a private bucket's files with Range, ETag and 304; @alxia/media/image makes the PNG or WebP sizes of a picture at upload",
+	"description": "Media through the API for alxia: kinds with their authorization, content types, size limit and throttle, and the routes that stream a private bucket's files with Range, ETag and 304; @softistx/alxia-media/image makes the PNG or WebP sizes of a picture at upload",
 	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -47,13 +47,13 @@
 		]
 	},
 	"devDependencies": {
-		"@alxia/core": "workspace:^",
+		"@softistx/alxia": "workspace:^",
 		"@softistx/image": "^0.6.1",
 		"@softistx/s3": "^0.13.1",
 		"@types/bun": "^1.4.4"
 	},
 	"peerDependencies": {
-		"@alxia/core": "workspace:^",
+		"@softistx/alxia": "workspace:^",
 		"@softistx/image": "^0.5.0 || ^0.6.0",
 		"@softistx/s3": "^0.13.1",
 		"typescript": "^6.0.3 || ^7.0.0"

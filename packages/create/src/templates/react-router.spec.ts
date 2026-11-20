@@ -29,7 +29,7 @@ describe('the stored template', () => {
 		});
 	}
 
-	test('its React Router is the major @alxia/react-router accepts', async () => {
+	test('its React Router is the major @softistx/alxia-react-router accepts', async () => {
 		const { dependencies, devDependencies } =
 			await stored('package.json').json();
 		for (const version of [
@@ -62,8 +62,8 @@ describe("copyTemplate('react-router')", () => {
 			verify: 'bun run check:ci && bun run typecheck && bun run build',
 		});
 		expect(manifest.dependencies).toMatchObject({
-			'@alxia/core': '^0.3.0',
-			'@alxia/react-router': '^0.2.0',
+			'@softistx/alxia': '^0.3.0',
+			'@softistx/alxia-react-router': '^0.2.0',
 		});
 		expect(JSON.stringify(manifest)).not.toContain('workspace:');
 	});

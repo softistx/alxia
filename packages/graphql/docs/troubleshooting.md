@@ -8,7 +8,7 @@ symptom. Coming from the Yoga-based releases, read
 
 **Install**
 
-- [`Cannot find package '@graxia/core' from '…/@alxia/graphql/dist/index.js'`](#cannot-find-package-graxiacore-from-alxiagraphqldistindexjs)
+- [`Cannot find package '@softistx/graxia' from '…/@softistx/alxia-graphql/dist/index.js'`](#cannot-find-package-softistxgraxia-from-softistxalxia-graphqldistindexjs)
 
 **CSRF**
 
@@ -60,29 +60,29 @@ symptom. Coming from the Yoga-based releases, read
 - [A WebSocket client cannot connect: `Expected 101 status code`](#a-websocket-client-cannot-connect-expected-101-status-code)
 - [Every WebSocket operation is refused by a client-header check](#every-websocket-operation-is-refused-by-a-client-header-check)
 - [An idle subscription over SSE is reset after about 10 seconds](#an-idle-subscription-over-sse-is-reset-after-about-10-seconds)
-- [unmet peer `@graxia/core` from `@graxia/graphiql`](#unmet-peer-graxiacore-from-graxiagraphiql)
+- [unmet peer `@softistx/graxia` from `@softistx/graxia-graphiql`](#unmet-peer-softistxgraxia-from-softistxgraxia-graphiql)
 - [The IDE page is blank](#the-ide-page-is-blank)
 - [GraphiQL is served in production](#graphiql-is-served-in-production)
 - [GraphiQL does not open in development, or in a test](#graphiql-does-not-open-in-development-or-in-a-test)
 
 ## Install
 
-### `Cannot find package '@graxia/core' from '…/@alxia/graphql/dist/index.js'`
+### `Cannot find package '@softistx/graxia' from '…/@softistx/alxia-graphql/dist/index.js'`
 
-**When:** importing `@alxia/graphql`, before any of your code runs. The same
-message names `@graxia/graphiql` or `graphql` when that one is missing; `tsc`
-reports either as `TS2307: Cannot find module '@graxia/core'`.
+**When:** importing `@softistx/alxia-graphql`, before any of your code runs. The same
+message names `@softistx/graxia-graphiql` or `graphql` when that one is missing; `tsc`
+reports either as `TS2307: Cannot find module '@softistx/graxia'`.
 
-**Why:** `@graxia/core`, `@graxia/graphiql` and `graphql` are peers: the
+**Why:** `@softistx/graxia`, `@softistx/graxia-graphiql` and `graphql` are peers: the
 package declares no dependency, so the app installs them.
 
 **Fix:**
 
 ```sh
-bun add @alxia/graphql @graxia/core @graxia/graphiql graphql
+bun add @softistx/alxia-graphql @softistx/graxia @softistx/graxia-graphiql graphql
 ```
 
-`@graxia/core` must be 0.10 or later. After a move from Yoga,
+`@softistx/graxia` must be 0.10 or later. After a move from Yoga,
 `bun remove graphql-yoga graphql-ws` ([Migrating to graxia](migrating-to-graxia.md)).
 
 ## CSRF
@@ -103,7 +103,7 @@ Both were removed with Yoga. The origin check is graxia's `csrf: { sameOrigin: t
 
 These options were Yoga's and are gone. Unexpected failures go to
 `onUnexpected` (`console.error`, off in production); log requests with
-`@alxia/logger`; mount `@alxia/cors` on the app before `graphql()`.
+`@softistx/alxia-logger`; mount `@softistx/alxia-cors` on the app before `graphql()`.
 
 ## Types
 
@@ -267,8 +267,8 @@ For two variants on one base, build each on a fork of it
 ([Several apps on one base](../../core/docs/guide/groups-and-plugins.md#several-apps-on-one-base-fork)):
 
 ```ts
-import { defineMiddleware } from '@alxia/core';
-import { graphql } from '@alxia/graphql';
+import { defineMiddleware } from '@softistx/alxia';
+import { graphql } from '@softistx/alxia-graphql';
 import { base } from './context';
 import { schema } from './schema';
 
@@ -367,7 +367,7 @@ give an object with `consume(key, cost)`.
 
 **When:** `fieldRateLimit` is given both `ipv6Prefix` and `key`.
 
-**Fix:** drop one, or group the address in your own key with `ipv6Network` from `@alxia/rate-limit`.
+**Fix:** drop one, or group the address in your own key with `ipv6Network` from `@softistx/alxia-rate-limit`.
 
 ### `GraxiaConfigError: fieldRateLimit: code must be a non-empty string`
 
@@ -483,7 +483,7 @@ unmasked, with its code
 ([Errors](guide/plugins.md#errors)):
 
 ```ts
-import { exposedError } from '@graxia/core';
+import { exposedError } from '@softistx/graxia';
 
 throw exposedError('FORBIDDEN', 'Admins only');
 ```
@@ -568,11 +568,11 @@ fails and the console reports a CORS error.
 **Why:** graxia has no CORS, and the app answers no `OPTIONS` without a
 CORS middleware.
 
-**Fix:** `@alxia/cors`, given to `use` first, for the whole app: it answers a
+**Fix:** `@softistx/alxia-cors`, given to `use` first, for the whole app: it answers a
 preflight itself, before the router's 404 or 405 ([CORS](guide/plugins.md#cors)):
 
 ```ts
-import { cors } from '@alxia/cors';
+import { cors } from '@softistx/alxia-cors';
 
 const app = alxia()
 	.use(cors({ origin: 'https://app.example.com', credentials: true }))
@@ -697,34 +697,34 @@ const app = base.plugin((app) => graphql(app, { schema }));
 
 ### Every log line and span is an anonymous `POST /graphql`
 
-**When:** `@alxia/logger` writes `POST /graphql 200` with no
-`operationName`, and the span of `@alxia/telemetry` is named
+**When:** `@softistx/alxia-logger` writes `POST /graphql 200` with no
+`operationName`, and the span of `@softistx/alxia-telemetry` is named
 `POST /graphql`.
 
-**Why:** an operation is reported only when graxia executes it (graxia's own operation span is off, and its parse, validate and execute spans nest under `@alxia/telemetry`'s span). A request
+**Why:** an operation is reported only when graxia executes it (graxia's own operation span is off, and its parse, validate and execute spans nest under `@softistx/alxia-telemetry`'s span). A request
 refused before that (a syntax error, a document that fails validation) names
 none; an operation over `ws: true` is a line and a span of its own, not
 the upgrade's ([the WebSocket guide](guide/websockets.md#logging-and-tracing));
 and a logger or a
 telemetry given to `use` *after* the endpoint, or a version of
-`@alxia/core` older than the one that reports (`operationOf`), never reads
+`@softistx/alxia` older than the one that reports (`operationOf`), never reads
 it.
 
 **Fix:** give `logger()` and `telemetry()` to `use` before `graphql()`, and
-update `@alxia/core`, `@alxia/graphql`, `@alxia/logger` and
-`@alxia/telemetry` together. See
+update `@softistx/alxia`, `@softistx/alxia-graphql`, `@softistx/alxia-logger` and
+`@softistx/alxia-telemetry` together. See
 [the endpoint guide](guide/endpoint.md#the-operation-in-the-log-and-the-trace).
 
 ### graxia's parse, validate or resolver spans are missing
 
-**When:** `@alxia/telemetry` shows the operation's span but none of graxia's
+**When:** `@softistx/alxia-telemetry` shows the operation's span but none of graxia's
 `graphql.parse`, `graphql.validate` or resolver spans, or no host span is
 active when the request arrives.
 
 **Why:** `graphql()` sets graxia's `telemetry` to `{ operationSpans: false }`,
 which keeps the parse, validate and execute spans but not the resolver spans
 (a resolver span per field is opt-in), and they exist only under an active
-span: with no `@alxia/telemetry` in front of the endpoint there is no host
+span: with no `@softistx/alxia-telemetry` in front of the endpoint there is no host
 span, and graxia makes its own request and operation spans instead. If you
 passed `telemetry: false`, graxia makes none at all.
 
@@ -813,13 +813,13 @@ refused although the connection is acknowledged.
 upgrade request carries no custom header.
 
 **Fix:** skip the socket operations with `connectionParams`, which `onParams`
-receives only for an operation over a WebSocket (needs `@graxia/core` 0.14).
+receives only for an operation over a WebSocket (needs `@softistx/graxia` 0.14 or later).
 Authenticate the socket in the `context` option instead: read
 `init.connectionParams` and throw when it is missing or wrong.
 
 ```ts
 // file: src/require-client-header.ts
-import { definePlugin } from '@graxia/core';
+import { definePlugin } from '@softistx/graxia';
 
 export const requireClientHeader = definePlugin()({
 	name: 'require-client-header',
@@ -877,17 +877,17 @@ declare function check(): Promise<void>;
 subscribe: () => boundedStream(source, { idleMs: 90_000, totalMs: 600_000, checkEveryMs: 30_000, check })
 ```
 
-### unmet peer `@graxia/core` from `@graxia/graphiql`
+### unmet peer `@softistx/graxia` from `@softistx/graxia-graphiql`
 
-**When:** `bun install` warns that `@graxia/graphiql` wants a `@graxia/core`
+**When:** `bun install` warns that `@softistx/graxia-graphiql` wants a `@softistx/graxia`
 other than the one installed, or the install holds two copies of core.
 
-**Why:** each `@graxia/graphiql` release peers on exactly one core minor
-(0.2.4 on core 0.10, 0.2.5 on 0.11, 0.2.6 on 0.12, 0.2.7 on 0.13, 0.2.8 on
-0.14).
+**Why:** each `@softistx/graxia-graphiql` release peers on exactly one core minor
+(0.3.0 on core 0.15; under the former `@graxia/*` names, 0.2.4 on core 0.10 up
+to 0.2.8 on 0.14).
 
 **Fix:** install the graphiql that matches your core, for example
-`bun add @graxia/graphiql@^0.2.8` with `@graxia/core` 0.14.
+`bun add @softistx/graxia-graphiql@^0.3.0` with `@softistx/graxia` 0.15.
 
 ### The IDE page is blank
 
@@ -897,10 +897,10 @@ console reports scripts refused by the `Content-Security-Policy`.
 **Why:** the endpoint sends the IDE with a policy that lets it load its
 scripts from `unpkg.com` or Apollo's CDN. A middleware of the app that sets its
 own `Content-Security-Policy` on every response replaces it.
-`@alxia/secure-headers` does not: it keeps a policy a response already has.
+`@softistx/alxia-secure-headers` does not: it keeps a policy a response already has.
 
 **Fix:** set the app's policy only where none is set
-([With `@alxia/secure-headers`](guide/ide.md#with-alxiasecure-headers)):
+([With `@softistx/alxia-secure-headers`](guide/ide.md#with-softistxalxia-secure-headers)):
 
 ```ts
 const defaultPolicy = defineMiddleware(async (ctx, next) =>

@@ -19,7 +19,11 @@ const upstream = Bun.serve({
 const registry = await startRegistry(
 	[
 		{
-			manifest: { name: '@alxia/create', version: '0.1.0', bin: { x: 'x' } },
+			manifest: {
+				name: '@softistx/alxia-create',
+				version: '0.1.0',
+				bin: { x: 'x' },
+			},
 			file,
 		},
 	],
@@ -33,7 +37,7 @@ afterAll(async () => {
 
 describe('startRegistry', () => {
 	test('answers for a served package: one version, latest, its tarball checked by integrity', async () => {
-		for (const path of ['@alxia%2fcreate', '@alxia/create']) {
+		for (const path of ['@softistx%2falxia-create', '@softistx/alxia-create']) {
 			const packument = await (await fetch(`${registry.url}/${path}`)).json();
 			expect(packument['dist-tags']).toEqual({ latest: '0.1.0' });
 			const { dist, bin } = packument.versions['0.1.0'];

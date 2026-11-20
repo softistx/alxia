@@ -1,4 +1,6 @@
-# @alxia/janus
+# @softistx/alxia-janus
+
+> Released as `@alxia/janus` up to the last version below; the package moved to `@softistx/alxia-janus` in the next minor.
 
 ## 0.4.16
 

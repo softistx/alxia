@@ -1,4 +1,6 @@
-# @alxia/records
+# @softistx/alxia-records
+
+> Released as `@alxia/records` up to the last version below; the package moved to `@softistx/alxia-records` in the next minor.
 
 ## 0.1.0
 

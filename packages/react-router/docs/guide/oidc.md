@@ -4,12 +4,12 @@ A BFF that signs its users in with an issuer it does not own (Keycloak,
 Authentik, Google, Microsoft Entra, an in-house provider) is an OpenID
 Connect *relying party*. The API's own sessions (`/session`) and a social
 sign-in delegated to the API do not cover that: the code flow runs between
-the BFF and the issuer. `@alxia/react-router/oidc` holds the whole flow, so
+the BFF and the issuer. `@softistx/alxia-react-router/oidc` holds the whole flow, so
 an app writes four small routes and no crypto.
 
 | subpath | holds | imports |
 | --- | --- | --- |
-| `@alxia/react-router/oidc` | `oidcClient`, `OidcError`, `generateDpopKey`, `signDpopProof`, the `OidcOptions`, `OidcClient`, `OidcUser`, `OidcErrorCode`, `DpopKey`, `DpopBinding`, `DpopAlgorithm` and `DpopProofInput` types | `react-router`, `/session`'s cookie helpers, `jose` (optional peer) |
+| `@softistx/alxia-react-router/oidc` | `oidcClient`, `OidcError`, `generateDpopKey`, `signDpopProof`, the `OidcOptions`, `OidcClient`, `OidcUser`, `OidcErrorCode`, `DpopKey`, `DpopBinding`, `DpopAlgorithm` and `DpopProofInput` types | `react-router`, `/session`'s cookie helpers, `jose` (optional peer) |
 
 Install the peer: `bun add jose`.
 
@@ -40,7 +40,7 @@ Install the peer: `bun add jose`.
 
 ```ts
 // app/oidc.server.ts
-import { oidcClient } from '@alxia/react-router/oidc';
+import { oidcClient } from '@softistx/alxia-react-router/oidc';
 
 export const oidc = oidcClient({
 	issuer: 'https://id.example.com',
@@ -70,7 +70,7 @@ export const loader = ({ request }: { request: Request }) => oidc.signIn(request
 ```ts
 // app/routes/auth.callback.ts
 import { redirect } from 'react-router';
-import { OidcError } from '@alxia/react-router/oidc';
+import { OidcError } from '@softistx/alxia-react-router/oidc';
 import { oidc } from '~/oidc.server';
 
 export async function loader({ request }: { request: Request }) {

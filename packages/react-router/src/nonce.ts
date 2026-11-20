@@ -4,7 +4,7 @@ import { alxiaContext, type ProviderLike } from './context';
 /**
  * This request's CSP nonce, for `entry.server.tsx`: the `nonce` alxia's
  * middlewares put on the context — `secureHeaders({ nonce: true })` from
- * `@alxia/secure-headers`, or a `derive` of your own — or `undefined` when
+ * `@softistx/alxia-secure-headers`, or a `derive` of your own — or `undefined` when
  * none did, or when the request did not come through alxia. It reads the
  * key if present: neither package depends on the other.
  *

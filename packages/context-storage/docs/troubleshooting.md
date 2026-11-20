@@ -67,7 +67,7 @@ and `getRequestContext()` all throw it.
 - in a middleware declared before it, which runs outside the store;
 - in a WebSocket's `open`, `message` or `close`, since a socket's handlers
   run outside the chain;
-- with two copies of `@alxia/context-storage` installed: each has its own
+- with two copies of `@softistx/alxia-context-storage` installed: each has its own
   store, so the middleware from one is invisible to `getContext()` from the other.
 
 **Why:** the context lives in an `AsyncLocalStorage` that the middleware opens
@@ -85,8 +85,8 @@ const method = tryGetRequestContext()?.request.method; // the same
 In a job, a consumer or a test, give the code a context to read:
 
 ```ts
-import type { ContextOf } from '@alxia/core';
-import { runWithContext } from '@alxia/context-storage';
+import type { ContextOf } from '@softistx/alxia';
+import { runWithContext } from '@softistx/alxia-context-storage';
 
 type Ctx = ContextOf<typeof base>;
 
@@ -129,8 +129,8 @@ there is a request and no route.
 request instead, which holds wherever the middleware ran:
 
 ```ts
-import { defineMiddleware } from '@alxia/core';
-import { getRequestContext } from '@alxia/context-storage';
+import { defineMiddleware } from '@softistx/alxia';
+import { getRequestContext } from '@softistx/alxia-context-storage';
 
 app.use(requestContext).use(
 	defineMiddleware(async (_ctx, next) => {
@@ -206,7 +206,7 @@ Also as `Property 'user' does not exist on type 'BaseContext & Empty & { readonl
 **When:** reading from `context()` a value a middleware adds, and either
 
 - the middleware was made without an app type, `contextStorage()`, and
-  `@alxia/core`'s `Register` names no base; or
+  `@softistx/alxia`'s `Register` names no base; or
 - it is `contextStorage()` given to the registered `base` itself, which
   cannot read `Register` while `base` is being typed; or
 - it is typed by `base`, and the middleware adding `user` comes after it:
@@ -217,7 +217,7 @@ Also as `Property 'user' does not exist on type 'BaseContext & Empty & { readonl
 not in it. At runtime the value is there.
 
 **Fix:** declare every middleware whose values services read in `base`, then type
-it by `base` — or register `base` with `@alxia/core`'s `Register` and
+it by `base` — or register `base` with `@softistx/alxia`'s `Register` and
 give `contextStorage()` to the app after `base`, never to `base` itself:
 
 ```ts
@@ -248,7 +248,7 @@ arrived, the body `undefined`, even at runtime.
 route, state them:
 
 ```ts
-import { getContext } from '@alxia/context-storage';
+import { getContext } from '@softistx/alxia-context-storage';
 
 const { params } = getContext<{ params: { id: number } }>(); // nothing checks this
 ```
@@ -270,7 +270,7 @@ room for the ones the app adds.
 cast — `work` must then read only what you gave:
 
 ```ts
-import type { ContextOf } from '@alxia/core';
+import type { ContextOf } from '@softistx/alxia';
 
 type Ctx = ContextOf<typeof base>;
 

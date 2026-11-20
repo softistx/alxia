@@ -2,7 +2,7 @@
 
 An app whose users hand a credential to a tool (an MCP client, a script) lists
 their API keys, creates one and revokes one. The API serves the calls; the
-steps around them are the same in every app, so `@alxia/react-router/api-keys`
+steps around them are the same in every app, so `@softistx/alxia-react-router/api-keys`
 holds them: the list newest first, a creation whose secret is shown once and
 never cached, a creation or a revocation refused for a session not confirmed
 lately and posted again after the step-up, and a revocation of a key the API
@@ -10,7 +10,7 @@ no longer knows that counts as done. The page (the table, the form, the
 words) stays yours.
 
 It imports `react-router` and nothing else. The page's step-up is
-`useStepUpReplay` of `@alxia/react-router/session/react`.
+`useStepUpReplay` of `@softistx/alxia-react-router/session/react`.
 
 ## The route's server side
 
@@ -19,7 +19,7 @@ documents, and returns `list`, `create` and `revoke`:
 
 ```ts
 // app/routes/account/keys.server.ts
-import { apiKeys } from '@alxia/react-router/api-keys';
+import { apiKeys } from '@softistx/alxia-react-router/api-keys';
 
 export const keys = apiKeys({
 	errors, // your createApiErrors(...)
@@ -38,8 +38,8 @@ and needs an `id` and a `createdAt` (an ISO date).
 ```ts
 // app/routes/account/keys.tsx
 import { data } from 'react-router';
-import { alxiaOf } from '@alxia/react-router';
-import { jsonActions } from '@alxia/react-router/errors';
+import { alxiaOf } from '@softistx/alxia-react-router';
+import { jsonActions } from '@softistx/alxia-react-router/errors';
 import type { Route } from './+types/keys';
 import { keys } from './keys.server';
 
@@ -70,7 +70,7 @@ before anything is created or revoked. Never read it with a bare
 ## What each step answers
 
 ```ts
-import type { CreateKeyAnswer, RevokeKeyAnswer } from '@alxia/react-router/api-keys';
+import type { CreateKeyAnswer, RevokeKeyAnswer } from '@softistx/alxia-react-router/api-keys';
 ```
 
 | Step | Answers | When |
@@ -120,12 +120,12 @@ creation or revocation is posted again once the session is confirmed (see
 // app/routes/account/use-keys.ts
 import { useRef } from 'react';
 import { useFetcher } from 'react-router';
-import type { CreateKeyAnswer, RevokeKeyAnswer } from '@alxia/react-router/api-keys';
+import type { CreateKeyAnswer, RevokeKeyAnswer } from '@softistx/alxia-react-router/api-keys';
 import {
 	confirmAnswerOf,
 	requestAnswerOf,
 	useStepUpReplay,
-} from '@alxia/react-router/session/react';
+} from '@softistx/alxia-react-router/session/react';
 import type { action as stepUpAction } from '../step-up'; // the route with `stepUp.route`
 
 type Post = { intent: 'create-key'; name: string } | { intent: 'revoke-key'; id: string };

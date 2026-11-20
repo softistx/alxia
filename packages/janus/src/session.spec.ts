@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, test } from 'bun:test';
-import { alxia, validate } from '@alxia/core';
+import { alxia, validate } from '@softistx/alxia';
 import { z } from 'zod';
 import { ada, cookieOf, password, setup, signUp, tokenOf } from '../test/app';
 import { janusErrors } from './errors';

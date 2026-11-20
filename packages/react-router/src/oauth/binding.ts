@@ -1,6 +1,6 @@
 /**
  * Binding a pending consent request to the browser that opened it. The
- * relay (`@alxia/react-router/mcp`) sets the cookie when the API's
+ * relay (`@softistx/alxia-react-router/mcp`) sets the cookie when the API's
  * `/oauth/authorize` sends the browser to the consent page; the consent route
  * (`oauthConsent`) reads it. No import: both entry points share this file.
  */

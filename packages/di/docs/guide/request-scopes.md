@@ -6,8 +6,8 @@ is created, how routes get their values, and when it is disposed of.
 ## The Scope on the context
 
 ```ts
-import { alxia } from '@alxia/core';
-import { di } from '@alxia/di';
+import { alxia } from '@softistx/alxia';
+import { di } from '@softistx/alxia-di';
 import { container, token } from '@softistx/di';
 
 const RequestId = token<string>()('requestId');
@@ -46,8 +46,8 @@ When the Container has Slots, `slots` is required, and must give a value of
 the right type for each. It receives the request's context:
 
 ```ts
-import { alxia, defineMiddleware } from '@alxia/core';
-import { di } from '@alxia/di';
+import { alxia, defineMiddleware } from '@softistx/alxia';
+import { di } from '@softistx/alxia-di';
 import { container, token } from '@softistx/di';
 
 interface User { id: string }
@@ -91,8 +91,8 @@ the request's Scope and adds it to the context under its key. Give it to a
 group's `use`, or to one route:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { di } from '@alxia/di';
+import { alxia } from '@softistx/alxia';
+import { di } from '@softistx/alxia-di';
 import { container, token } from '@softistx/di';
 
 interface Report { rows(): Promise<unknown[]> }
@@ -151,7 +151,7 @@ A failure while disposing goes to `onDisposeError`, after the response is
 decided, so it never replaces the response nor the route's error:
 
 ```ts
-import { di } from '@alxia/di';
+import { di } from '@softistx/alxia-di';
 import { container } from '@softistx/di';
 
 declare const logger: { error(message: string, error: unknown): void };
@@ -179,8 +179,8 @@ Build the app from the Container it is given, and send it requests with
 `app.request()`: no server needed. `override` swaps a Provider for a fake:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { di } from '@alxia/di';
+import { alxia } from '@softistx/alxia';
+import { di } from '@softistx/alxia-di';
 import { container, token } from '@softistx/di';
 
 interface Db { query(sql: string): Promise<unknown[]> }

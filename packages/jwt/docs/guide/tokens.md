@@ -5,7 +5,7 @@ and what `verify` accepts, what `sign` puts in a token, and every reason
 `verify` can refuse one.
 
 ```ts
-import { createJwt } from '@alxia/jwt';
+import { createJwt } from '@softistx/alxia-jwt';
 
 const jwt = createJwt({ secret: Bun.env['JWT_SECRET']!, issuer: 'api', audience: 'web', expiresIn: 3600 });
 
@@ -141,7 +141,7 @@ secret or a key.
 
 ```ts
 import { expect, test } from 'bun:test';
-import { createJwt } from '@alxia/jwt';
+import { createJwt } from '@softistx/alxia-jwt';
 
 test('verify refuses what it should', async () => {
 	const jwt = createJwt({ secret: 'a-secret-of-at-least-thirty-two-bytes!', issuer: 'api', audience: 'web' });
@@ -188,8 +188,8 @@ The realistic case: a route that checks credentials and answers a token,
 which the client then sends as `Authorization: Bearer <token>`.
 
 ```ts
-import { alxia, validate } from '@alxia/core';
-import { createJwt } from '@alxia/jwt';
+import { alxia, validate } from '@softistx/alxia';
+import { createJwt } from '@softistx/alxia-jwt';
 import { z } from 'zod';
 
 const jwt = createJwt({ secret: Bun.env['JWT_SECRET']!, issuer: 'api', expiresIn: 15 * 60 });

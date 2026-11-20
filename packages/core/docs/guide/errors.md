@@ -6,7 +6,7 @@ how to make them [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)
 problem details with one option: `alxia({ errors: 'problem' })`.
 
 ```ts
-import { alxia, HttpError, validate } from '@alxia/core';
+import { alxia, HttpError, validate } from '@softistx/alxia';
 import { z } from 'zod';
 
 const app = alxia({ errors: 'problem' })
@@ -102,7 +102,7 @@ extension. `problem(body, init?)` sends it as `application/problem+json`
 ([Replies](replies.md#problem-details-problem)):
 
 ```ts
-import { defineMiddleware, errorFormat, problem, problemOf } from '@alxia/core';
+import { defineMiddleware, errorFormat, problem, problemOf } from '@softistx/alxia';
 
 const quota = defineMiddleware<{ plan: { left: number } }>()((ctx, next) => {
 	if (ctx.plan.left > 0) return next();
@@ -112,9 +112,9 @@ const quota = defineMiddleware<{ plan: { left: number } }>()((ctx, next) => {
 });
 ```
 
-`@alxia/jwt`'s 401 and `@alxia/janus`'s answers — `janusErrors()`, a
+`@softistx/alxia-jwt`'s 401 and `@softistx/alxia-janus`'s answers — `janusErrors()`, a
 required `session()`, `permission()` — follow the format this way. The
-other packages keep their own bodies: `@alxia/rate-limit`'s 429, the
+other packages keep their own bodies: `@softistx/alxia-rate-limit`'s 429, the
 static files' 404 and 416.
 
 ## Declaring problems in the OpenAPI document
@@ -183,7 +183,7 @@ In TypeScript the same bodies are `Problem`, `ValidationProblem` and
 `ContentTooLargeProblem`, for a test that reads one:
 
 ```ts
-import type { ValidationProblem } from '@alxia/core';
+import type { ValidationProblem } from '@softistx/alxia';
 
 const body = (await response.json()) as ValidationProblem;
 expect(body.issues[0]?.path).toEqual(['login']);
@@ -208,16 +208,16 @@ export default defineConfig({
 });
 ```
 
-The `api` template of `bun create @alxia` already sets `validationErrors:
+The `api` template of `bunx @softistx/alxia-create` already sets `validationErrors:
 false`.
 
 ## GraphQL
 
-`@alxia/graphql` answers GraphQL's errors in GraphQL's own format: a
+`@softistx/alxia-graphql` answers GraphQL's errors in GraphQL's own format: a
 resolver's error is an entry of `errors[]`, inside a 200, as the GraphQL
 over HTTP specification says — problem details do not apply to it. What
 `errors: 'problem'` changes is the HTTP layer around the endpoint: a 401
-of `@alxia/jwt`'s `bearer()` before it, a body past its `bodyLimit`, a
+of `@softistx/alxia-jwt`'s `bearer()` before it, a body past its `bodyLimit`, a
 500 of a middleware, a 405 at its path.
 
 ## Making it the default

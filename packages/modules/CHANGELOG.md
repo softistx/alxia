@@ -1,4 +1,6 @@
-# @alxia/modules
+# @softistx/alxia-modules
+
+> Released as `@alxia/modules` up to the last version below; the package moved to `@softistx/alxia-modules` in the next minor.
 
 ## 0.5.0
 

@@ -9,7 +9,7 @@ import {
 	markFactory,
 	settle,
 	withHeaders,
-} from '@alxia/core';
+} from '@softistx/alxia';
 
 const TYPES = [
 	'cache',

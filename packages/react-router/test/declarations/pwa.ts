@@ -1,8 +1,8 @@
 // The /pwa model behind exported values whose types are inferred: a
 // declaration build must be able to name each one through
-// `@alxia/react-router/pwa` alone (TS2883 otherwise).
+// `@softistx/alxia-react-router/pwa` alone (TS2883 otherwise).
 
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import {
 	type BrowserManifest,
 	cachingFor,
@@ -13,19 +13,19 @@ import {
 	SERVICE_WORKER_URL,
 	sessionStore,
 	webAppManifest,
-} from '@alxia/react-router/pwa';
-import { buildWorker } from '@alxia/react-router/pwa/build';
+} from '@softistx/alxia-react-router/pwa';
+import { buildWorker } from '@softistx/alxia-react-router/pwa/build';
 import {
 	updateNotice,
 	useOnline,
 	useServiceWorker,
 	useUpdateNotice,
-} from '@alxia/react-router/pwa/react';
-import { noCache } from '@alxia/react-router/pwa/server';
+} from '@softistx/alxia-react-router/pwa/react';
+import { noCache } from '@softistx/alxia-react-router/pwa/server';
 import {
 	startWorker,
 	type WorkerOptions,
-} from '@alxia/react-router/pwa/worker';
+} from '@softistx/alxia-react-router/pwa/worker';
 
 export const contract = defineWorkerContract({ cachePrefix: 'app' });
 

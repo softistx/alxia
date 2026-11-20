@@ -6,7 +6,7 @@ import {
 	markFactory,
 	type Next,
 	type RequiresOf,
-} from '@alxia/core';
+} from '@softistx/alxia';
 import { decide, respond, type Settings } from './decide';
 import type { LanguageContext, LanguageSource } from './types';
 

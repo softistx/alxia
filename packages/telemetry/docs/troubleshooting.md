@@ -244,7 +244,7 @@ app.listen(3000); // on SIGTERM: the requests drain, then onStop closes the tele
 is missing, or arrives without `span`.
 
 **Why:** the logger comes from another copy of `@softistx/telemetry` than the
-one `@alxia/telemetry` uses: the request's span is held by one copy, and
+one `@softistx/alxia-telemetry` uses: the request's span is held by one copy, and
 the other cannot see it. It is a peer for that reason, and a second copy
 appears when a package depends on a version the app's range does not
 satisfy.
@@ -367,7 +367,7 @@ telemetry({ service: 'checkout', exporters: [consoleExporter()], traceResponse: 
 **Fix:** declare the proxies, and have the outermost one overwrite `X-Forwarded-Proto` and `X-Forwarded-Host`:
 
 ```ts
-import { alxia, trustProxy } from '@alxia/core';
+import { alxia, trustProxy } from '@softistx/alxia';
 
 const app = alxia({ proxy: trustProxy({ trusted: ['10.0.0.0/8'] }) }).use(
 	telemetry({ service: 'orders' }),
@@ -412,10 +412,10 @@ app.get('/orders/:id', ({ params, span, reply }) => {
 **When:** the spans of a GraphQL endpoint all share one name, with no
 `graphql.operation.name`.
 
-**Why:** the name and attributes come from what `@alxia/graphql` reports when
+**Why:** the name and attributes come from what `@softistx/alxia-graphql` reports when
 it executes an operation. A request refused before it executes (a syntax
 error, an invalid document) and an operation over `ws: true` report none;
-neither does a `@alxia/core` or `@alxia/graphql` older than the one that
+neither does a `@softistx/alxia` or `@softistx/alxia-graphql` older than the one that
 reports. A batched body is named `batch GetNotes,AddNote` and has no
 `graphql.operation.type`: `batch` is not one of the convention's values.
 

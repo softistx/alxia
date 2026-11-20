@@ -12,7 +12,7 @@ them, and on its `modulepreload` links, when `entry.server.tsx` passes it
 to `<ServerRouter nonce>` and to React's renderer
 ([React Router's security guide](https://reactrouter.com/how-to/security)).
 
-`@alxia/secure-headers` makes the nonce. `pageHeaders` draws a fresh one per
+`@softistx/alxia-secure-headers` makes the nonce. `pageHeaders` draws a fresh one per
 request, adds it to the policy's `script-src`, and puts it on the context of
 the routes after it, the catch-all included. It is `secureHeaders({ nonce:
 true })` with a page policy.
@@ -34,8 +34,8 @@ files (`build/client`), then `configure`, then the pages
   default; never set it here, `no-store` would end the caching of `/assets`).
 
 ```ts
-import { createServer } from '@alxia/react-router';
-import { pageHeaders, secureHeaders } from '@alxia/secure-headers';
+import { createServer } from '@softistx/alxia-react-router';
+import { pageHeaders, secureHeaders } from '@softistx/alxia-secure-headers';
 
 const production = process.env['NODE_ENV'] === 'production';
 
@@ -90,7 +90,7 @@ React Router's template has no entry. The package's own passes the nonce to
 export {
 	handleRequest as default,
 	streamTimeout,
-} from '@alxia/react-router/entry';
+} from '@softistx/alxia-react-router/entry';
 ```
 
 It reads `nonceOf(loadContext)` by default; `createEntry({ nonce })`
@@ -117,8 +117,8 @@ bunx react-router reveal entry.server
  // app/entry.server.tsx, as reveal writes it
  import { PassThrough } from "node:stream";
 
-+import { nonceOf } from "@alxia/react-router";
-+import { DocumentNonce } from "@alxia/react-router/document";
++import { nonceOf } from "@softistx/alxia-react-router";
++import { DocumentNonce } from "@softistx/alxia-react-router/document";
  import type { EntryContext, RouterContextProvider } from "react-router";
  …
      const { pipe, abort } = renderToPipeableStream(
@@ -153,7 +153,7 @@ returns `undefined` otherwise: no middleware set one, or the request did not com
 through alxia at all. `ServerRouter` and React then render no `nonce`
 attribute. So:
 
-- this package does not depend on `@alxia/secure-headers`, nor the reverse;
+- this package does not depend on `@softistx/alxia-secure-headers`, nor the reverse;
 - the same `entry.server.tsx` serves an app with or without the policy;
 - a nonce of your own works too, from any `derive` in `configure` that
   returns `{ nonce: string }`; the policy is then yours to write with it.

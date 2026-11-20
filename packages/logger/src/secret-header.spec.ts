@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { alxia, trustProxy } from '@alxia/core';
+import { alxia, trustProxy } from '@softistx/alxia';
 import { type LogEntry, logger } from './logger';
 
 describe('the proxy secret header', () => {

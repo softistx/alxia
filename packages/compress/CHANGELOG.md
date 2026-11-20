@@ -1,4 +1,6 @@
-# @alxia/compress
+# @softistx/alxia-compress
+
+> Released as `@alxia/compress` up to the last version below; the package moved to `@softistx/alxia-compress` in the next minor.
 
 ## 0.3.22
 

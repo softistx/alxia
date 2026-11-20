@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
-import { rateLimit } from '@alxia/rate-limit';
+import { alxia } from '@softistx/alxia';
+import { rateLimit } from '@softistx/alxia-rate-limit';
 import { useRedis } from '../test/server';
 import { redisStore } from './store';
 

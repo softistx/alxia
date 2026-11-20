@@ -1,6 +1,6 @@
 /** The app most cache specs run: a cached `/products`, and routes whose responses are not kept. */
 import { expectTypeOf } from 'bun:test';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { cache } from '../src/cache';
 
 export function setup(options: Partial<Parameters<typeof cache>[0]> = {}) {

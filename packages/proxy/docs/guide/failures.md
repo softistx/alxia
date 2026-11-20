@@ -5,8 +5,8 @@ request is too large, and what happens when the client leaves or the app shuts
 down.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { proxy } from '@alxia/proxy';
+import { alxia } from '@softistx/alxia';
+import { proxy } from '@softistx/alxia-proxy';
 
 const app = alxia({ errors: 'problem' }).use(
 	'/api',
@@ -38,8 +38,8 @@ They are thrown as `HttpError`s, so a logger or telemetry middleware declared
 before the proxy sees them:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { proxy, type BadGatewayBody } from '@alxia/proxy';
+import { alxia } from '@softistx/alxia';
+import { proxy, type BadGatewayBody } from '@softistx/alxia-proxy';
 
 const res = await alxia()
 	.use('/api', proxy('http://127.0.0.1:1'))

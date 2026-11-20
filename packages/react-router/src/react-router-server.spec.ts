@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 // By its published name, as the fixture's build imports it: see react-router.spec.ts.
-import { alxiaOf, reactRouter } from '@alxia/react-router';
+import { alxiaOf, reactRouter } from '@softistx/alxia-react-router';
 import { RouterContextProvider } from 'react-router';
 import type { Base } from '../fixture/base';
 import { browser, text } from '../test/fixture';

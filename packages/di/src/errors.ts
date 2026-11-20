@@ -1,5 +1,5 @@
 /**
- * The errors `@alxia/di` throws. Each extends `@softistx/di`'s `DiError` and
+ * The errors `@softistx/alxia-di` throws. Each extends `@softistx/di`'s `DiError` and
  * carries a stable `code`: match on it, or on the class, never on the message.
  */
 

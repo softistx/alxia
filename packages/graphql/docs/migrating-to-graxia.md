@@ -1,7 +1,7 @@
 # Migrating to graxia
 
-`@alxia/graphql` used to mount GraphQL Yoga. It now runs on
-[graxia](https://github.com/softistx/graxia) (`@graxia/core`): the same
+`@softistx/alxia-graphql` used to mount GraphQL Yoga. It now runs on
+[graxia](https://github.com/softistx/graxia) (`@softistx/graxia`): the same
 `graphql(app, options)` call and the same typed context, on a different
 engine. This is a **breaking** release (a `0.x` minor, so `^0.16` does not take it). Plan it as a migration, not a bump: the
 checklist at the end is the order to follow.
@@ -26,36 +26,35 @@ bun add graphql@^17.1.0
 
 | Before | After |
 | --- | --- |
-| `graphql-yoga` | `@graxia/core` `^0.10.0 \|\| ^0.11.0 \|\| ^0.12.0 \|\| ^0.13.0 \|\| ^0.14.0` (0.10 sets the HTTP status from errors again) |
+| `graphql-yoga` | `@softistx/graxia` `^0.15.0` (0.10 sets the HTTP status from errors again) |
 | `graphql-ws` (for `ws`) | nothing: graxia speaks `graphql-transport-ws` |
-| bundled GraphiQL of Yoga | `@graxia/graphiql` `^0.2.4` (required) |
-| Envelop plugins | not a peer: install `@graxia/envelop` yourself to use Envelop plugins |
+| bundled GraphiQL of Yoga | `@softistx/graxia-graphiql` `^0.3.0` (required) |
+| Envelop plugins | not a peer: install `@softistx/graxia-envelop` yourself to use Envelop plugins |
 
-`@graxia/graphiql` peers on exactly one core minor, so install the one that matches:
+`@softistx/graxia-graphiql` peers on exactly one core minor, so install the one that matches:
 
-| `@graxia/core` | `@graxia/graphiql` |
+| `@softistx/graxia` | `@softistx/graxia-graphiql` |
 | --- | --- |
-| 0.10 | 0.2.4 |
-| 0.11 | 0.2.5 |
-| 0.12 | 0.2.6 |
-| 0.13 | 0.2.7 |
-| 0.14 | 0.2.8 |
+| 0.15 | 0.3.0 |
+
+Before the move to the `@softistx` scope, the packages were `@graxia/core` and `@graxia/graphiql`:
+core 0.10 to 0.14 paired with graphiql 0.2.4 to 0.2.8 (one graphiql patch per core minor).
 
 ```sh
 bun remove graphql-yoga graphql-ws
-bun add @graxia/core @graxia/graphiql graphql
+bun add @softistx/graxia @softistx/graxia-graphiql graphql
 ```
 
 ## Schema and context
 
-`createSchema` comes from `@graxia/core` and is **curried**: the type argument
+`createSchema` comes from `@softistx/graxia` and is **curried**: the type argument
 goes on the first call, the schema on the second.
 
 ```ts
 // file: src/schema.ts
-import { alxia } from '@alxia/core';
-import type { GraphQLContext } from '@alxia/graphql';
-import { createSchema } from '@graxia/core';
+import { alxia } from '@softistx/alxia';
+import type { GraphQLContext } from '@softistx/alxia-graphql';
+import { createSchema } from '@softistx/graxia';
 
 const base = alxia().decorate({ greeting: 'hello' });
 
@@ -89,7 +88,7 @@ at once. With `incremental: false` that schema serves no `@defer` or
 
 ```ts
 // file: src/schema-maps.ts
-import { createSchema } from '@graxia/core';
+import { createSchema } from '@softistx/graxia';
 
 export const schema = createSchema()({
 	typeDefs: /* GraphQL */ `type Query { a: String b: String }`,
@@ -110,10 +109,10 @@ What a resolver reads changes:
 
 ```ts
 // file: src/schema-context.ts
-import { alxia } from '@alxia/core';
-import type { ServerContext } from '@alxia/graphql';
-import { graphql } from '@alxia/graphql';
-import { createSchema } from '@graxia/core';
+import { alxia } from '@softistx/alxia';
+import type { ServerContext } from '@softistx/alxia-graphql';
+import { graphql } from '@softistx/alxia-graphql';
+import { createSchema } from '@softistx/graxia';
 
 const base = alxia().decorate({ name: 'ada' });
 const schema = createSchema()({
@@ -142,7 +141,7 @@ Yoga plugins no longer run. Write a graxia plugin with `definePlugin`
 
 ```ts
 // file: src/plugins.ts
-import { fromEnvelop } from '@graxia/envelop';
+import { fromEnvelop } from '@softistx/graxia-envelop';
 import { useDepthLimit } from '@envelop/depth-limit';
 
 // Before: plugins: [useDepthLimit({ maxDepth: 8 })]
@@ -169,7 +168,7 @@ See janus-graphql's
 
 Many Yoga plugins have a graxia option now: depth, aliases and cost limits
 (`limits`), persisted operations (`trustedDocuments`), response masking
-(`maskErrors`), CORS stays in `@alxia/cors`. See
+(`maskErrors`), CORS stays in `@softistx/alxia-cors`. See
 [Plugins and options](guide/plugins.md).
 
 ## Traps in graxia plugins
@@ -197,10 +196,10 @@ export const refuse = (headers?: Headers): Response =>
 ```
 
 - **`setResult` in the after-hook of `onValidate` is refused.** An Envelop
-  plugin (through `@graxia/envelop`) that calls `setResult` there gets a
+  plugin (through `@softistx/graxia-envelop`) that calls `setResult` there gets a
   `GraxiaConfigError`, by design. Call `setResult` in `onValidate` itself, or
   add validation rules (`addValidationRule`, or `setValidationFn` to wrap the rules) instead of rewriting the
-  result afterwards. See `@graxia/envelop`'s
+  result afterwards. See `@softistx/graxia-envelop`'s
   [troubleshooting](https://github.com/softistx/graxia/blob/develop/packages/envelop/docs/troubleshooting.md)
   ("calls setResult in the after-hook of onValidate…") and the hook table of
   its [Envelop guide](https://github.com/softistx/graxia/blob/develop/packages/envelop/docs/guide/envelop.md).
@@ -216,7 +215,7 @@ export const refuse = (headers?: Headers): Response =>
 
 ```ts
 // file: src/limits.ts
-import type { OperationLimits } from '@graxia/core';
+import type { OperationLimits } from '@softistx/graxia';
 
 // Turn off what the app's own rules already enforce…
 export const off: OperationLimits = {
@@ -251,7 +250,7 @@ export const aligned: OperationLimits = { depth: 8, cost: { max: 2_000 } };
 | `bodyLimit` | still `bodyLimit`, graxia's `limits.bodyBytes`; `0` or a fraction is a `GraxiaConfigError`, also when it comes from an earlier `bodyLimit()` of the app. |
 | `batching` | `batching: true` is 10 operations, or `{ limit }`. |
 | `graphqlEndpoint` | `path`, as before. |
-| `logging`, `requestId`, `cors` | removed, they throw a `TypeError` naming the fix: `onUnexpected` and `@alxia/logger`, graxia's own `x-request-id`, `@alxia/cors`. |
+| `logging`, `requestId`, `cors` | removed, they throw a `TypeError` naming the fix: `onUnexpected` and `@softistx/alxia-logger`, graxia's own `x-request-id`, `@softistx/alxia-cors`. |
 | `sameOrigin()`, `renderSandbox` | removed with no shim: `csrf: { sameOrigin: true }` and `ide: 'apollo-sandbox'`. |
 | `fieldRateLimit`, `limitFromStore` | unchanged names, now graxia plugins. |
 
@@ -286,14 +285,14 @@ that offers no subprotocol now gets an HTTP 400 at the upgrade. See
 ### `connectionParams` and client-header checks
 
 The payload of `connection_init` is read in the `context` option as
-`init.connectionParams` (`@graxia/core` 0.14 types it: no cast; `undefined` over
+`init.connectionParams` (`@softistx/graxia` 0.14 types it: no cast; `undefined` over
 HTTP and SSE, and for a socket opened without a payload):
 
 ```ts
 // file: src/schema-connection-params.ts
-import { alxia } from '@alxia/core';
-import { graphql } from '@alxia/graphql';
-import { createSchema } from '@graxia/core';
+import { alxia } from '@softistx/alxia';
+import { graphql } from '@softistx/alxia-graphql';
+import { createSchema } from '@softistx/graxia';
 
 const schema = createSchema()({
 	typeDefs: /* GraphQL */ `type Query { hello: String! }`,
@@ -323,18 +322,18 @@ and the [troubleshooting entry](troubleshooting.md#every-websocket-operation-is-
 
 ## IDE
 
-GraphiQL comes from `@graxia/graphiql`, a required peer; `ide`, `graphiql` and
+GraphiQL comes from `@softistx/graxia-graphiql`, a required peer; `ide`, `graphiql` and
 `sandbox` keep their names, and `ide: 'apollo-sandbox'` replaces
 `renderSandbox`. See [GraphiQL and Apollo Sandbox](guide/ide.md).
 
 ## Errors and refusal codes
 
 - Errors are always masked. Throw `exposedError(code, message)` from
-  `@graxia/core` (or a `GraphQLError`) for what a client may read.
+  `@softistx/graxia` (or a `GraphQLError`) for what a client may read.
 - `extensions.http.status` and `extensions.http.headers` on an error set the
-  HTTP response again, as under Yoga (`@graxia/core` 0.10, graxia#147), for a
+  HTTP response again, as under Yoga (`@softistx/graxia` 0.10, graxia#147), for a
   single operation answered as plain JSON. The first event of a subscription
-  refused before its stream opens honours it too, from `@graxia/core` 0.11.0:
+  refused before its stream opens honours it too, from `@softistx/graxia` 0.11.0:
   the answer is an event-stream response carrying the status and headers;
   `spec: true` drops the status there, as in Yoga. `errorHttp: false` turns it off:
   the media type decides and `extensions` are untouched. The app's layers still
@@ -344,7 +343,7 @@ GraphiQL comes from `@graxia/graphiql`, a required peer; `ide`, `graphiql` and
 
 ```ts
 // file: src/error-http.ts
-import { type ErrorHttp, exposedError } from '@graxia/core';
+import { type ErrorHttp, exposedError } from '@softistx/graxia';
 
 export const taken = () =>
 	exposedError('CONFLICT', 'Email taken.', {
@@ -375,14 +374,14 @@ and [Testing the endpoint](guide/testing.md). The executor holds a graxia instan
 prefix, `GraphQLContext<typeof app>`, `oncePerRequest`, `freshPerMutation`,
 `boundedStream`, `fieldRateLimit`, `health()` probes and the graceful shutdown,
 `bodyLimit` and its 1 MiB default, and the telemetry through
-`@alxia/telemetry`.
+`@softistx/alxia-telemetry`.
 
 ## Checklist
 
 1. Move to `graphql@^17.1.0`.
-2. Swap the peers: remove `graphql-yoga` and `graphql-ws`, add `@graxia/core`,
-   `@graxia/graphiql`; add `@graxia/envelop` only to use Envelop plugins.
-3. Import `createSchema` from `@graxia/core` and curry it: `createSchema<Ctx>()({ … })`;
+2. Swap the peers: remove `graphql-yoga` and `graphql-ws`, add `@softistx/graxia`,
+   `@softistx/graxia-graphiql`; add `@softistx/graxia-envelop` only to use Envelop plugins.
+3. Import `createSchema` from `@softistx/graxia` and curry it: `createSchema<Ctx>()({ … })`;
    pass several resolver maps as an array, not a cast; print `schema.graphql`
    again (graxia adds `@cost`, `@listSize` and, unless `incremental: false`,
    `@defer`, `@stream`); build with `incremental: false` a schema that

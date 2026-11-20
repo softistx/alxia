@@ -1,8 +1,8 @@
 // An app behind the guard, behind exported functions whose return types are
 // inferred: a declaration build must be able to name each one through
-// `@alxia/jwt` and `@alxia/core` alone (TS2883 otherwise).
-import { alxia, type StandardSchemaV1 } from '@alxia/core';
-import { bearer, createJwt } from '@alxia/jwt';
+// `@softistx/alxia-jwt` and `@softistx/alxia` alone (TS2883 otherwise).
+import { alxia, type StandardSchemaV1 } from '@softistx/alxia';
+import { bearer, createJwt } from '@softistx/alxia-jwt';
 
 const Claims: StandardSchemaV1<
 	unknown,

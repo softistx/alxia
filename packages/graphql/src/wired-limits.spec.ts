@@ -4,8 +4,8 @@
  * is answered with `GRAPHQL_PARSE_FAILED` before it runs, one inside it runs.
  */
 import { describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
-import { createSchema } from '@graxia/core';
+import { alxia } from '@softistx/alxia';
+import { createSchema } from '@softistx/graxia';
 import { send } from '../test/body';
 import { graphql } from './graphql';
 

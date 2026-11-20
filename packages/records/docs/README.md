@@ -1,4 +1,4 @@
-# @alxia/records documentation
+# @softistx/alxia-records documentation
 
 The [package README](../README.md) is the short version. This folder is the
 long one.

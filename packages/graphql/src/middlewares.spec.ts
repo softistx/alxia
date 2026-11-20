@@ -5,8 +5,8 @@
  * for the endpoint too.
  */
 import { describe, expect, expectTypeOf, test } from 'bun:test';
-import { alxia, type BaseContext, type NextFunction } from '@alxia/core';
-import { createSchema } from '@graxia/core';
+import { alxia, type BaseContext, type NextFunction } from '@softistx/alxia';
+import { createSchema } from '@softistx/graxia';
 import { type GraphQLContext, graphql } from './graphql';
 
 /** A guard as `bearer()` is one: `viewer` for what follows, or a 401. */

@@ -1,4 +1,4 @@
-import type { Module, ModuleName } from '@alxia/modules';
+import type { Module, ModuleName } from '@softistx/alxia-modules';
 import type { Mongo } from '@softistx/mongo';
 import type { Migration, migrationStatus } from '@softistx/mongo/migrations';
 import type { ModuleScope, ModuleSource } from './modules';
@@ -19,7 +19,7 @@ export interface Tenant {
 }
 
 /**
- * The account a request is made by. Anonymous: `null`. `@alxia/access` has its
+ * The account a request is made by. Anonymous: `null`. `@softistx/alxia-access` has its
  * own `Viewer` of the same shape (`{ id }`), so neither package needs the
  * other: a value of one is accepted where the other is asked for.
  */

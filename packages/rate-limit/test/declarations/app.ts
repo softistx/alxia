@@ -1,8 +1,12 @@
 // An app behind the limit, behind exported functions whose return types are
 // inferred: a declaration build must be able to name each one through
-// `@alxia/rate-limit` and `@alxia/core` alone (TS2883 otherwise).
-import { alxia, type BaseContext } from '@alxia/core';
-import { MemoryStore, type PolicyStore, rateLimit } from '@alxia/rate-limit';
+// `@softistx/alxia-rate-limit` and `@softistx/alxia` alone (TS2883 otherwise).
+import { alxia, type BaseContext } from '@softistx/alxia';
+import {
+	MemoryStore,
+	type PolicyStore,
+	rateLimit,
+} from '@softistx/alxia-rate-limit';
 
 export function limited() {
 	return alxia()

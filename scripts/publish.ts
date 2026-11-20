@@ -57,7 +57,7 @@ export async function readPackages(): Promise<Pkg[]> {
 		const m = await Bun.file(join(ROOT, rel)).json();
 		if (m.private) continue;
 		const deps = new Set<string>();
-		// devDependencies too: `@alxia/create` reads its own, which name the
+		// devDependencies too: `@softistx/alxia-create` reads its own, which name the
 		// versions the projects it writes install, so they must be on the
 		// registry before it is.
 		for (const field of [
@@ -66,7 +66,7 @@ export async function readPackages(): Promise<Pkg[]> {
 			'devDependencies',
 		]) {
 			for (const dep of Object.keys(m[field] ?? {})) {
-				if (dep.startsWith('@alxia/')) deps.add(dep);
+				if (dep.startsWith('@softistx/alxia')) deps.add(dep);
 			}
 		}
 		pkgs.push({

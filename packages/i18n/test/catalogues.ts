@@ -1,5 +1,5 @@
 /** The catalogues, the instance and the type probe the i18n specs share. */
-import type { Middleware } from '@alxia/core';
+import type { Middleware } from '@softistx/alxia';
 import { resources as shared } from '@softistx/i18n';
 import { createI18n } from '../src/i18n';
 

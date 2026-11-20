@@ -3,7 +3,7 @@ import type {
 	Policy,
 	PolicyStore,
 	RateLimitStore,
-} from '@alxia/rate-limit';
+} from '@softistx/alxia-rate-limit';
 import {
 	type BoundRateLimit,
 	bindRateLimit,
@@ -21,7 +21,7 @@ export interface RedisStoreOptions {
 }
 
 /**
- * An `@alxia/rate-limit` store in Redis, with `@softistx/redis`'s GCRA:
+ * An `@softistx/alxia-rate-limit` store in Redis, with `@softistx/redis`'s GCRA:
  * every process sharing the Redis counts together, timed by the Redis
  * server's clock, and a refused request counts nothing.
  *

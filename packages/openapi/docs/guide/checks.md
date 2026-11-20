@@ -6,8 +6,8 @@ For how routes are matched, including prefixes and path shapes, see [How routes 
 Where the operations come from is [Spec first](spec-first.md).
 
 ```ts
-import { alxia } from '@alxia/core';
-import { implemented, matchesSpec } from '@alxia/openapi';
+import { alxia } from '@softistx/alxia';
+import { implemented, matchesSpec } from '@softistx/alxia-openapi';
 import { operations as api } from './generated/alxia';
 
 // pets, search: your own store and query
@@ -43,7 +43,7 @@ type Operations =
 	| readonly RouteOperation[];
 
 interface ImplementedOptions {
-	readonly prefix?: RoutePath; // `/${string}`, from @alxia/core
+	readonly prefix?: RoutePath; // `/${string}`, from @softistx/alxia
 }
 
 interface MatchesSpecOptions extends ImplementedOptions {
@@ -60,7 +60,7 @@ Any `alxia()` app fits `app`: both read `app.routes`, every HTTP route the
 app holds, groups and plugins included, with their full paths. They send
 no request and start no server.
 
-`RouteOperation` is `@alxia/core`'s, the type `app.route(operation,
+`RouteOperation` is `@softistx/alxia`'s, the type `app.route(operation,
 ...middlewares, handler)` reads: `{ method, path, schema? }`. So `operations` is what the
 routes were declared from:
 
@@ -133,7 +133,7 @@ route as `app.routes` holds it — method, full path, schema — and returns
 `true` for a route the document does not have to declare:
 
 ```ts
-import { isReactRouterRoute } from '@alxia/react-router';
+import { isReactRouterRoute } from '@softistx/alxia-react-router';
 
 matchesSpec(app, api, {
 	strict: true,
@@ -142,10 +142,10 @@ matchesSpec(app, api, {
 });
 ```
 
-`isReactRouterRoute`, from `@alxia/react-router`, is one such predicate:
+`isReactRouterRoute`, from `@softistx/alxia-react-router`, is one such predicate:
 `true` for the routes `reactRouter()` declared, its catch-all and the
 client build's files. Any function of the route works. The routes of
-`apiDocs()` and the probes of `@alxia/core`'s `health()` — `/health` and
+`apiDocs()` and the probes of `@softistx/alxia`'s `health()` — `/health` and
 `/ready`, wherever mounted — need none: `matchesSpec` leaves them out
 already, under `strict`, and from `extra`.
 
@@ -154,7 +154,7 @@ is always listed.
 
 ## Routes with middlewares
 
-`app.route(operation, ...middlewares, handler)`, in `@alxia/core`, gives a
+`app.route(operation, ...middlewares, handler)`, in `@softistx/alxia`, gives a
 route declared from an operation the middlewares of any route. The
 operation's schema is two of them, just before the handler: a `validate` of
 its request, then a `responds` of its responses, which checks the handler's
@@ -165,8 +165,8 @@ no body parsed, and no validation issues back, which would reveal the
 schema:
 
 ```ts
-import { alxia, defineMiddleware, validate } from '@alxia/core';
-import { matchesSpec } from '@alxia/openapi';
+import { alxia, defineMiddleware, validate } from '@softistx/alxia';
+import { matchesSpec } from '@softistx/alxia-openapi';
 import { operations as api } from './generated/alxia';
 
 const auth = defineMiddleware(({ request, reply }, next) =>
@@ -187,7 +187,7 @@ handler's. To check the middlewares' replies too, place
 `responds(operation)` before them; the route then adds no other:
 
 ```ts
-import { responds } from '@alxia/core';
+import { responds } from '@softistx/alxia';
 
 app.route(api.adoptPet, responds(api.adoptPet), auth, ({ params, reply }) => reply.created(adopt(params.petId)));
 ```
@@ -204,7 +204,7 @@ before a client meets a 404.
 ```ts
 // app.spec.ts
 import { test } from 'bun:test';
-import { implemented } from '@alxia/openapi';
+import { implemented } from '@softistx/alxia-openapi';
 import { app } from './app';
 import { operations } from './generated/alxia';
 

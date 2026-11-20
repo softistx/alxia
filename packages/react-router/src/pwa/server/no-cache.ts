@@ -1,4 +1,4 @@
-import { defineMiddleware, withHeaders } from '@alxia/core';
+import { defineMiddleware, withHeaders } from '@softistx/alxia';
 
 /**
  * The service worker's own policy: a worker takes the policy its script

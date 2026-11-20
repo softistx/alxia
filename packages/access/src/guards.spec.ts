@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { defineModule } from '@alxia/modules';
+import { defineModule } from '@softistx/alxia-modules';
 import {
 	ACCOUNT_A,
 	accessFor,

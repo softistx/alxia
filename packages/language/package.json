@@ -1,5 +1,5 @@
 {
-	"name": "@alxia/language",
+	"name": "@softistx/alxia-language",
 	"version": "0.3.23",
 	"description": "The request's language for alxia, typed as the languages you support: from the query, a cookie, the path or Accept-Language, weights and regions included",
 	"license": "MIT",
@@ -41,11 +41,11 @@
 		]
 	},
 	"devDependencies": {
-		"@alxia/core": "workspace:^",
+		"@softistx/alxia": "workspace:^",
 		"@types/bun": "^1.4.4"
 	},
 	"peerDependencies": {
-		"@alxia/core": "workspace:^",
+		"@softistx/alxia": "workspace:^",
 		"typescript": "^6.0.3 || ^7.0.0"
 	}
 }

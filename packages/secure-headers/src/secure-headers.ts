@@ -6,7 +6,7 @@ import {
 	type Next,
 	settle,
 	withHeaders,
-} from '@alxia/core';
+} from '@softistx/alxia';
 import { freshNonce, NONCE, type NonceContext, policyWithNonce } from './nonce';
 
 /** A header's value, or `false` to leave it out. An empty value is refused. */
@@ -99,7 +99,7 @@ const OPTION: Record<keyof typeof DEFAULTS, keyof SecureHeadersOptions> = {
  * Secure headers on every response, as a middleware: each response of the
  * routes after it and of a request no route matches — a 404, an error —
  * gets them. A header a route set itself is kept: a page that needs its
- * own `Content-Security-Policy` — `@alxia/graphql`'s IDE — sets it.
+ * own `Content-Security-Policy` — `@softistx/alxia-graphql`'s IDE — sets it.
  *
  * ```ts
  * app.use(secureHeaders({ contentSecurityPolicy: "default-src 'self'" }));

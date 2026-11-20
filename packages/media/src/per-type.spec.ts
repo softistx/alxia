@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { memoryBucket } from '../test/memory';
 import { png } from '../test/s3';
 import { defineMediaKind, type MediaRenditions, mediaRoutes } from '.';

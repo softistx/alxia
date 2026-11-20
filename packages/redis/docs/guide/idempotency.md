@@ -6,8 +6,8 @@ refuses the repeats it cannot answer — across every process sharing a
 Redis.
 
 ```ts
-import { alxia, validate } from '@alxia/core';
-import { idempotency, type IdempotencyErrorBody } from '@alxia/redis';
+import { alxia, validate } from '@softistx/alxia';
+import { idempotency, type IdempotencyErrorBody } from '@softistx/alxia-redis';
 import { connectRedis } from '@softistx/redis';
 import { z } from 'zod';
 
@@ -110,8 +110,8 @@ interface IdempotencyErrorBody {
 ```
 
 ```ts
-import { alxia, validate } from '@alxia/core';
-import { idempotency, type IdempotencyErrorBody } from '@alxia/redis';
+import { alxia, validate } from '@softistx/alxia';
+import { idempotency, type IdempotencyErrorBody } from '@softistx/alxia-redis';
 import { connectRedis } from '@softistx/redis';
 import { z } from 'zod';
 
@@ -159,8 +159,8 @@ replay. With `wait`, the repeat waits on the server instead, and usually
 gets the replay rather than the `409`:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { idempotency, type IdempotencyErrorBody } from '@alxia/redis';
+import { alxia } from '@softistx/alxia';
+import { idempotency, type IdempotencyErrorBody } from '@softistx/alxia-redis';
 import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
@@ -189,8 +189,8 @@ Behind a proxy, the address is the proxy's unless the app's `ip` option
 reads the forwarded header. Where requests carry a user, scope by the user:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { idempotency, type IdempotencyErrorBody } from '@alxia/redis';
+import { alxia } from '@softistx/alxia';
+import { idempotency, type IdempotencyErrorBody } from '@softistx/alxia-redis';
 import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
@@ -223,9 +223,9 @@ it keeps it. A rate limit or an authentication check declared **after**
 client is allowed through. Declare them **before**:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { rateLimit } from '@alxia/rate-limit';
-import { idempotency, redisStore } from '@alxia/redis';
+import { alxia } from '@softistx/alxia';
+import { rateLimit } from '@softistx/alxia-rate-limit';
+import { idempotency, redisStore } from '@softistx/alxia-redis';
 import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);

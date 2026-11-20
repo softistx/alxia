@@ -1,4 +1,6 @@
-# @alxia/records
+# @softistx/alxia-records
+
+> Moved from `@alxia/records`: see the [migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md).
 
 Referential integrity and hard delete for records, without a database or an
 audit log of its own: a registry of what points at what, and a purge that
@@ -7,14 +9,14 @@ record. The database and the audit trail are ports your application gives
 it. No dependency, and no tie to the rest of alxia.
 
 ```sh
-bun add @alxia/records
+bun add @softistx/alxia-records
 bun add -d typescript
 ```
 
 ## In 30 seconds
 
 ```ts
-import { createReferences, kindsOf, purge } from '@alxia/records';
+import { createReferences, kindsOf, purge } from '@softistx/alxia-records';
 
 export const references = createReferences();
 

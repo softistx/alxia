@@ -14,11 +14,11 @@
 ## Declare events
 
 A module lists the event types it emits in `emits`, and its handlers by type in
-`subscribers` (both are fields of `@alxia/modules`' `defineModule`). A type is
+`subscribers` (both are fields of `@softistx/alxia-modules`' `defineModule`). A type is
 `<module>.<entity>.<verb>`, in lower case.
 
 ```ts
-import { defineModule } from '@alxia/modules';
+import { defineModule } from '@softistx/alxia-modules';
 
 export const invoicing = defineModule({
 	name: 'invoicing',
@@ -52,7 +52,7 @@ One more code is thrown at run time, not at boot: `events.tenant-mismatch`, when
 row is refused and stays pending, which holds back that tenant's later events;
 see [troubleshooting](troubleshooting.md#the-outbox-of-tenant-x-holds-event--of-tenant-y).
 
-A type two modules declare is not an `EventsError`: `@alxia/modules` refuses it
+A type two modules declare is not an `EventsError`: `@softistx/alxia-modules` refuses it
 when the registry is resolved, with a `ModuleGraphError` of code
 `modules.duplicate-declaration`. Every boot error of the kernel has a `code`
 and a message, namespaced by its package (`modules.`, `tenancy.`, `access.`,
@@ -65,8 +65,8 @@ the tenant store, so each tenant database is wired with both collections and
 `sync` creates their indexes (the unique inbox index and the TTLs).
 
 ```ts
-import { eventsModule } from '@alxia/events';
-import { single } from '@alxia/tenancy';
+import { eventsModule } from '@softistx/alxia-events';
+import { single } from '@softistx/alxia-tenancy';
 
 const modules = [eventsModule, invoicing, notifications];
 const tenancy = single({ mongo, tenant: { id: 'main', slug: 'main', name: 'Main' }, modules });
@@ -83,7 +83,7 @@ A TTL index ignores a `null` date, so a pending event never expires.
 ## Emit in a transaction
 
 ```ts
-import { createEvents } from '@alxia/events';
+import { createEvents } from '@softistx/alxia-events';
 
 const events = createEvents({ store: tenancy });
 
@@ -131,7 +131,7 @@ a new event, and only the committed run's stays.
 A subscriber receives the envelope and a context:
 
 ```ts
-import type { EventEnvelope, SubscriberContext } from '@alxia/events';
+import type { EventEnvelope, SubscriberContext } from '@softistx/alxia-events';
 
 export const onOverdue = async (
 	event: EventEnvelope,
@@ -171,7 +171,7 @@ Each module that subscribes has a queue, `events.<module>`. Define it with
 
 ```ts
 import { bindQueue } from '@softistx/redis';
-import { createEvents, eventsQueue } from '@alxia/events';
+import { createEvents, eventsQueue } from '@softistx/alxia-events';
 
 const queues = {
 	notifications: bindQueue(redis.client, eventsQueue('notifications', { attempts: 8 })),

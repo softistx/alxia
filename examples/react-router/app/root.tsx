@@ -9,7 +9,7 @@ import {
   useLocation,
 } from "react-router";
 
-import { useNonce } from "@alxia/react-router/document";
+import { useNonce } from "@softistx/alxia-react-router/document";
 
 import type { Route } from "./+types/root";
 import "./app.css";

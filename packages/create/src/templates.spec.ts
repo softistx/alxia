@@ -132,7 +132,7 @@ describe('the stored templates', () => {
 				const { manifest } = await copyTemplate(name, 'mine', ALXIA);
 				for (const field of ['dependencies', 'devDependencies'] as const) {
 					for (const [pkg, range] of Object.entries(stored[field] ?? {})) {
-						if (!pkg.startsWith('@alxia/')) continue;
+						if (!pkg.startsWith('@softistx/alxia')) continue;
 						expect({ pkg, range }).toEqual({ pkg, range: 'workspace:^' });
 						expect(manifest[field]?.[pkg]).toBe(
 							ALXIA[pkg as keyof typeof ALXIA],

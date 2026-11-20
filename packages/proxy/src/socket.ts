@@ -7,7 +7,7 @@
  * as binary — with backpressure both ways (`socket-flow.ts`), and a close
  * on either side closes the other with the same code and reason.
  */
-import type { SocketHandlers } from '@alxia/core';
+import type { SocketHandlers } from '@softistx/alxia';
 import type { Plan, ProxyContext, ProxyOptions } from './options';
 import { acrossUpstreams } from './retry';
 import { sendable } from './socket-close';

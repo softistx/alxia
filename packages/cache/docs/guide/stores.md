@@ -1,12 +1,12 @@
 # Stores
 
 This page covers where responses are kept: the memory store and its
-limits, the Redis store from `@alxia/redis`, and writing a store of your
+limits, the Redis store from `@softistx/alxia-redis`, and writing a store of your
 own.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { cache, MemoryCacheStore } from '@alxia/cache';
+import { alxia } from '@softistx/alxia';
+import { cache, MemoryCacheStore } from '@softistx/alxia-cache';
 
 const store = new MemoryCacheStore({ maxEntries: 5_000, maxBytes: 128 * 1024 * 1024 });
 
@@ -36,7 +36,7 @@ a response moves it to the back of the queue. A single body larger than
 
 ```ts
 import { expect, test } from 'bun:test';
-import { MemoryCacheStore } from '@alxia/cache';
+import { MemoryCacheStore } from '@softistx/alxia-cache';
 
 const entry = (bytes: number) => ({
 	status: 200,
@@ -69,17 +69,17 @@ and its own invalidations ([Invalidation](invalidation.md#across-processes)).
 
 ## In Redis
 
-`@alxia/redis` ships `redisCacheStore`, a `CacheStore` on `@softistx/redis`:
+`@softistx/alxia-redis` ships `redisCacheStore`, a `CacheStore` on `@softistx/redis`:
 every process sharing the Redis serves what one of them kept, and one
 `invalidateTag` reaches them all.
 
 ```sh
-bun add @alxia/redis @softistx/redis zod
+bun add @softistx/alxia-redis @softistx/redis zod
 ```
 
 ```ts
-import { cache } from '@alxia/cache';
-import { redisCacheStore } from '@alxia/redis';
+import { cache } from '@softistx/alxia-cache';
+import { redisCacheStore } from '@softistx/alxia-redis';
 import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env.REDIS_URL!);
@@ -93,7 +93,7 @@ const products = cache({
 ```
 
 `name` is prepended to every key the store writes: one per app or
-deployment sharing the Redis. See `@alxia/redis`'s README for its
+deployment sharing the Redis. See `@softistx/alxia-redis`'s README for its
 connection and its other options.
 
 Two things change with Redis:
@@ -144,7 +144,7 @@ A store over any key-value service — here a plain `Map`, standing in for
 one that serialises — looks like this:
 
 ```ts
-import type { CachedResponse, CacheStore } from '@alxia/cache';
+import type { CachedResponse, CacheStore } from '@softistx/alxia-cache';
 
 interface Row {
 	value: CachedResponse;
@@ -195,8 +195,8 @@ The cache's own behaviour is the best test of a store: run an app on it.
 
 ```ts
 import { expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
-import { cache } from '@alxia/cache';
+import { alxia } from '@softistx/alxia';
+import { cache } from '@softistx/alxia-cache';
 import { mapCacheStore } from './map-cache-store';
 
 test('the store serves, and forgets by tag and by path', async () => {
@@ -235,8 +235,8 @@ the data should know the old responses may still be served.
 
 ```ts
 import { expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
-import { cache, MemoryCacheStore } from '@alxia/cache';
+import { alxia } from '@softistx/alxia';
+import { cache, MemoryCacheStore } from '@softistx/alxia-cache';
 
 test('a store that cannot answer: the route answers', async () => {
 	const broken = new MemoryCacheStore();

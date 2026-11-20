@@ -5,7 +5,7 @@
  * OpenTelemetry advises for a long-lived connection, and each operation is
  * a span of its own in the upgrade's trace.
  */
-import type { OperationObserver, OperationOutcome } from '@alxia/core';
+import type { OperationObserver, OperationOutcome } from '@softistx/alxia';
 import { continuing, type Telemetry, withTelemetry } from '@softistx/telemetry';
 import { operationSpan } from './attributes';
 

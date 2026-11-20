@@ -4,7 +4,7 @@
  * Each attempt names a real second server, which must never be reached.
  */
 import { describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { raw, serve, upstream } from '../test/upstream';
 import { proxy } from './index';
 

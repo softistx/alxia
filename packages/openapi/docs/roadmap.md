@@ -1,13 +1,13 @@
 # Roadmap
 
-What `@alxia/openapi` gives an app, and what is coming. This page is a
+What `@softistx/alxia-openapi` gives an app, and what is coming. This page is a
 direction, not a commitment: the version something shipped in is the only
 number on it. Every release, with each change it made, is in
 [`CHANGELOG.md`](https://github.com/softistx/alxia/blob/develop/packages/openapi/CHANGELOG.md).
 
 ## Now
 
-Nothing in progress.
+- **Moving to the `@softistx` scope.** The package is now `@softistx/alxia-openapi` (it was `@alxia/openapi`). Same code and API; replace the dependency and the imports ([migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md)). The old name is deprecated.
 
 ## Next
 
@@ -31,10 +31,10 @@ Nothing scheduled yet.
   takes its schemas from the operation itself, so they cannot differ; a
   route written by hand is the app's to keep in step.
 - **Registering the routes.** `app.route(operation, ...middlewares,
-  handler)` is in `@alxia/core`, where it keeps the chain that types the
+  handler)` is in `@softistx/alxia`, where it keeps the chain that types the
   app.
-- **A runtime dependency.** `@alxia/openapi` declares no dependency, only
-  `@alxia/core`, whose types it reads, and `typescript` as peers.
+- **A runtime dependency.** `@softistx/alxia-openapi` declares no dependency, only
+  `@softistx/alxia`, whose types it reads, and `typescript` as peers.
 
 ## Shipped
 

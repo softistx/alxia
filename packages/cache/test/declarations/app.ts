@@ -1,8 +1,9 @@
 // An app behind the cache, behind exported functions whose return types are
 // inferred: a declaration build must be able to name each one through
-// `@alxia/cache` and `@alxia/core` alone (TS2883 otherwise).
-import { cache, MemoryCacheStore } from '@alxia/cache';
-import { alxia, type BaseContext } from '@alxia/core';
+// `@softistx/alxia-cache` and `@softistx/alxia` alone (TS2883 otherwise).
+
+import { alxia, type BaseContext } from '@softistx/alxia';
+import { cache, MemoryCacheStore } from '@softistx/alxia-cache';
 
 const responses = cache({
 	ttl: 60,

@@ -1,19 +1,21 @@
-# @alxia/cors
+# @softistx/alxia-cors
 
-CORS for [alxia](https://www.npmjs.com/package/@alxia/core), with no
+> Moved from `@alxia/cors`: see the [migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md).
+
+CORS for [alxia](https://www.npmjs.com/package/@softistx/alxia), with no
 dependency: a preflight is answered before routing, and every response to an
 allowed origin carries the headers a browser needs.
 
 ```sh
-bun add @alxia/cors @alxia/core
+bun add @softistx/alxia-cors @softistx/alxia
 bun add -d typescript
 ```
 
 ## Usage
 
 ```ts
-import { alxia } from '@alxia/core';
-import { cors } from '@alxia/cors';
+import { alxia } from '@softistx/alxia';
+import { cors } from '@softistx/alxia-cors';
 
 const app = alxia()
 	.use(cors({ origin: ['https://app.example.com', /\.example\.com$/], credentials: true }))

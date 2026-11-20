@@ -1,14 +1,13 @@
 # Roadmap
 
-What `@alxia/redis` gives an app, and what is coming. This page is a
+What `@softistx/alxia-redis` gives an app, and what is coming. This page is a
 direction, not a commitment: the version something shipped in is the only
 number on it. Every release, with each change it made, is in
 [`CHANGELOG.md`](https://github.com/softistx/alxia/blob/develop/packages/redis/CHANGELOG.md).
 
 ## Now
 
-Nothing in progress: `idempotency` as a middleware, the last change planned,
-shipped in 0.2.0 and finished in 0.3.0.
+- **Moving to the `@softistx` scope.** The package is now `@softistx/alxia-redis` (it was `@alxia/redis`). Same code and API; replace the dependency and the imports ([migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md)). The old name is deprecated.
 
 ## Next
 
@@ -20,7 +19,7 @@ Nothing scheduled yet.
 
 ## Not planned
 
-- **A second Redis implementation.** `@alxia/redis` is an adapter over
+- **A second Redis implementation.** `@softistx/alxia-redis` is an adapter over
   `@softistx/redis`,
   never a rewrite of it: its scripts, keys and errors are what it runs.
   They run on Bun's built-in `RedisClient`, so there is no driver to

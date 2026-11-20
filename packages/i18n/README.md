@@ -1,12 +1,14 @@
-# @alxia/i18n
+# @softistx/alxia-i18n
 
-Translations for [alxia](https://www.npmjs.com/package/@alxia/core), on
+> Moved from `@alxia/i18n`: see the [migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md).
+
+Translations for [alxia](https://www.npmjs.com/package/@softistx/alxia), on
 [`@softistx/i18n`](https://github.com/softistx/nxgt-core/tree/develop/packages/i18n): `t()` bound to the
 request's language, keys typed by your catalogue, ICU messages — plurals,
 selects, numbers.
 
 ```sh
-bun add @alxia/i18n @alxia/language @softistx/i18n@^3.2 @alxia/core
+bun add @softistx/alxia-i18n @softistx/alxia-language @softistx/i18n@^3.2 @softistx/alxia
 bun add -d typescript
 ```
 
@@ -15,8 +17,8 @@ bun add -d typescript
 ## Usage
 
 ```ts
-import { alxia } from '@alxia/core';
-import { createI18n } from '@alxia/i18n';
+import { alxia } from '@softistx/alxia';
+import { createI18n } from '@softistx/alxia-i18n';
 import { resources as shared } from '@softistx/i18n';
 
 const en = { ...shared.en, cart: { items: '{count, plural, =0 {No items} one {One item} other {# items}}' } };
@@ -31,7 +33,7 @@ const app = alxia()
 app.listen(3000);
 ```
 
-- **The language** is `@alxia/language`'s, among the catalogues' languages:
+- **The language** is `@softistx/alxia-language`'s, among the catalogues' languages:
   the query, a cookie, `Accept-Language`, then `fallback`. Its options pass
   through: `createI18n({ resources, fallback, order: ['path', 'header'] })`.
 - **Keys** are typed by the fallback's catalogue in the `resources` form, and by
@@ -46,8 +48,8 @@ Give `t()` more languages to try, so that a key a catalogue lacks answers
 in the next one instead of answering itself:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { createI18n } from '@alxia/i18n';
+import { alxia } from '@softistx/alxia';
+import { createI18n } from '@softistx/alxia-i18n';
 
 const en = { home: { title: 'Welcome', soon: 'Coming soon' } };
 const fr = { home: { title: 'Bienvenue' } };
@@ -76,7 +78,7 @@ fallback]`, each once, and answers the key only when all miss.
 `i18n.chain()` is that list, for data the app labels itself. Without
 `fallbacks` and `fallBackTo`, `t()` reads the request's language alone, as
 before; once `fallbacks` is given, or `fallBackTo()` called, `fallback` joins its lookup.
-The chain is walked by `@alxia/i18n` alone: `@softistx/i18n` 3's own fallback
+The chain is walked by `@softistx/alxia-i18n` alone: `@softistx/i18n` 3's own fallback
 language (`getFallbackLanguage()`, `'en'` unless set) is never tried for `t()`,
 so a key no language of the chain holds answers itself.
 
@@ -86,7 +88,7 @@ Name the keys with a type argument, and give the catalogues when you have
 them; a request keeps the catalogues it started with:
 
 ```ts
-import { createI18n } from '@alxia/i18n';
+import { createI18n } from '@softistx/alxia-i18n';
 
 type Key = 'home.title' | 'cart.items';
 
@@ -114,8 +116,8 @@ The middleware then requires what it reads: an app that does not give `user`
 before it cannot use it.
 
 ```ts
-import { alxia, type BaseContext } from '@alxia/core';
-import { createI18n } from '@alxia/i18n';
+import { alxia, type BaseContext } from '@softistx/alxia';
+import { createI18n } from '@softistx/alxia-i18n';
 
 const en = { home: { title: 'Welcome' } };
 const fr = { home: { title: 'Bienvenue' } };
@@ -173,7 +175,7 @@ Upgrading from `@softistx/i18n` 2: bump it to `^3` in every package of the app; 
 ## Cached responses
 
 A response in the request's language varies by what decided it: give
-`@alxia/cache` the same headers, `vary: ['accept-language', 'cookie']`.
+`@softistx/alxia-cache` the same headers, `vary: ['accept-language', 'cookie']`.
 
 ## Messages from a database
 
@@ -182,7 +184,7 @@ For an app whose messages live in a translations collection (rows
 rows, the package builds the catalogue, and it never depends on a client.
 
 ```ts
-import { assertCoverage, catalogueOf, defineCodes, resolveCatalogue } from '@alxia/i18n';
+import { assertCoverage, catalogueOf, defineCodes, resolveCatalogue } from '@softistx/alxia-i18n';
 
 // 1. Declare the codes: 'nodes.errors.not-found', 'nodes.errors.locked'.
 export const nodeCodes = defineCodes('nodes', ['not-found', 'locked']);
@@ -211,7 +213,7 @@ key order do not change it. A key that is both a message and a branch
 ### Migration seeds
 
 ```ts
-import { removeTexts, restoreTexts, upsertTexts, type TextStore } from '@alxia/i18n';
+import { removeTexts, restoreTexts, upsertTexts, type TextStore } from '@softistx/alxia-i18n';
 
 // Your adapter over the driver: two writes.
 declare const store: TextStore;
@@ -242,7 +244,7 @@ existed before the migration. [More in the guide](docs/guide.md#messages-from-a-
 | `createI18n<Key>({ languages?, fallback, resources?, … })` | the same with an explicit `Key` for the keys (and, third, `Ctx` when `resolve` reads the app's context), and catalogues that may come later, from `setResources()` |
 | `i18n.fallBackTo(language)`, `i18n.chain()` | add a step to the current request's fallback chain; list the chain |
 | `i18n.setResources(resources)` | swaps the catalogues at once; `supported` follows; a request running keeps its own |
-| `I18nOptions`, `RuntimeI18nOptions` | its options: `resources`, `fallback`, `fallbacks`, and every `@alxia/language` option but `supported`; `resolve` may be annotated to read the app's context |
+| `I18nOptions`, `RuntimeI18nOptions` | its options: `resources`, `fallback`, `fallbacks`, and every `@softistx/alxia-language` option but `supported`; `resolve` may be annotated to read the app's context |
 | `KeyOf<Catalogue>` | a catalogue's dotted keys, nine levels deep; a deeper section gives `section.${string}` |
 | `Translate<Key>`, `Catalogues`, `I18nContext<Key>` | its types |
 | `I18nMiddleware<Language, Key, Requires>` | what `createI18n()` returns: a middleware adding `language` and `t`, with `t()`, `language()`, `supported`, `fallBackTo()`, `chain()` and `setResources()` |

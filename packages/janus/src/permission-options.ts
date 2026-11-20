@@ -1,4 +1,4 @@
-import type { BaseContext } from '@alxia/core';
+import type { BaseContext } from '@softistx/alxia';
 import type {
 	CheckableOf,
 	CtxOf,

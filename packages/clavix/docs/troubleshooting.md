@@ -41,7 +41,7 @@ Neither `domain` nor `issuers` was given, or `issuers` is empty (`[]` or `{}`) w
 issuer could ever be allowed.
 
 ```ts
-import { clavix } from '@alxia/clavix';
+import { clavix } from '@softistx/alxia-clavix';
 
 clavix({ domain: 'clavix.example.com', audience: 'https://api.example.com' });
 ```
@@ -52,7 +52,7 @@ clavix({ domain: 'clavix.example.com', audience: 'https://api.example.com' });
 "Resource identifier" in Clavix). A token's `aud` must contain it exactly.
 
 ```ts
-import { clavix } from '@alxia/clavix';
+import { clavix } from '@softistx/alxia-clavix';
 
 clavix({ domain: 'clavix.example.com', audience: 'https://api.example.com' });
 ```
@@ -68,7 +68,7 @@ letters, digits and hyphens, or an `xn--` label. Give the bare domain, with no s
 (a leading or trailing dot is dropped).
 
 ```ts
-import { clavix } from '@alxia/clavix';
+import { clavix } from '@softistx/alxia-clavix';
 
 clavix({ domain: 'clavix.example.com', audience: 'https://api.example.com' }); // not 'https://clavix.example.com'
 ```
@@ -97,7 +97,7 @@ A `warm` entry fails the rules a token's issuer would: it is neither listed in `
 `https://<one label>.<domain>`. Check for a trailing slash or a port.
 
 ```ts
-import { clavix } from '@alxia/clavix';
+import { clavix } from '@softistx/alxia-clavix';
 
 clavix({
 	domain: 'clavix.example.com',
@@ -163,7 +163,7 @@ clocks; `clockTolerance` (seconds) allows for small skew.
 `key`: no published key matches the token's `kid` (after one refetch). `keys_unavailable`: the issuer's
 keys could not be fetched and none is cached. Check that the issuer's discovery document is reachable
 from the API (egress, DNS, `timeoutMs`). See
-[`@alxia/jwt`'s JWKS guide](https://github.com/softistx/alxia/blob/develop/packages/jwt/docs/guide/jwks.md).
+[`@softistx/alxia-jwt`'s JWKS guide](https://github.com/softistx/alxia/blob/develop/packages/jwt/docs/guide/jwks.md).
 
 ### 403 `insufficient_scope`
 

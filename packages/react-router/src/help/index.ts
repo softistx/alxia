@@ -1,10 +1,10 @@
 /**
- * `@alxia/react-router/help`: per-role flow docs (`docs/flows/*.md`) loaded
+ * `@softistx/alxia-react-router/help`: per-role flow docs (`docs/flows/*.md`) loaded
  * and validated at build time, `useHelpFlows`, which answers the flows
  * of the current screen in the shape of `@softistx/material`'s `HelpSheet`, the
  * lazy `HelpPanel` and the role guide's `useGuideRole`.
  * `react` and `react-router` are its only imports; the coverage check is
- * `@alxia/react-router/help/check` (Node and Bun only).
+ * `@softistx/alxia-react-router/help/check` (Node and Bun only).
  */
 export {
 	type GuideRoleState,

@@ -1,4 +1,4 @@
-# @alxia/openapi documentation
+# @softistx/alxia-openapi documentation
 
 The [package README](../README.md) is the short version. This folder is
 the long one: the spec-first workflow end to end, how the checks match an

@@ -1,6 +1,6 @@
 // Every builder an app can be made of, behind exported functions whose
 // return types are inferred: a declaration build must be able to name each
-// one through `@alxia/core` alone (TS2883 otherwise).
+// one through `@softistx/alxia` alone (TS2883 otherwise).
 import {
 	alxia,
 	type ClientErrorStatus,
@@ -20,7 +20,7 @@ import {
 	type StaticPath,
 	sseComment,
 	validate,
-} from '@alxia/core';
+} from '@softistx/alxia';
 
 const Ping = {
 	'~standard': {
@@ -188,7 +188,7 @@ export function hooked() {
 }
 
 // The app's methods taken as values: each is typed by an interface of its
-// own, which a declaration names through `@alxia/core`.
+// own, which a declaration names through `@softistx/alxia`.
 export function methods() {
 	const app = alxia().derive(() => ({ user: 'u' }));
 	return {

@@ -14,7 +14,7 @@ import {
 	type Reply,
 	type StandardSchemaV1,
 	type ValidationIssue,
-} from '@alxia/core';
+} from '@softistx/alxia';
 import type { JwtClaims, Verifier, VerifyResult } from './jwt';
 import {
 	type AuthenticationRequirement,

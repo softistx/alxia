@@ -5,7 +5,7 @@ middlewares and validated like a route's, and each message checked both
 ways.
 
 ```ts
-import { alxia, defineMiddleware } from '@alxia/core';
+import { alxia, defineMiddleware } from '@softistx/alxia';
 import { z } from 'zod';
 
 const Chat = z.object({ text: z.string().min(1) });
@@ -97,7 +97,7 @@ where it stands, then opens. A middleware or a `derive` that replies 401 refuses
 socket with that 401; a `validate` placed after it is never reached.
 
 ```ts
-import { alxia, defineMiddleware, validate } from '@alxia/core';
+import { alxia, defineMiddleware, validate } from '@softistx/alxia';
 import { z } from 'zod';
 
 const auth = defineMiddleware(({ url, reply }, next) =>
@@ -143,7 +143,7 @@ after every middleware has let the upgrade through, and the upgrade waits
 for it:
 
 ```ts
-import { alxia, HttpError } from '@alxia/core';
+import { alxia, HttpError } from '@softistx/alxia';
 
 const app = alxia().ws('/feed', {
 	async upgrade(data, headers) {

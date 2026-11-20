@@ -1,6 +1,6 @@
 /** The app the janus specs share: two user types, a record model, a session and a permission, and the hands to sign up. */
 import { expectTypeOf } from 'bun:test';
-import { alxia, type Middleware, validate } from '@alxia/core';
+import { alxia, type Middleware, validate } from '@softistx/alxia';
 import {
 	createMemoryStores,
 	fixedClock,

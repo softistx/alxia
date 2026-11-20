@@ -11,9 +11,9 @@ bun add graphql-ws
 ```
 
 ```ts
-import { alxia } from '@alxia/core';
-import { graphql } from '@alxia/graphql';
-import { createSchema } from '@graxia/core';
+import { alxia } from '@softistx/alxia';
+import { graphql } from '@softistx/alxia-graphql';
+import { createSchema } from '@softistx/graxia';
 
 const schema = createSchema()({
 	typeDefs: /* GraphQL */ `
@@ -64,16 +64,16 @@ route shows in the route table `listen` prints in dev, as `WS /graphql`.
 
 ## The upgrade runs the app's middlewares
 
-The socket is a route of `@alxia/core` ([WebSockets](../../../core/docs/guide/websockets.md)):
+The socket is a route of `@softistx/alxia` ([WebSockets](../../../core/docs/guide/websockets.md)):
 the upgrade request runs every middleware given to `use` before
 `graphql()`, every `derive` and `decorate`, then opens. A guard refuses the
 socket with its own answer — a `401` — and the client never connects; what
 the middlewares add is in every resolver's context, typed as over HTTP:
 
 ```ts
-import { alxia, defineMiddleware } from '@alxia/core';
-import { type GraphQLContext, graphql } from '@alxia/graphql';
-import { createSchema } from '@graxia/core';
+import { alxia, defineMiddleware } from '@softistx/alxia';
+import { type GraphQLContext, graphql } from '@softistx/alxia-graphql';
+import { createSchema } from '@softistx/graxia';
 
 // A browser cannot set a header on a WebSocket: the token comes in the URL
 // or a cookie there. A server-side client can send `authorization`.
@@ -124,8 +124,8 @@ apply — masked errors, depth limits — and its
   (`connectionParams` of `createClient`), `undefined` over HTTP.
 
 ```ts
-import type { GraphQLContext } from '@alxia/graphql';
-import { createSchema } from '@graxia/core';
+import type { GraphQLContext } from '@softistx/alxia-graphql';
+import { createSchema } from '@softistx/graxia';
 import type { app } from './app';
 
 const schema = createSchema<GraphQLContext<typeof app>>()({
@@ -165,7 +165,7 @@ const app = alxia()
 	.plugin((app) => graphql(app, { schema, ws: true }));
 ```
 
-- `@alxia/logger` writes the upgrade's line, then one line per operation,
+- `@softistx/alxia-logger` writes the upgrade's line, then one line per operation,
   carrying the upgrade's `requestId`, its `duration` and `outcome`: `ok`,
   or `errors` (a `warn`):
 
@@ -174,7 +174,7 @@ const app = alxia()
   {"level":"info","requestId":"7f3c…","message":"query GetNotes","duration":2.4,"outcome":"ok","operationName":"GetNotes","operationType":"query"}
   ```
 
-- `@alxia/telemetry` gives the upgrade a span that ends with its answer,
+- `@softistx/alxia-telemetry` gives the upgrade a span that ends with its answer,
   and each operation a span of its own, a child of the upgrade's:
   `subscription OnNote`, with `graphql.operation.name` and
   `graphql.operation.type`, an error when answered with errors. No span
@@ -188,7 +188,7 @@ const app = alxia()
   failed. A message that does not parse names no operation, and is not
   told.
 - graxia makes no operation span of its own (`telemetry: { operationSpans:
-  false }`), so an operation is one span, `@alxia/telemetry`'s, with graxia's
+  false }`), so an operation is one span, `@softistx/alxia-telemetry`'s, with graxia's
   parse, validate and execute spans under the upgrade's span; pass `telemetry`
   to `graphql()` to change that.
 - Without either observer, nothing is told, and the operations run as
@@ -325,5 +325,5 @@ test('a subscription over the socket', async () => {
   server-sent events, `createPubSub`.
 - [Mounting the endpoint](endpoint.md#errors-health-and-shutdown): the
   drain, health probes.
-- [`@alxia/core`'s WebSockets](../../../core/docs/guide/websockets.md):
+- [`@softistx/alxia`'s WebSockets](../../../core/docs/guide/websockets.md):
   socket routes, the upgrade.

@@ -1,5 +1,5 @@
-import type { Empty } from '@alxia/core';
-import { createGraxia, type GraxiaOptions } from '@graxia/core';
+import type { Empty } from '@softistx/alxia';
+import { createGraxia, type GraxiaOptions } from '@softistx/graxia';
 import type { GraphQLSchema } from 'graphql';
 import { graxiaOptions, type LegacyOptions } from './options';
 

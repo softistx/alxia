@@ -3,7 +3,7 @@
  * runs, a guarded group's included, whose 405 its guard now refuses.
  */
 import { describe, expect, test } from 'bun:test';
-import { alxia, type BaseContext, defineMiddleware } from '@alxia/core';
+import { alxia, type BaseContext, defineMiddleware } from '@softistx/alxia';
 import { cors } from './cors';
 
 const guard = defineMiddleware(({ request, reply }, next) =>

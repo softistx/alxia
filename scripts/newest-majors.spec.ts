@@ -14,13 +14,13 @@ const root: Manifest = {
 	overrides: { typescript: '~6.0.3' },
 };
 const graphql: Manifest = {
-	name: '@alxia/graphql',
+	name: '@softistx/alxia-graphql',
 	peerDependencies: {
 		graphql: '^16.11.0 || ^17.0.0',
-		'@graxia/core': '^0.7.0',
+		'@softistx/graxia': '^0.7.0',
 		typescript: '^6.0.3 || ^7.0.0',
 	},
-	devDependencies: { graphql: '^16.11.0', '@graxia/core': '^0.7.0' },
+	devDependencies: { graphql: '^16.11.0', '@softistx/graxia': '^0.7.0' },
 };
 const latest = new Map([
 	['typescript', '7.0.2'],
@@ -30,8 +30,8 @@ const latest = new Map([
 test('the widened peers, by the newest major a range names', () => {
 	expect(widenedPeers(new Map([['g', graphql]]))).toEqual(
 		new Map([
-			['graphql', { major: 17, by: ['@alxia/graphql'] }],
-			['typescript', { major: 7, by: ['@alxia/graphql'] }],
+			['graphql', { major: 17, by: ['@softistx/alxia-graphql'] }],
+			['typescript', { major: 7, by: ['@softistx/alxia-graphql'] }],
 		]),
 	);
 });
@@ -43,7 +43,7 @@ describe('rewrite', () => {
 		expect(result.root.overrides).toEqual({ typescript: '~7.0.2' });
 		expect(result.packages.get('g')?.devDependencies).toEqual({
 			graphql: '^17.0.2',
-			'@graxia/core': '^0.7.0',
+			'@softistx/graxia': '^0.7.0',
 		});
 		expect(result.warnings).toEqual([]);
 		expect(graphql.devDependencies?.graphql).toBe('^16.11.0');
@@ -71,7 +71,7 @@ describe('rewrite', () => {
 
 	test('a new 0.x minor no range accepts is pinned, and said', () => {
 		const redis: Manifest = {
-			name: '@alxia/redis',
+			name: '@softistx/alxia-redis',
 			peerDependencies: { '@nxgt/redis': '^0.7.0 || ^0.8.0 || ^0.9.0' },
 			devDependencies: { '@nxgt/redis': '^0.9.2' },
 		};
@@ -90,7 +90,7 @@ describe('rewrite', () => {
 
 	test('a 0.x latest below every range is said to be below, not newer', () => {
 		const redis: Manifest = {
-			name: '@alxia/redis',
+			name: '@softistx/alxia-redis',
 			peerDependencies: { '@nxgt/redis': '^0.7.0 || ^0.8.0 || ^0.9.0' },
 			devDependencies: { '@nxgt/redis': '^0.9.2' },
 		};
@@ -106,7 +106,7 @@ describe('rewrite', () => {
 
 	test('a 0.x latest between two ranges is said to fall between them', () => {
 		const redis: Manifest = {
-			name: '@alxia/redis',
+			name: '@softistx/alxia-redis',
 			peerDependencies: { '@nxgt/redis': '^0.7.0 || ^0.9.0' },
 			devDependencies: { '@nxgt/redis': '^0.9.2' },
 		};
@@ -122,7 +122,7 @@ describe('rewrite', () => {
 
 	test('a 0.x latest a range accepts is pinned, and says nothing', () => {
 		const redis = {
-			name: '@alxia/redis',
+			name: '@softistx/alxia-redis',
 			peerDependencies: { '@nxgt/redis': '^0.7.0 || ^0.8.0 || ^0.9.0' },
 			devDependencies: { '@nxgt/redis': '^0.9.2' },
 		};
@@ -161,7 +161,7 @@ describe('rewrite', () => {
 
 	test('a last alternative with no major fails', () => {
 		const tagged: Manifest = {
-			name: '@alxia/t',
+			name: '@softistx/alxia-t',
 			peerDependencies: { typescript: '^6.0.3 || next' },
 		};
 		expect(() => rewrite(root, new Map([['t', tagged]]), latest)).toThrow(
@@ -171,7 +171,7 @@ describe('rewrite', () => {
 
 	test('a package widening a peer only another package installs fails', () => {
 		const other: Manifest = {
-			name: '@alxia/o',
+			name: '@softistx/alxia-o',
 			peerDependencies: { graphql: '^16.11.0 || ^17.0.0' },
 		};
 		expect(() =>
@@ -183,12 +183,12 @@ describe('rewrite', () => {
 				]),
 				latest,
 			),
-		).toThrow("add it to @alxia/o's devDependencies");
+		).toThrow("add it to @softistx/alxia-o's devDependencies");
 	});
 
 	test('a widened peer nobody installs fails, rather than pass untested', () => {
 		const lonely: Manifest = {
-			name: '@alxia/x',
+			name: '@softistx/alxia-x',
 			peerDependencies: { zod: '^4.0.0 || ^5.0.0' },
 		};
 		expect(() =>
@@ -208,7 +208,7 @@ describe('rewrite', () => {
 
 	test('nothing with alternatives: nothing to test', () => {
 		const single: Manifest = {
-			name: '@alxia/z',
+			name: '@softistx/alxia-z',
 			peerDependencies: { zod: '^4.6.5' },
 		};
 		expect(() => rewrite(root, new Map([['z', single]]), latest)).toThrow(

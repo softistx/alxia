@@ -11,7 +11,7 @@ const versionOf = async (dir: string): Promise<string> =>
 	(await Bun.file(join(PACKAGES, dir, 'package.json')).json()).version;
 
 describe('PEER_RANGES', () => {
-	// Kept twice on purpose: the published @alxia/create cannot read a
+	// Kept twice on purpose: the published @softistx/alxia-create cannot read a
 	// sibling's manifest. A widened peer fails here until it is widened there.
 	test("is each package's own peer range", async () => {
 		const reactRouter = await peersOf('react-router');
@@ -23,8 +23,10 @@ describe('PEER_RANGES', () => {
 			'react-router': reactRouter['react-router'] as string,
 			vite: reactRouter['vite'] as string,
 			graphql: graphqlPeers['graphql'] as string,
-			'@graxia/core': graphqlPeers['@graxia/core'] as string,
-			'@graxia/graphiql': graphqlPeers['@graxia/graphiql'] as string,
+			'@softistx/graxia': graphqlPeers['@softistx/graxia'] as string,
+			'@softistx/graxia-graphiql': graphqlPeers[
+				'@softistx/graxia-graphiql'
+			] as string,
 		});
 		for (const dir of ['react-router', 'zod', 'graphql']) {
 			expect((await peersOf(dir))['typescript']).toBe(PEER_RANGES.typescript);
@@ -40,11 +42,11 @@ describe('alxiaRanges', () => {
 
 	test("in the workspace, workspace:^ reads as ^ and the sibling's version, as bun publish writes it", async () => {
 		expect(await alxiaRanges()).toEqual({
-			'@alxia/core': `^${await versionOf('core')}`,
-			'@alxia/env': `^${await versionOf('env')}`,
-			'@alxia/graphql': `^${await versionOf('graphql')}`,
-			'@alxia/openapi': `^${await versionOf('openapi')}`,
-			'@alxia/react-router': `^${await versionOf('react-router')}`,
+			'@softistx/alxia': `^${await versionOf('core')}`,
+			'@softistx/alxia-env': `^${await versionOf('env')}`,
+			'@softistx/alxia-graphql': `^${await versionOf('graphql')}`,
+			'@softistx/alxia-openapi': `^${await versionOf('openapi')}`,
+			'@softistx/alxia-react-router': `^${await versionOf('react-router')}`,
 		});
 	});
 
@@ -56,20 +58,20 @@ describe('alxiaRanges', () => {
 			file,
 			JSON.stringify({
 				devDependencies: {
-					'@alxia/core': '^0.3.0',
-					'@alxia/env': '^0.1.0',
-					'@alxia/graphql': '^0.2.0',
-					'@alxia/openapi': '^0.4.0',
-					'@alxia/react-router': '^0.2.0',
+					'@softistx/alxia': '^0.3.0',
+					'@softistx/alxia-env': '^0.1.0',
+					'@softistx/alxia-graphql': '^0.2.0',
+					'@softistx/alxia-openapi': '^0.4.0',
+					'@softistx/alxia-react-router': '^0.2.0',
 				},
 			}),
 		);
 		expect(await alxiaRanges(new URL(`file://${file}`))).toEqual({
-			'@alxia/core': '^0.3.0',
-			'@alxia/env': '^0.1.0',
-			'@alxia/graphql': '^0.2.0',
-			'@alxia/openapi': '^0.4.0',
-			'@alxia/react-router': '^0.2.0',
+			'@softistx/alxia': '^0.3.0',
+			'@softistx/alxia-env': '^0.1.0',
+			'@softistx/alxia-graphql': '^0.2.0',
+			'@softistx/alxia-openapi': '^0.4.0',
+			'@softistx/alxia-react-router': '^0.2.0',
 		});
 	});
 
@@ -79,7 +81,7 @@ describe('alxiaRanges', () => {
 		const file = join(dir, 'package.json');
 		await Bun.write(file, JSON.stringify({ devDependencies: {} }));
 		await expect(alxiaRanges(new URL(`file://${file}`))).rejects.toThrow(
-			'@alxia/create: its package.json names no @alxia/core',
+			'@softistx/alxia-create: its package.json names no @softistx/alxia',
 		);
 	});
 });

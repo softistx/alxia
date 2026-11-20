@@ -8,7 +8,7 @@ import {
 	problem,
 	problemOf,
 	type Reply,
-} from '@alxia/core';
+} from '@softistx/alxia';
 
 /** The body of the 403. */
 export interface InsufficientScopeBody {

@@ -1,5 +1,5 @@
 /** An app over the media routes, with a viewer taken from a header. */
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import {
 	defineMediaKind,
 	type MediaBucket,

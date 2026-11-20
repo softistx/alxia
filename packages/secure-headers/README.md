@@ -1,18 +1,20 @@
-# @alxia/secure-headers
+# @softistx/alxia-secure-headers
+
+> Moved from `@alxia/secure-headers`: see the [migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md).
 
 Secure HTTP headers on every response of an
-[alxia](https://www.npmjs.com/package/@alxia/core) app, 404s included, with
+[alxia](https://www.npmjs.com/package/@softistx/alxia) app, 404s included, with
 no dependency.
 
 ```sh
-bun add @alxia/secure-headers @alxia/core
+bun add @softistx/alxia-secure-headers @softistx/alxia
 bun add -d typescript
 ```
 
 ## Usage
 
 ```ts
-import { secureHeaders } from '@alxia/secure-headers';
+import { secureHeaders } from '@softistx/alxia-secure-headers';
 
 app.use(secureHeaders());
 app.use(secureHeaders({ contentSecurityPolicy: "default-src 'self'", xFrameOptions: false }));
@@ -31,8 +33,8 @@ declared after the middleware as `ctx.nonce`. The header and the context always
 carry the same one, so a page's inline scripts need no `'unsafe-inline'`.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { secureHeaders } from '@alxia/secure-headers';
+import { alxia } from '@softistx/alxia';
+import { secureHeaders } from '@softistx/alxia-secure-headers';
 
 const app = alxia()
 	.use(
@@ -55,7 +57,7 @@ each occurrence becomes the request's `'nonce-…'`, and `script-src` is then
 left as written:
 
 ```ts
-import { NONCE, secureHeaders } from '@alxia/secure-headers';
+import { NONCE, secureHeaders } from '@softistx/alxia-secure-headers';
 
 app.use(
 	secureHeaders({
@@ -68,7 +70,7 @@ app.use(
 A policy with nowhere to put the nonce (no `script-src`, no `NONCE`) is
 refused at startup, the default policy included: give `contentSecurityPolicy`
 with `nonce: true`. Without `nonce: true`, the headers are what they always
-were. With `@alxia/react-router`, `nonceOf(loadContext)` hands it to
+were. With `@softistx/alxia-react-router`, `nonceOf(loadContext)` hands it to
 `entry.server.tsx` ([its README](https://github.com/softistx/alxia/tree/develop/packages/react-router#a-csp-nonce)).
 
 ## A policy from directives
@@ -79,7 +81,7 @@ directive and `false` leaves one out; `NONCE` passes through, for
 `nonce: true` to replace on each request.
 
 ```ts
-import { csp, NONCE, secureHeaders } from '@alxia/secure-headers';
+import { csp, NONCE, secureHeaders } from '@softistx/alxia-secure-headers';
 
 app.use(
 	secureHeaders({
@@ -102,7 +104,7 @@ refused with a `TypeError` that starts `csp():`.
 ## Clearing the browser on sign-out
 
 ```ts
-import { clearSiteData } from '@alxia/secure-headers';
+import { clearSiteData } from '@softistx/alxia-secure-headers';
 
 const cleared = clearSiteData(['cache']);
 
@@ -124,8 +126,8 @@ HTTPS, `Referrer-Policy: strict-origin-when-cross-origin`, and
 `Cache-Control: private, no-store`, since a cache must never store a nonce.
 
 ```ts
-import { createServer } from '@alxia/react-router';
-import { pageHeaders } from '@alxia/secure-headers';
+import { createServer } from '@softistx/alxia-react-router';
+import { pageHeaders } from '@softistx/alxia-secure-headers';
 
 export default createServer({
 	configure: (app) => app.use(pageHeaders({ https: import.meta.env.PROD })),

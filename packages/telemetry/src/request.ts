@@ -11,7 +11,7 @@ import {
 	operationOf,
 	originalUrl,
 	settle,
-} from '@alxia/core';
+} from '@softistx/alxia';
 import type { SpanScope, Telemetry } from '@softistx/telemetry';
 import { HTTP_ROUTE, operationSpan, requestAttributes } from './attributes';
 import { operationSpans } from './socket';

@@ -20,7 +20,7 @@ a loader, a message React Router or the browser prints, or an error from
 - [`alxiaOf(): this request has no alxia context. …`](#alxiaof-this-request-has-no-alxia-context-)
 - [`TypeError: undefined is not an object (evaluating 'context.alxia.user')`](#typeerror-undefined-is-not-an-object-evaluating-contextalxiauser)
 - [`Error: No value found for context`](#error-no-value-found-for-context)
-- [`alxia-react-router: … must export createServer() from @alxia/react-router as its default export: …`](#alxia-react-router--must-export-createserver-from-alxiareact-router-as-its-default-export-)
+- [`alxia-react-router: … must export createServer() from @softistx/alxia-react-router as its default export: …`](#alxia-react-router--must-export-createserver-from-softistxalxia-react-router-as-its-default-export-)
 - [`alxia-react-router: the entry … does not exist. …`](#alxia-react-router-the-entry--does-not-exist-)
 - [`alxia-react-router: the worker … does not exist. …`](#alxia-react-router-the-worker--does-not-exist-)
 - [`alxia-react-router: React Router's Vite plugin is not in this config. …`](#alxia-react-router-react-routers-vite-plugin-is-not-in-this-config-)
@@ -60,9 +60,9 @@ a loader, a message React Router or the browser prints, or an error from
 - [`TypeError: defineWorkerContract(): cachePrefix must be a non-empty name, …`](#typeerror-defineworkercontract-cacheprefix-must-be-a-non-empty-name-)
 - [`TypeError: defineWorkerContract(): cacheVersion must be a non-empty name without '-', …`](#typeerror-defineworkercontract-cacheversion-must-be-a-non-empty-name-without---)
 - [`parseBrowserManifest(): not React Router's browser manifest …`](#parsebrowsermanifest-not-react-routers-browser-manifest-)
-- [`error: Cannot find package 'react' from '…/@alxia/react-router/dist/pwa/react/index.js'`](#error-cannot-find-package-react-from-alxiareact-routerdistpwareactindexjs)
-- [`error: Cannot find package 'isbot' from '…/@alxia/react-router/dist/entry/index.js'`](#error-cannot-find-package-isbot-from-alxiareact-routerdistentryindexjs)
-- [`error: Cannot find package '@alxia/proxy' from '…/@alxia/react-router/dist/mcp/index.js'`](#error-cannot-find-package-alxiaproxy-from-alxiareact-routerdistmcpindexjs)
+- [`error: Cannot find package 'react' from '…/@softistx/alxia-react-router/dist/pwa/react/index.js'`](#error-cannot-find-package-react-from-softistxalxia-react-routerdistpwareactindexjs)
+- [`error: Cannot find package 'isbot' from '…/@softistx/alxia-react-router/dist/entry/index.js'`](#error-cannot-find-package-isbot-from-softistxalxia-react-routerdistentryindexjs)
+- [`error: Cannot find package '@softistx/alxia-proxy' from '…/@softistx/alxia-react-router/dist/mcp/index.js'`](#error-cannot-find-package-softistxalxia-proxy-from-softistxalxia-react-routerdistmcpindexjs)
 - [`TypeError: proxy(): the target must be an absolute URL, http:// or https://; got "…"`](#typeerror-proxy-the-target-must-be-an-absolute-url-http-or-https-got-)
 - [`TypeError: proxy(): timeout must be a number of milliseconds above 0; got …`](#typeerror-proxy-timeout-must-be-a-number-of-milliseconds-above-0-got-)
 - [`TypeError: mcpRelay: consent.path must start with "/"` or `consent.origin must be an http(s) origin`](#typeerror-mcprelay-consentpath-must-start-with--or-consentorigin-must-be-an-https-origin)
@@ -282,12 +282,12 @@ with [the entry above](#alxia-react-router--is-running-on-node-and-alxias-server
 ### `alxiaOf(): this request has no alxia context. …`
 
 ```text
-Error: alxiaOf(): this request has no alxia context. Serve the React Router app through alxia: add alxia() from @alxia/react-router/vite to vite.config.ts's plugins, or, with a server of your own, serve the build through reactRouter() from @alxia/react-router.
+Error: alxiaOf(): this request has no alxia context. Serve the React Router app through alxia: add alxia() from @softistx/alxia-react-router/vite to vite.config.ts's plugins, or, with a server of your own, serve the build through reactRouter() from @softistx/alxia-react-router.
 ```
 
 **When:** a loader calls `alxiaOf`, or reads `context.alxia`, and
 `alxiaContext` was not set. `context.alxia` throws the same error: it reads
-that key. With two copies of `@alxia/react-router` in one process (the
+that key. With two copies of `@softistx/alxia-react-router` in one process (the
 third case below), the getter is the copy loaded last, which reads its own
 key: one copy is the fix for both.
 
@@ -299,7 +299,7 @@ key: one copy is the fix for both.
 - a server of your own, without the plugin, serves the build without
   `reactRouter()`;
 - a server of your own, without the plugin, in a monorepo: the server
-  build holds **its own copy** of `@alxia/react-router`. Vite leaves a
+  build holds **its own copy** of `@softistx/alxia-react-router`. Vite leaves a
   package external only when it resolves under `node_modules` to a `.js`
   file. A package linked from a workspace (`workspace:^`, `bun link`)
   resolves to its folder, outside `node_modules`, and Vite bundles it into
@@ -316,17 +316,17 @@ import { reactRouter } from '@react-router/dev/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-	ssr: { external: ['@alxia/react-router'] },
+	ssr: { external: ['@softistx/alxia-react-router'] },
 	plugins: [reactRouter()],
 });
 ```
 
-`grep '@alxia/react-router' build/server/index.js` should show an
-`import … from "@alxia/react-router"` line, not the package's code. In a
+`grep '@softistx/alxia-react-router' build/server/index.js` should show an
+`import … from "@softistx/alxia-react-router"` line, not the package's code. In a
 unit test, set the key yourself:
 
 ```ts
-import { alxiaContext } from '@alxia/react-router';
+import { alxiaContext } from '@softistx/alxia-react-router';
 import { RouterContextProvider } from 'react-router';
 
 const context = new RouterContextProvider();
@@ -338,21 +338,21 @@ await loader({ context, request: new Request('http://localhost/'), params: {} } 
 
 **When:** a unit test calls a loader that reads `context.alxia` with a
 `new RouterContextProvider()`, and nothing in the test imports
-`@alxia/react-router`; destructured, `const { user } = context.alxia` fails
+`@softistx/alxia-react-router`; destructured, `const { user } = context.alxia` fails
 with `TypeError: Cannot destructure property 'user' from null or undefined
 value`. A `clientLoader` or a `clientAction` reading it fails the same way
 in the browser.
 
-**Why:** `context.alxia` is a getter `@alxia/react-router` defines on React
+**Why:** `context.alxia` is a getter `@softistx/alxia-react-router` defines on React
 Router's provider when it is first imported. The loader's module need not
 import it, and the browser never loads it: the alxia context is the
 server's.
 
 **Fix:** in the test, set the key the getter reads, imported from
-`@alxia/react-router`, which installs the getter:
+`@softistx/alxia-react-router`, which installs the getter:
 
 ```ts
-import { alxiaContext } from '@alxia/react-router';
+import { alxiaContext } from '@softistx/alxia-react-router';
 import { RouterContextProvider } from 'react-router';
 
 const context = new RouterContextProvider();
@@ -392,10 +392,10 @@ leaves external, so the build and the server load one module. A key
 exported by a package installed under `node_modules` (`@acme/session`)
 works for the same reason.
 
-### `alxia-react-router: … must export createServer() from @alxia/react-router as its default export: …`
+### `alxia-react-router: … must export createServer() from @softistx/alxia-react-router as its default export: …`
 
 ```text
-TypeError: alxia-react-router: app/server.ts must export createServer() from @alxia/react-router as its default export: export default createServer({ … }).
+TypeError: alxia-react-router: app/server.ts must export createServer() from @softistx/alxia-react-router as its default export: export default createServer({ … }).
 ```
 
 Under `react-router dev`, Vite's error page shows it, and the request is a
@@ -412,7 +412,7 @@ listens with its `start`.
 
 ```ts
 // app/server.ts
-import { createServer } from '@alxia/react-router';
+import { createServer } from '@softistx/alxia-react-router';
 
 const server = createServer({ configure: (app) => app });
 export default server;
@@ -467,7 +467,7 @@ plugin.
 
 ```ts
 // vite.config.ts
-import { alxia } from '@alxia/react-router/vite';
+import { alxia } from '@softistx/alxia-react-router/vite';
 import { reactRouter } from '@react-router/dev/vite';
 import { defineConfig } from 'vite';
 
@@ -722,7 +722,7 @@ name.
 
 **Why:** React Router sends the error of a fetcher's load to the route's boundary. `usePagedRows` only sees what the fetcher answers, so its `error` is `true` for an answer that is not a page, not for a throw.
 
-**Fix:** wrap the read in `orFailed(after, run)` from `@alxia/react-router/lists`, which answers `{ failed: true }` for a request that has the cursor and rethrows otherwise (and rethrows a redirect):
+**Fix:** wrap the read in `orFailed(after, run)` from `@softistx/alxia-react-router/lists`, which answers `{ failed: true }` for a request that has the cursor and rethrows otherwise (and rethrows a redirect):
 
 ```ts
 export function loader({ request }: Route.LoaderArgs) {
@@ -756,7 +756,7 @@ The rows stay, `error` is `true`, and `loadMore` retries.
 **Fix:** disable the control while the Promise is pending, and tell the two cases from a refusal by the class:
 
 ```ts
-import { FetcherPromiseAborted } from '@alxia/react-router/fetcher';
+import { FetcherPromiseAborted } from '@softistx/alxia-react-router/fetcher';
 
 try {
 	await run(() => post({ intent: 'delete', id }));
@@ -775,7 +775,7 @@ try {
 **Fix:** have the action answer a fresh object (`{ ok: true }`), or handle the class when "nothing to say" is a normal outcome:
 
 ```ts
-import { FetcherPromiseNoAnswer } from '@alxia/react-router/fetcher';
+import { FetcherPromiseNoAnswer } from '@softistx/alxia-react-router/fetcher';
 
 try {
 	await run(() => post({ intent: 'touch', id }));
@@ -803,7 +803,7 @@ return sectionAction(apiErrors, 'en', intent, () => save(input), { fieldOf, isSt
 
 **Why:** React Router sends the error of a fetcher's load to the route's boundary. `useDebouncedFetcher` only sees what the fetcher answers, so a failure it can show with `retry` has to be an answer.
 
-**Fix:** answer `{ failed: true }` instead of throwing, for example with `orFailed(q, run)` from `@alxia/react-router/lists` (any non-empty value as its first argument makes it answer `{ failed: true }` on an error), and pass `keep` so a failure is never shown as the previous answer:
+**Fix:** answer `{ failed: true }` instead of throwing, for example with `orFailed(q, run)` from `@softistx/alxia-react-router/lists` (any non-empty value as its first argument makes it answer `{ failed: true }` on an error), and pass `keep` so a failure is never shown as the previous answer:
 
 ```ts
 export function loader({ request }: Route.LoaderArgs) {
@@ -846,7 +846,7 @@ curl -sI -H 'Accept-Encoding: br' http://localhost:3000/assets/entry.js | grep -
 The browser's console prints it; the page renders on the server, then
 never hydrates, and a `<Form>` does not post (`form-action 'none'`).
 
-**When:** `@alxia/secure-headers` is used with its default policy.
+**When:** `@softistx/alxia-secure-headers` is used with its default policy.
 
 **Why:** the default, `default-src 'none'; base-uri 'none'; form-action
 'none'; frame-ancestors 'none'`, suits an API. A page loads its bundles
@@ -860,8 +860,8 @@ passes the nonce on ([guide](guide/csp-nonce.md#a-csp-nonce)):
 
 ```ts
 // app/server.ts
-import { createServer } from '@alxia/react-router';
-import { pageHeaders, secureHeaders } from '@alxia/secure-headers';
+import { createServer } from '@softistx/alxia-react-router';
+import { pageHeaders, secureHeaders } from '@softistx/alxia-secure-headers';
 
 export default createServer({
 	beforeAll: (app) => app.use(secureHeaders({ contentSecurityPolicy: false })),
@@ -889,8 +889,8 @@ made, in `entry.server.tsx`, or pass one to the script:
 
 ```tsx
 // app/entry.server.tsx
-import { nonceOf } from '@alxia/react-router';
-import { DocumentNonce } from '@alxia/react-router/document';
+import { nonceOf } from '@softistx/alxia-react-router';
+import { DocumentNonce } from '@softistx/alxia-react-router/document';
 
 return (
 	<DocumentNonce nonce={nonceOf(loadContext)}>
@@ -946,7 +946,7 @@ warning.
 
 ```tsx
 // app/root.tsx
-import { useNonce } from '@alxia/react-router/document';
+import { useNonce } from '@softistx/alxia-react-router/document';
 
 export function Layout({ children }: { children: React.ReactNode }) {
 	const nonce = useNonce();
@@ -971,7 +971,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 `useNonce()` returns `undefined` in the root.
 
 **Why:** the server render has no `<DocumentNonce>` around the router. The
-entry of `@alxia/react-router/entry` adds it; an entry of your own, such
+entry of `@softistx/alxia-react-router/entry` adds it; an entry of your own, such
 as React Router's revealed one, does not, and `ServerRouter`'s own `nonce`
 prop only reaches the scripts React Router writes.
 
@@ -982,13 +982,13 @@ prop only reaches the scripts React Router writes.
 export {
 	handleRequest as default,
 	streamTimeout,
-} from '@alxia/react-router/entry';
+} from '@softistx/alxia-react-router/entry';
 ```
 
 ```tsx
 // An entry of your own
-import { nonceOf } from '@alxia/react-router';
-import { DocumentNonce } from '@alxia/react-router/document';
+import { nonceOf } from '@softistx/alxia-react-router';
+import { DocumentNonce } from '@softistx/alxia-react-router/document';
 
 <DocumentNonce nonce={nonceOf(loadContext)}>
 	<ServerRouter context={routerContext} url={request.url} />
@@ -1107,8 +1107,8 @@ export const loader = () => {
 ```
 
 **Fix, middleware:** none is needed from the package's entry
-(`@alxia/react-router/entry`, or `createEntry()`): it puts `{ language }`
-from alxia's context (`@alxia/language`) in the root's data for the server
+(`@softistx/alxia-react-router/entry`, or `createEntry()`): it puts `{ language }`
+from alxia's context (`@softistx/alxia-language`) in the root's data for the server
 render, and the browser reads `<html lang>`. An entry of your own does the
 same by writing `{ language: alxiaOf(loadContext).language }` into
 `routerContext.staticHandlerContext.loaderData.root` when it is missing;
@@ -1126,18 +1126,18 @@ error reads `<html lang>`.
 
 **When:** under `react-router dev` or after `react-router build`, every page
 answers "Unexpected Server Error" with this message, once
-`entry.server.tsx` re-exports `@alxia/react-router/entry`.
+`entry.server.tsx` re-exports `@softistx/alxia-react-router/entry`.
 
 **Why:** the server holds two copies of `react-router`: the one that
 renders `ServerRouter` in the entry, and the one `<Links>` and `<Scripts>`
 in the root read. They share no context. `alxia()` from
-`@alxia/react-router/vite` keeps them to one (it inlines `/entry` and
+`@softistx/alxia-react-router/vite` keeps them to one (it inlines `/entry` and
 `/document`, by an alias in dev and in the build, so they import the app's
-`react-router`). The message means `@alxia/react-router` is listed in
+`react-router`). The message means `@softistx/alxia-react-router` is listed in
 `ssr.external` and `alxia()` is not in use.
 
 **Fix:** add `alxia()` to `vite.config.ts` beside `reactRouter()`, or list
-`@alxia/react-router` in `ssr.noExternal` and remove it from
+`@softistx/alxia-react-router` in `ssr.noExternal` and remove it from
 `ssr.external`.
 
 ### `alxia-react-router: … already exists, and reveal leaves it as it is. Run alxia-react-router reveal --force to overwrite it.`
@@ -1189,7 +1189,7 @@ you need to:
 
 ```ts
 // vite.config.ts
-import { alxia } from '@alxia/react-router/vite';
+import { alxia } from '@softistx/alxia-react-router/vite';
 import { reactRouter } from '@react-router/dev/vite';
 import { defineConfig } from 'vite';
 
@@ -1233,16 +1233,16 @@ there.
 ### `error: GET https://registry.npmjs.org/alxia-react-router - 404`
 
 **When:** `bunx alxia-react-router reveal` runs in a project where
-`@alxia/react-router` is not installed.
+`@softistx/alxia-react-router` is not installed.
 
 **Why:** `bunx` looks for the bin in `node_modules/.bin`, then for an npm
-package of the bin's name. The bin is `@alxia/react-router`'s, and no
+package of the bin's name. The bin is `@softistx/alxia-react-router`'s, and no
 package is named `alxia-react-router`.
 
 **Fix:** install the package, then run the bin:
 
 ```sh
-bun add @alxia/core @alxia/react-router
+bun add @softistx/alxia @softistx/alxia-react-router
 bunx alxia-react-router reveal
 ```
 
@@ -1290,7 +1290,7 @@ then restart `vite preview`: a build already loaded is not read again.
 
 ### `warn: incorrect peer dependency "typescript@5.9.3"`
 
-`bun add @alxia/core @alxia/react-router` prints it in the official
+`bun add @softistx/alxia @softistx/alxia-react-router` prints it in the official
 template.
 
 **Why:** the template ships TypeScript 5.9, and alxia's packages declare
@@ -1441,7 +1441,7 @@ The image runs on `oven/bun:1-alpine`, whose C library is musl. A native
 addon built for glibc alone then stops it with
 `… is linked against glibc (DT_NEEDED …), but this Bun build uses musl.`:
 put the final stage back on `oven/bun:1`
-([`@alxia/create`'s troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/create/docs/troubleshooting.md#error--is-linked-against-glibc-dt_needed-libmso6-but-this-bun-build-uses-musl)).
+([`@softistx/alxia-create`'s troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/create/docs/troubleshooting.md#error--is-linked-against-glibc-dt_needed-libmso6-but-this-bun-build-uses-musl)).
 
 ### `TypeError: defineWorkerContract(): cachePrefix must be a non-empty name, …`
 
@@ -1456,7 +1456,7 @@ every cache of the origin, and a trailing dash would be doubled.
 **Fix:** pass the app's own name, without the dash:
 
 ```ts
-import { defineWorkerContract } from '@alxia/react-router/pwa';
+import { defineWorkerContract } from '@softistx/alxia-react-router/pwa';
 
 export const workerContract = defineWorkerContract({ cachePrefix: 'my-app' });
 ```
@@ -1473,7 +1473,7 @@ tells a version from the rest of the name by its dashes. A version with a `-`
 **Fix:** use a name with no dash, such as `'v2'` or `'2026'`:
 
 ```ts
-import { defineWorkerContract } from '@alxia/react-router/pwa';
+import { defineWorkerContract } from '@softistx/alxia-react-router/pwa';
 
 export const workerContract = defineWorkerContract({
 	cachePrefix: 'my-app',
@@ -1493,7 +1493,7 @@ file, an empty one, or the build has not run.
 
 ```ts
 import { readdirSync, readFileSync } from 'node:fs';
-import { parseBrowserManifest } from '@alxia/react-router/pwa';
+import { parseBrowserManifest } from '@softistx/alxia-react-router/pwa';
 
 const assets = 'build/client/assets';
 const file = readdirSync(assets).find((name) => /^manifest-.*\.js$/.test(name));
@@ -1501,24 +1501,24 @@ if (!file) throw new Error('Run react-router build first.');
 export const manifest = parseBrowserManifest(readFileSync(`${assets}/${file}`, 'utf8'));
 ```
 
-### `error: Cannot find package 'react' from '…/@alxia/react-router/dist/pwa/react/index.js'`
+### `error: Cannot find package 'react' from '…/@softistx/alxia-react-router/dist/pwa/react/index.js'`
 
-**Why:** `@alxia/react-router/pwa/react` imports `react`, an optional peer of
+**Why:** `@softistx/alxia-react-router/pwa/react` imports `react`, an optional peer of
 the package, so nothing installs it for you. An app with no `react` does not
 need the subpath; a build script or the worker importing it by mistake meets
 this message too.
 
 **Fix:** add `react` where the page is built (`bun add react`), and import
 `/pwa/react` from the page alone. The worker and a build script import
-`@alxia/react-router/pwa`, which imports nothing.
+`@softistx/alxia-react-router/pwa`, which imports nothing.
 
-### `error: Cannot find package 'isbot' from '…/@alxia/react-router/dist/entry/index.js'`
+### `error: Cannot find package 'isbot' from '…/@softistx/alxia-react-router/dist/entry/index.js'`
 
 **When:** a request with a user agent reaches `entry.server.tsx` re-exporting
-`@alxia/react-router/entry` (or a `createEntry()` with no `isBot` option).
+`@softistx/alxia-react-router/entry` (or a `createEntry()` with no `isBot` option).
 
 ```text
-error: Cannot find package 'isbot' from '/app/node_modules/@alxia/react-router/dist/entry/index.js'
+error: Cannot find package 'isbot' from '/app/node_modules/@softistx/alxia-react-router/dist/entry/index.js'
 ```
 
 **Why:** with no `isBot` option, `/entry` asks `isbot` whether a request
@@ -1536,27 +1536,27 @@ bun add isbot react-dom
 Or give the `isBot` option, which replaces the check: `isbot` is then never
 imported, and only `react-dom` is needed.
 
-### `error: Cannot find package '@alxia/proxy' from '…/@alxia/react-router/dist/mcp/index.js'`
+### `error: Cannot find package '@softistx/alxia-proxy' from '…/@softistx/alxia-react-router/dist/mcp/index.js'`
 
-**When:** the server starts with `mcpRelay` imported from `@alxia/react-router/mcp`.
+**When:** the server starts with `mcpRelay` imported from `@softistx/alxia-react-router/mcp`.
 
 ```text
-error: Cannot find package '@alxia/proxy' from '/app/node_modules/@alxia/react-router/dist/mcp/index.js'
+error: Cannot find package '@softistx/alxia-proxy' from '/app/node_modules/@softistx/alxia-react-router/dist/mcp/index.js'
 ```
 
-**Why:** `/mcp` relays through `@alxia/proxy`, an optional peer of the package, so nothing installs it for you. Apps that never import `/mcp` do not need it.
+**Why:** `/mcp` relays through `@softistx/alxia-proxy`, an optional peer of the package, so nothing installs it for you. Apps that never import `/mcp` do not need it.
 
 **Fix:** add it where the server is built and run:
 
 ```sh
-bun add @alxia/proxy
+bun add @softistx/alxia-proxy
 ```
 
 ### `TypeError: proxy(): the target must be an absolute URL, http:// or https://; got "…"`
 
 **When:** the server starts, and `mcpRelay`'s `api` is not an absolute `http://` or `https://` URL (a path, a host with no scheme, an empty string from a missing environment variable).
 
-**Why:** the relay builds its forwarders when `mcpRelay` is called, and `@alxia/proxy` refuses the target then.
+**Why:** the relay builds its forwarders when `mcpRelay` is called, and `@softistx/alxia-proxy` refuses the target then.
 
 **Fix:** give the API's origin with its scheme:
 
@@ -1573,8 +1573,8 @@ mcpRelay({ api: 'https://api.example.com', secret })
 ### `startWorker(): no precache list. …`
 
 **Why:** the full message ends "Build this worker with `alxia()` from
-`@alxia/react-router/vite` (`app/service-worker.ts`) or `buildWorker()` from
-`@alxia/react-router/pwa/build`, which write it in." `startWorker` precaches
+`@softistx/alxia-react-router/vite` (`app/service-worker.ts`) or `buildWorker()` from
+`@softistx/alxia-react-router/pwa/build`, which write it in." `startWorker` precaches
 the list the build defines in the bundle (`globalThis.__ALXIA_PRECACHE__`);
 a worker bundled by anything else has none, and the page would install a
 worker that precaches nothing.
@@ -1596,22 +1596,22 @@ instead define `globalThis.__ALXIA_PRECACHE__`.
 ### `TypeError: startWorker(): contract is required: …`
 
 **Why:** the full message continues "pass `defineWorkerContract({ cachePrefix })`
-from `@alxia/react-router/pwa`." The worker's cache names, its offline page
+from `@softistx/alxia-react-router/pwa`." The worker's cache names, its offline page
 and its URL come from the contract the page shares, so there is no default.
 
 **Fix:**
 
 ```ts
 // file: app/service-worker.ts
-import { defineWorkerContract } from '@alxia/react-router/pwa';
-import { startWorker } from '@alxia/react-router/pwa/worker';
+import { defineWorkerContract } from '@softistx/alxia-react-router/pwa';
+import { startWorker } from '@softistx/alxia-react-router/pwa/worker';
 
 startWorker({ contract: defineWorkerContract({ cachePrefix: 'my-app' }) });
 ```
 
 ### `error: Could not resolve: "workbox-core". Maybe you need to "bun install"?`
 
-**Why:** `@alxia/react-router/pwa/worker` imports six `workbox-*` packages,
+**Why:** `@softistx/alxia-react-router/pwa/worker` imports six `workbox-*` packages,
 optional peers of the package, so nothing installs them for you. They are
 bundled into the worker, never loaded at run time.
 
@@ -1915,7 +1915,7 @@ for the id. To get the id in the line, pass `requestId: requestIdOf(response)`
 from the `fetch` the client calls:
 
 ```ts
-import { apiCallFailure, requestIdOf } from '@alxia/react-router/errors';
+import { apiCallFailure, requestIdOf } from '@softistx/alxia-react-router/errors';
 
 let requestId: string | undefined;
 const send = async (request: Request) => {
@@ -1941,7 +1941,7 @@ from a rate limiter). The log line's second argument is that body.
 should reach the page as its own, name it:
 
 ```ts
-import { apiCallFailure } from '@alxia/react-router/errors';
+import { apiCallFailure } from '@softistx/alxia-react-router/errors';
 
 export const failed = (error: unknown) =>
 	apiCallFailure(error, {
@@ -1990,7 +1990,7 @@ TypeError: sessionCookies(): the session name "Bad Name" is not a cookie name (a
 **Fix:** pass a plain name, such as the app's name and the role:
 
 ```ts
-import { sessionCookies } from '@alxia/react-router/session';
+import { sessionCookies } from '@softistx/alxia-react-router/session';
 
 export const cookies = sessionCookies({
 	session: 'my-app_session',
@@ -2112,7 +2112,7 @@ TypeError: signInFlow(): paths.secondFactor must be a path of this site with no 
 **Fix:** pass the page's path with its leading slash, or leave `paths` out for `/sign-in` and `/sign-in/second-factor`:
 
 ```ts
-import { signInFlow } from '@alxia/react-router/session';
+import { signInFlow } from '@softistx/alxia-react-router/session';
 
 export const signIn = signInFlow({
 	// …
@@ -2133,7 +2133,7 @@ TypeError: signInPath(): options.path must be a path of this site with no query 
 **Fix:** pass the page's path with its leading slash, and put parameters in `query`:
 
 ```ts
-import { signInPath } from '@alxia/react-router/session/model';
+import { signInPath } from '@softistx/alxia-react-router/session/model';
 
 signInPath('/orders', { path: '/login', query: { expired: '1' } });
 ```
@@ -2151,7 +2151,7 @@ TypeError: signInFlow(): json must come from jsonActions(), which carries the si
 **Fix:** pass the app's `jsonActions({ origin })` instance, or a spread copy of it, which keeps the rule:
 
 ```ts
-import { jsonActions } from '@alxia/react-router/errors';
+import { jsonActions } from '@softistx/alxia-react-router/errors';
 
 export const json = jsonActions({ origin: () => process.env.APP_ORIGIN });
 ```
@@ -2191,7 +2191,7 @@ TypeError: serializeCookie(): the name "a b" is not a cookie name (an RFC 6265 t
 **Fix:** use a plain name, letters, digits and `- _ .`:
 
 ```ts
-import { serializeCookie } from '@alxia/react-router/session';
+import { serializeCookie } from '@softistx/alxia-react-router/session';
 
 const header = serializeCookie('my-app_language', 'fr', {
 	maxAge: 60 * 60 * 24 * 365,
@@ -2400,7 +2400,7 @@ the class, which no exported path reaches, so no augmentation can add
 same way, and keeps the generated `loaderData`:
 
 ```ts
-import { type AlxiaArgs, withAlxia } from '@alxia/react-router';
+import { type AlxiaArgs, withAlxia } from '@softistx/alxia-react-router';
 import type { Route } from './+types/home';
 
 export const loader = withAlxia(({ alxia }: Route.LoaderArgs & AlxiaArgs) => {
@@ -2425,7 +2425,7 @@ error TS2339: Property 'tenant' does not exist on type 'BaseContext & Empty & { 
 destructures, something no middleware of the server derives. With the type
 `'BaseContext & Empty'` alone, `alxiaOf(context)` has no server to read:
 `app/server.ts` has no `Register` declaration, or there is no
-`app/server.ts`, and `@alxia/core`'s `Register` names no base either.
+`app/server.ts`, and `@softistx/alxia`'s `Register` names no base either.
 With core's `Register` alone, `alxiaOf` reads that base: a key
 `configure` adds after it is missing.
 
@@ -2436,7 +2436,7 @@ for any route: "order is meaning".
 
 ```ts
 // app/server.ts
-import { createServer } from '@alxia/react-router';
+import { createServer } from '@softistx/alxia-react-router';
 
 const server = createServer({
 	configure: (app) =>
@@ -2444,7 +2444,7 @@ const server = createServer({
 });
 export default server;
 
-declare module '@alxia/react-router' {
+declare module '@softistx/alxia-react-router' {
 	interface Register {
 		server: typeof server;
 	}
@@ -2517,7 +2517,7 @@ anything through.
 const server = createServer({ configure: (app) => app });
 export default server;
 
-declare module '@alxia/react-router' {
+declare module '@softistx/alxia-react-router' {
 	interface Register {
 		server: typeof server;
 	}
@@ -2554,7 +2554,7 @@ error TS2375: Type '{ context: EntryContext; url: string; nonce: string | undefi
 `ServerRouterProps.nonce` is optional without `undefined`. React's
 `nonce` option takes `undefined`, so only the prop complains.
 
-**Fix:** use `@alxia/react-router/entry`, whose `handleRequest` does it
+**Fix:** use `@softistx/alxia-react-router/entry`, whose `handleRequest` does it
 ([guide](guide/document.md#the-entry)), or spread the prop in only when
 there is a nonce, in an entry of your own:
 
@@ -2603,7 +2603,7 @@ through a loader, where `nonceOf(context)` works as well:
 
 ```tsx
 // app/root.tsx
-import { nonceOf } from '@alxia/react-router';
+import { nonceOf } from '@softistx/alxia-react-router';
 import type { Route } from './+types/root';
 
 export function loader({ context }: Route.LoaderArgs) {
@@ -2666,14 +2666,14 @@ deferred value later. If the whole page comes at once:
   ```
 
 - **A compressor holds the stream.** One that does not flush after each
-  chunk sends the page when it ends. `@alxia/compress` flushes a body with
+  chunk sends the page when it ends. `@softistx/alxia-compress` flushes a body with
   no `Content-Length` as it comes, so the cause is elsewhere: a proxy or a
   CDN in front of the server that buffers to compress. Compare with
   `accept-encoding: identity`, then without the proxy.
 
 ### The logger times a streamed page at a few milliseconds
 
-`@alxia/logger` writes its entry when the response's headers leave, so a
+`@softistx/alxia-logger` writes its entry when the response's headers leave, so a
 page that streams for 800 ms is logged at its first byte. The duration is
 the server's time to first byte, not the page's.
 
@@ -2689,7 +2689,7 @@ the guard as a middleware that only refuses. The pages are a catch-all outside
 any `group`, so a `group` would not reach them.
 
 ```ts
-import { defineMiddleware } from '@alxia/core';
+import { defineMiddleware } from '@softistx/alxia';
 
 const account = defineMiddleware(async ({ request, reply }, next) => {
 	const token = request.headers.get('authorization')?.slice('Bearer '.length) ?? '';
@@ -2733,7 +2733,7 @@ The app declares a `page()`, or reads `ctx.server.url`, `requestIP` or
 `timeout`, or `ctx.ip`, under `react-router dev` or `vite preview`; the same
 code works from `bun build/server/index.js`.
 
-**Why:** under `@alxia/react-router/vite`, Vite owns the dev server, and
+**Why:** under `@softistx/alxia-react-router/vite`, Vite owns the dev server, and
 the preview server under `vite preview`: a `node:http` server, not a
 `Bun.Server`. An HTTP request reaches the app through
 `app.fetch(request, side)`, where `side` is the loopback `Bun.serve` the
@@ -2749,7 +2749,7 @@ a test, and take nothing from its `url` or `requestIP` in dev:
 
 ```ts
 // app/server.ts
-import { createServer } from '@alxia/react-router';
+import { createServer } from '@softistx/alxia-react-router';
 
 export default createServer({
 	configure: (app) =>
@@ -2803,8 +2803,8 @@ proxies, and have the proxy set `X-Forwarded-Proto` and `X-Forwarded-Host`:
 
 ```ts
 // app/server.ts
-import { trustProxy } from '@alxia/core';
-import { createServer } from '@alxia/react-router';
+import { trustProxy } from '@softistx/alxia';
+import { createServer } from '@softistx/alxia-react-router';
 
 export default createServer({ proxy: trustProxy({ trusted: ['10.0.0.0/8'] }) });
 ```
@@ -2885,7 +2885,7 @@ Workers, Unregister) and clear its site data.
 **Why:** `alxia()` builds no worker when the file is not at
 `app/service-worker.ts` (the `appDirectory` of `react-router.config.ts` may
 hold another) and no `worker` option names it, when `worker: false` is set,
-or when the version of `@alxia/react-router` is older than 0.10.
+or when the version of `@softistx/alxia-react-router` is older than 0.10.
 
 **Fix:** put the file at `app/service-worker.ts`, or name it with
 `alxia({ worker: 'app/pwa/worker.ts' })`, and update the package.
@@ -3045,7 +3045,7 @@ instead of throwing it never reaches the boundary at all.
 ([loaders and the error page](guide/errors.md#loaders-and-the-error-page)):
 
 ```ts
-import { requestIdOf, routeError } from '@alxia/react-router/errors';
+import { requestIdOf, routeError } from '@softistx/alxia-react-router/errors';
 
 // Your own call to the API, declared here as a stub.
 declare function call(): Promise<Response>;
@@ -3100,7 +3100,7 @@ so no post matches. See also
 [`request.url` in a loader is `http://`](#requesturl-in-a-loader-is-http-and-the-internal-host-behind-a-proxy).
 
 **Fix:** name the proxy with `createServer({ proxy: trustProxy(…) })`
-(`trustProxy` is `@alxia/core`'s; see
+(`trustProxy` is `@softistx/alxia`'s; see
 [Behind a proxy](guide/customising-the-server.md#behind-a-proxy)). The
 catch-all hands React Router the URL `originalUrl` reads from the trusted
 proxy's `X-Forwarded-Proto` and `X-Forwarded-Host`, so an action's
@@ -3110,7 +3110,7 @@ headers, pass the public origin, as a string or as a getter read at each
 request (so a value set at startup is found):
 
 ```ts
-import { jsonActions } from '@alxia/react-router/errors';
+import { jsonActions } from '@softistx/alxia-react-router/errors';
 
 export const { readJson, requireJsonPost, readInput } = jsonActions({
 	origin: () => process.env.APP_ORIGIN,
@@ -3161,7 +3161,7 @@ that was percent-decoded twice.
 **Fix:** pass the path and search alone:
 
 ```ts
-import { signInPath } from '@alxia/react-router/session/model';
+import { signInPath } from '@softistx/alxia-react-router/session/model';
 
 const url = new URL(request.url);
 throw redirect(signInPath(`${url.pathname}${url.search}`));
@@ -3179,7 +3179,7 @@ Signing in works in Chromium and Firefox. In Safari the app signs in, redirects,
 **Fix:** pass `secure: false` in development. `secure: !import.meta.env.DEV` does it, and also drops the `__Host-` and `__Secure-` prefixes, which require `Secure`:
 
 ```ts
-import { sessionCookies } from '@alxia/react-router/session';
+import { sessionCookies } from '@softistx/alxia-react-router/session';
 
 export const cookies = sessionCookies({
 	session: 'my-app_session',
@@ -3314,7 +3314,7 @@ document and not its `.data` response.
 **Fix:** set the headers on the route:
 
 ```ts
-import { TOKEN_PAGE_HEADERS } from '@alxia/react-router/session';
+import { TOKEN_PAGE_HEADERS } from '@softistx/alxia-react-router/session';
 
 export const headers = () => TOKEN_PAGE_HEADERS;
 ```
@@ -3463,7 +3463,7 @@ limit with the invalid-code code, `extensions.reason: 'throttled'` and
 **Why:** `codeRefusal` only looked at the code and the tries left, so a
 throttled refusal read as a wrong code.
 
-**Fix:** update `@alxia/react-router`. `codeRefusal` now answers "Too many
+**Fix:** update `@softistx/alxia-react-router`. `codeRefusal` now answers "Too many
 tries, wait N min." (N is `retryAfter` rounded up to minutes), or "Try again
 later." with no `retryAfter`. Word it yourself with `signInFlow({ throttled })`.
 
@@ -3475,7 +3475,7 @@ but Confirm can still be pressed, on a version before 0.78.
 **Why:** `signInStep`'s stayed answer carried only `formError`; the wait in
 seconds never reached the page.
 
-**Fix:** update `@alxia/react-router`. A throttled refusal (`reason:
+**Fix:** update `@softistx/alxia-react-router`. A throttled refusal (`reason:
 'throttled'`) now adds `throttled: true` and `retryAfter` (seconds, when the
 API gives them) beside `formError`: pass `error="throttled"` and `retryAfter`
 to the code field.
@@ -3509,10 +3509,10 @@ export function headers({ loaderHeaders }: Route.HeadersArgs) {
 
 **Why:** the decision spends the request, so the route's loader reloaded after the action's submission and the API no longer knew the request.
 
-**Fix:** export `consentShouldRevalidate` from `@alxia/react-router/oauth` as the route's `shouldRevalidate`:
+**Fix:** export `consentShouldRevalidate` from `@softistx/alxia-react-router/oauth` as the route's `shouldRevalidate`:
 
 ```ts
-import { consentShouldRevalidate } from '@alxia/react-router/oauth';
+import { consentShouldRevalidate } from '@softistx/alxia-react-router/oauth';
 
 export const shouldRevalidate = consentShouldRevalidate;
 ```
@@ -3621,7 +3621,7 @@ needs longer to start answering is a reason to pass a larger `timeout` to
 `ctx.ip` is the balancer's unless the app is told to trust it.
 
 **Fix:** `createServer({ proxy: trustProxy({ trusted: [...] }) })` from
-`@alxia/core`, listing the balancer's addresses.
+`@softistx/alxia`, listing the balancer's addresses.
 
 ### `400 size_mismatch` from the media proxy
 
@@ -3699,10 +3699,10 @@ kind's own on the API.
 
 ### `MediaUploadError` with reason `network`, `aborted` or `invalid_response`
 
-`uploadMedia` (`@alxia/react-router/media/client`) rejects with a `MediaUploadError` whose `status` is `0` for `network` (the request got no answer: offline, a blocked request, a CSP `connect-src` that lacks `'self'`) and for `aborted` (the `signal` fired, or was already aborted). `invalid_response` is a 2xx whose body is not `{ key, contentType, size }`, which happens when an `onSuccess` hook of the route reshapes the answer: return `key`, `contentType` and `size` from it, or read the answer yourself. `timeout` is a 504 from the proxy, or `timeoutMs` elapsing.
+`uploadMedia` (`@softistx/alxia-react-router/media/client`) rejects with a `MediaUploadError` whose `status` is `0` for `network` (the request got no answer: offline, a blocked request, a CSP `connect-src` that lacks `'self'`) and for `aborted` (the `signal` fired, or was already aborted). `invalid_response` is a 2xx whose body is not `{ key, contentType, size }`, which happens when an `onSuccess` hook of the route reshapes the answer: return `key`, `contentType` and `size` from it, or read the answer yourself. `timeout` is a 504 from the proxy, or `timeoutMs` elapsing.
 
 ```ts
-import { MediaUploadError, uploadMedia } from '@alxia/react-router/media/client';
+import { MediaUploadError, uploadMedia } from '@softistx/alxia-react-router/media/client';
 
 try {
 	await uploadMedia('files', file, { timeoutMs: 120_000 });

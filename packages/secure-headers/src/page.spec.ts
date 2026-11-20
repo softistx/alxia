@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { type CspDirectives, csp } from './csp';
 import { NONCE } from './nonce';
 import { PAGE_DIRECTIVES, pageHeaders } from './page';

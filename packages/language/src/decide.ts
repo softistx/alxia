@@ -1,4 +1,4 @@
-import { type BaseContext, vary } from '@alxia/core';
+import { type BaseContext, vary } from '@softistx/alxia';
 import { match, negotiate } from './negotiate';
 import type { LanguageContext, LanguageSource } from './types';
 

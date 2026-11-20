@@ -1,19 +1,21 @@
-# @alxia/rate-limit
+# @softistx/alxia-rate-limit
 
-Rate limiting for [alxia](https://www.npmjs.com/package/@alxia/core), as a
+> Moved from `@alxia/rate-limit`: see the [migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md).
+
+Rate limiting for [alxia](https://www.npmjs.com/package/@softistx/alxia), as a
 middleware: every request it runs on answers a 429 with `Retry-After` once a key has
 spent its allowance, and reads what is left as a typed `ctx.rateLimit`. No
 dependency.
 
 ```sh
-bun add @alxia/rate-limit @alxia/core
+bun add @softistx/alxia-rate-limit @softistx/alxia
 bun add -d typescript
 ```
 
 ## Usage
 
 ```ts
-import { rateLimit } from '@alxia/rate-limit';
+import { rateLimit } from '@softistx/alxia-rate-limit';
 
 const app = alxia()
 	.get('/health', ...)                                  // not limited
@@ -35,7 +37,7 @@ IETF draft's `RateLimit-Limit`, `-Remaining`, `-Reset` and `-Policy`.
 | `limit` | required, unless the store has a `policy` | requests per window: a whole number, 1 or more |
 | `windowMs` | required, unless the store has a `policy` | the window, in milliseconds: a whole number, 1 or more |
 | `key` | the client's address | what is counted: `(ctx) => string \| undefined`; `undefined` is not counted. `rateLimit<{ user: User }>(…)` lets it read a `user` an earlier middleware adds |
-| `store` | `MemoryStore` | where: `redisStore` from `@alxia/redis`, or your own `RateLimitStore`. A store with a `policy` gives `limit` and `windowMs` |
+| `store` | `MemoryStore` | where: `redisStore` from `@softistx/alxia-redis`, or your own `RateLimitStore`. A store with a `policy` gives `limit` and `windowMs` |
 | `ipv6Prefix` | none: each address is counted | count an IPv6 client by its network, the first `ipv6Prefix` bits (0 to 128) of its address; `64` on the open Internet. Default key only: throws with a `key` |
 | `skip` | none | requests not counted |
 | `headers` | `'draft'` | `'legacy'` for `X-RateLimit-*`, or `false` |
@@ -65,13 +67,13 @@ Behind a proxy, the connection is the proxy: give the app an `ip` option that
 reads the client from the header the proxy appends to, with core's `forwardedIp`:
 
 ```ts
-import { alxia, forwardedIp } from '@alxia/core';
+import { alxia, forwardedIp } from '@softistx/alxia';
 
 const app = alxia({ ip: forwardedIp({ trusted: 1 }) }) // one proxy in front
 	.use(rateLimit({ limit: 100, windowMs: 60_000 }));
 ```
 
-With `@alxia/core` 0.10 or later, one client is counted once however its
+With `@softistx/alxia` 0.10 or later, one client is counted once however its
 address is written (IPv4-mapped, IPv6 in any case or zero run, with a port or
 brackets), since `ctx.ip` is its canonical text.
 
@@ -83,11 +85,11 @@ reads the entry your proxy appended
 ## Across processes
 
 `MemoryStore` counts in one process. Behind a load balancer, give every
-process the same store: [`@alxia/redis`](https://www.npmjs.com/package/@alxia/redis)'s
+process the same store: [`@softistx/alxia-redis`](https://www.npmjs.com/package/@softistx/alxia-redis)'s
 `redisStore` counts in Redis, with GCRA timed by the Redis server's clock.
 
 ```ts
-import { redisStore } from '@alxia/redis';
+import { redisStore } from '@softistx/alxia-redis';
 
 app.use(rateLimit({ limit: 100, windowMs: 60_000, store: redisStore(redis, { name: 'api' }) }));
 ```

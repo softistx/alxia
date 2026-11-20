@@ -7,7 +7,7 @@ import {
 	originalUrl,
 	type RouteDefinition,
 	type StatusCode,
-} from '@alxia/core';
+} from '@softistx/alxia';
 import {
 	createRequestHandler,
 	type RequestHandler,
@@ -62,7 +62,7 @@ const declared = new WeakSet<RouteDefinition['handler']>();
 
 /**
  * Whether `reactRouter()` declared this route: the catch-all, or one of the
- * client build's files. For `@alxia/openapi`'s `matchesSpec`, whose
+ * client build's files. For `@softistx/alxia-openapi`'s `matchesSpec`, whose
  * `exclude` leaves them out, so the app's routes are checked against the
  * operations of its OpenAPI document and its pages are not.
  *

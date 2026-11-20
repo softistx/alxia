@@ -157,7 +157,7 @@ export function health(options: HealthOptions = {}): Alxia<Empty, ''> {
 
 /**
  * Whether `route` is one of `health()`'s probes, wherever mounted: what
- * `@alxia/openapi`'s `matchesSpec` reads to leave them out by itself, as
+ * `@softistx/alxia-openapi`'s `matchesSpec` reads to leave them out by itself, as
  * no operation of the document describes them.
  *
  * ```ts

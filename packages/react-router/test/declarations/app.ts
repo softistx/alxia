@@ -1,12 +1,12 @@
 // A React Router server, the app it makes and what its loaders read, behind
 // exported values whose types are inferred: a declaration build must be able
-// to name each one through `@alxia/react-router`, `@alxia/core` and
+// to name each one through `@softistx/alxia-react-router`, `@softistx/alxia` and
 // `react-router` alone (TS2883 otherwise).
 //
 // `Register` is not augmented here: this file is in the package's own
 // typecheck, whose specs read `alxiaOf(context)` unregistered. `RegisteredOf`
 // is what the augmentation resolves through, so it is named instead.
-import { type AnyAlxia, alxia } from '@alxia/core';
+import { type AnyAlxia, alxia } from '@softistx/alxia';
 import {
 	type AlxiaContextOf,
 	alxiaOf,
@@ -15,7 +15,7 @@ import {
 	nonceOf,
 	type RegisteredOf,
 	reactRouter,
-} from '@alxia/react-router';
+} from '@softistx/alxia-react-router';
 import type { RouterContextProvider, ServerBuild } from 'react-router';
 
 declare const build: ServerBuild;

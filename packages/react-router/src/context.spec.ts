@@ -1,8 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
-import { alxia, type BaseContext, type ContextOf } from '@alxia/core';
+import { alxia, type BaseContext, type ContextOf } from '@softistx/alxia';
 // By its published name, as the fixture's build imports it: see react-router.spec.ts.
-import { alxiaOf, createServer, type RegisteredOf } from '@alxia/react-router';
+import {
+	alxiaOf,
+	createServer,
+	type RegisteredOf,
+} from '@softistx/alxia-react-router';
 import { $ } from 'bun';
 import { RouterContextProvider } from 'react-router';
 import { configure } from '../fixture/base';
@@ -66,7 +70,7 @@ describe('alxiaOf and Register', () => {
 
 	test('alxiaOf outside the catch-all says how to serve the app', () => {
 		expect(() => alxiaOf(new RouterContextProvider())).toThrow(
-			'add alxia() from @alxia/react-router/vite',
+			'add alxia() from @softistx/alxia-react-router/vite',
 		);
 	});
 

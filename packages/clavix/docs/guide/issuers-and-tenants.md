@@ -5,7 +5,7 @@ allowed. An allowed issuer's keys are fetched (OpenID discovery) and the token i
 a refused one is `issuer`, with no network call.
 
 ```ts
-import { clavix } from '@alxia/clavix';
+import { clavix } from '@softistx/alxia-clavix';
 
 const auth = clavix({
 	domain: 'clavix.example.com',

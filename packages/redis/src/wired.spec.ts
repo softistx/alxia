@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
-import { type RateLimitStore, rateLimit } from '@alxia/rate-limit';
+import { alxia } from '@softistx/alxia';
+import { type RateLimitStore, rateLimit } from '@softistx/alxia-rate-limit';
 import {
 	bindRateLimit,
 	defineIdempotency,

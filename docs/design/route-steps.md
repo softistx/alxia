@@ -13,7 +13,7 @@ look at making the options form friendlier.
 > table" and "the client" describe alxia as it was when this note was written.
 
 **Update: the first slice is implemented** on the integration branch, for
-`@alxia/core` 0.4.0, with a step for the response after all: `responds`.
+`@softistx/alxia` 0.4.0, with a step for the response after all: `responds`.
 Core has `defineMiddleware`, `validate`, `responds`, the forms
 `app.<method>(path, options?, ...middlewares, handler)` and
 `ws(path, options?, ...middlewares, handlers)`, and, in 0.4 only, the forms
@@ -32,7 +32,7 @@ differently from the proposal below:
   — a status it does not declare is a 500; a reply of a middleware after
   it is checked when its status is declared, and sent as it is otherwise,
   as the route's type says; a reply made before it is not checked. Its schemas reach the route table and
-  `@alxia/openapi`, which settles decision 2 below.
+  `@softistx/alxia-openapi`, which settles decision 2 below.
 - **The options object stays, for configuration only:** `bodyLimit` and
   `detail` (`message`, `send` and `detail` on a socket). A schema in it,
   beside middlewares, is a compile error. Decision 1 is settled the other
@@ -43,7 +43,7 @@ differently from the proposal below:
 - **The chain is typed by overloads, up to 8 middlewares**; a 9th is a
   compile error. The probe's single variadic signature was not kept.
 - **`app.route(operation, …)` is unchanged** in this slice; middlewares on
-  it come with `@alxia/openapi`.
+  it come with `@softistx/alxia-openapi`.
 
 The owner asked for routes in Hono's shape: `.post(path, mw1, mw2, handler)`.
 A validator would be one of those middlewares, as `@hono/zod-validator` is,
@@ -68,11 +68,11 @@ app.post(
 
 - **The options object is the route's contract.** Core validates with it, and
   types the context and the replies from it. The route table records it, and
-  the typed client and `@alxia/openapi` read it.
+  the typed client and `@softistx/alxia-openapi` read it.
 - **Middleware is not per route.** `derive` and `decorate` apply to every
   route declared after them, and one route has to be put in a `group` to get
   its own.
-- **`@alxia/zod` is not a validator middleware.** It adds `zq`, coercions a
+- **`@softistx/alxia-zod` is not a validator middleware.** It adds `zq`, coercions a
   client can type, and the OpenAPI conversion of what only Zod can say.
   Validation itself is done by core, from any Standard Schema.
 
@@ -84,7 +84,7 @@ since validation is only for the request. One validation step can take
 each optional, and what it validates is typed in every step after it.
 
 ```ts
-import { alxia, step, validate } from '@alxia/core';
+import { alxia, step, validate } from '@softistx/alxia';
 
 const auth = step(async ({ request }) => ({ user: await userOf(request) }));
 const admin = step<{ user: User }>()(({ user, reply }) =>
@@ -118,7 +118,7 @@ app.get('/health', ({ reply }) => reply.ok('up'));        // no step, no schema
   error.
 - **`validate` carries its schemas.** Core reads the chain when the route is
   declared and rebuilds the request part of today's `RouteSchema`, so the
-  request side of the route table, the typed client and `@alxia/openapi` stays as
+  request side of the route table, the typed client and `@softistx/alxia-openapi` stays as
   it is. This is the difference from Hono, where a validator is an opaque
   function.
 - **The replies are typed by the handler.** What the steps and the handler
@@ -142,11 +142,11 @@ Today `response: { 201: User }` does three things, and without it:
    unknown key, a `password` for example, never leaves the server, because
    the reply goes out as its schema's output. Without a schema, that is the
    handler's job.
-3. **`@alxia/openapi` no longer has a response schema** to put in the
+3. **`@softistx/alxia-openapi` no longer has a response schema** to put in the
    document. TypeScript types do not exist at run time, so a route only
    documents its request and a `default` response.
 
-A route's response schemas would then live in `@alxia/openapi`, given as
+A route's response schemas would then live in `@softistx/alxia-openapi`, given as
 documentation (`docs({ responses })`, or a `detail` on the route). Core would
 neither check them nor type replies from them. That is a decision to make;
 see below.

@@ -3,8 +3,8 @@
  * Lists every `@nxgt/*` devDependency whose locked version is behind npm's
  * `latest`, and says whether the package's peer range admits that release.
  *
- * The adapters here — `@alxia/i18n`, `@alxia/janus`, `@alxia/redis`,
- * `@alxia/telemetry` — peer the nxgt package they wrap and install it as a
+ * The adapters here — `@softistx/alxia-i18n`, `@softistx/alxia-janus`, `@softistx/alxia-redis`,
+ * `@softistx/alxia-telemetry` — peer the nxgt package they wrap and install it as a
  * devDependency at npm's `latest`, the top of the peer range, and the specs
  * run only the version `bun.lock` holds. A new release upstream is therefore
  * tested by nobody here until someone bumps the lock, and a new `0.x` minor
@@ -63,7 +63,7 @@ export interface Behind {
 /**
  * The `@nxgt/*` devDependencies of the packages, keyed by directory, with the
  * peer ranges they declare and the versions `bun.lock`'s `packages` resolves
- * them to. Pure. `@alxia/*` siblings are outside the scope, and a
+ * them to. Pure. `@softistx/alxia*` siblings are outside the scope, and a
  * `workspace:` spec is skipped all the same.
  */
 export function tracked(

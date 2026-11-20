@@ -1,4 +1,4 @@
-# @alxia/proxy documentation
+# @softistx/alxia-proxy documentation
 
 The [package README](../README.md) is the short version. This folder is
 the long one: a guide page per area, with the options, defaults, errors and

@@ -1,7 +1,7 @@
 {
-	"name": "@alxia/cache",
+	"name": "@softistx/alxia-cache",
 	"version": "0.3.22",
-	"description": "HTTP response caching for alxia: TTL, stale-while-revalidate, one load for concurrent misses, tags, ETags \u2014 in memory, or in Redis with @alxia/redis",
+	"description": "HTTP response caching for alxia: TTL, stale-while-revalidate, one load for concurrent misses, tags, ETags \u2014 in memory, or in Redis with @softistx/alxia-redis",
 	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -41,11 +41,11 @@
 		]
 	},
 	"devDependencies": {
-		"@alxia/core": "workspace:^",
+		"@softistx/alxia": "workspace:^",
 		"@types/bun": "^1.4.4"
 	},
 	"peerDependencies": {
-		"@alxia/core": "workspace:^",
+		"@softistx/alxia": "workspace:^",
 		"typescript": "^6.0.3 || ^7.0.0"
 	}
 }

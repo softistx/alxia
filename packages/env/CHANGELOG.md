@@ -1,4 +1,6 @@
-# @alxia/env
+# @softistx/alxia-env
+
+> Released as `@alxia/env` up to the last version below; the package moved to `@softistx/alxia-env` in the next minor.
 
 ## 0.5.1
 

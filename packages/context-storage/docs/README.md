@@ -1,4 +1,4 @@
-# @alxia/context-storage documentation
+# @softistx/alxia-context-storage documentation
 
 The [package README](../README.md) is the short version. This folder is
 the long one: what the middleware stores and when, how to read it from a

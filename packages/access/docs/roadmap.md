@@ -1,6 +1,6 @@
 # Roadmap
 
-What `@alxia/access` gives an app, and what is coming. This page is a
+What `@softistx/alxia-access` gives an app, and what is coming. This page is a
 direction, not a commitment.
 
 ## Now
@@ -8,6 +8,8 @@ direction, not a commitment.
 - **The first release.** The `<area>:read|manage` permission, the role
   catalogue built from the module registry with its boot errors, the request
   guards, and the refusal mapping hook.
+
+- **Moving to the `@softistx` scope.** The package is now `@softistx/alxia-access` (it was `@alxia/access`). Same code and API; replace the dependency and the imports ([migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md)). The old name is deprecated.
 
 ## Next
 

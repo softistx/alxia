@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { rateLimit } from './rate-limit';
 import { MemoryStore, type PolicyStore } from './store';
 

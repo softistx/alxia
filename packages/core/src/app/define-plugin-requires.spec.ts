@@ -18,7 +18,7 @@ const session = alxia().derive(({ request, reply }) => {
 
 /**
  * A factory that infers its requirement from the callback it is given, as
- * `@alxia/language`'s `resolve` and `@alxia/janus`'s `load` do.
+ * `@softistx/alxia-language`'s `resolve` and `@softistx/alxia-janus`'s `load` do.
  */
 function audit<Ctx extends object = BaseContext>(
 	who: (ctx: BaseContext & Ctx) => string,

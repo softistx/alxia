@@ -7,8 +7,8 @@ import { copyFixture } from '../../test/fixture';
 import { build, configFile, type Fixture, start } from '../../test/vite';
 import * as runtime from './runtime';
 
-const WORKER = `import { defineWorkerContract } from '@alxia/react-router/pwa';
-import { startWorker } from '@alxia/react-router/pwa/worker';
+const WORKER = `import { defineWorkerContract } from '@softistx/alxia-react-router/pwa';
+import { startWorker } from '@softistx/alxia-react-router/pwa/worker';
 
 startWorker({ contract: defineWorkerContract({ cachePrefix: 'fixture' }) });
 `;

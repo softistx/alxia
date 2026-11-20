@@ -7,7 +7,7 @@ import {
 	type Empty,
 	markFactory,
 	type RoutePath,
-} from '@alxia/core';
+} from '@softistx/alxia';
 import { type MediaBucket, refusalOfFailure } from './bucket';
 import { checkedPrefix, type MediaPlace, mediaPlace } from './key';
 import type { MediaContext, MediaKind } from './kind';

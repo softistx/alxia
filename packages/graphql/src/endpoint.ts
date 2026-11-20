@@ -1,5 +1,5 @@
-import type { Alxia } from '@alxia/core';
-import { GraxiaConfigError } from '@graxia/core';
+import type { Alxia } from '@softistx/alxia';
+import { GraxiaConfigError } from '@softistx/graxia';
 import type { graphqlSocket } from './ws';
 
 /** The body limit of a `POST` when neither the option nor the app gives one: 1 MiB. */

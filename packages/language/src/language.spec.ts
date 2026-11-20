@@ -4,7 +4,7 @@ import {
 	type BaseContext,
 	type Empty,
 	type Middleware,
-} from '@alxia/core';
+} from '@softistx/alxia';
 import { language } from './language';
 import { match, negotiate, parseAcceptLanguage } from './negotiate';
 

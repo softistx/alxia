@@ -180,7 +180,7 @@ optional chain) is not `null` or `false`. Build it with `membershipOf`, which
 awaits the answer and reads `undefined` as "not a member":
 
 ```ts
-import { membershipOf } from '@alxia/tenancy';
+import { membershipOf } from '@softistx/alxia-tenancy';
 
 const membership = membershipOf((tenantId) => roles[tenantId]); // or { org1: 'admin' }
 ```

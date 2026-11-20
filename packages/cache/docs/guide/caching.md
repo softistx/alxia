@@ -5,8 +5,8 @@ responses it keeps, each option, the headers it sends, and what a route
 behind it reads.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { cache } from '@alxia/cache';
+import { alxia } from '@softistx/alxia';
+import { cache } from '@softistx/alxia-cache';
 
 const app = alxia()
 	.get('/health', ({ reply }) => reply(200, 'ok'))      // declared before: never cached
@@ -57,8 +57,8 @@ route once.
 
 ```ts
 import { expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
-import { cache } from '@alxia/cache';
+import { alxia } from '@softistx/alxia';
+import { cache } from '@softistx/alxia-cache';
 
 test('ten concurrent misses run the route once', async () => {
 	let runs = 0;
@@ -115,8 +115,8 @@ three visitors asking `/me` together, behind the cache, each get their own
 answer.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { cache } from '@alxia/cache';
+import { alxia } from '@softistx/alxia';
+import { cache } from '@softistx/alxia-cache';
 
 const app = alxia()
 	.use(cache({ ttl: 60 }))
@@ -203,8 +203,8 @@ or a miss. Weak and strong forms of one tag match.
 
 ```ts
 import { expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
-import { cache } from '@alxia/cache';
+import { alxia } from '@softistx/alxia';
+import { cache } from '@softistx/alxia-cache';
 
 test('a client whose copy is current gets a 304', async () => {
 	const app = alxia()
@@ -244,9 +244,9 @@ cache or not. That is the order to use. A middleware declared **after** the
 cache runs on a miss only, and what it adds is kept and replayed.
 
 ```ts
-import { alxia, defineMiddleware } from '@alxia/core';
-import { cache } from '@alxia/cache';
-import { cors } from '@alxia/cors';
+import { alxia, defineMiddleware } from '@softistx/alxia';
+import { cache } from '@softistx/alxia-cache';
+import { cors } from '@softistx/alxia-cors';
 
 const stamp = defineMiddleware(async (_ctx, next) => {
 	const response = await next();
@@ -275,8 +275,8 @@ interface CacheControls {
 ```
 
 ```ts
-import { alxia } from '@alxia/core';
-import { cache } from '@alxia/cache';
+import { alxia } from '@softistx/alxia';
+import { cache } from '@softistx/alxia-cache';
 
 const app = alxia()
 	.use(cache({ ttl: 60 }))
@@ -316,8 +316,8 @@ A catalogue whose reads are cached and whose writes empty it, with the
 personal routes kept out:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { cache, MemoryCacheStore } from '@alxia/cache';
+import { alxia } from '@softistx/alxia';
+import { cache, MemoryCacheStore } from '@softistx/alxia-cache';
 
 const products = new Map<string, { id: string; name: string }>();
 

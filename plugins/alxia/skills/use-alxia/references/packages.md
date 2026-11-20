@@ -4,456 +4,457 @@
 
 One entry per package: what it is, its entry points, its peers and the docs its tarball ships. Read the pages in `node_modules`, they match the installed version.
 
-## @alxia/access
+## @softistx/alxia-access
 
 Permissions, roles and guards for an application: a role catalogue built from the modules' permissions and default grants, boot errors for an unknown or duplicate permission, request guards over a tenant scope and a hook mapping refusals to the host's error codes
 
-- Entry points: `@alxia/access`
-- Peers: `@alxia/modules` `^`, `typescript` `^6.0.3 || ^7.0.0`
-- Read first: `node_modules/@alxia/access/README.md` (its API section)
+- Entry points: `@softistx/alxia-access`
+- Peers: `@softistx/alxia-modules` `^`, `typescript` `^6.0.3 || ^7.0.0`
+- Read first: `node_modules/@softistx/alxia-access/README.md` (its API section)
 - Shipped docs:
-  - `node_modules/@alxia/access/docs/README.md`: @alxia/access documentation
-  - `node_modules/@alxia/access/docs/guide.md`: Guide
-  - `node_modules/@alxia/access/docs/roadmap.md`: Roadmap
-  - `node_modules/@alxia/access/docs/troubleshooting.md`: Troubleshooting
+  - `node_modules/@softistx/alxia-access/docs/README.md`: @softistx/alxia-access documentation
+  - `node_modules/@softistx/alxia-access/docs/guide.md`: Guide
+  - `node_modules/@softistx/alxia-access/docs/roadmap.md`: Roadmap
+  - `node_modules/@softistx/alxia-access/docs/troubleshooting.md`: Troubleshooting
 
-## @alxia/cache
+## @softistx/alxia-cache
 
-HTTP response caching for alxia: TTL, stale-while-revalidate, one load for concurrent misses, tags, ETags — in memory, or in Redis with @alxia/redis
+HTTP response caching for alxia: TTL, stale-while-revalidate, one load for concurrent misses, tags, ETags — in memory, or in Redis with @softistx/alxia-redis
 
-- Entry points: `@alxia/cache`
-- Peers: `@alxia/core` `^`, `typescript` `^6.0.3 || ^7.0.0`
-- Read first: `node_modules/@alxia/cache/README.md` (its API section)
+- Entry points: `@softistx/alxia-cache`
+- Peers: `@softistx/alxia` `^`, `typescript` `^6.0.3 || ^7.0.0`
+- Read first: `node_modules/@softistx/alxia-cache/README.md` (its API section)
 - Shipped docs:
-  - `node_modules/@alxia/cache/docs/README.md`: @alxia/cache documentation
-  - `node_modules/@alxia/cache/docs/guide/caching.md`: Caching responses
-  - `node_modules/@alxia/cache/docs/guide/invalidation.md`: Invalidation
-  - `node_modules/@alxia/cache/docs/guide/keys-and-vary.md`: Keys and Vary
-  - `node_modules/@alxia/cache/docs/guide/stores.md`: Stores
-  - `node_modules/@alxia/cache/docs/roadmap.md`: Roadmap
-  - `node_modules/@alxia/cache/docs/troubleshooting.md`: Troubleshooting
+  - `node_modules/@softistx/alxia-cache/docs/README.md`: @softistx/alxia-cache documentation
+  - `node_modules/@softistx/alxia-cache/docs/guide/caching.md`: Caching responses
+  - `node_modules/@softistx/alxia-cache/docs/guide/invalidation.md`: Invalidation
+  - `node_modules/@softistx/alxia-cache/docs/guide/keys-and-vary.md`: Keys and Vary
+  - `node_modules/@softistx/alxia-cache/docs/guide/stores.md`: Stores
+  - `node_modules/@softistx/alxia-cache/docs/roadmap.md`: Roadmap
+  - `node_modules/@softistx/alxia-cache/docs/troubleshooting.md`: Troubleshooting
 
-## @alxia/clavix
+## @softistx/alxia-clavix
 
-Verify the access tokens Clavix issues in an alxia API: a multi-tenant issuer allow-list on the RFC 9068 profile of @alxia/jwt
+Verify the access tokens Clavix issues in an alxia API: a multi-tenant issuer allow-list on the RFC 9068 profile of @softistx/alxia-jwt
 
-- Entry points: `@alxia/clavix`
-- Peers: `@alxia/core` `^`, `@alxia/jwt` `^`, `typescript` `^6.0.3 || ^7.0.0`
-- Read first: `node_modules/@alxia/clavix/README.md` (its API section)
+- Entry points: `@softistx/alxia-clavix`
+- Peers: `@softistx/alxia` `^`, `@softistx/alxia-jwt` `^`, `typescript` `^6.0.3 || ^7.0.0`
+- Read first: `node_modules/@softistx/alxia-clavix/README.md` (its API section)
 - Shipped docs:
-  - `node_modules/@alxia/clavix/docs/README.md`: @alxia/clavix documentation
-  - `node_modules/@alxia/clavix/docs/guide/issuers-and-tenants.md`: Issuers and tenants
-  - `node_modules/@alxia/clavix/docs/guide/principal-and-scopes.md`: The principal and scopes
-  - `node_modules/@alxia/clavix/docs/guide/readiness.md`: Readiness and warm-up
-  - `node_modules/@alxia/clavix/docs/guide/security.md`: Security notes
-  - `node_modules/@alxia/clavix/docs/roadmap.md`: Roadmap
-  - `node_modules/@alxia/clavix/docs/troubleshooting.md`: Troubleshooting
+  - `node_modules/@softistx/alxia-clavix/docs/README.md`: @softistx/alxia-clavix documentation
+  - `node_modules/@softistx/alxia-clavix/docs/guide/issuers-and-tenants.md`: Issuers and tenants
+  - `node_modules/@softistx/alxia-clavix/docs/guide/principal-and-scopes.md`: The principal and scopes
+  - `node_modules/@softistx/alxia-clavix/docs/guide/readiness.md`: Readiness and warm-up
+  - `node_modules/@softistx/alxia-clavix/docs/guide/security.md`: Security notes
+  - `node_modules/@softistx/alxia-clavix/docs/roadmap.md`: Roadmap
+  - `node_modules/@softistx/alxia-clavix/docs/troubleshooting.md`: Troubleshooting
 
-## @alxia/compress
+## @softistx/alxia-compress
 
 Response compression for alxia: zstd, Brotli, gzip and deflate, negotiated, streamed, with no dependency
 
-- Entry points: `@alxia/compress`
-- Peers: `@alxia/core` `^`, `typescript` `^6.0.3 || ^7.0.0`
-- Read first: `node_modules/@alxia/compress/README.md` (its API section)
+- Entry points: `@softistx/alxia-compress`
+- Peers: `@softistx/alxia` `^`, `typescript` `^6.0.3 || ^7.0.0`
+- Read first: `node_modules/@softistx/alxia-compress/README.md` (its API section)
 - Shipped docs:
-  - `node_modules/@alxia/compress/docs/README.md`: @alxia/compress documentation
-  - `node_modules/@alxia/compress/docs/guide.md`: Guide
-  - `node_modules/@alxia/compress/docs/roadmap.md`: Roadmap
-  - `node_modules/@alxia/compress/docs/troubleshooting.md`: Troubleshooting
+  - `node_modules/@softistx/alxia-compress/docs/README.md`: @softistx/alxia-compress documentation
+  - `node_modules/@softistx/alxia-compress/docs/guide.md`: Guide
+  - `node_modules/@softistx/alxia-compress/docs/roadmap.md`: Roadmap
+  - `node_modules/@softistx/alxia-compress/docs/troubleshooting.md`: Troubleshooting
 
-## @alxia/context-storage
+## @softistx/alxia-context-storage
 
 The request's context anywhere it runs — a service, a repository, a logger — through AsyncLocalStorage: alxia's hono/context-storage, typed by the app
 
-- Entry points: `@alxia/context-storage`
-- Peers: `@alxia/core` `^`, `typescript` `^6.0.3 || ^7.0.0`
-- Read first: `node_modules/@alxia/context-storage/README.md` (its API section)
+- Entry points: `@softistx/alxia-context-storage`
+- Peers: `@softistx/alxia` `^`, `typescript` `^6.0.3 || ^7.0.0`
+- Read first: `node_modules/@softistx/alxia-context-storage/README.md` (its API section)
 - Shipped docs:
-  - `node_modules/@alxia/context-storage/docs/README.md`: @alxia/context-storage documentation
-  - `node_modules/@alxia/context-storage/docs/guide.md`: Guide
-  - `node_modules/@alxia/context-storage/docs/roadmap.md`: Roadmap
-  - `node_modules/@alxia/context-storage/docs/troubleshooting.md`: Troubleshooting
+  - `node_modules/@softistx/alxia-context-storage/docs/README.md`: @softistx/alxia-context-storage documentation
+  - `node_modules/@softistx/alxia-context-storage/docs/guide.md`: Guide
+  - `node_modules/@softistx/alxia-context-storage/docs/roadmap.md`: Roadmap
+  - `node_modules/@softistx/alxia-context-storage/docs/troubleshooting.md`: Troubleshooting
 
-## @alxia/core
+## @softistx/alxia
 
 A zero-dependency, type-safe HTTP framework for Bun: routes validated with any Standard Schema, typed from the request to the reply, OpenAPI spec first
 
-- Entry points: `@alxia/core`, `@alxia/core/device`
+- Entry points: `@softistx/alxia`, `@softistx/alxia/device`
 - Peers: `typescript` `^6.0.3 || ^7.0.0`
-- Read first: `node_modules/@alxia/core/README.md` (its API section)
+- Read first: `node_modules/@softistx/alxia/README.md` (its API section)
 - Shipped docs:
-  - `node_modules/@alxia/core/docs/README.md`: @alxia/core documentation
-  - `node_modules/@alxia/core/docs/guide/development.md`: Development
-  - `node_modules/@alxia/core/docs/guide/errors.md`: Errors and problem details
-  - `node_modules/@alxia/core/docs/guide/getting-started.md`: Getting started
-  - `node_modules/@alxia/core/docs/guide/groups-and-plugins.md`: Groups and plugins
-  - `node_modules/@alxia/core/docs/guide/health-and-shutdown.md`: Health and shutdown
-  - `node_modules/@alxia/core/docs/guide/hooks.md`: Hooks
-  - `node_modules/@alxia/core/docs/guide/middleware.md`: Middleware: which way to use
-  - `node_modules/@alxia/core/docs/guide/replies.md`: Replies
-  - `node_modules/@alxia/core/docs/guide/routes.md`: Routes and validation
-  - `node_modules/@alxia/core/docs/guide/server-sent-events.md`: Server-sent events
-  - `node_modules/@alxia/core/docs/guide/serving.md`: Serving
-  - `node_modules/@alxia/core/docs/guide/static-files.md`: Static files
-  - `node_modules/@alxia/core/docs/guide/time.md`: Calendar days in a time zone
-  - `node_modules/@alxia/core/docs/guide/types.md`: The app's type
-  - `node_modules/@alxia/core/docs/guide/websockets.md`: WebSockets
-  - `node_modules/@alxia/core/docs/guide/writing-a-plugin.md`: Writing a plugin
-  - `node_modules/@alxia/core/docs/roadmap.md`: Roadmap
-  - `node_modules/@alxia/core/docs/troubleshooting.md`: Troubleshooting
-  - `node_modules/@alxia/core/docs/upgrading.md`: Upgrading
+  - `node_modules/@softistx/alxia/docs/README.md`: @softistx/alxia documentation
+  - `node_modules/@softistx/alxia/docs/guide/development.md`: Development
+  - `node_modules/@softistx/alxia/docs/guide/errors.md`: Errors and problem details
+  - `node_modules/@softistx/alxia/docs/guide/getting-started.md`: Getting started
+  - `node_modules/@softistx/alxia/docs/guide/groups-and-plugins.md`: Groups and plugins
+  - `node_modules/@softistx/alxia/docs/guide/health-and-shutdown.md`: Health and shutdown
+  - `node_modules/@softistx/alxia/docs/guide/hooks.md`: Hooks
+  - `node_modules/@softistx/alxia/docs/guide/middleware.md`: Middleware: which way to use
+  - `node_modules/@softistx/alxia/docs/guide/migrating-from-alxia-scope.md`: Migrating from the `@alxia` scope
+  - `node_modules/@softistx/alxia/docs/guide/replies.md`: Replies
+  - `node_modules/@softistx/alxia/docs/guide/routes.md`: Routes and validation
+  - `node_modules/@softistx/alxia/docs/guide/server-sent-events.md`: Server-sent events
+  - `node_modules/@softistx/alxia/docs/guide/serving.md`: Serving
+  - `node_modules/@softistx/alxia/docs/guide/static-files.md`: Static files
+  - `node_modules/@softistx/alxia/docs/guide/time.md`: Calendar days in a time zone
+  - `node_modules/@softistx/alxia/docs/guide/types.md`: The app's type
+  - `node_modules/@softistx/alxia/docs/guide/websockets.md`: WebSockets
+  - `node_modules/@softistx/alxia/docs/guide/writing-a-plugin.md`: Writing a plugin
+  - `node_modules/@softistx/alxia/docs/roadmap.md`: Roadmap
+  - `node_modules/@softistx/alxia/docs/troubleshooting.md`: Troubleshooting
+  - `node_modules/@softistx/alxia/docs/upgrading.md`: Upgrading
 
-## @alxia/cors
+## @softistx/alxia-cors
 
 CORS for alxia: preflights answered before routing, and the headers a browser needs on every response
 
-- Entry points: `@alxia/cors`
-- Peers: `@alxia/core` `^`, `typescript` `^6.0.3 || ^7.0.0`
-- Read first: `node_modules/@alxia/cors/README.md` (its API section)
+- Entry points: `@softistx/alxia-cors`
+- Peers: `@softistx/alxia` `^`, `typescript` `^6.0.3 || ^7.0.0`
+- Read first: `node_modules/@softistx/alxia-cors/README.md` (its API section)
 - Shipped docs:
-  - `node_modules/@alxia/cors/docs/README.md`: @alxia/cors documentation
-  - `node_modules/@alxia/cors/docs/guide.md`: Guide
-  - `node_modules/@alxia/cors/docs/roadmap.md`: Roadmap
-  - `node_modules/@alxia/cors/docs/troubleshooting.md`: Troubleshooting
+  - `node_modules/@softistx/alxia-cors/docs/README.md`: @softistx/alxia-cors documentation
+  - `node_modules/@softistx/alxia-cors/docs/guide.md`: Guide
+  - `node_modules/@softistx/alxia-cors/docs/roadmap.md`: Roadmap
+  - `node_modules/@softistx/alxia-cors/docs/troubleshooting.md`: Troubleshooting
 
-## @alxia/create
+## @softistx/alxia-create
 
-Start an alxia app: `bun create @alxia` writes a minimal API, a spec-first one, a GraphQL one, or React Router's official template served by alxia
+Start an alxia app: `bunx @softistx/alxia-create` writes a minimal API, a spec-first one, a GraphQL one, or React Router's official template served by alxia
 
 - Entry points: bin `create-alxia`
 - Peers: none
-- Read first: `node_modules/@alxia/create/README.md` (its API section)
+- Read first: `node_modules/@softistx/alxia-create/README.md` (its API section)
 - Shipped docs:
-  - `node_modules/@alxia/create/docs/README.md`: @alxia/create documentation
-  - `node_modules/@alxia/create/docs/guide.md`: Guide
-  - `node_modules/@alxia/create/docs/roadmap.md`: Roadmap
-  - `node_modules/@alxia/create/docs/troubleshooting.md`: Troubleshooting
+  - `node_modules/@softistx/alxia-create/docs/README.md`: @softistx/alxia-create documentation
+  - `node_modules/@softistx/alxia-create/docs/guide.md`: Guide
+  - `node_modules/@softistx/alxia-create/docs/roadmap.md`: Roadmap
+  - `node_modules/@softistx/alxia-create/docs/troubleshooting.md`: Troubleshooting
 
-## @alxia/di
+## @softistx/alxia-di
 
 Dependency injection for alxia on @softistx/di: a lazy Scope per request, disposed when it ends, and typed values exposed to the routes that read them
 
-- Entry points: `@alxia/di`
-- Peers: `@alxia/core` `^`, `@softistx/di` `^0.3.1`, `typescript` `^6.0.3 || ^7.0.0`
-- Read first: `node_modules/@alxia/di/README.md` (its API section)
+- Entry points: `@softistx/alxia-di`
+- Peers: `@softistx/alxia` `^`, `@softistx/di` `^0.3.1`, `typescript` `^6.0.3 || ^7.0.0`
+- Read first: `node_modules/@softistx/alxia-di/README.md` (its API section)
 - Shipped docs:
-  - `node_modules/@alxia/di/docs/README.md`: @alxia/di documentation
-  - `node_modules/@alxia/di/docs/guide/lifecycle.md`: Lifecycle
-  - `node_modules/@alxia/di/docs/guide/request-scopes.md`: Request Scopes
-  - `node_modules/@alxia/di/docs/roadmap.md`: Roadmap
-  - `node_modules/@alxia/di/docs/troubleshooting.md`: Troubleshooting
+  - `node_modules/@softistx/alxia-di/docs/README.md`: @softistx/alxia-di documentation
+  - `node_modules/@softistx/alxia-di/docs/guide/lifecycle.md`: Lifecycle
+  - `node_modules/@softistx/alxia-di/docs/guide/request-scopes.md`: Request Scopes
+  - `node_modules/@softistx/alxia-di/docs/roadmap.md`: Roadmap
+  - `node_modules/@softistx/alxia-di/docs/troubleshooting.md`: Troubleshooting
 
-## @alxia/env
+## @softistx/alxia-env
 
 Environment variables, validated and typed with any Standard Schema, secrets redacted, failing at startup with every issue
 
-- Entry points: `@alxia/env`, bin `alxia-env`
+- Entry points: `@softistx/alxia-env`, bin `alxia-env`
 - Peers: `typescript` `^6.0.3 || ^7.0.0`
-- Read first: `node_modules/@alxia/env/README.md` (its API section)
+- Read first: `node_modules/@softistx/alxia-env/README.md` (its API section)
 - Shipped docs:
-  - `node_modules/@alxia/env/docs/README.md`: @alxia/env documentation
-  - `node_modules/@alxia/env/docs/define-env.md`: `defineEnv`
-  - `node_modules/@alxia/env/docs/guide.md`: Guide
-  - `node_modules/@alxia/env/docs/roadmap.md`: Roadmap
-  - `node_modules/@alxia/env/docs/troubleshooting.md`: Troubleshooting
+  - `node_modules/@softistx/alxia-env/docs/README.md`: @softistx/alxia-env documentation
+  - `node_modules/@softistx/alxia-env/docs/define-env.md`: `defineEnv`
+  - `node_modules/@softistx/alxia-env/docs/guide.md`: Guide
+  - `node_modules/@softistx/alxia-env/docs/roadmap.md`: Roadmap
+  - `node_modules/@softistx/alxia-env/docs/troubleshooting.md`: Troubleshooting
 
-## @alxia/events
+## @softistx/alxia-events
 
 An event bus for an application on @softistx/mongo and @softistx/redis: events written to a transactional outbox with the domain change, relayed to queues, delivered at least once and applied once through an inbox
 
-- Entry points: `@alxia/events`
-- Peers: `@alxia/modules` `^`, `@alxia/tenancy` `^`, `@softistx/mongo` `>=0.27.0 <1`, `@softistx/redis` `^0.14.0 || ^0.15.0 || ^0.16.0 || ^0.17.0 || ^0.18.0 || ^0.19.0 || ^0.20.0 || ^0.21.0 || ^0.22.0 || ^0.23.0 || ^0.24.0`, `mongodb` `^7.7.0`, `typescript` `^6.0.3 || ^7.0.0`, `zod` `^4.6.5`
-- Read first: `node_modules/@alxia/events/README.md` (its API section)
+- Entry points: `@softistx/alxia-events`
+- Peers: `@softistx/alxia-modules` `^`, `@softistx/alxia-tenancy` `^`, `@softistx/mongo` `>=0.27.0 <1`, `@softistx/redis` `^0.14.0 || ^0.15.0 || ^0.16.0 || ^0.17.0 || ^0.18.0 || ^0.19.0 || ^0.20.0 || ^0.21.0 || ^0.22.0 || ^0.23.0 || ^0.24.0`, `mongodb` `^7.7.0`, `typescript` `^6.0.3 || ^7.0.0`, `zod` `^4.6.5`
+- Read first: `node_modules/@softistx/alxia-events/README.md` (its API section)
 - Shipped docs:
-  - `node_modules/@alxia/events/docs/README.md`: @alxia/events documentation
-  - `node_modules/@alxia/events/docs/guide.md`: Guide
-  - `node_modules/@alxia/events/docs/roadmap.md`: Roadmap
-  - `node_modules/@alxia/events/docs/troubleshooting.md`: Troubleshooting
+  - `node_modules/@softistx/alxia-events/docs/README.md`: @softistx/alxia-events documentation
+  - `node_modules/@softistx/alxia-events/docs/guide.md`: Guide
+  - `node_modules/@softistx/alxia-events/docs/roadmap.md`: Roadmap
+  - `node_modules/@softistx/alxia-events/docs/troubleshooting.md`: Troubleshooting
 
-## @alxia/graphql
+## @softistx/alxia-graphql
 
-GraphQL for alxia served by @graxia/core: its plugins, subscriptions over SSE or WebSocket and GraphiQL, behind the app's hooks, its resolvers reading the app's typed context
+GraphQL for alxia served by @softistx/graxia: its plugins, subscriptions over SSE or WebSocket and GraphiQL, behind the app's hooks, its resolvers reading the app's typed context
 
-- Entry points: `@alxia/graphql`, `@alxia/graphql/testing`
-- Peers: `@alxia/core` `^`, `graphql` `^17.1.0`, `typescript` `^6.0.3 || ^7.0.0`, `@graxia/core` `^0.10.0 || ^0.11.0 || ^0.12.0 || ^0.13.0 || ^0.14.0`, `@graxia/graphiql` `^0.2.4`
-- Read first: `node_modules/@alxia/graphql/README.md` (its API section)
+- Entry points: `@softistx/alxia-graphql`, `@softistx/alxia-graphql/testing`
+- Peers: `@softistx/alxia` `^`, `graphql` `^17.1.0`, `typescript` `^6.0.3 || ^7.0.0`, `@softistx/graxia` `^0.15.0`, `@softistx/graxia-graphiql` `^0.3.0`
+- Read first: `node_modules/@softistx/alxia-graphql/README.md` (its API section)
 - Shipped docs:
-  - `node_modules/@alxia/graphql/docs/README.md`: @alxia/graphql documentation
-  - `node_modules/@alxia/graphql/docs/guide/context.md`: The typed context
-  - `node_modules/@alxia/graphql/docs/guide/endpoint.md`: Mounting the endpoint
-  - `node_modules/@alxia/graphql/docs/guide/executor.md`: Running operations in process
-  - `node_modules/@alxia/graphql/docs/guide/ide.md`: GraphiQL and Apollo Sandbox
-  - `node_modules/@alxia/graphql/docs/guide/plugins.md`: Graxia's plugins and options
-  - `node_modules/@alxia/graphql/docs/guide/production.md`: Harden a GraphQL API for production
-  - `node_modules/@alxia/graphql/docs/guide/testing.md`: Testing the endpoint
-  - `node_modules/@alxia/graphql/docs/guide/websockets.md`: GraphQL over WebSocket
-  - `node_modules/@alxia/graphql/docs/migrating-to-graxia.md`: Migrating to graxia
-  - `node_modules/@alxia/graphql/docs/roadmap.md`: Roadmap
-  - `node_modules/@alxia/graphql/docs/troubleshooting.md`: Troubleshooting
+  - `node_modules/@softistx/alxia-graphql/docs/README.md`: @softistx/alxia-graphql documentation
+  - `node_modules/@softistx/alxia-graphql/docs/guide/context.md`: The typed context
+  - `node_modules/@softistx/alxia-graphql/docs/guide/endpoint.md`: Mounting the endpoint
+  - `node_modules/@softistx/alxia-graphql/docs/guide/executor.md`: Running operations in process
+  - `node_modules/@softistx/alxia-graphql/docs/guide/ide.md`: GraphiQL and Apollo Sandbox
+  - `node_modules/@softistx/alxia-graphql/docs/guide/plugins.md`: Graxia's plugins and options
+  - `node_modules/@softistx/alxia-graphql/docs/guide/production.md`: Harden a GraphQL API for production
+  - `node_modules/@softistx/alxia-graphql/docs/guide/testing.md`: Testing the endpoint
+  - `node_modules/@softistx/alxia-graphql/docs/guide/websockets.md`: GraphQL over WebSocket
+  - `node_modules/@softistx/alxia-graphql/docs/migrating-to-graxia.md`: Migrating to graxia
+  - `node_modules/@softistx/alxia-graphql/docs/roadmap.md`: Roadmap
+  - `node_modules/@softistx/alxia-graphql/docs/troubleshooting.md`: Troubleshooting
 
-## @alxia/i18n
+## @softistx/alxia-i18n
 
 Translations for alxia on @softistx/i18n: t() bound to the request's language, keys typed by your catalogue, ICU messages
 
-- Entry points: `@alxia/i18n`
-- Peers: `@alxia/core` `^`, `@alxia/language` `^`, `@softistx/i18n` `^3.2.1`, `typescript` `^6.0.3 || ^7.0.0`
-- Read first: `node_modules/@alxia/i18n/README.md` (its API section)
+- Entry points: `@softistx/alxia-i18n`
+- Peers: `@softistx/alxia` `^`, `@softistx/alxia-language` `^`, `@softistx/i18n` `^3.2.1`, `typescript` `^6.0.3 || ^7.0.0`
+- Read first: `node_modules/@softistx/alxia-i18n/README.md` (its API section)
 - Shipped docs:
-  - `node_modules/@alxia/i18n/docs/README.md`: @alxia/i18n documentation
-  - `node_modules/@alxia/i18n/docs/guide.md`: Guide
-  - `node_modules/@alxia/i18n/docs/roadmap.md`: Roadmap
-  - `node_modules/@alxia/i18n/docs/troubleshooting.md`: Troubleshooting
+  - `node_modules/@softistx/alxia-i18n/docs/README.md`: @softistx/alxia-i18n documentation
+  - `node_modules/@softistx/alxia-i18n/docs/guide.md`: Guide
+  - `node_modules/@softistx/alxia-i18n/docs/roadmap.md`: Roadmap
+  - `node_modules/@softistx/alxia-i18n/docs/troubleshooting.md`: Troubleshooting
 
-## @alxia/janus
+## @softistx/alxia-janus
 
 Identities and sessions for alxia on @softistx/janus: the user typed in the context, the session cookie kept and renewed, a typed 401
 
-- Entry points: `@alxia/janus`
-- Peers: `@alxia/core` `^`, `@softistx/janus` `>=0.38.1 <0.78.0`, `typescript` `^6.0.3 || ^7.0.0`
-- Read first: `node_modules/@alxia/janus/README.md` (its API section)
+- Entry points: `@softistx/alxia-janus`
+- Peers: `@softistx/alxia` `^`, `@softistx/janus` `>=0.38.1 <0.78.0`, `typescript` `^6.0.3 || ^7.0.0`
+- Read first: `node_modules/@softistx/alxia-janus/README.md` (its API section)
 - Shipped docs:
-  - `node_modules/@alxia/janus/docs/README.md`: @alxia/janus documentation
-  - `node_modules/@alxia/janus/docs/guide/errors.md`: Errors
-  - `node_modules/@alxia/janus/docs/guide/permissions.md`: Permissions
-  - `node_modules/@alxia/janus/docs/guide/sessions.md`: Sessions
-  - `node_modules/@alxia/janus/docs/guide/sign-in-and-out.md`: Signing in and out
-  - `node_modules/@alxia/janus/docs/roadmap.md`: Roadmap
-  - `node_modules/@alxia/janus/docs/troubleshooting.md`: Troubleshooting
+  - `node_modules/@softistx/alxia-janus/docs/README.md`: @softistx/alxia-janus documentation
+  - `node_modules/@softistx/alxia-janus/docs/guide/errors.md`: Errors
+  - `node_modules/@softistx/alxia-janus/docs/guide/permissions.md`: Permissions
+  - `node_modules/@softistx/alxia-janus/docs/guide/sessions.md`: Sessions
+  - `node_modules/@softistx/alxia-janus/docs/guide/sign-in-and-out.md`: Signing in and out
+  - `node_modules/@softistx/alxia-janus/docs/roadmap.md`: Roadmap
+  - `node_modules/@softistx/alxia-janus/docs/troubleshooting.md`: Troubleshooting
 
-## @alxia/jwt
+## @softistx/alxia-jwt
 
 JSON Web Tokens for alxia, on Web Crypto: HS256, ES256, RS256, EdDSA, an identity provider's JWKS (Keycloak, Auth0, Ory), and a typed bearer guard
 
-- Entry points: `@alxia/jwt`
-- Peers: `@alxia/core` `^`, `typescript` `^6.0.3 || ^7.0.0`
-- Read first: `node_modules/@alxia/jwt/README.md` (its API section)
+- Entry points: `@softistx/alxia-jwt`
+- Peers: `@softistx/alxia` `^`, `typescript` `^6.0.3 || ^7.0.0`
+- Read first: `node_modules/@softistx/alxia-jwt/README.md` (its API section)
 - Shipped docs:
-  - `node_modules/@alxia/jwt/docs/README.md`: @alxia/jwt documentation
-  - `node_modules/@alxia/jwt/docs/guide/algorithms-and-keys.md`: Algorithms and keys
-  - `node_modules/@alxia/jwt/docs/guide/bearer-guard.md`: The bearer guard
-  - `node_modules/@alxia/jwt/docs/guide/jwks.md`: Verifying tokens from an identity provider
-  - `node_modules/@alxia/jwt/docs/guide/tokens.md`: Signing and verifying
-  - `node_modules/@alxia/jwt/docs/roadmap.md`: Roadmap
-  - `node_modules/@alxia/jwt/docs/troubleshooting.md`: Troubleshooting
+  - `node_modules/@softistx/alxia-jwt/docs/README.md`: @softistx/alxia-jwt documentation
+  - `node_modules/@softistx/alxia-jwt/docs/guide/algorithms-and-keys.md`: Algorithms and keys
+  - `node_modules/@softistx/alxia-jwt/docs/guide/bearer-guard.md`: The bearer guard
+  - `node_modules/@softistx/alxia-jwt/docs/guide/jwks.md`: Verifying tokens from an identity provider
+  - `node_modules/@softistx/alxia-jwt/docs/guide/tokens.md`: Signing and verifying
+  - `node_modules/@softistx/alxia-jwt/docs/roadmap.md`: Roadmap
+  - `node_modules/@softistx/alxia-jwt/docs/troubleshooting.md`: Troubleshooting
 
-## @alxia/language
+## @softistx/alxia-language
 
 The request's language for alxia, typed as the languages you support: from the query, a cookie, the path or Accept-Language, weights and regions included
 
-- Entry points: `@alxia/language`
-- Peers: `@alxia/core` `^`, `typescript` `^6.0.3 || ^7.0.0`
-- Read first: `node_modules/@alxia/language/README.md` (its API section)
+- Entry points: `@softistx/alxia-language`
+- Peers: `@softistx/alxia` `^`, `typescript` `^6.0.3 || ^7.0.0`
+- Read first: `node_modules/@softistx/alxia-language/README.md` (its API section)
 - Shipped docs:
-  - `node_modules/@alxia/language/docs/README.md`: @alxia/language documentation
-  - `node_modules/@alxia/language/docs/guide.md`: Guide
-  - `node_modules/@alxia/language/docs/roadmap.md`: Roadmap
-  - `node_modules/@alxia/language/docs/troubleshooting.md`: Troubleshooting
+  - `node_modules/@softistx/alxia-language/docs/README.md`: @softistx/alxia-language documentation
+  - `node_modules/@softistx/alxia-language/docs/guide.md`: Guide
+  - `node_modules/@softistx/alxia-language/docs/roadmap.md`: Roadmap
+  - `node_modules/@softistx/alxia-language/docs/troubleshooting.md`: Troubleshooting
 
-## @alxia/logger
+## @softistx/alxia-logger
 
 Request logging for alxia: a request id, structured log lines, Server-Timing, and a log bound to the request
 
-- Entry points: `@alxia/logger`
-- Peers: `@alxia/core` `^`, `typescript` `^6.0.3 || ^7.0.0`
-- Read first: `node_modules/@alxia/logger/README.md` (its API section)
+- Entry points: `@softistx/alxia-logger`
+- Peers: `@softistx/alxia` `^`, `typescript` `^6.0.3 || ^7.0.0`
+- Read first: `node_modules/@softistx/alxia-logger/README.md` (its API section)
 - Shipped docs:
-  - `node_modules/@alxia/logger/docs/README.md`: @alxia/logger documentation
-  - `node_modules/@alxia/logger/docs/guide.md`: Guide
-  - `node_modules/@alxia/logger/docs/roadmap.md`: Roadmap
-  - `node_modules/@alxia/logger/docs/troubleshooting.md`: Troubleshooting
+  - `node_modules/@softistx/alxia-logger/docs/README.md`: @softistx/alxia-logger documentation
+  - `node_modules/@softistx/alxia-logger/docs/guide.md`: Guide
+  - `node_modules/@softistx/alxia-logger/docs/roadmap.md`: Roadmap
+  - `node_modules/@softistx/alxia-logger/docs/troubleshooting.md`: Troubleshooting
 
-## @alxia/media
+## @softistx/alxia-media
 
-Media through the API for alxia: kinds with their authorization, content types, size limit and throttle, and the routes that stream a private bucket's files with Range, ETag and 304; @alxia/media/image makes the PNG or WebP sizes of a picture at upload
+Media through the API for alxia: kinds with their authorization, content types, size limit and throttle, and the routes that stream a private bucket's files with Range, ETag and 304; @softistx/alxia-media/image makes the PNG or WebP sizes of a picture at upload
 
-- Entry points: `@alxia/media`, `@alxia/media/image`
-- Peers: `@alxia/core` `^`, `@softistx/image` `^0.5.0 || ^0.6.0` (optional), `@softistx/s3` `^0.13.1`, `typescript` `^6.0.3 || ^7.0.0`
-- Read first: `node_modules/@alxia/media/README.md` (its API section)
+- Entry points: `@softistx/alxia-media`, `@softistx/alxia-media/image`
+- Peers: `@softistx/alxia` `^`, `@softistx/image` `^0.5.0 || ^0.6.0` (optional), `@softistx/s3` `^0.13.1`, `typescript` `^6.0.3 || ^7.0.0`
+- Read first: `node_modules/@softistx/alxia-media/README.md` (its API section)
 - Shipped docs:
-  - `node_modules/@alxia/media/docs/README.md`: @alxia/media documentation
-  - `node_modules/@alxia/media/docs/guide.md`: Guide
-  - `node_modules/@alxia/media/docs/roadmap.md`: Roadmap
-  - `node_modules/@alxia/media/docs/troubleshooting.md`: Troubleshooting
+  - `node_modules/@softistx/alxia-media/docs/README.md`: @softistx/alxia-media documentation
+  - `node_modules/@softistx/alxia-media/docs/guide.md`: Guide
+  - `node_modules/@softistx/alxia-media/docs/roadmap.md`: Roadmap
+  - `node_modules/@softistx/alxia-media/docs/troubleshooting.md`: Troubleshooting
 
-## @alxia/modules
+## @softistx/alxia-modules
 
 Modules for an application: a manifest per module, a registry resolved in dependency order, typed collection access limited to what a module owns or depends on, and a test that holds the module boundaries
 
-- Entry points: `@alxia/modules`
+- Entry points: `@softistx/alxia-modules`
 - Peers: `typescript` `^6.0.3 || ^7.0.0`
-- Read first: `node_modules/@alxia/modules/README.md` (its API section)
+- Read first: `node_modules/@softistx/alxia-modules/README.md` (its API section)
 - Shipped docs:
-  - `node_modules/@alxia/modules/docs/README.md`: @alxia/modules documentation
-  - `node_modules/@alxia/modules/docs/guide.md`: Guide
-  - `node_modules/@alxia/modules/docs/roadmap.md`: Roadmap
-  - `node_modules/@alxia/modules/docs/troubleshooting.md`: Troubleshooting
+  - `node_modules/@softistx/alxia-modules/docs/README.md`: @softistx/alxia-modules documentation
+  - `node_modules/@softistx/alxia-modules/docs/guide.md`: Guide
+  - `node_modules/@softistx/alxia-modules/docs/roadmap.md`: Roadmap
+  - `node_modules/@softistx/alxia-modules/docs/troubleshooting.md`: Troubleshooting
 
-## @alxia/openapi
+## @softistx/alxia-openapi
 
-OpenAPI spec first for @alxia/core: the routes of an app bound to the operations generated from its document, and checked against them
+OpenAPI spec first for @softistx/alxia: the routes of an app bound to the operations generated from its document, and checked against them
 
-- Entry points: `@alxia/openapi`
-- Peers: `@alxia/core` `^`, `typescript` `^6.0.3 || ^7.0.0`
-- Read first: `node_modules/@alxia/openapi/README.md` (its API section)
+- Entry points: `@softistx/alxia-openapi`
+- Peers: `@softistx/alxia` `^`, `typescript` `^6.0.3 || ^7.0.0`
+- Read first: `node_modules/@softistx/alxia-openapi/README.md` (its API section)
 - Shipped docs:
-  - `node_modules/@alxia/openapi/docs/README.md`: @alxia/openapi documentation
-  - `node_modules/@alxia/openapi/docs/guide/api-docs.md`: API docs
-  - `node_modules/@alxia/openapi/docs/guide/checks.md`: The checks
-  - `node_modules/@alxia/openapi/docs/guide/matching.md`: How routes are matched
-  - `node_modules/@alxia/openapi/docs/guide/spec-first.md`: Spec first
-  - `node_modules/@alxia/openapi/docs/guide/testing.md`: Testing with the generated client
-  - `node_modules/@alxia/openapi/docs/roadmap.md`: Roadmap
-  - `node_modules/@alxia/openapi/docs/troubleshooting.md`: Troubleshooting
+  - `node_modules/@softistx/alxia-openapi/docs/README.md`: @softistx/alxia-openapi documentation
+  - `node_modules/@softistx/alxia-openapi/docs/guide/api-docs.md`: API docs
+  - `node_modules/@softistx/alxia-openapi/docs/guide/checks.md`: The checks
+  - `node_modules/@softistx/alxia-openapi/docs/guide/matching.md`: How routes are matched
+  - `node_modules/@softistx/alxia-openapi/docs/guide/spec-first.md`: Spec first
+  - `node_modules/@softistx/alxia-openapi/docs/guide/testing.md`: Testing with the generated client
+  - `node_modules/@softistx/alxia-openapi/docs/roadmap.md`: Roadmap
+  - `node_modules/@softistx/alxia-openapi/docs/troubleshooting.md`: Troubleshooting
 
-## @alxia/proxy
+## @softistx/alxia-proxy
 
 A reverse proxy for alxia: forward a path or a prefix to a fixed upstream, streamed both ways, behind the app's own middlewares
 
-- Entry points: `@alxia/proxy`
-- Peers: `@alxia/core` `^`, `typescript` `^6.0.3 || ^7.0.0`
-- Read first: `node_modules/@alxia/proxy/README.md` (its API section)
+- Entry points: `@softistx/alxia-proxy`
+- Peers: `@softistx/alxia` `^`, `typescript` `^6.0.3 || ^7.0.0`
+- Read first: `node_modules/@softistx/alxia-proxy/README.md` (its API section)
 - Shipped docs:
-  - `node_modules/@alxia/proxy/docs/README.md`: @alxia/proxy documentation
-  - `node_modules/@alxia/proxy/docs/guide/basics.md`: The basics
-  - `node_modules/@alxia/proxy/docs/guide/failures.md`: Failures
-  - `node_modules/@alxia/proxy/docs/guide/headers.md`: Headers
-  - `node_modules/@alxia/proxy/docs/guide/mounting.md`: Mounting a prefix
-  - `node_modules/@alxia/proxy/docs/guide/security.md`: Security
-  - `node_modules/@alxia/proxy/docs/guide/upstreams.md`: Several upstreams
-  - `node_modules/@alxia/proxy/docs/guide/websockets.md`: WebSockets
-  - `node_modules/@alxia/proxy/docs/roadmap.md`: Roadmap
-  - `node_modules/@alxia/proxy/docs/troubleshooting.md`: Troubleshooting
+  - `node_modules/@softistx/alxia-proxy/docs/README.md`: @softistx/alxia-proxy documentation
+  - `node_modules/@softistx/alxia-proxy/docs/guide/basics.md`: The basics
+  - `node_modules/@softistx/alxia-proxy/docs/guide/failures.md`: Failures
+  - `node_modules/@softistx/alxia-proxy/docs/guide/headers.md`: Headers
+  - `node_modules/@softistx/alxia-proxy/docs/guide/mounting.md`: Mounting a prefix
+  - `node_modules/@softistx/alxia-proxy/docs/guide/security.md`: Security
+  - `node_modules/@softistx/alxia-proxy/docs/guide/upstreams.md`: Several upstreams
+  - `node_modules/@softistx/alxia-proxy/docs/guide/websockets.md`: WebSockets
+  - `node_modules/@softistx/alxia-proxy/docs/roadmap.md`: Roadmap
+  - `node_modules/@softistx/alxia-proxy/docs/troubleshooting.md`: Troubleshooting
 
-## @alxia/rate-limit
+## @softistx/alxia-rate-limit
 
 Rate limiting for alxia: a 429 with Retry-After past the limit, the remaining allowance typed in the context, pluggable stores
 
-- Entry points: `@alxia/rate-limit`
-- Peers: `@alxia/core` `^`, `typescript` `^6.0.3 || ^7.0.0`
-- Read first: `node_modules/@alxia/rate-limit/README.md` (its API section)
+- Entry points: `@softistx/alxia-rate-limit`
+- Peers: `@softistx/alxia` `^`, `typescript` `^6.0.3 || ^7.0.0`
+- Read first: `node_modules/@softistx/alxia-rate-limit/README.md` (its API section)
 - Shipped docs:
-  - `node_modules/@alxia/rate-limit/docs/README.md`: @alxia/rate-limit documentation
-  - `node_modules/@alxia/rate-limit/docs/guide.md`: Guide
-  - `node_modules/@alxia/rate-limit/docs/roadmap.md`: Roadmap
-  - `node_modules/@alxia/rate-limit/docs/troubleshooting.md`: Troubleshooting
+  - `node_modules/@softistx/alxia-rate-limit/docs/README.md`: @softistx/alxia-rate-limit documentation
+  - `node_modules/@softistx/alxia-rate-limit/docs/guide.md`: Guide
+  - `node_modules/@softistx/alxia-rate-limit/docs/roadmap.md`: Roadmap
+  - `node_modules/@softistx/alxia-rate-limit/docs/troubleshooting.md`: Troubleshooting
 
-## @alxia/react-router
+## @softistx/alxia-react-router
 
 alxia as the server of a React Router framework app: server rendering behind the app's hooks, loaders reading its typed context, the client's assets served; the code with no UI an installable app shares (`/pwa`), its hooks (`/pwa/react`), `noCache` for the worker's script (`/pwa/server`), the service worker on Workbox (`/pwa/worker`) and its build (`/pwa/build`), an API's refusals worded for the page (`/errors`), the BFF session: cookies, sign-in, step-up and mail links (`/session`), its page hooks (`/session/react`) and what it shares with the page (`/session/model`), a GraphQL subscription relayed to the browser over SSE (`/subscription`) and kept alive in the page (`/subscription/react`), an API's MCP and OAuth endpoints relayed on the app's origin (`/mcp`), per-role flow docs, the help panel's data and its lazy `HelpPanel`, and the role guide's `useGuideRole` (`/help`, `/help/check`), an API's media files read and uploaded through the app (`/media`) and uploaded from the page with progress (`/media/client`), the page's CSP nonce and inline boot scripts (`/document`) and a streaming `entry.server` (`/entry`), the consent screen of an OAuth server: a route's loader and action, the connected apps' list and revoke (`/oauth`) and the decision hook (`/oauth/react`), a user's API keys listed, created behind a step-up and revoked (`/api-keys`) and `/oidc`: a relying party of an external OpenID Connect issuer (authorization code + PKCE, id token validation, a sealed token cookie, refresh and RP-initiated logout)
 
-- Entry points: `@alxia/react-router`, `@alxia/react-router/vite`, `@alxia/react-router/pwa`, `@alxia/react-router/pwa/react`, `@alxia/react-router/document`, `@alxia/react-router/entry`, `@alxia/react-router/pwa/server`, `@alxia/react-router/errors`, `@alxia/react-router/session`, `@alxia/react-router/pwa/build`, `@alxia/react-router/pwa/worker`, `@alxia/react-router/session/react`, `@alxia/react-router/session/model`, `@alxia/react-router/api-keys`, `@alxia/react-router/oauth`, `@alxia/react-router/oauth/react`, `@alxia/react-router/lists`, `@alxia/react-router/navigation`, `@alxia/react-router/fetcher`, `@alxia/react-router/link`, `@alxia/react-router/mcp`, `@alxia/react-router/media`, `@alxia/react-router/media/client`, `@alxia/react-router/subscription`, `@alxia/react-router/subscription/react`, `@alxia/react-router/help`, `@alxia/react-router/help/check`, `@alxia/react-router/oidc`, bin `alxia-react-router`
-- Peers: `@alxia/core` `^`, `@alxia/proxy` `^` (optional), `@nxgt/graphql-client` `^0.7.0` (optional), `isbot` `^5.0.0` (optional), `jose` `^6.0.0` (optional), `react` `^19.0.0` (optional), `react-dom` `^19.0.0` (optional), `react-hook-form` `^7.55.0` (optional), `react-router` `^8.0.0`, `typescript` `^6.0.3 || ^7.0.0`, `vite` `^7.0.0 || ^8.0.0` (optional), `workbox-core` `^7.0.0` (optional), `workbox-expiration` `^7.0.0` (optional), `workbox-navigation-preload` `^7.0.0` (optional), `workbox-precaching` `^7.0.0` (optional), `workbox-routing` `^7.0.0` (optional), `workbox-strategies` `^7.0.0` (optional)
-- Read first: `node_modules/@alxia/react-router/README.md` (its API section)
+- Entry points: `@softistx/alxia-react-router`, `@softistx/alxia-react-router/vite`, `@softistx/alxia-react-router/pwa`, `@softistx/alxia-react-router/pwa/react`, `@softistx/alxia-react-router/document`, `@softistx/alxia-react-router/entry`, `@softistx/alxia-react-router/pwa/server`, `@softistx/alxia-react-router/errors`, `@softistx/alxia-react-router/session`, `@softistx/alxia-react-router/pwa/build`, `@softistx/alxia-react-router/pwa/worker`, `@softistx/alxia-react-router/session/react`, `@softistx/alxia-react-router/session/model`, `@softistx/alxia-react-router/api-keys`, `@softistx/alxia-react-router/oauth`, `@softistx/alxia-react-router/oauth/react`, `@softistx/alxia-react-router/lists`, `@softistx/alxia-react-router/navigation`, `@softistx/alxia-react-router/fetcher`, `@softistx/alxia-react-router/link`, `@softistx/alxia-react-router/mcp`, `@softistx/alxia-react-router/media`, `@softistx/alxia-react-router/media/client`, `@softistx/alxia-react-router/subscription`, `@softistx/alxia-react-router/subscription/react`, `@softistx/alxia-react-router/help`, `@softistx/alxia-react-router/help/check`, `@softistx/alxia-react-router/oidc`, bin `alxia-react-router`
+- Peers: `@softistx/alxia` `^`, `@softistx/alxia-proxy` `^` (optional), `@nxgt/graphql-client` `^0.7.0` (optional), `isbot` `^5.0.0` (optional), `jose` `^6.0.0` (optional), `react` `^19.0.0` (optional), `react-dom` `^19.0.0` (optional), `react-hook-form` `^7.55.0` (optional), `react-router` `^8.0.0`, `typescript` `^6.0.3 || ^7.0.0`, `vite` `^7.0.0 || ^8.0.0` (optional), `workbox-core` `^7.0.0` (optional), `workbox-expiration` `^7.0.0` (optional), `workbox-navigation-preload` `^7.0.0` (optional), `workbox-precaching` `^7.0.0` (optional), `workbox-routing` `^7.0.0` (optional), `workbox-strategies` `^7.0.0` (optional)
+- Read first: `node_modules/@softistx/alxia-react-router/README.md` (its API section)
 - Shipped docs:
-  - `node_modules/@alxia/react-router/docs/README.md`: @alxia/react-router documentation
-  - `node_modules/@alxia/react-router/docs/guide/api-keys.md`: A user's API keys
-  - `node_modules/@alxia/react-router/docs/guide/beside-the-pages.md`: Beside the pages
-  - `node_modules/@alxia/react-router/docs/guide/csp-nonce.md`: A CSP nonce
-  - `node_modules/@alxia/react-router/docs/guide/customising-the-server.md`: Customising the server
-  - `node_modules/@alxia/react-router/docs/guide/deploying.md`: Deploying
-  - `node_modules/@alxia/react-router/docs/guide/document.md`: The document
-  - `node_modules/@alxia/react-router/docs/guide/errors.md`: An API's refusals, worded for the page
-  - `node_modules/@alxia/react-router/docs/guide/fetcher.md`: A fetcher's fresh answer
-  - `node_modules/@alxia/react-router/docs/guide/getting-started.md`: Getting started
-  - `node_modules/@alxia/react-router/docs/guide/help.md`: Per-role flow docs and a help panel
-  - `node_modules/@alxia/react-router/docs/guide/how-it-works.md`: How it works
-  - `node_modules/@alxia/react-router/docs/guide/link.md`: Links through React Router
-  - `node_modules/@alxia/react-router/docs/guide/lists.md`: Lists whose state is the URL
-  - `node_modules/@alxia/react-router/docs/guide/mcp.md`: MCP and OAuth through the BFF
-  - `node_modules/@alxia/react-router/docs/guide/media.md`: Media through the BFF
-  - `node_modules/@alxia/react-router/docs/guide/navigation.md`: Focus and fade on navigation
-  - `node_modules/@alxia/react-router/docs/guide/oauth.md`: The consent screen of an OAuth server
-  - `node_modules/@alxia/react-router/docs/guide/oidc.md`: A relying party of an external OpenID Connect issuer
-  - `node_modules/@alxia/react-router/docs/guide/openapi.md`: OpenAPI
-  - `node_modules/@alxia/react-router/docs/guide/pwa.md`: Installable and offline
-  - `node_modules/@alxia/react-router/docs/guide/session.md`: A BFF session
-  - `node_modules/@alxia/react-router/docs/guide/subscriptions.md`: Subscriptions for a BFF
-  - `node_modules/@alxia/react-router/docs/guide/testing.md`: Testing
-  - `node_modules/@alxia/react-router/docs/guide/typing-the-loaders.md`: Typing the loaders
-  - `node_modules/@alxia/react-router/docs/guide.md`: Guide
-  - `node_modules/@alxia/react-router/docs/roadmap.md`: Roadmap
-  - `node_modules/@alxia/react-router/docs/troubleshooting.md`: Troubleshooting
+  - `node_modules/@softistx/alxia-react-router/docs/README.md`: @softistx/alxia-react-router documentation
+  - `node_modules/@softistx/alxia-react-router/docs/guide/api-keys.md`: A user's API keys
+  - `node_modules/@softistx/alxia-react-router/docs/guide/beside-the-pages.md`: Beside the pages
+  - `node_modules/@softistx/alxia-react-router/docs/guide/csp-nonce.md`: A CSP nonce
+  - `node_modules/@softistx/alxia-react-router/docs/guide/customising-the-server.md`: Customising the server
+  - `node_modules/@softistx/alxia-react-router/docs/guide/deploying.md`: Deploying
+  - `node_modules/@softistx/alxia-react-router/docs/guide/document.md`: The document
+  - `node_modules/@softistx/alxia-react-router/docs/guide/errors.md`: An API's refusals, worded for the page
+  - `node_modules/@softistx/alxia-react-router/docs/guide/fetcher.md`: A fetcher's fresh answer
+  - `node_modules/@softistx/alxia-react-router/docs/guide/getting-started.md`: Getting started
+  - `node_modules/@softistx/alxia-react-router/docs/guide/help.md`: Per-role flow docs and a help panel
+  - `node_modules/@softistx/alxia-react-router/docs/guide/how-it-works.md`: How it works
+  - `node_modules/@softistx/alxia-react-router/docs/guide/link.md`: Links through React Router
+  - `node_modules/@softistx/alxia-react-router/docs/guide/lists.md`: Lists whose state is the URL
+  - `node_modules/@softistx/alxia-react-router/docs/guide/mcp.md`: MCP and OAuth through the BFF
+  - `node_modules/@softistx/alxia-react-router/docs/guide/media.md`: Media through the BFF
+  - `node_modules/@softistx/alxia-react-router/docs/guide/navigation.md`: Focus and fade on navigation
+  - `node_modules/@softistx/alxia-react-router/docs/guide/oauth.md`: The consent screen of an OAuth server
+  - `node_modules/@softistx/alxia-react-router/docs/guide/oidc.md`: A relying party of an external OpenID Connect issuer
+  - `node_modules/@softistx/alxia-react-router/docs/guide/openapi.md`: OpenAPI
+  - `node_modules/@softistx/alxia-react-router/docs/guide/pwa.md`: Installable and offline
+  - `node_modules/@softistx/alxia-react-router/docs/guide/session.md`: A BFF session
+  - `node_modules/@softistx/alxia-react-router/docs/guide/subscriptions.md`: Subscriptions for a BFF
+  - `node_modules/@softistx/alxia-react-router/docs/guide/testing.md`: Testing
+  - `node_modules/@softistx/alxia-react-router/docs/guide/typing-the-loaders.md`: Typing the loaders
+  - `node_modules/@softistx/alxia-react-router/docs/guide.md`: Guide
+  - `node_modules/@softistx/alxia-react-router/docs/roadmap.md`: Roadmap
+  - `node_modules/@softistx/alxia-react-router/docs/troubleshooting.md`: Troubleshooting
 
-## @alxia/records
+## @softistx/alxia-records
 
 Referential integrity and hard delete for records: a registry of what points at what, and a one-transaction purge that refuses while a referrer holds the record, over ports for the database and the audit log
 
-- Entry points: `@alxia/records`
+- Entry points: `@softistx/alxia-records`
 - Peers: `typescript` `^6.0.3 || ^7.0.0`
-- Read first: `node_modules/@alxia/records/README.md` (its API section)
+- Read first: `node_modules/@softistx/alxia-records/README.md` (its API section)
 - Shipped docs:
-  - `node_modules/@alxia/records/docs/README.md`: @alxia/records documentation
-  - `node_modules/@alxia/records/docs/guide.md`: Guide
-  - `node_modules/@alxia/records/docs/roadmap.md`: Roadmap
-  - `node_modules/@alxia/records/docs/troubleshooting.md`: Troubleshooting
+  - `node_modules/@softistx/alxia-records/docs/README.md`: @softistx/alxia-records documentation
+  - `node_modules/@softistx/alxia-records/docs/guide.md`: Guide
+  - `node_modules/@softistx/alxia-records/docs/roadmap.md`: Roadmap
+  - `node_modules/@softistx/alxia-records/docs/troubleshooting.md`: Troubleshooting
 
-## @alxia/redis
+## @softistx/alxia-redis
 
 Redis for alxia on @softistx/redis: a rate-limit store every process shares, idempotent routes, caches and locks in the context
 
-- Entry points: `@alxia/redis`
-- Peers: `@alxia/cache` `^` (optional), `@alxia/core` `^`, `@alxia/rate-limit` `^` (optional), `@softistx/redis` `^0.14.0 || ^0.15.0 || ^0.16.0 || ^0.17.0 || ^0.18.0 || ^0.19.0 || ^0.20.0 || ^0.21.0 || ^0.22.0 || ^0.23.0 || ^0.24.0`, `typescript` `^6.0.3 || ^7.0.0`, `zod` `^4.6.5`
-- Read first: `node_modules/@alxia/redis/README.md` (its API section)
+- Entry points: `@softistx/alxia-redis`
+- Peers: `@softistx/alxia-cache` `^` (optional), `@softistx/alxia` `^`, `@softistx/alxia-rate-limit` `^` (optional), `@softistx/redis` `^0.14.0 || ^0.15.0 || ^0.16.0 || ^0.17.0 || ^0.18.0 || ^0.19.0 || ^0.20.0 || ^0.21.0 || ^0.22.0 || ^0.23.0 || ^0.24.0`, `typescript` `^6.0.3 || ^7.0.0`, `zod` `^4.6.5`
+- Read first: `node_modules/@softistx/alxia-redis/README.md` (its API section)
 - Shipped docs:
-  - `node_modules/@alxia/redis/docs/README.md`: @alxia/redis documentation
-  - `node_modules/@alxia/redis/docs/guide/caches-and-locks.md`: Caches and locks
-  - `node_modules/@alxia/redis/docs/guide/connecting.md`: Connecting
-  - `node_modules/@alxia/redis/docs/guide/idempotency.md`: Idempotency
-  - `node_modules/@alxia/redis/docs/guide/rate-limits.md`: Rate limits
-  - `node_modules/@alxia/redis/docs/guide/response-cache.md`: Response cache
-  - `node_modules/@alxia/redis/docs/guide/testing.md`: Testing
-  - `node_modules/@alxia/redis/docs/roadmap.md`: Roadmap
-  - `node_modules/@alxia/redis/docs/troubleshooting.md`: Troubleshooting
+  - `node_modules/@softistx/alxia-redis/docs/README.md`: @softistx/alxia-redis documentation
+  - `node_modules/@softistx/alxia-redis/docs/guide/caches-and-locks.md`: Caches and locks
+  - `node_modules/@softistx/alxia-redis/docs/guide/connecting.md`: Connecting
+  - `node_modules/@softistx/alxia-redis/docs/guide/idempotency.md`: Idempotency
+  - `node_modules/@softistx/alxia-redis/docs/guide/rate-limits.md`: Rate limits
+  - `node_modules/@softistx/alxia-redis/docs/guide/response-cache.md`: Response cache
+  - `node_modules/@softistx/alxia-redis/docs/guide/testing.md`: Testing
+  - `node_modules/@softistx/alxia-redis/docs/roadmap.md`: Roadmap
+  - `node_modules/@softistx/alxia-redis/docs/troubleshooting.md`: Troubleshooting
 
-## @alxia/secure-headers
+## @softistx/alxia-secure-headers
 
 Secure HTTP headers for alxia: HSTS, CSP, nosniff and the rest, each one adjustable
 
-- Entry points: `@alxia/secure-headers`
-- Peers: `@alxia/core` `^`, `typescript` `^6.0.3 || ^7.0.0`
-- Read first: `node_modules/@alxia/secure-headers/README.md` (its API section)
+- Entry points: `@softistx/alxia-secure-headers`
+- Peers: `@softistx/alxia` `^`, `typescript` `^6.0.3 || ^7.0.0`
+- Read first: `node_modules/@softistx/alxia-secure-headers/README.md` (its API section)
 - Shipped docs:
-  - `node_modules/@alxia/secure-headers/docs/README.md`: @alxia/secure-headers documentation
-  - `node_modules/@alxia/secure-headers/docs/guide.md`: Guide
-  - `node_modules/@alxia/secure-headers/docs/roadmap.md`: Roadmap
-  - `node_modules/@alxia/secure-headers/docs/troubleshooting.md`: Troubleshooting
+  - `node_modules/@softistx/alxia-secure-headers/docs/README.md`: @softistx/alxia-secure-headers documentation
+  - `node_modules/@softistx/alxia-secure-headers/docs/guide.md`: Guide
+  - `node_modules/@softistx/alxia-secure-headers/docs/roadmap.md`: Roadmap
+  - `node_modules/@softistx/alxia-secure-headers/docs/troubleshooting.md`: Troubleshooting
 
-## @alxia/telemetry
+## @softistx/alxia-telemetry
 
 Traces and logs for alxia on @softistx/telemetry: one server span per request around everything it runs, the traceparent continued, the route as its name
 
-- Entry points: `@alxia/telemetry`
-- Peers: `@alxia/core` `^`, `@softistx/telemetry` `^0.3.0 || ^0.4.0 || ^0.5.0`, `typescript` `^6.0.3 || ^7.0.0`
-- Read first: `node_modules/@alxia/telemetry/README.md` (its API section)
+- Entry points: `@softistx/alxia-telemetry`
+- Peers: `@softistx/alxia` `^`, `@softistx/telemetry` `^0.3.0 || ^0.4.0 || ^0.5.0`, `typescript` `^6.0.3 || ^7.0.0`
+- Read first: `node_modules/@softistx/alxia-telemetry/README.md` (its API section)
 - Shipped docs:
-  - `node_modules/@alxia/telemetry/docs/README.md`: @alxia/telemetry documentation
-  - `node_modules/@alxia/telemetry/docs/guide.md`: Guide
-  - `node_modules/@alxia/telemetry/docs/roadmap.md`: Roadmap
-  - `node_modules/@alxia/telemetry/docs/troubleshooting.md`: Troubleshooting
+  - `node_modules/@softistx/alxia-telemetry/docs/README.md`: @softistx/alxia-telemetry documentation
+  - `node_modules/@softistx/alxia-telemetry/docs/guide.md`: Guide
+  - `node_modules/@softistx/alxia-telemetry/docs/roadmap.md`: Roadmap
+  - `node_modules/@softistx/alxia-telemetry/docs/troubleshooting.md`: Troubleshooting
 
-## @alxia/tenancy
+## @softistx/alxia-tenancy
 
 Tenancy for an application on @softistx/mongo: one contract, two stores (a database per organisation next to a core database, or a single database), a request scope resolved from a header, provisioning and a loop over every tenant
 
-- Entry points: `@alxia/tenancy`
-- Peers: `@alxia/modules` `^`, `@softistx/mongo` `>=0.27.0 <1`, `mongodb` `^7.7.0`, `typescript` `^6.0.3 || ^7.0.0`
-- Read first: `node_modules/@alxia/tenancy/README.md` (its API section)
+- Entry points: `@softistx/alxia-tenancy`
+- Peers: `@softistx/alxia-modules` `^`, `@softistx/mongo` `>=0.27.0 <1`, `mongodb` `^7.7.0`, `typescript` `^6.0.3 || ^7.0.0`
+- Read first: `node_modules/@softistx/alxia-tenancy/README.md` (its API section)
 - Shipped docs:
-  - `node_modules/@alxia/tenancy/docs/README.md`: @alxia/tenancy documentation
-  - `node_modules/@alxia/tenancy/docs/guide.md`: Guide
-  - `node_modules/@alxia/tenancy/docs/roadmap.md`: Roadmap
-  - `node_modules/@alxia/tenancy/docs/troubleshooting.md`: Troubleshooting
+  - `node_modules/@softistx/alxia-tenancy/docs/README.md`: @softistx/alxia-tenancy documentation
+  - `node_modules/@softistx/alxia-tenancy/docs/guide.md`: Guide
+  - `node_modules/@softistx/alxia-tenancy/docs/roadmap.md`: Roadmap
+  - `node_modules/@softistx/alxia-tenancy/docs/troubleshooting.md`: Troubleshooting
 
-## @alxia/zod
+## @softistx/alxia-zod
 
 Zod 4 for alxia: query and path coercions typed by what a client sends
 
-- Entry points: `@alxia/zod`
+- Entry points: `@softistx/alxia-zod`
 - Peers: `typescript` `^6.0.3 || ^7.0.0`, `zod` `^4.2.0`
-- Read first: `node_modules/@alxia/zod/README.md` (its API section)
+- Read first: `node_modules/@softistx/alxia-zod/README.md` (its API section)
 - Shipped docs:
-  - `node_modules/@alxia/zod/docs/README.md`: @alxia/zod documentation
-  - `node_modules/@alxia/zod/docs/guide.md`: Guide
-  - `node_modules/@alxia/zod/docs/roadmap.md`: Roadmap
-  - `node_modules/@alxia/zod/docs/troubleshooting.md`: Troubleshooting
+  - `node_modules/@softistx/alxia-zod/docs/README.md`: @softistx/alxia-zod documentation
+  - `node_modules/@softistx/alxia-zod/docs/guide.md`: Guide
+  - `node_modules/@softistx/alxia-zod/docs/roadmap.md`: Roadmap
+  - `node_modules/@softistx/alxia-zod/docs/troubleshooting.md`: Troubleshooting

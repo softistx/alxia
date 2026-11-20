@@ -33,7 +33,7 @@ The store reuses that very instance: `store.databases === databases`, and a
 tenant's `Mongo` is the same handle everywhere.
 
 ```ts
-import { createTenantDatabases, perOrganization } from '@alxia/tenancy';
+import { createTenantDatabases, perOrganization } from '@softistx/alxia-tenancy';
 
 export const databases = createTenantDatabases({
 	database: 'app_org_',
@@ -57,7 +57,7 @@ the host calls `databases.close()` when it is done.
 
 ## Module handles
 
-`@alxia/modules` is a required peer. The `modules` option is optional:
+`@softistx/alxia-modules` is a required peer. The `modules` option is optional:
 without it, `forModule` throws `module "x" is not registered` and the store
 runs only the explicit migrations.
 
@@ -68,7 +68,7 @@ reads the migrations from it: `migrationsOf` for each tenant database,
 `defineMongo` wiring holds, so wire them from the registry:
 
 ```ts
-import { collectionsOf, coreCollectionsOf } from '@alxia/modules';
+import { collectionsOf, coreCollectionsOf } from '@softistx/alxia-modules';
 
 const core = await openMongo(
 	defineMongo({ client, database: 'app_core', collections: coreCollectionsOf(modules) }),
@@ -94,7 +94,7 @@ await tenancy.eachTenant(async (_tenant, mongo) => {
 });
 ```
 
-With `Register` merged (see `@alxia/modules`), `mongo.db` holds the module's
+With `Register` merged (see `@softistx/alxia-modules`), `mongo.db` holds the module's
 `collections` and those of its `dependsOn`, `core.db` its `coreCollections`
 and theirs; anything else is a compile error. The narrowing is in the types:
 at run time `forModule` checks that the module is registered and that every
@@ -110,7 +110,7 @@ opened on it with `client`, which they never close.
 
 ```ts
 import { connectMongo, defineMongo, openMongo } from '@softistx/mongo';
-import { perOrganization } from '@alxia/tenancy';
+import { perOrganization } from '@softistx/alxia-tenancy';
 
 const { client } = await connectMongo(process.env.MONGO_URI!);
 
@@ -149,7 +149,7 @@ host's collection. The package asks for five operations:
 
 ```ts
 import { ObjectId } from 'mongodb';
-import type { Tenant, TenantRegistry } from '@alxia/tenancy';
+import type { Tenant, TenantRegistry } from '@softistx/alxia-tenancy';
 
 interface Organization extends Tenant {
 	version: number; // optimistic lock, if the collection has one
@@ -211,7 +211,7 @@ host keeps there; plugin code touches `scope.mongo` only.
 To map the refusals to your errors:
 
 ```ts
-import { TenancyError } from '@alxia/tenancy';
+import { TenancyError } from '@softistx/alxia-tenancy';
 
 function toApiError(error: unknown) {
 	if (error instanceof TenancyError) {
@@ -229,7 +229,7 @@ header, the registry or the membership.
 When several organisations appear in one response, read each membership once:
 
 ```ts
-import { viewerMemberships } from '@alxia/tenancy';
+import { viewerMemberships } from '@softistx/alxia-tenancy';
 
 const memberships = viewerMemberships(roleOf, viewer);
 const role = await memberships.in(organizationId); // null for a non-member
@@ -354,7 +354,7 @@ itself failed, since no database name is known.
 ## One database
 
 ```ts
-import { single } from '@alxia/tenancy';
+import { single } from '@softistx/alxia-tenancy';
 
 export const tenancy = single({
 	mongo, // the one database
@@ -378,7 +378,7 @@ ignoring its input, and can run again; `databaseOf` of any other id is a
 Keep the number of databases bounded with slot names:
 
 ```ts
-import { perOrganization, slotNaming } from '@alxia/tenancy';
+import { perOrganization, slotNaming } from '@softistx/alxia-tenancy';
 
 const database = slotNaming('app_test', 4); // app_test_slot1 ... app_test_slot4
 const tenancy = perOrganization({ /* … */ database });
@@ -395,7 +395,7 @@ one. `membershipOf` builds it from a function or a map and reads `undefined`
 as "not a member":
 
 ```ts
-import { membershipOf } from '@alxia/tenancy';
+import { membershipOf } from '@softistx/alxia-tenancy';
 
 const membership = membershipOf({ org1: 'admin' }); // a map by tenant id: every account is a member of a listed tenant; use a function to tell accounts apart
 const byAccount = membershipOf((tenantId, accountId) => roles.get(`${tenantId}:${accountId}`));

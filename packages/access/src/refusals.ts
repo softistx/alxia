@@ -10,7 +10,7 @@ export interface Refusal {
 /**
  * The refusal an error stands for: an `AccessError`, or any error carrying a
  * string `code` under `auth.errors.` or `tenancy.errors.` and a numeric
- * `status` (`@alxia/tenancy`'s `TenancyError`). `undefined` for anything else.
+ * `status` (`@softistx/alxia-tenancy`'s `TenancyError`). `undefined` for anything else.
  */
 export function refusalOf(error: unknown): Refusal | undefined {
 	if (error instanceof AccessError) return error;

@@ -5,7 +5,7 @@ what `validate` and `responds` check, how each part of the request is read,
 and what the app answers when a request matches nothing or is refused.
 
 ```ts
-import { alxia, responds, validate } from '@alxia/core';
+import { alxia, responds, validate } from '@softistx/alxia';
 import { z } from 'zod';
 
 const app = alxia().get(
@@ -103,8 +103,8 @@ const app = alxia().query(
 ```
 
 It is in the `Allow` of a 405 on its path, like any route. The OpenAPI document declares it as the path's
-`query` operation (OpenAPI 3.2), and `@alxia/cors` allows it by default. A cache does not:
-`@alxia/cache` keys `GET` and `HEAD` only, as a `QUERY`'s key would have to
+`query` operation (OpenAPI 3.2), and `@softistx/alxia-cors` allows it by default. A cache does not:
+`@softistx/alxia-cache` keys `GET` and `HEAD` only, as a `QUERY`'s key would have to
 include its body.
 
 ### Every method: `all`
@@ -116,7 +116,7 @@ the same, `validate`, `responds`, the options, `defineRoutes` and
 `Register` — listed in `app.routes` as `ALL`:
 
 ```ts
-import { alxia, validate } from '@alxia/core';
+import { alxia, validate } from '@softistx/alxia';
 import { z } from 'zod';
 
 const app = alxia()
@@ -129,15 +129,15 @@ const app = alxia()
 ```
 
 Its last argument may also be a middleware that answers in place of a
-handler — `proxy(url)` from `@alxia/proxy` is one — with the options before
+handler — `proxy(url)` from `@softistx/alxia-proxy` is one — with the options before
 it, and nothing between them: the chain in force (`use`, `derive`, a
 group's) runs first. Its `Response` is sent, as a middleware's is, and its
 `next()` answers 404, since nothing is after it. Only `all` takes one: a
 handler of any other route returns a reply.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { proxy } from '@alxia/proxy';
+import { alxia } from '@softistx/alxia';
+import { proxy } from '@softistx/alxia-proxy';
 
 const app = alxia()
 	.use(auth)
@@ -153,7 +153,7 @@ Which route answers a request at its path:
   the body), else the `all` route, also sent without a body: its handler
   sees `HEAD` and may answer it as a `GET`.
 - **`OPTIONS`** reaches the `all` route like any method, a CORS preflight
-  included. `@alxia/cors` given to `use` before it answers the preflight
+  included. `@softistx/alxia-cors` given to `use` before it answers the preflight
   first.
 - **No 405 at its path.** Every method has a route there, a custom one
   (`PROPFIND`) included, so the path never answers 405, and its 405
@@ -168,7 +168,7 @@ Which route answers a request at its path:
 In a group or a plugin with a prefix, the path is under it, behind its
 chain, as any route; a `fork()` copies it. In dev, the route table lists it
 as `ALL`, and a 404's hint offers it whatever the request's method.
-`@alxia/openapi`'s `matchesSpec` reads it as `ALL /api/*`: it serves no
+`@softistx/alxia-openapi`'s `matchesSpec` reads it as `ALL /api/*`: it serves no
 operation of the document, and is reported in `extra`, a failure under
 `strict`.
 
@@ -217,7 +217,7 @@ export const health = { method: 'GET', path: '/health' } as const;
 
 ```ts
 // app.ts
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { getPet, health } from './operations';
 
 const app = alxia({ prefix: '/api' })
@@ -287,7 +287,7 @@ the middleware passed. Give such a value another name — `next({ draft })`
 is typed as the middleware passed it, as it runs.
 
 ```ts
-import { alxia, defineMiddleware, validate } from '@alxia/core';
+import { alxia, defineMiddleware, validate } from '@softistx/alxia';
 import { z } from 'zod';
 
 const Pet = z.object({ id: z.number(), name: z.string() });
@@ -327,7 +327,7 @@ reply a middleware after it makes with a declared status is then sent as
 its schema's output, or refused with a 500, as before 0.4:
 
 ```ts
-import { responds } from '@alxia/core';
+import { responds } from '@softistx/alxia';
 
 app.route(renamePet, responds(renamePet), auth, ({ user, params, body, reply }) =>
 	reply(200, { id: params.petId, name: `${body.name} (by ${user})` }),
@@ -450,7 +450,7 @@ responds(operation: RouteOperation): Middleware; // its schema.response
 Each is marked as the core's own — at runtime with
 `Symbol.for('alxia.builtin')`, in its type with `BuiltinMark<'validate'>`
 or `BuiltinMark<'responds'>` — so a route tells one apart from your
-middlewares, even made by another copy of `@alxia/core`. A route with no
+middlewares, even made by another copy of `@softistx/alxia`. A route with no
 middleware and no schema runs no validation step at all.
 
 `validate` reads each part it is given a schema for, and passes the
@@ -475,7 +475,7 @@ another status, or placed before it, is sent as it is
 ([Where `validate` stands](middleware.md#where-validate-stands)).
 
 ```ts
-import { alxia, responds, validate } from '@alxia/core';
+import { alxia, responds, validate } from '@softistx/alxia';
 import { z } from 'zod';
 
 const app = alxia().get(
@@ -506,7 +506,7 @@ each stands changes which answer comes first, a 401 or a 400
 | Option | Type | Default | Effect |
 | --- | --- | --- | --- |
 | `bodyLimit` | `number` | the `bodyLimit()` in force, or none | the most bytes the body may hold, a 413 past it ([Body size](#body-size-bodylimit)) |
-| `detail` | `RouteDetail` | none | nothing at runtime: `summary`, `description`, `operationId`, `tags`, `deprecated`, in `app.routes`. A generated operation carries the document's, and `@alxia/openapi`'s `matchesSpec` names an operation by its `operationId` when the operations are a list |
+| `detail` | `RouteDetail` | none | nothing at runtime: `summary`, `description`, `operationId`, `tags`, `deprecated`, in `app.routes`. A generated operation carries the document's, and `@softistx/alxia-openapi`'s `matchesSpec` names an operation by its `operationId` when the operations are a list |
 
 ```ts
 interface RouteOptions {
@@ -533,7 +533,7 @@ app.get('/posts', validate({ query: z.object({ tag: Tags.optional() }) }), ({ qu
 );
 ```
 
-`zq` in [`@alxia/zod`](https://www.npmjs.com/package/@alxia/zod) has
+`zq` in [`@softistx/alxia-zod`](https://www.npmjs.com/package/@softistx/alxia-zod) has
 ready-made coercions for this, whose input is the value a client means to
 send — `{ page: 2 }` rather than `unknown`.
 
@@ -592,7 +592,7 @@ cap its own body below that limit:
 | a plugin's routes, given to `plugin` | their own limit only: the app's `bodyLimit()` never reaches them. A `bodyLimit()` the plugin calls applies to the app's routes declared after `plugin`, as its middlewares do |
 
 ```ts
-import { alxia, validate } from '@alxia/core';
+import { alxia, validate } from '@softistx/alxia';
 import { z } from 'zod';
 
 const Note = z.object({ text: z.string() });
@@ -680,7 +680,7 @@ counted refusal of a chunked body). Nobody catches it, and the answer is the
 default 413.
 
 ```ts
-import { alxia, defineMiddleware, problem, refusalOf, validate } from '@alxia/core';
+import { alxia, defineMiddleware, problem, refusalOf, validate } from '@softistx/alxia';
 import { z } from 'zod';
 
 const limits = defineMiddleware(async (_ctx, next) => {
@@ -753,7 +753,7 @@ catch it leaves the default. `refusalOf(error)` reads the refusal of a
 other error:
 
 ```ts
-import { alxia, defineMiddleware, problem, refusalOf, validate } from '@alxia/core';
+import { alxia, defineMiddleware, problem, refusalOf, validate } from '@softistx/alxia';
 import { z } from 'zod';
 
 const problems = defineMiddleware(async (_ctx, next) => {
@@ -791,7 +791,7 @@ the refusals of some routes alone, give the same middleware among those
 routes' own, before their `validate`; the others keep the default 400:
 
 ```ts
-import { alxia, defineMiddleware, problem, refusalOf, validate } from '@alxia/core';
+import { alxia, defineMiddleware, problem, refusalOf, validate } from '@softistx/alxia';
 import { z } from 'zod';
 
 const asProblem = defineMiddleware(async (_ctx, next) => {
@@ -886,7 +886,7 @@ The core calls `~standard.validate` and nothing else. A schema written by
 hand types the route like a Zod one:
 
 ```ts
-import { alxia, type StandardSchemaV1, validate } from '@alxia/core';
+import { alxia, type StandardSchemaV1, validate } from '@softistx/alxia';
 
 const Page: StandardSchemaV1<unknown, { page: number }> = {
 	'~standard': {

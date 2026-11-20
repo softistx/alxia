@@ -11,8 +11,8 @@ order, so a failing connection stops the boot rather than the first
 request:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { di } from '@alxia/di';
+import { alxia } from '@softistx/alxia';
+import { di } from '@softistx/alxia-di';
 import { container, token } from '@softistx/di';
 
 interface Db { close(): Promise<void> }
@@ -46,7 +46,7 @@ is given the server that stopped). The count is per Container, across
 every `di()` over it: two apps each with their own `di(services)` over one
 `services` share it, and the Container is disposed of when the last of the
 two stops, not the first. Giving `deps.lifecycle` twice to one app still
-disposes once. That is what makes forks safe. Requires `@alxia/core` 0.14 or
+disposes once. That is what makes forks safe. Requires `@softistx/alxia` 0.14 or
 later, where `onStop` receives the server.
 
 ## Forks
@@ -58,8 +58,8 @@ first would dispose of the Container while the second still serves, and its
 next request would fail with `ContainerDisposedError`.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { di } from '@alxia/di';
+import { alxia } from '@softistx/alxia';
+import { di } from '@softistx/alxia-di';
 import { container } from '@softistx/di';
 
 const services = container();
@@ -90,8 +90,8 @@ The Container is then the application's: dispose of it where the
 application decides, once nothing serves from it any more.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { di } from '@alxia/di';
+import { alxia } from '@softistx/alxia';
+import { di } from '@softistx/alxia-di';
 import { container } from '@softistx/di';
 
 const services = container();

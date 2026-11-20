@@ -71,7 +71,7 @@ export function checkedPrefix(value: unknown): string | undefined {
 			);
 	if (!valid) {
 		throw new TypeError(
-			`@alxia/media: keyPrefix gave ${JSON.stringify(value)}, which is not folders of letters, digits and . _ = - joined by "/"`,
+			`@softistx/alxia-media: keyPrefix gave ${JSON.stringify(value)}, which is not folders of letters, digits and . _ = - joined by "/"`,
 		);
 	}
 	return value;

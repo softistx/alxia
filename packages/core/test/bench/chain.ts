@@ -19,7 +19,7 @@
  * middlewares 1075 ns (1.085), `use()` 1102 ns (1.113), a 404 465 ns bare
  * and 1258 ns through three `use()`.
  */
-import { alxia, defineMiddleware } from '@alxia/core';
+import { alxia, defineMiddleware } from '@softistx/alxia';
 
 const ROUNDS = 7;
 const REQUESTS = 50_000;

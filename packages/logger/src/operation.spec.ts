@@ -1,10 +1,10 @@
 /**
  * The GraphQL operation on the request's line: `operationName` and
- * `operationType` when an endpoint reported one (`@alxia/graphql` does),
+ * `operationType` when an endpoint reported one (`@softistx/alxia-graphql` does),
  * and not a key otherwise. The endpoint here is a route that reports.
  */
 import { describe, expect, test } from 'bun:test';
-import { alxia, type OperationReport, reportOperation } from '@alxia/core';
+import { alxia, type OperationReport, reportOperation } from '@softistx/alxia';
 import { type LogEntry, logger } from './logger';
 
 /** A `POST /graphql` that reports `operations`, and the line it is logged as. */

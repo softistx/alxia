@@ -5,7 +5,7 @@
  */
 import { afterEach } from 'bun:test';
 import { connect } from 'node:net';
-import type { AnyAlxia } from '@alxia/core';
+import type { AnyAlxia } from '@softistx/alxia';
 
 /** What an upstream saw of one request. */
 export interface Seen {

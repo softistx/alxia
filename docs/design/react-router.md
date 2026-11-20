@@ -3,7 +3,7 @@
 Status: **shipped** — slices 1–4 merged as #70, #71, #72 and #74 (and #73, paths Bun.serve refuses); revised for zero config on 2026-10-03, below. Approved by the owner on 2026-10-03, with the recommended
 option of every decision below: a Vite plugin for dev (1a), the package's
 `alxiaContext` read through `alxiaOf` (2a), both prerequisites in core and
-`@alxia/compress` (3a, 4a), React Router `^8.0.0` only (5a), `HEAD` as `GET`
+`@softistx/alxia-compress` (3a, 4a), React Router `^8.0.0` only (5a), `HEAD` as `GET`
 (6a), the catch-all outside the contract (7a) and a generated `serve.js`
 (8a). One PR per slice, in the order given at the end.
 
@@ -16,7 +16,7 @@ on that template (React Router 8.4.0, Vite 8.3.2, TypeScript 5.9.3, Bun
 1.4.2, no Node), with the packages installed from their packed tarballs.
 
 **What changed.** The setup is now three changes to the template:
-`bun add @alxia/core @alxia/react-router`, `alxia()` in `vite.config.ts`'s
+`bun add @softistx/alxia @softistx/alxia-react-router`, `alxia()` in `vite.config.ts`'s
 plugins, and `"start": "bun build/server/index.js"`. The template's `dev`,
 `build` and `typecheck` scripts run unchanged through `bun run`.
 (Corrected in #81: the probe had no node. Where one is installed, the
@@ -52,7 +52,7 @@ refuses a dev or preview server on Node at startup.)
   `IS_RR_BUILD_REQUEST` flag. SIGINT and SIGTERM stop the app and run its
   `onStop` hooks.
 - **Typing: a `Register` augmentation, now recommended.** `declare module
-  '@alxia/react-router' { interface Register { server: typeof server } }`
+  '@softistx/alxia-react-router' { interface Register { server: typeof server } }`
   types `alxiaOf(context)` with no type argument; `alxiaOf<typeof server>`
   and an app still work; with neither it is `BaseContext`. The objection
   above ("Not a global augmentation") was that a module cannot know which
@@ -78,7 +78,7 @@ refuses a dev or preview server on Node at startup.)
   passed through `import.meta.env` defines (alxia resolves the client
   folder against the built file instead).
 
-The owner wants `@alxia/react-router`: alxia as the HTTP server of a React
+The owner wants `@softistx/alxia-react-router`: alxia as the HTTP server of a React
 Router **framework-mode** app with SSR. Under it, the loaders read what
 alxia's middlewares derived, typed. alxia's routes (`/api/*`) and middlewares (logger,
 compress, secure headers) live beside the pages, and development keeps
@@ -153,7 +153,7 @@ The probe app is a React Router 8 framework app with `ssr: true`. It has:
   and sets two cookies.
 
 It is served by an alxia app built from this repository's `dist/`. That app
-holds `@alxia/logger`, `@alxia/compress`, `@alxia/secure-headers`, an
+holds `@softistx/alxia-logger`, `@softistx/alxia-compress`, `@softistx/alxia-secure-headers`, an
 `/api/health` route, a `derive` of `user`, and a candidate
 `reactRouter()` catch-all. It ran under Bun 1.4.2.
 
@@ -165,7 +165,7 @@ holds `@alxia/logger`, `@alxia/compress`, `@alxia/secure-headers`, an
 - **The catch-all works** through `app.fetch` and `listen` alike. Each
   method is registered at `/*` (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`),
   and the handler answers `reply(response.status, response.body, {
-  headers })`, as `@alxia/graphql` hands graxia's response back. These all
+  headers })`, as `@softistx/alxia-graphql` hands graxia's response back. These all
   came back as React Router sent them:
   - documents;
   - single-fetch data (`/_.data`, `/login.data`);
@@ -242,7 +242,7 @@ reaches the app through `fetch` (section 3), so dev and production would
 have routed the same app differently. Resolved by the core's first slice:
 `fetch` now ranks as `Bun.serve` does (see the prerequisites).
 
-**3. `@alxia/compress` holds a streamed page until it ends.** With
+**3. `@softistx/alxia-compress` holds a streamed page until it ends.** With
 compression on, the first chunk of `/slow` came at **805–811 ms** in gzip,
 br and zstd alike, against 1 ms with identity. `CompressionStream('gzip')`
 gave 10 bytes (the header) at 0 ms and the body at 501 ms, and the
@@ -263,7 +263,7 @@ Smaller findings:
   2 ms for an 805 ms stream: its response hook, at the time of the probe,
   ran when the headers left. The logger, a middleware now, times a
   streamed body to its last byte.
-- **`@alxia/secure-headers`' default policy, `default-src 'none'`, blocks a
+- **`@softistx/alxia-secure-headers`' default policy, `default-src 'none'`, blocks a
   page's scripts**, React Router's inline ones included. The probe turned
   it off; this was not tried in a browser. React Router takes a `nonce`
   (`<Scripts nonce>`, `ServerRouter nonce`), so the policy can be served
@@ -316,14 +316,14 @@ type must be cast to the DOM `ReadableStream`.
 
 ## Proposal
 
-### 1. `@alxia/react-router`: the catch-all and the context
+### 1. `@softistx/alxia-react-router`: the catch-all and the context
 
 ```ts
 // app/server.ts — the server entry: loaded by Vite in dev, built by it for production
-import { alxia } from '@alxia/core';
-import { compress } from '@alxia/compress';
-import { logger } from '@alxia/logger';
-import { reactRouter } from '@alxia/react-router';
+import { alxia } from '@softistx/alxia';
+import { compress } from '@softistx/alxia-compress';
+import { logger } from '@softistx/alxia-logger';
+import { reactRouter } from '@softistx/alxia-react-router';
 import { session } from './session'; // an app plugin that derives `user`
 
 export const base = alxia()
@@ -343,7 +343,7 @@ export default base.plugin((app) =>
 
 ```ts
 // app/routes/dashboard.tsx
-import { alxiaOf } from '@alxia/react-router';
+import { alxiaOf } from '@softistx/alxia-react-router';
 import type { Base } from '../server';
 import type { Route } from './+types/dashboard';
 
@@ -377,18 +377,18 @@ export async function loader({ context }: Route.LoaderArgs) {
   server was built or loaded: that is trap 1 above.
 - **`HEAD`** is handed to React Router as a `GET`. Core then strips the
   body, so a `HEAD` carries the page's headers.
-- **`isReactRouterRoute(route)`**, for `@alxia/openapi`'s `exclude`. It
+- **`isReactRouterRoute(route)`**, for `@softistx/alxia-openapi`'s `exclude`. It
   works as `docs()` already recognises its own handlers, so that the
   document does not list `/*`.
 
-### 2. `@alxia/react-router/vite`: one server entry, for dev and production
+### 2. `@softistx/alxia-react-router/vite`: one server entry, for dev and production
 
 *Superseded by [the zero-config revision](#revised-2026-10-03-zero-config): `alxia()` replaced `alxiaServer()`, and `serve.js` is gone.*
 
 ```ts no-check
 // vite.config.ts
 import { reactRouter } from '@react-router/dev/vite';
-import { alxiaServer } from '@alxia/react-router/vite';
+import { alxiaServer } from '@softistx/alxia-react-router/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
@@ -430,7 +430,7 @@ export default defineConfig({
   through `fetch`), tests (`app.request`) and production (`listen`) route
   alike, and `/api/*` beats the catch-all wherever it is declared. That is
   trap 2.
-- **`@alxia/compress`: a streamed body is flushed chunk by chunk** (trap 3).
+- **`@softistx/alxia-compress`: a streamed body is flushed chunk by chunk** (trap 3).
   A body with a `Content-Length` keeps today's path.
 
 ## Typing
@@ -441,7 +441,7 @@ export default defineConfig({
 - **`alxiaOf<App>()`** takes the type of the app *before* the catch-all:
   `Base`, exported beside the default export. The route imports it with
   `import type`, which nothing bundles.
-- **Not a global augmentation.** A `declare module '@alxia/react-router' {
+- **Not a global augmentation.** A `declare module '@softistx/alxia-react-router' {
   interface Register { app: … } }` would spare the type argument, but it is
   the global augmentation the [API ergonomics note](api-ergonomics.md#slice-3-extending-the-context-typed)
   rejected, and one app per process is not something a module can know.
@@ -459,7 +459,7 @@ core ◄── react-router   (peers: react-router; vite, optional, for /vite on
 ```
 
 - **Peers:**
-  - `@alxia/core`, `workspace:^`, and also a devDependency;
+  - `@softistx/alxia`, `workspace:^`, and also a devDependency;
   - `react-router: ^8.0.0`;
   - `vite: ^7.0.0 || ^8.0.0`, in `peerDependenciesMeta` as optional,
     imported only by `/vite`. This is the range `@react-router/dev` 8.4.0
@@ -503,7 +503,7 @@ core ◄── react-router   (peers: react-router; vite, optional, for /vite on
      production can route one app differently.
    - (b) No: document "declare `reactRouter()` last" and accept the gap for
      other wildcards.
-4. **Streaming and `@alxia/compress`.**
+4. **Streaming and `@softistx/alxia-compress`.**
    - **(a, recommended) Flush each chunk** of a body with no
      `Content-Length`. That keeps compression on pages and streaming both,
      and costs a little ratio on streamed bodies only.
@@ -522,7 +522,7 @@ core ◄── react-router   (peers: react-router; vite, optional, for /vite on
 7. **The catch-all and the contract.**
    - **(a, recommended) Outside the route table, excluded from OpenAPI** through
      `isReactRouterRoute`.
-   - (b) Typed like `@alxia/graphql`'s routes: the client would show a
+   - (b) Typed like `@softistx/alxia-graphql`'s routes: the client would show a
      `/*` nobody calls.
 8. **Production start.**
    *Superseded by the zero-config revision: `build/server/index.js` listens when run (`import.meta.main`).*
@@ -532,20 +532,20 @@ core ◄── react-router   (peers: react-router; vite, optional, for /vite on
      shorter, but a prerender at build time would import it and start
      listening, which is the reason hono-server's process flag exists.
 
-Left for later: a per-request CSP nonce shared by `@alxia/secure-headers`
+Left for later: a per-request CSP nonce shared by `@softistx/alxia-secure-headers`
 and `<Scripts nonce>`, the logger's duration for streamed bodies, a React
 Router `basename`, `bun build --compile` into one file, and Cloudflare or
 Node runtimes, which alxia does not target.
 
 ## Cost
 
-- **`@alxia/react-router`:** about 150 lines for the runtime and 150 for
+- **`@softistx/alxia-react-router`:** about 150 lines for the runtime and 150 for
   `/vite` (the plugin, the adapter, the build wiring), plus specs over a
   fixture app built in the spec run, a README and a `docs/` folder (guide,
   troubleshooting with the traps above, roadmap).
 - **Core:** the router's ranking in `match`, with specs that `fetch` and
   `listen` agree, and the "Routes" guide's paragraph on precedence.
-- **`@alxia/compress`:** a flushing compressor for streamed bodies, with a
+- **`@softistx/alxia-compress`:** a flushing compressor for streamed bodies, with a
   spec that measures the first chunk.
 - **CI:** the fixture build adds about a second to the test run, and
   `vite` and `@react-router/dev` join the devDependencies.
@@ -554,13 +554,13 @@ Node runtimes, which alxia does not target.
 
 1. **Core:** `app.fetch` ranks routes as `Bun.serve` does, with specs that
    compare it with `listen`, and the guide.
-2. **`@alxia/compress`:** streamed bodies flushed per chunk, with a spec
+2. **`@softistx/alxia-compress`:** streamed bodies flushed per chunk, with a spec
    of the first chunk's timing.
-3. **`@alxia/react-router`:** `reactRouter()`, `alxiaContext`, `alxiaOf`,
+3. **`@softistx/alxia-react-router`:** `reactRouter()`, `alxiaContext`, `alxiaOf`,
    the client assets, `HEAD`, `isReactRouterRoute`, specs over a fixture
    build, and the README.
-4. **`@alxia/react-router/vite`:** the dev plugin, the entry as the SSR
+4. **`@softistx/alxia-react-router/vite`:** the dev plugin, the entry as the SSR
    input, `serve.js`, and specs that start Vite in process and drive a page
    and the HMR socket. Then the guide and troubleshooting.
-5. **Later, each on its own:** a CSP nonce with `@alxia/secure-headers`,
+5. **Later, each on its own:** a CSP nonce with `@softistx/alxia-secure-headers`,
    and the logger's timing of streams.

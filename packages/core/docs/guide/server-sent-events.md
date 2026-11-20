@@ -5,7 +5,7 @@ async iterable, and each value is one event, sent as JSON. A stream may also nam
 `event: state`, `event: ping` — each with a schema of its own.
 
 ```ts
-import { alxia, eventStream, responds } from '@alxia/core';
+import { alxia, eventStream, responds } from '@softistx/alxia';
 import { z } from 'zod';
 
 const Tick = z.object({ n: z.number() });
@@ -60,7 +60,7 @@ Given a schema per event name, the stream sends each event with its
 JMAP's push, for one, sends `state` and `ping`:
 
 ```ts
-import { alxia, eventStream, responds } from '@alxia/core';
+import { alxia, eventStream, responds } from '@softistx/alxia';
 import { z } from 'zod';
 
 const StateChange = z.object({
@@ -107,7 +107,7 @@ data: {"@type":"StateChange","changed":{"a1":{"Email":"s42"}}}
   generator annotated with the union takes plain objects too:
 
   ```ts
-  import type { EventInput } from '@alxia/core';
+  import type { EventInput } from '@softistx/alxia';
 
   async function* pings(): AsyncGenerator<EventInput<typeof Push>> {
   	yield { event: 'ping', data: { interval: 30 } };
@@ -237,7 +237,7 @@ a stream carries a debug marker, padding against a proxy that buffers, or a
 heartbeat of the app's own.
 
 ```ts
-import { sseComment } from '@alxia/core';
+import { sseComment } from '@softistx/alxia';
 
 app.get('/ticks', responds({ 200: eventStream(Tick) }), ({ reply }) =>
 	reply(
@@ -333,6 +333,6 @@ expect(await response.text()).toBe('data: {"n":1}\n\ndata: {"n":2}\n\n');
 
 - [Replies](replies.md#how-a-body-is-sent): how every other body is sent.
 - [WebSockets](websockets.md): when the client sends too.
-- [`@alxia/compress`](https://www.npmjs.com/package/@alxia/compress) leaves
+- [`@softistx/alxia-compress`](https://www.npmjs.com/package/@softistx/alxia-compress) leaves
   an event stream alone by default; opted in with `compressible`, it
   flushes each event as it is sent.

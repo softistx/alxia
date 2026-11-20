@@ -1,13 +1,13 @@
 /** The IDE of `graphql()`: graxia's GraphiQL or Apollo Sandbox plugin, from alxia's `ide` options. */
 
-import type { GraxiaPlugin } from '@graxia/core';
+import type { GraxiaPlugin } from '@softistx/graxia';
 import {
 	type ApolloSandboxOptions,
 	apolloSandbox,
 	type GraphiQLOptions,
 	graphiql,
 	type SandboxInitialState,
-} from '@graxia/graphiql';
+} from '@softistx/graxia-graphiql';
 import type { SandboxOptions } from './sandbox';
 
 /**

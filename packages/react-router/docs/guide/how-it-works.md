@@ -46,8 +46,8 @@ server build inside it, into one file:
   (3000 by default) and `HOST` (`0.0.0.0`). It prints
   `alxia listening on <url>`, and in dev — under `react-router dev`; a
   production build never is, whatever `NODE_ENV` says — the route table
-  ([`@alxia/core`'s Development](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/development.md#the-route-table)). On `SIGINT` or `SIGTERM` it shuts the app
-  down as `@alxia/core`'s `listen` does: readiness turns 503, new
+  ([`@softistx/alxia`'s Development](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/development.md#the-route-table)). On `SIGINT` or `SIGTERM` it shuts the app
+  down as `@softistx/alxia`'s `listen` does: readiness turns 503, new
   connections are refused, the requests in flight finish within
   `shutdownTimeout` (10 s; `listen: { shutdownTimeout }` sets it), the
   `onStop` hooks run, and the process exits
@@ -159,7 +159,7 @@ load, and Bun's own modules are used as they are:
 
 ```ts
 // app/server.ts
-import { createServer } from '@alxia/react-router';
+import { createServer } from '@softistx/alxia-react-router';
 import { Database } from 'bun:sqlite';
 
 const db = new Database(':memory:');
@@ -231,7 +231,7 @@ Bun's own modules:
 // build/server/index.js, its imports
 import { createRequire } from "node:module";
 import { PassThrough } from "node:stream";
-// … and no "react", "react-router" or "@alxia/core"
+// … and no "react", "react-router" or "@softistx/alxia"
 ```
 
 So `build/` is all a server needs, beside Bun: a Docker image's last

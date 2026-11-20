@@ -28,7 +28,7 @@ What a route declared next on `App` reads: `BaseContext`, plus everything
 outside the chain types its context with it:
 
 ```ts
-import { alxia, type ContextOf } from '@alxia/core';
+import { alxia, type ContextOf } from '@softistx/alxia';
 
 const base = alxia()
 	.decorate({ greeting: 'Hello' })
@@ -52,13 +52,13 @@ the context:
 
 ```ts
 // src/context.ts
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 
 export const base = alxia()
 	.decorate({ greeting: 'Hello' })
 	.derive(({ request }) => ({ user: request.headers.get('x-user') ?? 'anonymous' }));
 
-declare module '@alxia/core' {
+declare module '@softistx/alxia' {
 	interface Register {
 		context: typeof base;
 	}
@@ -67,7 +67,7 @@ declare module '@alxia/core' {
 
 ```ts
 // src/greet.ts — no import of the app
-import type { AppContext } from '@alxia/core';
+import type { AppContext } from '@softistx/alxia';
 
 export function greet({ greeting, user }: AppContext): string {
 	return `${greeting}, ${user}`;
@@ -88,10 +88,10 @@ What it types, and what it does not:
 - **`AppContext`**, for a service, a resolver, a job's context.
 - **`defineRoutes`**: its routes read the context, and `plugin` checks that
   the app mounting them gives it.
-- **`contextStorage()`** from `@alxia/context-storage`, with no type
+- **`contextStorage()`** from `@softistx/alxia-context-storage`, with no type
   argument: its `context()` reads `AppContext`, and an app that does not
   give it cannot mount it.
-- **`alxiaOf(context)`** from `@alxia/react-router`, when that package's
+- **`alxiaOf(context)`** from `@softistx/alxia-react-router`, when that package's
   own `Register` names no server.
 - **`defineAppMiddleware(fn)`**: a middleware file reads the registered
   context with no import of the app, and a route or a `use` whose context
@@ -100,7 +100,7 @@ What it types, and what it does not:
 
 ```ts
 // src/middlewares/profile.ts
-import { defineAppMiddleware } from '@alxia/core';
+import { defineAppMiddleware } from '@softistx/alxia';
 
 export const profile = defineAppMiddleware(async ({ db, user }, next) =>
 	next({ profile: await db.users.find(user.id) }),
@@ -120,7 +120,7 @@ registration resolves to nothing, and every middleware elsewhere fails with
 
 ```ts
 // src/context.ts
-import { alxia, defineMiddleware } from '@alxia/core';
+import { alxia, defineMiddleware } from '@softistx/alxia';
 
 const requestId = defineMiddleware((ctx, next) =>
 	next({ requestId: ctx.request.headers.get('x-request-id') ?? 'none' }),
@@ -149,7 +149,7 @@ What a value reads as once it has crossed the wire: `JSON.stringify`, then
 | a function, a `bigint`, a `symbol` property | dropped |
 
 ```ts
-import type { Jsonify } from '@alxia/core';
+import type { Jsonify } from '@softistx/alxia';
 
 type Wire = Jsonify<{ at: Date; tags: Set<string>; save(): void }>;
 // { at: string; tags: Record<string, never> }
@@ -163,7 +163,7 @@ Bun's `expectTypeOf`, inside it:
 
 ```ts
 import { expect, expectTypeOf, test } from 'bun:test';
-import { alxia, responds, validate } from '@alxia/core';
+import { alxia, responds, validate } from '@softistx/alxia';
 import { z } from 'zod';
 
 const app = alxia().get(

@@ -1,5 +1,5 @@
-import type { StandardSchemaV1 } from '@alxia/core';
-import type { JwtClaims } from '@alxia/jwt';
+import type { StandardSchemaV1 } from '@softistx/alxia';
+import type { JwtClaims } from '@softistx/alxia-jwt';
 
 /** Who a verified Clavix access token stands for: what routes behind `bearer()` read as `user`. */
 export interface ClavixPrincipal {
@@ -32,7 +32,7 @@ export function principalSchema(
 	return {
 		'~standard': {
 			version: 1,
-			vendor: '@alxia/clavix',
+			vendor: '@softistx/alxia-clavix',
 			validate(value) {
 				const claims = value as JwtClaims;
 				const issues: { message: string; path: string[] }[] = [];

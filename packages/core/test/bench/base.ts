@@ -4,7 +4,7 @@
  * it then serves, which a fork must not slow. Run from the package:
  * `bun test/bench/base.ts`. Prints the median of each.
  */
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 
 const ROUNDS = 7;
 const BUILDS = 500;

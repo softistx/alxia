@@ -2,7 +2,7 @@ import type { Module } from './module';
 
 // Merged by the application to name its registry:
 //
-//   declare module '@alxia/modules' {
+//   declare module '@softistx/alxia-modules' {
 //     interface Register { modules: typeof registered }
 //   }
 //
@@ -12,7 +12,7 @@ import type { Module } from './module';
 // The same merge types the manifest slots the package leaves opaque, once,
 // for the whole application (each is optional; an absent one stays open):
 //
-//   declare module '@alxia/modules' {
+//   declare module '@softistx/alxia-modules' {
 //     interface Register {
 //       migration: Migration;        // migrations, coreMigrations
 //       collection: CollectionConfig; // collections, coreCollections

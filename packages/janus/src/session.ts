@@ -8,7 +8,7 @@ import {
 	type Reply,
 	settle,
 	withHeaders,
-} from '@alxia/core';
+} from '@softistx/alxia';
 import type { Session } from '@softistx/janus';
 import { type DeviceCookieOptions, deviceOf } from './device';
 import { authenticateOnce, type Found } from './lookup';

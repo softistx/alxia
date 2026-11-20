@@ -15,9 +15,9 @@ describe('copyTemplate', () => {
 			join(root, 'api', 'package.json'),
 			JSON.stringify({
 				name: 'stored',
-				dependencies: { '@alxia/core': 'workspace:^', zod: '^4.2.0' },
+				dependencies: { '@softistx/alxia': 'workspace:^', zod: '^4.2.0' },
 				devDependencies: {
-					'@alxia/react-router': 'workspace:^',
+					'@softistx/alxia-react-router': 'workspace:^',
 					typescript: '^6.0.3',
 				},
 			}),
@@ -32,9 +32,9 @@ describe('copyTemplate', () => {
 		const { manifest } = await copyTemplate('api', 'mine', ALXIA, root);
 		expect(manifest).toEqual({
 			name: 'mine',
-			dependencies: { '@alxia/core': '^0.3.0', zod: '^4.2.0' },
+			dependencies: { '@softistx/alxia': '^0.3.0', zod: '^4.2.0' },
 			devDependencies: {
-				'@alxia/react-router': '^0.2.0',
+				'@softistx/alxia-react-router': '^0.2.0',
 				typescript: '^6.0.3',
 			},
 		});
@@ -43,7 +43,7 @@ describe('copyTemplate', () => {
 	test('leaves out a dependency field the template has none of', async () => {
 		await Bun.write(
 			join(root, 'react-router', 'package.json'),
-			JSON.stringify({ dependencies: { '@alxia/core': 'workspace:^' } }),
+			JSON.stringify({ dependencies: { '@softistx/alxia': 'workspace:^' } }),
 		);
 		const { manifest } = await copyTemplate(
 			'react-router',
@@ -53,19 +53,21 @@ describe('copyTemplate', () => {
 		);
 		expect(manifest).toEqual({
 			name: 'mine',
-			dependencies: { '@alxia/core': '^0.3.0' },
+			dependencies: { '@softistx/alxia': '^0.3.0' },
 		});
 	});
 
-	test('refuses an @alxia/* package at workspace: it has no version for', async () => {
+	test('refuses an @softistx/alxia* package at workspace: it has no version for', async () => {
 		await Bun.write(
 			join(root, 'react-router', 'package.json'),
-			JSON.stringify({ dependencies: { '@alxia/zod': 'workspace:^' } }),
+			JSON.stringify({
+				dependencies: { '@softistx/alxia-zod': 'workspace:^' },
+			}),
 		);
 		await expect(
 			copyTemplate('react-router', 'mine', ALXIA, root),
 		).rejects.toThrow(
-			'the react-router template names @alxia/zod at workspace:, which this @alxia/create has no version for',
+			'the react-router template names @softistx/alxia-zod at workspace:, which this @softistx/alxia-create has no version for',
 		);
 	});
 

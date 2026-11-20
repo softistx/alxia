@@ -11,7 +11,7 @@ everything else (Zod, OpenAPI, GraphQL, CORS, JWT, Redis) is a package you add,
 or don't.
 
 ```sh
-bun create @alxia my-app
+bunx @softistx/alxia-create my-app
 ```
 
 It asks for a template (`--template` names it) and writes the project,
@@ -23,12 +23,12 @@ installs it, and prints `cd my-app` and `bun dev`:
 - `graphql`: GraphQL schema first, typed resolvers, subscriptions, GraphiQL
 - `react-router`: React Router's official template, served by alxia
 
-(`npm create @alxia` works too.) A route, validated, with its replies declared:
+(`npx @softistx/alxia-create` works too.) A route, validated, with its replies declared:
 
 ```ts
 // file: server.ts
-import { alxia, responds, validate } from '@alxia/core';
-import { zq } from '@alxia/zod';
+import { alxia, responds, validate } from '@softistx/alxia';
+import { zq } from '@softistx/alxia-zod';
 import { z } from 'zod';
 
 const User = z.object({ id: z.number(), name: z.string() });
@@ -60,50 +60,52 @@ app.listen(3000); // in a test, in process: await app.request('/users/1')
   [dependency injection](docs/recipes/dependency-injection.md),
   [deploying](docs/recipes/deploying.md).
 - **[The packages](#packages)**: each has a README, and a `docs/` with its
-  guide, troubleshooting and roadmap. [`@alxia/core`'s](packages/core/docs/README.md)
+  guide, troubleshooting and roadmap. [`@softistx/alxia`'s](packages/core/docs/README.md)
   is the place to read how a route, a middleware and a reply work.
 
 ## Packages
 
+The packages moved from the `@alxia` scope to `@softistx` (`@alxia/core` is now `@softistx/alxia`, `@alxia/<name>` is `@softistx/alxia-<name>`): see the [migration guide](packages/core/docs/guide/migrating-from-alxia-scope.md).
+
 | Package | |
 | --- | --- |
-| [`@alxia/core`](packages/core) | routes on `Bun.serve`, validated with any Standard Schema; replies typed by status; middlewares, groups and plugins; cookies, server-sent events and WebSockets, typed; static files and Bun's HTML bundles |
-| [`@alxia/zod`](packages/zod) | Zod 4: query and path coercions (`zq.int()`, `zq.array()`…) |
-| [`@alxia/graphql`](packages/graphql) | GraphQL on graxia and its plugins: behind the app's middlewares, resolvers reading its typed context, subscriptions over SSE, GraphiQL or Apollo Sandbox |
-| [`@alxia/react-router`](packages/react-router) | a React Router app served by alxia, under Bun: server rendering behind the app's middlewares, loaders reading its typed context, `/api` routes beside the pages; one Vite plugin, no server file needed, for the dev server and a runnable build |
-| [`@alxia/openapi`](packages/openapi) | OpenAPI spec first: the routes bound to the operations `@nxgt/openapi-codegen` generates from the document, and a test that every operation has its route (`matchesSpec`, and with `strict: true` no other). Named `@alxia/openapi-routes` until 0.4 |
-| [`@alxia/cors`](packages/cors) | CORS: a middleware that answers preflights before routing and adds its headers to every response |
-| [`@alxia/secure-headers`](packages/secure-headers) | HSTS, CSP, nosniff and the rest |
-| [`@alxia/rate-limit`](packages/rate-limit) | a rate limit: a 429 past it, with its headers; pluggable stores |
-| [`@alxia/cache`](packages/cache) | HTTP response caching: TTL, stale-while-revalidate, one load per miss, tags, ETags; in memory or Redis |
-| [`@alxia/proxy`](packages/proxy) | a reverse proxy to a fixed upstream, behind the app's middlewares: a path or a prefix forwarded, streamed both ways, WebSockets relayed, a 502 or 504 in the app's error format |
-| [`@alxia/language`](packages/language) | the request's language, typed: query, cookie, path, `Accept-Language` |
-| [`@alxia/compress`](packages/compress) | zstd, Brotli, gzip, deflate: negotiated and streamed |
-| [`@alxia/jwt`](packages/jwt) | JWTs on Web Crypto, and a typed bearer guard |
-| [`@alxia/clavix`](packages/clavix) | Verify the access tokens Clavix issues: a multi-tenant issuer allow-list, the principal and `requireScope` |
-| [`@alxia/logger`](packages/logger) | a request id, structured logs, `Server-Timing` |
-| [`@alxia/env`](packages/env) | environment variables, validated and typed at startup |
-| [`@alxia/records`](packages/records) | referential integrity and hard delete: a registry of what points at what, and a one-transaction purge that refuses while a referrer holds the record, over ports for the database and the audit log |
-| [`@alxia/modules`](packages/modules) | an application's modules: a manifest each, a registry resolved in dependency order, collection access typed per module, and a boundary test |
-| [`@alxia/tenancy`](packages/tenancy) | tenancy on `@softistx/mongo`: one contract, a database per organisation next to a core database or a single database, a request's scope from a header, provisioning and a loop over every tenant |
-| [`@alxia/events`](packages/events) | an event bus with a transactional outbox: events written in the transaction of the change, relayed to queues under a leader lock, applied once through an inbox, with `drain` for runs without Redis |
-| [`@alxia/access`](packages/access) | permissions, roles and guards: a role catalogue built from the modules' permissions and default grants, request guards over a tenant scope, and a hook mapping refusals to the host's error codes |
-| [`@alxia/context-storage`](packages/context-storage) | the request's context anywhere it runs, typed by the app: `hono/context-storage` for alxia |
-| [`@alxia/di`](packages/di) | dependency injection on `@softistx/di`: typed Tokens, a lazy Scope per request disposed when it ends, values exposed by name to the routes that read them |
-| [`@alxia/create`](packages/create) | `bun create @alxia`: a new app from a template (`minimal`, `api`, `graphql` or `react-router`), its dependencies at the newest versions alxia accepts |
+| [`@softistx/alxia`](packages/core) | routes on `Bun.serve`, validated with any Standard Schema; replies typed by status; middlewares, groups and plugins; cookies, server-sent events and WebSockets, typed; static files and Bun's HTML bundles |
+| [`@softistx/alxia-zod`](packages/zod) | Zod 4: query and path coercions (`zq.int()`, `zq.array()`…) |
+| [`@softistx/alxia-graphql`](packages/graphql) | GraphQL on graxia and its plugins: behind the app's middlewares, resolvers reading its typed context, subscriptions over SSE, GraphiQL or Apollo Sandbox |
+| [`@softistx/alxia-react-router`](packages/react-router) | a React Router app served by alxia, under Bun: server rendering behind the app's middlewares, loaders reading its typed context, `/api` routes beside the pages; one Vite plugin, no server file needed, for the dev server and a runnable build |
+| [`@softistx/alxia-openapi`](packages/openapi) | OpenAPI spec first: the routes bound to the operations `@nxgt/openapi-codegen` generates from the document, and a test that every operation has its route (`matchesSpec`, and with `strict: true` no other). Named `@alxia/openapi-routes` until 0.4 |
+| [`@softistx/alxia-cors`](packages/cors) | CORS: a middleware that answers preflights before routing and adds its headers to every response |
+| [`@softistx/alxia-secure-headers`](packages/secure-headers) | HSTS, CSP, nosniff and the rest |
+| [`@softistx/alxia-rate-limit`](packages/rate-limit) | a rate limit: a 429 past it, with its headers; pluggable stores |
+| [`@softistx/alxia-cache`](packages/cache) | HTTP response caching: TTL, stale-while-revalidate, one load per miss, tags, ETags; in memory or Redis |
+| [`@softistx/alxia-proxy`](packages/proxy) | a reverse proxy to a fixed upstream, behind the app's middlewares: a path or a prefix forwarded, streamed both ways, WebSockets relayed, a 502 or 504 in the app's error format |
+| [`@softistx/alxia-language`](packages/language) | the request's language, typed: query, cookie, path, `Accept-Language` |
+| [`@softistx/alxia-compress`](packages/compress) | zstd, Brotli, gzip, deflate: negotiated and streamed |
+| [`@softistx/alxia-jwt`](packages/jwt) | JWTs on Web Crypto, and a typed bearer guard |
+| [`@softistx/alxia-clavix`](packages/clavix) | Verify the access tokens Clavix issues: a multi-tenant issuer allow-list, the principal and `requireScope` |
+| [`@softistx/alxia-logger`](packages/logger) | a request id, structured logs, `Server-Timing` |
+| [`@softistx/alxia-env`](packages/env) | environment variables, validated and typed at startup |
+| [`@softistx/alxia-records`](packages/records) | referential integrity and hard delete: a registry of what points at what, and a one-transaction purge that refuses while a referrer holds the record, over ports for the database and the audit log |
+| [`@softistx/alxia-modules`](packages/modules) | an application's modules: a manifest each, a registry resolved in dependency order, collection access typed per module, and a boundary test |
+| [`@softistx/alxia-tenancy`](packages/tenancy) | tenancy on `@softistx/mongo`: one contract, a database per organisation next to a core database or a single database, a request's scope from a header, provisioning and a loop over every tenant |
+| [`@softistx/alxia-events`](packages/events) | an event bus with a transactional outbox: events written in the transaction of the change, relayed to queues under a leader lock, applied once through an inbox, with `drain` for runs without Redis |
+| [`@softistx/alxia-access`](packages/access) | permissions, roles and guards: a role catalogue built from the modules' permissions and default grants, request guards over a tenant scope, and a hook mapping refusals to the host's error codes |
+| [`@softistx/alxia-context-storage`](packages/context-storage) | the request's context anywhere it runs, typed by the app: `hono/context-storage` for alxia |
+| [`@softistx/alxia-di`](packages/di) | dependency injection on `@softistx/di`: typed Tokens, a lazy Scope per request disposed when it ends, values exposed by name to the routes that read them |
+| [`@softistx/alxia-create`](packages/create) | `bunx @softistx/alxia-create`: a new app from a template (`minimal`, `api`, `graphql` or `react-router`), its dependencies at the newest versions alxia accepts |
 
 Adapters to the [nxgt](https://github.com/softistx) suite:
 
 | Package | |
 | --- | --- |
-| [`@alxia/telemetry`](packages/telemetry) | traces and logs on `@softistx/telemetry`: a server span per request, named for its route |
-| [`@alxia/media`](packages/media) | media through the API: kinds with their authorization, types, size limit and throttle, and routes that stream a private bucket's files with Range, ETag and 304; keys, never URLs |
-| [`@alxia/redis`](packages/redis) | on `@softistx/redis`: shared rate-limit and response-cache stores, idempotent routes, typed caches and locks |
-| [`@alxia/i18n`](packages/i18n) | translations on `@softistx/i18n`: `t()` in the request's language, typed keys, ICU |
-| [`@alxia/janus`](packages/janus) | identities, sessions and permissions on `@softistx/janus`: the user typed, the cookie renewed, refusals typed |
+| [`@softistx/alxia-telemetry`](packages/telemetry) | traces and logs on `@softistx/telemetry`: a server span per request, named for its route |
+| [`@softistx/alxia-media`](packages/media) | media through the API: kinds with their authorization, types, size limit and throttle, and routes that stream a private bucket's files with Range, ETag and 304; keys, never URLs |
+| [`@softistx/alxia-redis`](packages/redis) | on `@softistx/redis`: shared rate-limit and response-cache stores, idempotent routes, typed caches and locks |
+| [`@softistx/alxia-i18n`](packages/i18n) | translations on `@softistx/i18n`: `t()` in the request's language, typed keys, ICU |
+| [`@softistx/alxia-janus`](packages/janus) | identities, sessions and permissions on `@softistx/janus`: the user typed, the cookie renewed, refusals typed |
 
 Not one package declares a dependency: what one needs at runtime — `zod`,
-`@graxia/core`, `@nxgt/*`, `@alxia/core` — is a peer, the app's own copy.
+`@softistx/graxia`, `@nxgt/*`, `@softistx/alxia` — is a peer, the app's own copy.
 
 ## Examples
 
@@ -121,7 +123,7 @@ Bun 1.4.2 or later.
 bun install
 bun run build        # first, in dependency order: packages resolve each other through dist/
 bun run typecheck
-bun run test         # @alxia/redis needs REDIS_URL, or redis-server on PATH
+bun run test         # @softistx/alxia-redis needs REDIS_URL, or redis-server on PATH
 bun run verify:artifacts
 bun run check:docs   # no broken link or anchor, and every snippet of the recipes type-checks
 ./node_modules/.bin/biome check --write

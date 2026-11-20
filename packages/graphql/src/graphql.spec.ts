@@ -1,7 +1,7 @@
 import { describe, expect, expectTypeOf, test } from 'bun:test';
-import { alxia } from '@alxia/core';
-import { createSchema, type GraxiaPlugin } from '@graxia/core';
-import { sandboxContentSecurityPolicy } from '@graxia/graphiql';
+import { alxia } from '@softistx/alxia';
+import { createSchema, type GraxiaPlugin } from '@softistx/graxia';
+import { sandboxContentSecurityPolicy } from '@softistx/graxia-graphiql';
 import { type GraphQLContext, graphql } from './graphql';
 
 const users = new Map([['1', { id: '1', name: 'Ada' }]]);

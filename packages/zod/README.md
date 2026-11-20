@@ -1,13 +1,15 @@
-# @alxia/zod
+# @softistx/alxia-zod
 
-[Zod 4](https://zod.dev) for [alxia](https://www.npmjs.com/package/@alxia/core).
-`@alxia/core` validates with any Standard Schema and imports no validator;
+> Moved from `@alxia/zod`: see the [migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md).
+
+[Zod 4](https://zod.dev) for [alxia](https://www.npmjs.com/package/@softistx/alxia).
+`@softistx/alxia` validates with any Standard Schema and imports no validator;
 this package adds what only Zod can: coercions of the text a request
 carries, typed by what a client means to send, and a Zod schema as JSON
 Schema, as it crosses the wire.
 
 ```sh
-bun add @alxia/zod zod
+bun add @softistx/alxia-zod zod
 bun add -d typescript
 ```
 
@@ -20,8 +22,8 @@ Path parameters, the query string, headers and cookies arrive as text.
 same text, and its input is the value a client means to send:
 
 ```ts
-import { validate } from '@alxia/core';
-import { zq } from '@alxia/zod';
+import { validate } from '@softistx/alxia';
+import { zq } from '@softistx/alxia-zod';
 import { z } from 'zod';
 
 app.get('/search/:page', validate({

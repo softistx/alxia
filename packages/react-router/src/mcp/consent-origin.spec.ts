@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { alxia, trustProxy } from '@alxia/core';
+import { alxia, trustProxy } from '@softistx/alxia';
 import { jsonActions } from '../errors/json-actions';
 import { oauthConsent } from '../oauth/consent';
 import { mcpRelay } from './index';

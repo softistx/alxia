@@ -26,7 +26,9 @@ export function siteCheck(
  * under a registered symbol, so it survives `{ ...json }` and a second copy of
  * the package. Not public.
  */
-export const SITE_CHECK = Symbol.for('@alxia/react-router:site-check@1');
+export const SITE_CHECK = Symbol.for(
+	'@softistx/alxia-react-router:site-check@1',
+);
 
 /** Puts the check on a `jsonActions` instance. */
 export function rememberSiteCheck(actions: object, check: SiteCheck): void {

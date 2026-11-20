@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { alxia, health } from '@alxia/core';
+import { alxia, health } from '@softistx/alxia';
 import {
 	getPet,
 	operations,

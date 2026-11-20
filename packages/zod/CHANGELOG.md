@@ -1,4 +1,6 @@
-# @alxia/zod
+# @softistx/alxia-zod
+
+> Released as `@alxia/zod` up to the last version below; the package moved to `@softistx/alxia-zod` in the next minor.
 
 ## 0.2.0
 

@@ -2,7 +2,7 @@
  * The lines of a socket's operations: one per operation, once it ended,
  * with the request id of the upgrade it came through.
  */
-import type { OperationObserver } from '@alxia/core';
+import type { OperationObserver } from '@softistx/alxia';
 import { since } from './entry';
 import type { LogEntry } from './logger';
 

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { health } from "@alxia/core";
+import { health } from "@softistx/alxia";
 import { createBase } from "./context";
 
 // A server whose every connection comes from `peer`: app.request has none, so

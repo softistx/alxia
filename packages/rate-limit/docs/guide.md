@@ -5,8 +5,8 @@ it answers past the limit, the headers it sets, what a route and a client
 read, and where the counts are kept. It is a middleware: `app.use(rateLimit(…))`.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { rateLimit } from '@alxia/rate-limit';
+import { alxia } from '@softistx/alxia';
+import { rateLimit } from '@softistx/alxia-rate-limit';
 
 const app = alxia()
 	.get('/health', ({ reply }) => reply(200, 'ok'))      // not limited
@@ -78,7 +78,7 @@ declares it as `policy?: { limit: number; windowMs: number }`. With one,
 written once. Without one they are required, and a type error says so.
 
 ```ts
-import { redisStore } from '@alxia/redis';
+import { redisStore } from '@softistx/alxia-redis';
 
 // `api` is the defineRateLimit definition the handle wired.
 app.use(rateLimit({ store: redisStore(handle.limits.api) })); // 100 per 60 s, from `api`
@@ -91,7 +91,7 @@ A `limit` or a `windowMs` given beside a policy must equal it, or
 A store may refuse larger values than `rateLimit` does: `redisStore`
 refuses a `limit × windowMs` above 9,007,199,254,740 and a `windowMs`
 above ten 365-day years (315,360,000,000), on the first request it counts rather than at startup
-([`@alxia/redis`: Policies Redis refuses](https://github.com/softistx/alxia/blob/develop/packages/redis/docs/guide/rate-limits.md#policies-redis-refuses)).
+([`@softistx/alxia-redis`: Policies Redis refuses](https://github.com/softistx/alxia/blob/develop/packages/redis/docs/guide/rate-limits.md#policies-redis-refuses)).
 
 ### `key`
 
@@ -104,7 +104,7 @@ bypassed with a new value in each request. Use core's `forwardedIp`, which
 reads the entry your own proxies appended, from the right:
 
 ```ts
-import { alxia, forwardedIp } from '@alxia/core';
+import { alxia, forwardedIp } from '@softistx/alxia';
 
 const app = alxia({
 	ip: forwardedIp({ trusted: 1 }), // or ['10.0.0.0/8'], the proxies' own ranges
@@ -398,7 +398,7 @@ next request after it ends opens a new one. Ended windows are swept on a
 timer that does not keep the process alive.
 
 ```ts
-import { MemoryStore } from '@alxia/rate-limit';
+import { MemoryStore } from '@softistx/alxia-rate-limit';
 
 const store = new MemoryStore();
 const policy = { limit: 2, windowMs: 60_000 };
@@ -418,11 +418,11 @@ limit its own store, as `rateLimit` does when you pass none.
 
 Behind a load balancer each process would count on its own, and a client
 would get `limit` requests per process. Give every process the same store:
-[`@alxia/redis`](https://www.npmjs.com/package/@alxia/redis)'s `redisStore`
+[`@softistx/alxia-redis`](https://www.npmjs.com/package/@softistx/alxia-redis)'s `redisStore`
 counts in Redis, with GCRA timed by the Redis server's clock.
 
 ```ts
-import { redisStore } from '@alxia/redis';
+import { redisStore } from '@softistx/alxia-redis';
 
 app.use(
 	rateLimit({
@@ -439,8 +439,8 @@ Keep a reference to the store to forget a key — the failed logins of an
 address that has just logged in:
 
 ```ts
-import { alxia, validate } from '@alxia/core';
-import { MemoryStore, rateLimit } from '@alxia/rate-limit';
+import { alxia, validate } from '@softistx/alxia';
+import { MemoryStore, rateLimit } from '@softistx/alxia-rate-limit';
 import { z } from 'zod';
 
 const attempts = new MemoryStore();
@@ -481,8 +481,8 @@ nothing. Give the app an `ip` that reads a header, and send it:
 
 ```ts
 import { expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
-import { rateLimit } from '@alxia/rate-limit';
+import { alxia } from '@softistx/alxia';
+import { rateLimit } from '@softistx/alxia-rate-limit';
 
 const app = alxia({ ip: (request) => request.headers.get('x-ip') ?? undefined })
 	.use(rateLimit({ limit: 2, windowMs: 60_000 }))
@@ -505,7 +505,7 @@ distinct `x-ip` in each, so one test does not spend another's allowance.
 ## See also
 
 - [`fieldRateLimit` and `limitFromStore`](https://github.com/softistx/alxia/blob/develop/packages/graphql/docs/guide/production.md#count-a-field-not-a-request)
-  in `@alxia/graphql`: count the selections of a GraphQL field, aliases included, on one of these stores.
+  in `@softistx/alxia-graphql`: count the selections of a GraphQL field, aliases included, on one of these stores.
 - [Troubleshooting](troubleshooting.md): a message, and what to do about it.
-- [`@alxia/core`'s middleware guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/middleware.md):
+- [`@softistx/alxia`'s middleware guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/middleware.md):
   how `use`, groups and their order work, and which requests a middleware runs on.

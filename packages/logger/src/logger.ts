@@ -8,7 +8,7 @@ import {
 	operationOf,
 	settle,
 	withHeaders,
-} from '@alxia/core';
+} from '@softistx/alxia';
 import { settled, watched } from './body';
 import { type Answered, entryOf, since } from './entry';
 import { ID, safeGenerate, safeSkip, safeWrite } from './guards';
@@ -38,7 +38,7 @@ export interface LogEntry {
 	readonly outcome?: 'completed' | 'aborted' | 'errored' | 'ok' | 'errors';
 	readonly ip?: string;
 	/**
-	 * The GraphQL operation's name, when `@alxia/graphql` served it and it has
+	 * The GraphQL operation's name, when `@softistx/alxia-graphql` served it and it has
 	 * one; a batched body's names, joined by commas.
 	 */
 	readonly operationName?: string;
@@ -91,7 +91,7 @@ export type LoggerMiddleware = Middleware<Empty, Promise<Next<LoggerContext>>>;
  * holds everything after it, and a request no route matches — a 404, a
  * 405 — is logged too, wherever it stands. A socket's upgrade is logged
  * as a request, then each operation its plugin reports with core's
- * `startOperation` (`@alxia/graphql` over `ws` does) gets a line of its
+ * `startOperation` (`@softistx/alxia-graphql` over `ws` does) gets a line of its
  * own once it ended, carrying the upgrade's id.
  *
  * ```ts

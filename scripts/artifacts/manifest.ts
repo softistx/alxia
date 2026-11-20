@@ -47,7 +47,7 @@ import { type Tarball, tarballProblems } from './tarball';
  *     files are the projects a package writes.
  *   - a **`workspace:` range left in the packed manifest**, devDependencies
  *     included: `bun pm pack` rewrites each to the sibling's version, and
- *     `@alxia/create` reads its devDependencies at runtime as the versions of
+ *     `@softistx/alxia-create` reads its devDependencies at runtime as the versions of
  *     the projects it writes. One left over resolves to nothing outside this
  *     workspace.
  *   - a **scoped package without `publishConfig.access: "public"`**.

@@ -26,10 +26,10 @@ describe('declarationSpecifiers', () => {
 			declarationSpecifiers(
 				[
 					'/**',
-					" * @example import { MemoryCacheStore } from '@alxia/cache';",
-					" * const x = await import('@alxia/redis');",
+					" * @example import { MemoryCacheStore } from '@softistx/alxia-cache';",
+					" * const x = await import('@softistx/alxia-redis');",
 					' */',
-					"// import '@alxia/jwt';",
+					"// import '@softistx/alxia-jwt';",
 					'export type Example = "import { A } from \'not-a-module\'";',
 					"export declare const url: 'http://example.com/x';",
 					"export type { Reply } from './protocol/reply';",
@@ -82,9 +82,9 @@ describe('declarationSpecifiers', () => {
 	test('reads a module augmentation, not the ambient module of a script', () => {
 		expect(
 			declarationSpecifiers(
-				"import type { A } from './a';\ndeclare module '@alxia/cache' {\n\texport interface X {}\n}",
+				"import type { A } from './a';\ndeclare module '@softistx/alxia-cache' {\n\texport interface X {}\n}",
 			).sort(),
-		).toEqual(['./a', '@alxia/cache']);
+		).toEqual(['./a', '@softistx/alxia-cache']);
 		expect(
 			declarationSpecifiers(
 				"declare module 'ambient' {\n\texport type T = import('inner').T;\n}",

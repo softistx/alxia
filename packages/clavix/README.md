@@ -1,21 +1,23 @@
-# @alxia/clavix
+# @softistx/alxia-clavix
+
+> Moved from `@alxia/clavix`: see the [migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md).
 
 Verify the access tokens Clavix (an OpenID Connect identity provider) issues in an
-[alxia](https://www.npmjs.com/package/@alxia/core) API: a multi-tenant issuer allow-list on the
-RFC 9068 profile of `@alxia/jwt`. A token is checked with the keys of its own issuer, but only an
+[alxia](https://www.npmjs.com/package/@softistx/alxia) API: a multi-tenant issuer allow-list on the
+RFC 9068 profile of `@softistx/alxia-jwt`. A token is checked with the keys of its own issuer, but only an
 issuer you allow is ever fetched from. Routes read a typed principal (`subject`, `tenant`, `scopes`, …)
 and guard themselves with `requireScope`.
 
 ```sh
-bun add @alxia/clavix @alxia/jwt @alxia/core
+bun add @softistx/alxia-clavix @softistx/alxia-jwt @softistx/alxia
 bun add -d typescript
 ```
 
 ## Example
 
 ```ts
-import { alxia, health } from '@alxia/core';
-import { clavix, requireScope } from '@alxia/clavix';
+import { alxia, health } from '@softistx/alxia';
+import { clavix, requireScope } from '@softistx/alxia-clavix';
 
 const auth = clavix({
 	domain: 'clavix.example.com', // https://<tenant>.clavix.example.com is allowed
@@ -43,7 +45,7 @@ An issuer is allowed when it is listed (byte for byte) or is exactly `https://<o
 goes in `issuers`, as a list or as `{ issuer: tenant }` to name its tenant.
 
 ```ts
-import { clavix } from '@alxia/clavix';
+import { clavix } from '@softistx/alxia-clavix';
 
 clavix({
 	domain: 'clavix.example.com',
@@ -63,7 +65,7 @@ clavix({
 | `options.maxIssuers` | verified issuers whose keys are kept at once, the least recently used dropped past it (default 100) |
 | `options.probation` | issuers not yet verified, kept in a cache of their own and promoted after one verified token (default `min(maxIssuers, 16)`) |
 | `options.warm` | issuers whose keys `ready` waits for; each must be allowed; pinned, never evicted, not counted in `maxIssuers` |
-| `cacheMs`, `staleMs`, `refetchMs`, `timeoutMs`, `clockTolerance`, `algorithms` | passed to `createJwt`; defaults as in [`@alxia/jwt`](https://github.com/softistx/alxia/blob/develop/packages/jwt/docs/guide/jwks.md); nothing else reaches it |
+| `cacheMs`, `staleMs`, `refetchMs`, `timeoutMs`, `clockTolerance`, `algorithms` | passed to `createJwt`; defaults as in [`@softistx/alxia-jwt`](https://github.com/softistx/alxia/blob/develop/packages/jwt/docs/guide/jwks.md); nothing else reaches it |
 | `auth.bearer({ cookie? })` | the guard: routes after it read a `ClavixPrincipal` as `user`; a malformed token is a 401 `malformed`, and `claims` only means the issuer has no tenant |
 | `auth.ready()` | `Promise<boolean>`, never throws: `true` once every `warm` issuer's keys are loaded (always `true` with none) |
 | `auth.tenantOf(issuer)` | the tenant of an allowed issuer; `undefined` if refused or listed without a tenant |

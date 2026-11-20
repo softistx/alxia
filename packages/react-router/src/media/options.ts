@@ -22,7 +22,7 @@ export interface MediaRefusal {
 	/** `proxy` for a refusal the proxy gave itself, `api` for the API's answer. */
 	readonly source: 'proxy' | 'api';
 	/**
-	 * The refusal's code: the body's `error` (the proxy's and `@alxia/media`'s),
+	 * The refusal's code: the body's `error` (the proxy's and `@softistx/alxia-media`'s),
 	 * else the `code` of a problem or of the first entry of an `errors` array.
 	 * `undefined` when the body gives none.
 	 */
@@ -54,7 +54,7 @@ export interface MediaProxyOptions<Context = unknown> {
 	readonly api: string | URL;
 	/**
 	 * The kinds the browser may reach, each with the `maxBytes` of its
-	 * `@alxia/media` kind. A path naming another kind is a 404; an upload that
+	 * `@softistx/alxia-media` kind. A path naming another kind is a 404; an upload that
 	 * declares more than `maxBytes` is a 413 before the API is called.
 	 */
 	readonly kinds: Readonly<Record<string, MediaKindLimit>>;

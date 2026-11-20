@@ -1,13 +1,15 @@
 # Roadmap
 
-What `@alxia/create` gives a new app, and what is coming. This page is a
+What `@softistx/alxia-create` gives a new app, and what is coming. This page is a
 direction, not a commitment: the version something shipped in is the only
 number on it. Every release, with each change it made, is in
 [`CHANGELOG.md`](https://github.com/softistx/alxia/blob/develop/packages/create/CHANGELOG.md).
 
 ## Now
 
-- **`TRUSTED_PROXIES=cloudflare`.** The `api` and `graphql` templates read the variable with `@alxia/core`'s `parseTrustedProxies`: the keyword `cloudflare` (any case) expands to Cloudflare's ranges, beside CIDR entries, and an empty entry stops the app.
+- **`TRUSTED_PROXIES=cloudflare`.** The `api` and `graphql` templates read the variable with `@softistx/alxia`'s `parseTrustedProxies`: the keyword `cloudflare` (any case) expands to Cloudflare's ranges, beside CIDR entries, and an empty entry stops the app.
+
+- **Moving to the `@softistx` scope.** The package is now `@softistx/alxia-create` (it was `@alxia/create`). Same code and API; replace the dependency and the imports ([migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md)). The old name is deprecated.
 
 ## Next
 

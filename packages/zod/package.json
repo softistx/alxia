@@ -1,5 +1,5 @@
 {
-	"name": "@alxia/zod",
+	"name": "@softistx/alxia-zod",
 	"version": "0.2.0",
 	"description": "Zod 4 for alxia: query and path coercions typed by what a client sends",
 	"license": "MIT",
@@ -41,7 +41,7 @@
 		]
 	},
 	"devDependencies": {
-		"@alxia/core": "workspace:^",
+		"@softistx/alxia": "workspace:^",
 		"@types/bun": "^1.4.4",
 		"zod": "^4.2.0"
 	},

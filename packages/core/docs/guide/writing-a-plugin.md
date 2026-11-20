@@ -37,7 +37,7 @@ and its types come with it:
 
 ```ts
 // auth.ts
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 
 export interface User {
 	readonly id: string;
@@ -82,7 +82,7 @@ added: `onStart`, `onStop`, `parser`. The app's type is unchanged, so it
 fits anywhere in the chain.
 
 ```ts
-import { alxia, type Plugin } from '@alxia/core';
+import { alxia, type Plugin } from '@softistx/alxia';
 
 export const closing =
 	(pool: { end(): Promise<void> }): Plugin =>
@@ -103,7 +103,7 @@ every request — a header on every response, a timer — write a middleware, no
 a function plugin:
 
 ```ts
-import { alxia, defineMiddleware, settle } from '@alxia/core';
+import { alxia, defineMiddleware, settle } from '@softistx/alxia';
 
 // defineMiddleware reads the base context alone, so any app may use it
 export const poweredBy = (name: string) =>
@@ -127,7 +127,7 @@ could not read `user`, since that app's context has none.
 already has `Requires`:
 
 ```ts
-import { definePlugin } from '@alxia/core';
+import { definePlugin } from '@softistx/alxia';
 
 interface Tenant {
 	readonly id: string;
@@ -197,10 +197,10 @@ export const tenantOf = (tenants: Map<string, Tenant>) =>
 
 When the plugin runs on every request and calls back into code the app
 writes, it is a middleware factory, and the app names the requirement.
-`@alxia/rate-limit`'s `key` works this way:
+`@softistx/alxia-rate-limit`'s `key` works this way:
 
 ```ts
-import { type BaseContext, defineMiddleware, type Empty, settle } from '@alxia/core';
+import { type BaseContext, defineMiddleware, type Empty, settle } from '@softistx/alxia';
 
 export const audit = <Requires extends object = Empty>(
 	who: (ctx: BaseContext & Requires) => string,
@@ -220,11 +220,11 @@ ending in ``"`user` is missing from the context: add a middleware that gives
 it before this one"``
 ([Troubleshooting](../troubleshooting.md#types)). Or infer it from the callback's
 annotation, so the app writes no type argument: `RequiresOf<Ctx>` is what the
-annotation adds to `BaseContext`. `@alxia/language`'s `resolve` and
-`@alxia/janus`'s `load` work this way:
+annotation adds to `BaseContext`. `@softistx/alxia-language`'s `resolve` and
+`@softistx/alxia-janus`'s `load` work this way:
 
 ```ts
-import { type BaseContext, defineMiddleware, type RequiresOf, settle } from '@alxia/core';
+import { type BaseContext, defineMiddleware, type RequiresOf, settle } from '@softistx/alxia';
 
 export const audit = <Ctx extends object = BaseContext>(
 	who: (ctx: BaseContext & Ctx) => string,
@@ -280,7 +280,7 @@ adds: what a route declared after it reads.
 
 ### Register the base, not a key
 
-alxia does not support `declare module '@alxia/core' { interface Context {
+alxia does not support `declare module '@softistx/alxia' { interface Context {
 user: User } }`. That would type `user` on every route, including those
 declared before the plugin that adds it, and at runtime those routes have
 no `user`.
@@ -289,7 +289,7 @@ What an app registers instead is the chain that builds its context, `base`
 ([The app's type](types.md#register-and-appcontext)):
 
 ```ts
-declare module '@alxia/core' {
+declare module '@softistx/alxia' {
 	interface Register {
 		context: typeof base;
 	}
@@ -317,15 +317,15 @@ with `definePlugin<Requires>()`, as above.
 
 ## Telling the observers what ran
 
-A plugin that serves a query language — as `@alxia/graphql` serves GraphQL
+A plugin that serves a query language — as `@softistx/alxia-graphql` serves GraphQL
 — runs many operations behind one route, and the observers around it
-(`@alxia/logger`, `@alxia/telemetry`, your own) see one `POST /graphql`.
+(`@softistx/alxia-logger`, `@softistx/alxia-telemetry`, your own) see one `POST /graphql`.
 It tells them with `reportOperation`, once for each operation it
 executes; an observer reads the summary with `operationOf`, after
 `next()`, and imports neither the plugin nor the other observers:
 
 ```ts
-import { defineMiddleware, operationOf, reportOperation } from '@alxia/core';
+import { defineMiddleware, operationOf, reportOperation } from '@softistx/alxia';
 
 // In the plugin's handler, for each operation it executes.
 export function executed(ctx: object) {
@@ -357,7 +357,7 @@ context, and calls the function that returns once the operation ended,
 with `'ok'` or `'errors'`:
 
 ```ts
-import { defineMiddleware, onOperation, startOperation } from '@alxia/core';
+import { defineMiddleware, onOperation, startOperation } from '@softistx/alxia';
 
 // In an observer, given to `use` before the socket route.
 export const operations = defineMiddleware((ctx, next) => {
@@ -388,8 +388,8 @@ app.ws('/rpc', {
 - An observer that throws is logged with `console.error` and skipped: the
   operation runs all the same.
 
-`@alxia/graphql` tells them for each operation over `ws: true`;
-`@alxia/logger` writes a line per operation, `@alxia/telemetry` a span, a
+`@softistx/alxia-graphql` tells them for each operation over `ws: true`;
+`@softistx/alxia-logger` writes a line per operation, `@softistx/alxia-telemetry` a span, a
 child of the upgrade's.
 
 ## See also

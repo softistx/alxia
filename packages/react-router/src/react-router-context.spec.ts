@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'bun:test';
-import { alxia, type BaseContext } from '@alxia/core';
-import { alxiaContext, alxiaOf, reactRouter } from '@alxia/react-router';
+import { alxia, type BaseContext } from '@softistx/alxia';
+import {
+	alxiaContext,
+	alxiaOf,
+	reactRouter,
+} from '@softistx/alxia-react-router';
 import { RouterContextProvider } from 'react-router';
 import { greetingContext } from '../fixture/app/context';
 import { type Base, makeBase } from '../fixture/base';

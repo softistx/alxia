@@ -2,7 +2,7 @@
  * `withAlxia(fn)`: a loader, an action or a middleware handed the alxia
  * context as `alxia`, typed even under the generated `Route.*Args`.
  */
-import type { AnyAlxia } from '@alxia/core';
+import type { AnyAlxia } from '@softistx/alxia';
 import {
 	type AlxiaContextOf,
 	alxiaOf,

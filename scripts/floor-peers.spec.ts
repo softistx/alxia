@@ -22,7 +22,7 @@ describe('floorOf', () => {
 
 const manifest = (name: string, extra: Manifest): [string, Manifest] => [
 	`packages/${name}/package.json`,
-	{ name: `@alxia/${name}`, ...extra },
+	{ name: `@softistx/alxia-${name}`, ...extra },
 ];
 const published = (name: string) =>
 	name === '@nxgt/i18n' ? ['3.0.0', '3.1.0'] : versions;
@@ -45,7 +45,7 @@ describe('rewrite', () => {
 				manifest('janus', {
 					devDependencies: {
 						'@nxgt/i18n': '^3.1.0',
-						'@alxia/core': 'workspace:^',
+						'@softistx/alxia': 'workspace:^',
 					},
 				}),
 			]),
@@ -61,7 +61,7 @@ describe('rewrite', () => {
 		expect(dev('i18n')?.['@nxgt/i18n']).toBe('3.0.0');
 		expect(dev('janus')).toEqual({
 			'@nxgt/i18n': '3.0.0',
-			'@alxia/core': 'workspace:^',
+			'@softistx/alxia': 'workspace:^',
 		});
 	});
 	test('throws when two packages disagree on a floor', () => {
@@ -112,16 +112,16 @@ describe('graxia peers', () => {
 		const { packages, floors } = rewrite(
 			new Map([
 				manifest('graphql', {
-					peerDependencies: { '@graxia/core': '^0.7.0' },
-					devDependencies: { '@graxia/core': '^0.8.0' },
+					peerDependencies: { '@softistx/graxia': '^0.7.0' },
+					devDependencies: { '@softistx/graxia': '^0.8.0' },
 				}),
 			]),
 			() => versions,
 		);
-		expect(floors.get('@graxia/core')).toBe('0.7.0');
+		expect(floors.get('@softistx/graxia')).toBe('0.7.0');
 		expect(
 			packages.get('packages/graphql/package.json')?.devDependencies,
-		).toEqual({ '@graxia/core': '0.7.0' });
+		).toEqual({ '@softistx/graxia': '0.7.0' });
 	});
 });
 

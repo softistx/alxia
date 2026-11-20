@@ -1,13 +1,13 @@
 # Roadmap
 
-What `@alxia/secure-headers` gives an app, and what is coming. This page is
+What `@softistx/alxia-secure-headers` gives an app, and what is coming. This page is
 a direction, not a commitment: the version something shipped in is the only
 number on it. Every release, with each change it made, is in
 [`CHANGELOG.md`](https://github.com/softistx/alxia/blob/develop/packages/secure-headers/CHANGELOG.md).
 
 ## Now
 
-Nothing scheduled yet.
+- **Moving to the `@softistx` scope.** The package is now `@softistx/alxia-secure-headers` (it was `@alxia/secure-headers`). Same code and API; replace the dependency and the imports ([migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md)). The old name is deprecated.
 
 ## Next
 
@@ -24,7 +24,7 @@ Nothing scheduled yet.
 ## Not planned
 
 - **A runtime dependency.** The package installs nothing beside itself: the
-  headers are written on `@alxia/core`'s public API, its peer, so adding it
+  headers are written on `@softistx/alxia`'s public API, its peer, so adding it
   to an app adds no transitive package to audit or update.
 
 ## Shipped

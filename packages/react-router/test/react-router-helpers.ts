@@ -3,7 +3,7 @@ import { beforeAll } from 'bun:test';
 // The package by its published name, `dist/`, not `./src`: the fixture's
 // build imports it so, and the catch-all must set the very `alxiaContext`
 // its loaders read.
-import { reactRouter } from '@alxia/react-router';
+import { reactRouter } from '@softistx/alxia-react-router';
 import type { ServerBuild } from 'react-router';
 import { makeBase } from '../fixture/base';
 import { CLIENT, fixtureBuild } from './fixture';

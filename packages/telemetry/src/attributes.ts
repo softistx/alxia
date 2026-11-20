@@ -1,4 +1,4 @@
-import type { OperationSummary } from '@alxia/core';
+import type { OperationSummary } from '@softistx/alxia';
 import type { Attributes } from '@softistx/telemetry';
 
 /**

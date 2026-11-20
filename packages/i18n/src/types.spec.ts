@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, test } from 'bun:test';
-import { alxia, type BaseContext, type Empty } from '@alxia/core';
+import { alxia, type BaseContext, type Empty } from '@softistx/alxia';
 import type { Path } from '@softistx/i18n';
 import { en, fr, i18n, reads } from '../test/catalogues';
 import { createI18n } from './i18n';

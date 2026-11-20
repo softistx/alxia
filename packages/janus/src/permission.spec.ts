@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, test } from 'bun:test';
-import { alxia, type BaseContext } from '@alxia/core';
+import { alxia, type BaseContext } from '@softistx/alxia';
 import { ada, password, reads, setup, signUp } from '../test/app';
 import { byParam, permission } from './permission';
 

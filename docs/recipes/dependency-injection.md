@@ -6,12 +6,12 @@ to close; building them in every handler repeats the wiring. You want each
 value created once, or once per request, closed when it is done, and typed
 where a route reads it.
 
-`@alxia/di` is a middleware on `@softistx/di`:
+`@softistx/alxia-di` is a middleware on `@softistx/di`:
 a Container of typed Tokens, a lazy Scope per request, disposed when the
 request ends.
 
 ```sh
-bun add @alxia/di @softistx/di @alxia/core
+bun add @softistx/alxia-di @softistx/di @softistx/alxia
 bun add -d typescript
 ```
 
@@ -67,8 +67,8 @@ and puts them on the context of a group, under the names you choose.
 
 ```ts
 // file: src/app.ts
-import { alxia } from '@alxia/core';
-import { di } from '@alxia/di';
+import { alxia } from '@softistx/alxia';
+import { di } from '@softistx/alxia-di';
 import { Orders, User, services } from './services';
 
 export const deps = di(services, {
@@ -111,7 +111,7 @@ app.listen(3000);
 
 On `SIGTERM`, `SIGINT` or `stop()`, after the requests in flight have
 finished, `deps.lifecycle` disposes of the Container: every singleton's
-`dispose`, in reverse creation order. It requires `@alxia/core` 0.14.
+`dispose`, in reverse creation order. It requires `@softistx/alxia` 0.14.
 
 A fork copies the base's hooks, so each fork runs `deps.lifecycle` of its
 own. The count is per Container: the Container is disposed of when the
@@ -140,8 +140,8 @@ request; the singleton waits for the stop.
 
 ```ts
 // file: src/app.spec.ts
-import { alxia } from '@alxia/core';
-import { di } from '@alxia/di';
+import { alxia } from '@softistx/alxia';
+import { di } from '@softistx/alxia-di';
 import { expect, test } from 'bun:test';
 import { Orders, closed, services } from './services';
 import { app } from './app';
@@ -172,7 +172,7 @@ test('a fake replaces a Provider', async () => {
 
 ## Reference
 
-- [`@alxia/di`](../../packages/di/README.md) and its
+- [`@softistx/alxia-di`](../../packages/di/README.md) and its
   [guide](../../packages/di/docs/README.md): the Scope, Slots, `expose`,
   disposal, [the Container's lifecycle across forks](../../packages/di/docs/guide/lifecycle.md#forks),
   testing, troubleshooting

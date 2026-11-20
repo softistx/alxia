@@ -5,8 +5,8 @@
  * map unchanged, and `freshPerMutation` over an array.
  */
 import { describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
-import { createSchema } from '@graxia/core';
+import { alxia } from '@softistx/alxia';
+import { createSchema } from '@softistx/graxia';
 import { freshPerMutation, graphql, oncePerRequest } from './index';
 
 const typeDefs =

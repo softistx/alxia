@@ -1,10 +1,11 @@
 // An app on Redis, behind exported functions whose return types are
 // inferred: a declaration build must be able to name each one through
-// `@alxia/redis`, `@alxia/core`, `@softistx/redis` and `zod` alone (TS2883
+// `@softistx/alxia-redis`, `@softistx/alxia`, `@softistx/redis` and `zod` alone (TS2883
 // otherwise).
-import { cache } from '@alxia/cache';
-import { alxia } from '@alxia/core';
-import { rateLimit } from '@alxia/rate-limit';
+
+import { alxia } from '@softistx/alxia';
+import { cache } from '@softistx/alxia-cache';
+import { rateLimit } from '@softistx/alxia-rate-limit';
 import {
 	type AnyCache,
 	idempotency,
@@ -13,7 +14,7 @@ import {
 	redisCacheStore,
 	redisCheck,
 	redisStore,
-} from '@alxia/redis';
+} from '@softistx/alxia-redis';
 import {
 	defineCache,
 	defineIdempotency,

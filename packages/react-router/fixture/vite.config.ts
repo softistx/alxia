@@ -5,6 +5,6 @@ export default defineConfig({
 	// The package is linked from this workspace, not installed under
 	// node_modules, so Vite would bundle a copy of it, with a second
 	// `alxiaContext` the server never sets. An installed one is external.
-	ssr: { external: ['@alxia/react-router'] },
+	ssr: { external: ['@softistx/alxia-react-router'] },
 	plugins: [reactRouter()],
 });

@@ -14,7 +14,7 @@ import {
 	problem,
 	problemOf,
 	type ServerErrorStatus,
-} from '@alxia/core';
+} from '@softistx/alxia';
 
 /** Why a media request was refused. */
 export type MediaRefusalCode =
@@ -134,7 +134,7 @@ export function refusalOfVerdict(
 		!validStatus(verdict)
 	) {
 		throw new TypeError(
-			'@alxia/media: an authorize callback answers true, false or { code, status } (snake_case code, status 400 to 599)',
+			'@softistx/alxia-media: an authorize callback answers true, false or { code, status } (snake_case code, status 400 to 599)',
 		);
 	}
 	return new MediaRefusal(verdict.code, {

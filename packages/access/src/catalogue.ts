@@ -1,9 +1,9 @@
-import { type Module, permissionsOf } from '@alxia/modules';
+import { type Module, permissionsOf } from '@softistx/alxia-modules';
 import { AccessCatalogueError } from './errors';
 import { isActionName, isPermission, type Permission } from './permission';
 
 /**
- * The account a request is made by. `@alxia/tenancy` has its own `Viewer` of
+ * The account a request is made by. `@softistx/alxia-tenancy` has its own `Viewer` of
  * the same shape (`{ id }`), so neither package needs the other: a value of
  * one is accepted where the other is asked for.
  */
@@ -121,7 +121,7 @@ function grantsByRole(
  * - a permission that is not `<area>:read|manage` or `<area>:<action>` for an
  *   action in `options.actions`, or an invalid name in `options.actions`;
  * - a permission declared by two modules (a `ModuleGraphError`, thrown by
- *   `@alxia/modules`' `permissionsOf`);
+ *   `@softistx/alxia-modules`' `permissionsOf`);
  * - a grant to a role the host did not supply;
  * - a grant of a permission the granting module does not declare.
  */

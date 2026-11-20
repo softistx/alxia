@@ -1,8 +1,12 @@
 // An app behind the media routes, behind exported functions whose return
 // types are inferred: a declaration build must be able to name each one
-// through `@alxia/media` and `@alxia/core` alone (TS2883 otherwise).
-import { alxia } from '@alxia/core';
-import { defineMediaKind, type MediaBucket, mediaRoutes } from '@alxia/media';
+// through `@softistx/alxia-media` and `@softistx/alxia` alone (TS2883 otherwise).
+import { alxia } from '@softistx/alxia';
+import {
+	defineMediaKind,
+	type MediaBucket,
+	mediaRoutes,
+} from '@softistx/alxia-media';
 
 export function kinds() {
 	return [

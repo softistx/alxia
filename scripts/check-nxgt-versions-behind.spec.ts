@@ -39,7 +39,7 @@ describe('behind', () => {
 			[
 				'packages/a',
 				{
-					name: '@alxia/a',
+					name: '@softistx/alxia-a',
 					peerDependencies: { '@nxgt/redis': '^0.3.1 || ^0.4.0' },
 					devDependencies: { '@nxgt/redis': '^0.3.1' },
 				},
@@ -47,7 +47,7 @@ describe('behind', () => {
 			[
 				'packages/b',
 				{
-					name: '@alxia/b',
+					name: '@softistx/alxia-b',
 					peerDependencies: { '@nxgt/redis': '^0.3.1' },
 					devDependencies: { '@nxgt/redis': '^0.3.1' },
 				},

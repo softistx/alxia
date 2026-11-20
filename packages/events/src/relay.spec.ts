@@ -31,7 +31,7 @@ setDefaultTimeout(30_000);
 // Every module, queue and lock name is unique per test, and each test deletes
 // its own keys, so a shared Redis is never flushed.
 //
-// The specs run on Redis database 7, not 0. `@alxia/redis`'s specs share the
+// The specs run on Redis database 7, not 0. `@softistx/alxia-redis`'s specs share the
 // service container, run at the same time in CI, and they `FLUSHDB` and
 // `KEYS *` database 0: a flush there deleted this file's queues mid-test (1 waiting job
 // instead of 3, a worker that never ran).

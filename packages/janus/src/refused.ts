@@ -10,7 +10,7 @@ import {
 	problem,
 	problemOf,
 	type Reply,
-} from '@alxia/core';
+} from '@softistx/alxia';
 
 /** `body` with `status`, or the problem of `status` saying `detail`. */
 export function refused<Status extends 401 | 403 | 404, Body>(

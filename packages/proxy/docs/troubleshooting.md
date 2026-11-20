@@ -65,7 +65,7 @@ with no scheme, or a scheme other than `http:` and `https:`.
 **Fix:**
 
 ```ts
-import { proxy } from '@alxia/proxy';
+import { proxy } from '@softistx/alxia-proxy';
 
 proxy('http://api.internal:3000');
 ```
@@ -229,9 +229,9 @@ read, and `plugin()` checks it.
 **Fix:** put what gives `user` first:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { bearer, createJwt, type JwtClaims } from '@alxia/jwt';
-import { proxy } from '@alxia/proxy';
+import { alxia } from '@softistx/alxia';
+import { bearer, createJwt, type JwtClaims } from '@softistx/alxia-jwt';
+import { proxy } from '@softistx/alxia-proxy';
 
 const jwt = createJwt({ secret: process.env.JWT_SECRET ?? '' });
 
@@ -334,14 +334,14 @@ server's log or a logger before the proxy shows the 502 or the 504.
 **Why:** `proxy.ws()` opens the upstream socket before it upgrades the
 client. A 502 is an upstream that refused the connection (every one of
 them, given a list) or answered its handshake with anything but a `101`; a 504, one that had not opened within
-`timeout` (30 s by default). Before `@alxia/proxy` 0.2.0, the client was
+`timeout` (30 s by default). Before `@softistx/alxia-proxy` 0.2.0, the client was
 upgraded first and closed at once with `BAD_GATEWAY_CLOSE` (1014): that
 code is no longer sent.
 **Fix:** check the target is reachable and speaks WebSocket at the path
 `rewrite` gives; for a slow upstream, raise `timeout`:
 
 ```ts
-import { proxy } from '@alxia/proxy';
+import { proxy } from '@softistx/alxia-proxy';
 
 proxy.ws('ws://chat.internal:8080', { rewrite: '/live', timeout: 60_000 });
 ```
@@ -367,7 +367,7 @@ client the proxy cannot pause.
 peers bursty, raise `maxBuffered` above your largest frame:
 
 ```ts
-import { proxy } from '@alxia/proxy';
+import { proxy } from '@softistx/alxia-proxy';
 
 proxy.ws('ws://chat.internal:8080', { maxBuffered: 8 * 1024 * 1024 });
 ```
@@ -506,7 +506,7 @@ to `X-Forwarded-For`, and what the client wrote stays to its left.
 **Fix:** read the header from the right. On an alxia upstream:
 
 ```ts
-import { alxia, forwardedIp } from '@alxia/core';
+import { alxia, forwardedIp } from '@softistx/alxia';
 
 const app = alxia({ ip: forwardedIp({ trusted: 1 }) });
 ```
@@ -514,7 +514,7 @@ const app = alxia({ ip: forwardedIp({ trusted: 1 }) });
 ### A proxied route is missing from `matchesSpec`
 
 **Why:** `proxy()` given to `use()` and `proxy.mount()` declare no route, and
-`@alxia/openapi`'s `matchesSpec` ignores routes that are not in the spec by
+`@softistx/alxia-openapi`'s `matchesSpec` ignores routes that are not in the spec by
 default. `all('/api/*', proxy(url))` is a route, reported in `extra` as
 `ALL /api/*`; it serves no operation.
 **Fix:** none needed; pass `strict: true` to `matchesSpec` to have them

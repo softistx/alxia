@@ -8,7 +8,7 @@ streamed, and answer a clear 502 or 504 when the service is down or slow.
 This is a backend for frontend, a gateway, or a progressive migration.
 
 ```sh
-bun add @alxia/core @alxia/proxy @alxia/jwt @alxia/rate-limit
+bun add @softistx/alxia @softistx/alxia-proxy @softistx/alxia-jwt @softistx/alxia-rate-limit
 bun add -d typescript
 ```
 
@@ -26,10 +26,10 @@ rate limit.
 
 ```ts
 // file: src/app.ts
-import { alxia, type BaseContext } from '@alxia/core';
-import { bearer, createJwt, type JwtClaims } from '@alxia/jwt';
-import { proxy } from '@alxia/proxy';
-import { rateLimit } from '@alxia/rate-limit';
+import { alxia, type BaseContext } from '@softistx/alxia';
+import { bearer, createJwt, type JwtClaims } from '@softistx/alxia-jwt';
+import { proxy } from '@softistx/alxia-proxy';
+import { rateLimit } from '@softistx/alxia-rate-limit';
 
 export const jwt = createJwt({
 	secret: Bun.env['JWT_SECRET'] ?? 'a-development-secret-of-32-bytes!!',
@@ -171,7 +171,7 @@ test('/health is answered by the gateway itself', async () => {
   the upstream opens first, so the `101` carries its subprotocol and a dead
   upstream is a 502. A slow reader pauses the other side, and past
   `maxBuffered` (1 MiB) both close with 1013.
-- **Spec first.** `@alxia/openapi`'s `matchesSpec` ignores the requests a
+- **Spec first.** `@softistx/alxia-openapi`'s `matchesSpec` ignores the requests a
   proxy forwards by default: `mount` declares no route, and the `all`
   route is reported in `extra` as `ALL /api/*`, a failure only under
   `strict`.
@@ -183,7 +183,7 @@ test('/health is answered by the gateway itself', async () => {
 
 ## Reference
 
-- [`@alxia/proxy`](../../packages/proxy/README.md) and its
+- [`@softistx/alxia-proxy`](../../packages/proxy/README.md) and its
   [guide](../../packages/proxy/docs/README.md): every option, the headers it
   sets and strips, mounting, failures, WebSockets, security
 - [Authenticate requests](authentication.md): the guard before the proxy

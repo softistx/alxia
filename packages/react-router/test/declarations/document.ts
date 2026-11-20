@@ -1,6 +1,6 @@
 // The /document exports behind exported values whose types are inferred: a
 // declaration build must be able to name each one through
-// `@alxia/react-router/document` alone (TS2883 otherwise).
+// `@softistx/alxia-react-router/document` alone (TS2883 otherwise).
 
 import {
 	CspNonceMeta,
@@ -13,7 +13,7 @@ import {
 	type PageLanguageOptions,
 	textDirection,
 	useNonce,
-} from '@alxia/react-router/document';
+} from '@softistx/alxia-react-router/document';
 
 export const root = {
 	Nonce: DocumentNonce,

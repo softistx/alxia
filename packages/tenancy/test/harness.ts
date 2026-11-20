@@ -1,4 +1,8 @@
-import { collectionsOf, coreCollectionsOf, defineModule } from '@alxia/modules';
+import {
+	collectionsOf,
+	coreCollectionsOf,
+	defineModule,
+} from '@softistx/alxia-modules';
 import {
 	connectMongo,
 	defineCollection,

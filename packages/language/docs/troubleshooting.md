@@ -244,7 +244,7 @@ from the annotation, and the app that uses the middleware must then give it,
 before it:
 
 ```ts
-import type { BaseContext } from '@alxia/core';
+import type { BaseContext } from '@softistx/alxia';
 
 const byUser = language({
 	supported: ['en', 'fr'],
@@ -282,7 +282,7 @@ alxia().plugin(auth).use(byUser);
 ```
 
 More on this message in
-[`@alxia/core`'s troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/core/docs/troubleshooting.md#the-plugin-reads--which-this-apps-context-does-not-give-add-the-plugin-or-middleware-that-gives-it-first).
+[`@softistx/alxia`'s troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/core/docs/troubleshooting.md#the-plugin-reads--which-this-apps-context-does-not-give-add-the-plugin-or-middleware-that-gives-it-first).
 
 ### `Types of property 'user' are incompatible`
 
@@ -315,7 +315,7 @@ language({
 ```
 
 More on this message in
-[`@alxia/core`'s troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/core/docs/troubleshooting.md#the-plugin-reads--which-this-apps-context-gives-with-another-type).
+[`@softistx/alxia`'s troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/core/docs/troubleshooting.md#the-plugin-reads--which-this-apps-context-gives-with-another-type).
 
 ### `the plugin's resolve reads its context as any: annotate what it reads, or leave it unannotated`
 
@@ -352,7 +352,7 @@ Or leave it unannotated when it reads only the request:
 `resolve: (ctx) => ctx.request.headers.get('x-preferred-language') ?? undefined`.
 
 More on this message in
-[`@alxia/core`'s troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/core/docs/troubleshooting.md#the-plugins--reads-its-context-as-any-annotate-what-it-reads-or-leave-it-unannotated).
+[`@softistx/alxia`'s troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/core/docs/troubleshooting.md#the-plugins--reads-its-context-as-any-annotate-what-it-reads-or-leave-it-unannotated).
 
 ## Responses
 
@@ -407,7 +407,7 @@ language({
 
 ### A cache serves one language to every visitor
 
-**When:** behind a CDN, a reverse proxy, or `@alxia/cache`, the first
+**When:** behind a CDN, a reverse proxy, or `@softistx/alxia-cache`, the first
 visitor's language is served to everyone after.
 
 **Why:** the response depends on what the middleware read, and a cache keyed
@@ -417,14 +417,14 @@ things still leave a header out:
 
 - what `resolve` reads, unless the `vary` option names it;
 - a middleware that sets `Vary` with
-  `headers.set` instead of `@alxia/core`'s `vary`, which replaces every
+  `headers.set` instead of `@softistx/alxia`'s `vary`, which replaces every
   name before it.
 
 **Fix:** name what `resolve` reads, add to `Vary` rather than setting it,
 and give a cache the same headers:
 
 ```ts
-import { alxia, defineMiddleware, settle, vary, withHeaders } from '@alxia/core';
+import { alxia, defineMiddleware, settle, vary, withHeaders } from '@softistx/alxia';
 
 alxia()
 	.use(
@@ -444,7 +444,7 @@ alxia()
 ```
 
 ```ts
-cache({ ttl: 60, vary: ['accept-language', 'cookie', 'x-preferred-language'] }); // @alxia/cache
+cache({ ttl: 60, vary: ['accept-language', 'cookie', 'x-preferred-language'] }); // @softistx/alxia-cache
 ```
 
 ### `404 {"error":"not_found"}` on `/fr/products`

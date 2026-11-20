@@ -1,4 +1,4 @@
-# @alxia/language documentation
+# @softistx/alxia-language documentation
 
 The [package README](../README.md) is the short version. This folder is
 the long one: every option with its default and an example, how a

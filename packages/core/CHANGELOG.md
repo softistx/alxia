@@ -1,4 +1,6 @@
-# @alxia/core
+# @softistx/alxia
+
+> Released as `@alxia/core` up to the last version below; the package moved to `@softistx/alxia` in the next minor.
 
 ## 0.27.0
 

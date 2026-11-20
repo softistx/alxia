@@ -1,4 +1,4 @@
-# @alxia/cors documentation
+# @softistx/alxia-cors documentation
 
 The [package README](../README.md) is the short version. This folder is
 the long one: every option with its default and an example, what a refused

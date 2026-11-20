@@ -1,5 +1,8 @@
-import type { BaseContext, Empty, Middleware, Next } from '@alxia/core';
-import type { LanguageContext, LanguageOptions } from '@alxia/language';
+import type { BaseContext, Empty, Middleware, Next } from '@softistx/alxia';
+import type {
+	LanguageContext,
+	LanguageOptions,
+} from '@softistx/alxia-language';
 import type { TranslationContext } from '@softistx/i18n';
 
 /** Catalogues by language: `{ en: { greeting: 'Hello {name}' }, fr: … }`. */

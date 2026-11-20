@@ -32,7 +32,9 @@ describe('the minimal template', () => {
 			'check:ci': 'biome ci',
 			verify: 'bun run check:ci && bun run typecheck && bun run test',
 		});
-		expect(Object.keys(manifest.dependencies ?? {})).toEqual(['@alxia/core']);
+		expect(Object.keys(manifest.dependencies ?? {})).toEqual([
+			'@softistx/alxia',
+		]);
 		// No OpenAPI, no code generation, no validator.
 		expect(Object.keys(manifest.devDependencies ?? {})).toEqual([
 			'@biomejs/biome',

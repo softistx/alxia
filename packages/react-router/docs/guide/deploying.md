@@ -10,7 +10,7 @@ no `node_modules`, unless the app keeps a package external with
 ## Docker
 
 The `react-router` template of
-[`@alxia/create`](https://github.com/softistx/alxia/tree/develop/packages/create)
+[`@softistx/alxia-create`](https://github.com/softistx/alxia/tree/develop/packages/create)
 and the [example](https://github.com/softistx/alxia/tree/develop/examples/react-router)
 ship this `Dockerfile`, on Bun's official images: built on `oven/bun:1`,
 Debian's, and run on `oven/bun:1-alpine`, about 130 MB. For an app started from
@@ -69,7 +69,7 @@ startup, where Bun would otherwise fetch it from npm.
   `build/` is JavaScript, which runs the same on both. A native addon
   kept external and built for glibc alone does not load there: put the
   final stage back on `oven/bun:1`
-  ([`@alxia/create`'s troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/create/docs/troubleshooting.md#error--is-linked-against-glibc-dt_needed-libmso6-but-this-bun-build-uses-musl)).
+  ([`@softistx/alxia-create`'s troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/create/docs/troubleshooting.md#error--is-linked-against-glibc-dt_needed-libmso6-but-this-bun-build-uses-musl)).
 - **The server runs as `bun`**, a user with no write access to `/app`.
   Write files to a volume the user owns
   ([troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/troubleshooting.md#eacces-permission-denied-open-app)).
@@ -97,6 +97,6 @@ startup, where Bun would otherwise fetch it from npm.
 stops it once the requests in flight are answered, within
 `shutdownTimeout`, and runs the app's `onStop` hooks. The short route to a liveness probe is
 `createServer({ health: '/health' })`, declared before every middleware;
-give the platform a readiness probe with `@alxia/core`'s `health()`, mounted
+give the platform a readiness probe with `@softistx/alxia`'s `health()`, mounted
 in `beforeAll` on another `path` (`health({ path: '/live' })`: it declares
 `/health` too, which the option already took).

@@ -1,12 +1,12 @@
 # Guide
 
-This page covers what `@alxia/zod` adds to an alxia app: the `zq`
+This page covers what `@softistx/alxia-zod` adds to an alxia app: the `zq`
 coercions, which read the text a request carries as the values a client
 means to send.
 
 ```ts
-import { alxia, validate } from '@alxia/core';
-import { zq } from '@alxia/zod';
+import { alxia, validate } from '@softistx/alxia';
+import { zq } from '@softistx/alxia-zod';
 import { z } from 'zod';
 
 const app = alxia().get(
@@ -280,8 +280,8 @@ through `app.request()`:
 
 ```ts
 // app.ts
-import { alxia, responds, validate } from '@alxia/core';
-import { zq } from '@alxia/zod';
+import { alxia, responds, validate } from '@softistx/alxia';
+import { zq } from '@softistx/alxia-zod';
 import { z } from 'zod';
 
 export const Order = z.object({

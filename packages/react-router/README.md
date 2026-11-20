@@ -1,6 +1,8 @@
-# @alxia/react-router
+# @softistx/alxia-react-router
 
-[alxia](https://www.npmjs.com/package/@alxia/core) as the HTTP server of a
+> Moved from `@alxia/react-router`: see the [migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md).
+
+[alxia](https://www.npmjs.com/package/@softistx/alxia) as the HTTP server of a
 [React Router](https://reactrouter.com) framework app, server rendered,
 under Bun. One Vite plugin and no server file: the pages are served by
 alxia in `react-router dev` and from the build. When you want more,
@@ -13,14 +15,14 @@ middlewares built, typed.
 ### A new app
 
 ```sh
-bun create @alxia my-app --template react-router
+bunx @softistx/alxia-create my-app --template react-router
 cd my-app
 bun dev
 ```
 
-[`@alxia/create`](https://www.npmjs.com/package/@alxia/create) writes React
+[`@softistx/alxia-create`](https://www.npmjs.com/package/@softistx/alxia-create) writes React
 Router's official template with everything below already done: this
-package and `@alxia/core` installed, `alxia()` in `vite.config.ts`, the
+package and `@softistx/alxia` installed, `alxia()` in `vite.config.ts`, the
 `bunfig.toml`, `start` on Bun, Biome, and a `Dockerfile` that builds on
 `oven/bun` and runs `build/` alone on Alpine. Its dependencies are
 moved to the newest releases alxia accepts.
@@ -33,13 +35,13 @@ own app, and make four changes.
 **1. Install** alxia and this package:
 
 ```sh
-bun add @alxia/core @alxia/react-router
+bun add @softistx/alxia @softistx/alxia-react-router
 ```
 
 **2. Add the plugin** to `vite.config.ts`. It can go anywhere in `plugins`:
 
 ```diff
-+import { alxia } from "@alxia/react-router/vite";
++import { alxia } from "@softistx/alxia-react-router/vite";
  import { reactRouter } from "@react-router/dev/vite";
  import tailwindcss from "@tailwindcss/vite";
  import { defineConfig } from "vite";
@@ -76,7 +78,7 @@ server stops at startup with
 
 With the `bunfig.toml` in place, the template's `dev`, `build` and
 `typecheck` scripts are unchanged. alxia's dev helps follow React Router's
-mode, on under `react-router dev`; `bun create @alxia` writes
+mode, on under `react-router dev`; `bunx @softistx/alxia-create` writes
 `NODE_ENV=development react-router dev` as `dev`, so that the app's own
 `Bun.env` reads agree:
 
@@ -91,11 +93,11 @@ After a build, `bunx --bun vite preview` serves that built server through
 Vite's preview server, as `bun run start` would: the pages, `/api`, the
 client's files and the app's middlewares. So does React Router's prerendering.
 
-`@alxia/core` and `react-router` 8 are peers, and `vite` 7 or 8 is an
+`@softistx/alxia` and `react-router` 8 are peers, and `vite` 7 or 8 is an
 optional peer, for `/vite`; `react` 19 is an optional peer, for `/pwa/react`, `/fetcher`, `/lists`, `/navigation` and `/oauth/react`; `jose` 6 is an optional peer, for `/oidc`. The six `workbox-*`
 packages (`workbox-core`, `workbox-expiration`, `workbox-navigation-preload`,
 `workbox-precaching`, `workbox-routing`, `workbox-strategies`) are optional
-peers too, for `/pwa/worker` (the [PWA section](#installable-and-offline-pwa) has the install line). `@alxia/proxy` is an optional peer, for `/mcp` (`bun add @alxia/proxy`); `/mcp` also reads `@alxia/core`'s `MCP_RELAY_PATHS`. `react-hook-form` (7.55 or later) is an optional peer: `SectionForm`, the form `useSectionSave` and `useRowSave` take from `/fetcher`, is the shape of its `useForm()` result. `/errors` imports `react-router`, a required peer that is already installed. The package declares no dependency.
+peers too, for `/pwa/worker` (the [PWA section](#installable-and-offline-pwa) has the install line). `@softistx/alxia-proxy` is an optional peer, for `/mcp` (`bun add @softistx/alxia-proxy`); `/mcp` also reads `@softistx/alxia`'s `MCP_RELAY_PATHS`. `react-hook-form` (7.55 or later) is an optional peer: `SectionForm`, the form `useSectionSave` and `useRowSave` take from `/fetcher`, is the shape of its `useForm()` result. `/errors` imports `react-router`, a required peer that is already installed. The package declares no dependency.
 
 Its `typescript` peer is 6 or 7. The template's TypeScript 5.9 typechecks,
 but `bun add` warns about it; `bun add -d typescript@^6` silences the
@@ -132,15 +134,15 @@ It writes `app/server.ts` (or the file `alxia({ entry })` names):
 `createServer()` with `beforeAll`, `configure` and `getLoadContext`
 commented, and the `Register` declaration. It refuses to overwrite a file
 already there; `--force` overwrites it. Run it from the app's root, once
-`@alxia/react-router` is installed.
+`@softistx/alxia-react-router` is installed.
 
-The examples use `@alxia/logger` (`bun add @alxia/logger`); any middleware
+The examples use `@softistx/alxia-logger` (`bun add @softistx/alxia-logger`); any middleware
 works the same way (`use` the observers first). The Vite plugin picks the file up in dev and in the build:
 
 ```ts
 // app/server.ts
-import { logger } from '@alxia/logger';
-import { createServer } from '@alxia/react-router';
+import { logger } from '@softistx/alxia-logger';
+import { createServer } from '@softistx/alxia-react-router';
 
 const server = createServer({
 	configure: (app) =>
@@ -156,7 +158,7 @@ const server = createServer({
 export default server;
 
 // What alxiaOf(context) reads in the loaders.
-declare module '@alxia/react-router' {
+declare module '@softistx/alxia-react-router' {
 	interface Register {
 		server: typeof server;
 	}
@@ -179,7 +181,7 @@ cookie. It answers `200` `ok` as `text/plain`, with `cache-control: no-store`.
 
 ```ts
 // app/server.ts
-import { createServer } from '@alxia/react-router';
+import { createServer } from '@softistx/alxia-react-router';
 
 // Stand-in for your dependency's ping.
 const db = { ping: async () => true };
@@ -192,18 +194,18 @@ export default createServer({
 ```
 
 `health: '/health'` alone is the same without a check. The probe is
-liveness only, not a `/ready`: it is `@alxia/core`'s `health()` mounted with
+liveness only, not a `/ready`: it is `@softistx/alxia`'s `health()` mounted with
 `format: 'text'` and `ready: false`, so for readiness checks and the JSON
 report mount `health()` itself on another `path`, as below. Being core's
-probe, it is left out by `@alxia/openapi`'s `matchesSpec`
+probe, it is left out by `@softistx/alxia-openapi`'s `matchesSpec`
 (`isHealthRoute`).
 
 To add `/ready` beside the probe, mount core's `health()` in `beforeAll` on
 another path, since `health()` also declares `/health` by default:
 
 ```ts
-import { health } from '@alxia/core';
-import { createServer } from '@alxia/react-router';
+import { health } from '@softistx/alxia';
+import { createServer } from '@softistx/alxia-react-router';
 
 export default createServer({
 	health: '/health', // text liveness, first of all
@@ -226,7 +228,7 @@ declaration above:
 
 ```ts
 // app/routes/home.tsx
-import { type AlxiaArgs, withAlxia } from '@alxia/react-router';
+import { type AlxiaArgs, withAlxia } from '@softistx/alxia-react-router';
 import type { Route } from './+types/home';
 
 export const loader = withAlxia(({ alxia }: Route.LoaderArgs & AlxiaArgs) => {
@@ -243,7 +245,7 @@ action, and for a middleware, whose `next` it passes on.
 `alxiaOf(context)`, in a plain function:
 
 ```ts
-import { alxiaOf } from '@alxia/react-router';
+import { alxiaOf } from '@softistx/alxia-react-router';
 
 export async function action({ context }: Route.ActionArgs) {
 	const { user, log } = alxiaOf(context);
@@ -258,7 +260,7 @@ How each is typed:
   no middleware derives is a compile error;
 - without it, `AlxiaArgs<typeof server>` or `alxiaOf<typeof server>(context)`
   names the server;
-- with neither, by the base `@alxia/core`'s own `Register` names
+- with neither, by the base `@softistx/alxia`'s own `Register` names
   (`context: typeof base`), when the app has one;
 - with none of them, `BaseContext`.
 
@@ -313,11 +315,11 @@ for the types.
 
 ## A CSP nonce
 
-Two headers middlewares from `@alxia/secure-headers`: `pageHeaders` in
+Two headers middlewares from `@softistx/alxia-secure-headers`: `pageHeaders` in
 `configure` for the pages (a policy with a fresh nonce per request, and
 `Cache-Control: private, no-store`), and `secureHeaders` without a policy in
 `beforeAll` for the client's files (`nosniff`, CORP, HSTS), which a
-middleware in `configure` never reaches. `@alxia/react-router/entry` reads the
+middleware in `configure` never reaches. `@softistx/alxia-react-router/entry` reads the
 nonce with `nonceOf(loadContext)`, and React Router puts it on every script it
 renders, so `script-src` needs no `'unsafe-inline'`:
 
@@ -343,7 +345,7 @@ The template has no `entry.server.tsx`; the package's own is one line:
 
 ```ts
 // app/entry.server.tsx
-export { handleRequest as default, streamTimeout } from '@alxia/react-router/entry';
+export { handleRequest as default, streamTimeout } from '@softistx/alxia-react-router/entry';
 ```
 
 To customise the entry, reveal React Router's and add the nonce yourself
@@ -356,7 +358,7 @@ with or without secure-headers: neither package depends on the other. Any
 
 ## The document: nonce and boot scripts
 
-`@alxia/react-router/document` renders the CSP nonce in the root, on the
+`@softistx/alxia-react-router/document` renders the CSP nonce in the root, on the
 server and in the browser, with `react` as its only import. The nonce comes
 from `pageHeaders` ([A CSP nonce](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/csp-nonce.md)).
 The server render provides it around the router; `useNonce()` reads it there,
@@ -372,7 +374,7 @@ import {
 	CspNonceMeta,
 	InlineScript,
 	useNonce,
-} from '@alxia/react-router/document';
+} from '@softistx/alxia-react-router/document';
 import { themeBootScript } from '<your theme library>';
 
 const THEME_BOOT = themeBootScript();
@@ -412,8 +414,8 @@ wraps the router:
 
 ```tsx
 // app/entry.server.tsx (inside handleRequest)
-import { nonceOf } from '@alxia/react-router';
-import { DocumentNonce } from '@alxia/react-router/document';
+import { nonceOf } from '@softistx/alxia-react-router';
+import { DocumentNonce } from '@softistx/alxia-react-router/document';
 import { ServerRouter } from 'react-router';
 
 <DocumentNonce nonce={nonceOf(loadContext)}>
@@ -432,26 +434,26 @@ import { ServerRouter } from 'react-router';
 `createPageLanguage` gives the root the page's language for `<html lang>` and
 a route's `meta`, and `textDirection` the `dir` that goes with it. The server
 side, negotiating the request's language from a cookie and `Accept-Language`,
-is [`@alxia/language`](https://github.com/softistx/alxia/blob/develop/packages/language/README.md):
+is [`@softistx/alxia-language`](https://github.com/softistx/alxia/blob/develop/packages/language/README.md):
 
 ```ts
 // app/server.ts
-import { language } from '@alxia/language';
-import { createServer } from '@alxia/react-router';
+import { language } from '@softistx/alxia-language';
+import { createServer } from '@softistx/alxia-react-router';
 
 const server = createServer({
 	configure: (app) =>
 		app.use(language({ supported: ['en', 'fr', 'ar'], fallback: 'en', order: ['cookie', 'header'] })),
 });
 export default server;
-declare module '@alxia/react-router' {
+declare module '@softistx/alxia-react-router' {
 	interface Register { server: typeof server }
 }
 ```
 
 ```ts
 // app/language.ts: one instance, imported by the root and the routes
-import { createPageLanguage } from '@alxia/react-router/document';
+import { createPageLanguage } from '@softistx/alxia-react-router/document';
 
 export const { pageLanguage, metaLanguage, chooseLanguage, useChosenLanguage } =
 	createPageLanguage({ languages: ['en', 'fr', 'ar'], fallback: 'en' });
@@ -459,8 +461,8 @@ export const { pageLanguage, metaLanguage, chooseLanguage, useChosenLanguage } =
 
 ```tsx
 // app/root.tsx
-import { type AlxiaArgs, withAlxia } from '@alxia/react-router';
-import { textDirection } from '@alxia/react-router/document';
+import { type AlxiaArgs, withAlxia } from '@softistx/alxia-react-router';
+import { textDirection } from '@softistx/alxia-react-router/document';
 import { useRouteLoaderData } from 'react-router';
 import { metaLanguage, pageLanguage, useChosenLanguage } from './language';
 import type { Route } from './+types/root';
@@ -507,7 +509,7 @@ export const meta: Route.MetaFunction = ({ matches }) => [
 
 ## The entry
 
-`@alxia/react-router/entry` is `entry.server.tsx` for an app on Bun, server
+`@softistx/alxia-react-router/entry` is `entry.server.tsx` for an app on Bun, server
 only: it streams the shell, waits for the whole page for a bot and in SPA
 mode, answers HEAD with no body, and gives the router the response's CSP
 nonce (`nonceOf`) and `DocumentNonce`. It renders with the web stream
@@ -516,7 +518,7 @@ renderer, so no `@react-router/node` and no `node:stream`. `react-dom` and
 
 ```tsx
 // app/entry.server.tsx
-export { handleRequest as default, streamTimeout } from '@alxia/react-router/entry';
+export { handleRequest as default, streamTimeout } from '@softistx/alxia-react-router/entry';
 ```
 
 To change `streamTimeout`, the nonce, the bot check or the error report,
@@ -532,7 +534,7 @@ A `ws` route in `configure` connects under `react-router dev`, under
 
 ```ts
 // app/server.ts
-import { createServer } from '@alxia/react-router';
+import { createServer } from '@softistx/alxia-react-router';
 
 export default createServer({
 	configure: (app) =>
@@ -557,9 +559,9 @@ edit to the server is used from the next connection. An action's
 
 ```ts
 // app/server.ts
-import { trustProxy } from '@alxia/core';
-import { logger } from '@alxia/logger';
-import { createServer } from '@alxia/react-router';
+import { trustProxy } from '@softistx/alxia';
+import { logger } from '@softistx/alxia-logger';
+import { createServer } from '@softistx/alxia-react-router';
 import { greetingContext } from './context'; // createContext<string>('unset'), in app/context.ts
 
 export default createServer({
@@ -608,8 +610,8 @@ compresses. [More](https://github.com/softistx/alxia/blob/develop/packages/react
 ## Leaving the pages out of `matchesSpec`
 
 An API under `/api`, spec first, is checked against its OpenAPI document
-by [`@alxia/openapi`](https://www.npmjs.com/package/@alxia/openapi)'s
-`matchesSpec` (`bun add -d @alxia/openapi`), which reads `app.routes`. The
+by [`@softistx/alxia-openapi`](https://www.npmjs.com/package/@softistx/alxia-openapi)'s
+`matchesSpec` (`bun add -d @softistx/alxia-openapi`), which reads `app.routes`. The
 catch-all and the client's files are routes too, and no operation of the
 document: left alone, they only come back as `extra`, and `strict: true`
 makes them fail:
@@ -617,8 +619,8 @@ makes them fail:
 ```ts
 // app/server.test.ts
 import { test } from 'bun:test';
-import { matchesSpec } from '@alxia/openapi';
-import { isReactRouterRoute } from '@alxia/react-router';
+import { matchesSpec } from '@softistx/alxia-openapi';
+import { isReactRouterRoute } from '@softistx/alxia-react-router';
 import type { ServerBuild } from 'react-router';
 import { operations } from './generated/alxia';
 import server from './server';
@@ -653,7 +655,7 @@ build, it adds:
 
 ```ts
 // app/server.ts: Bun's modules, bundled as they are
-import { createServer } from '@alxia/react-router';
+import { createServer } from '@softistx/alxia-react-router';
 import { Database } from 'bun:sqlite';
 
 const db = new Database(':memory:');
@@ -688,7 +690,7 @@ has each option and why.
 ## Docker
 
 A multi-stage `Dockerfile` on Bun's official images, built on Debian's
-and run on Alpine's, as `@alxia/create`'s
+and run on Alpine's, as `@softistx/alxia-create`'s
 `react-router` template ships it. For an app from `create-react-router`,
 it replaces the template's, which runs on Node. The build is
 self-contained, so the image holds `build/` alone, no `node_modules`:
@@ -722,7 +724,7 @@ has the commented file, and what to copy for a package left external.
 
 ## Installable and offline (PWA)
 
-`@alxia/react-router/pwa` holds what an installable app shares and that has
+`@softistx/alxia-react-router/pwa` holds what an installable app shares and that has
 no UI: the service worker's contract, which requests it caches and which
 responses it may store, the precache list read from a build, the
 registration and update notice, the web app manifest, and the cleaning at
@@ -748,14 +750,14 @@ bun add -d workbox-core workbox-expiration workbox-navigation-preload workbox-pr
 ```ts
 // file: app/pwa-contract.ts
 // Shared by the worker and the page: every cache is named `my-app-<kind>-<version>`.
-import { defineWorkerContract } from '@alxia/react-router/pwa';
+import { defineWorkerContract } from '@softistx/alxia-react-router/pwa';
 
 export const workerContract = defineWorkerContract({ cachePrefix: 'my-app' });
 ```
 
 ```ts
 // file: app/service-worker.ts
-import { startWorker } from '@alxia/react-router/pwa/worker';
+import { startWorker } from '@softistx/alxia-react-router/pwa/worker';
 import { workerContract } from './pwa-contract';
 
 startWorker({ contract: workerContract });
@@ -763,8 +765,8 @@ startWorker({ contract: workerContract });
 
 ```tsx
 // file: app/root.tsx
-import { manifestHref } from '@alxia/react-router/pwa';
-import { useServiceWorker } from '@alxia/react-router/pwa/react';
+import { manifestHref } from '@softistx/alxia-react-router/pwa';
+import { useServiceWorker } from '@softistx/alxia-react-router/pwa/react';
 import { Outlet } from 'react-router';
 
 // The browser reads the manifest to offer the install.
@@ -781,14 +783,14 @@ export default function App() {
 
 ```ts
 // file: app/server.ts
-import { createServer } from '@alxia/react-router';
+import { createServer } from '@softistx/alxia-react-router';
 import {
 	MANIFEST_HEADERS,
 	MANIFEST_PATH,
 	SERVICE_WORKER_URL,
 	webAppManifest,
-} from '@alxia/react-router/pwa';
-import { noCache } from '@alxia/react-router/pwa/server';
+} from '@softistx/alxia-react-router/pwa';
+import { noCache } from '@softistx/alxia-react-router/pwa/server';
 
 // beforeAll runs before the client's files: the worker's script is
 // revalidated. The manifest is a route, served with its own headers.
@@ -852,7 +854,7 @@ For a build pipeline of your own, `buildWorker` from `/pwa/build` does what
 
 ```ts
 // file: scripts/build-worker.ts
-import { buildWorker } from '@alxia/react-router/pwa/build';
+import { buildWorker } from '@softistx/alxia-react-router/pwa/build';
 
 await buildWorker({ file: 'app/service-worker.ts' });
 ```
@@ -863,14 +865,14 @@ banner and the rest.
 
 ## An API's refusals, worded for the page
 
-`@alxia/react-router/errors` has no UI; its one runtime import is `react-router`, never `@alxia/core`. It
+`@softistx/alxia-react-router/errors` has no UI; its one runtime import is `react-router`, never `@softistx/alxia`. It
 holds the shape of a GraphQL API's refusal, declared structurally (no `@nxgt/graphql-client` at
 runtime), a REST API's RFC 9457 problem reply (`problemError`), the request id an API echoes, the page a request is for, the
 catalogue of the API's messages an app keeps, the words of a form's checks,
 the provider that fills the catalogue in the browser, the wording of a refusal, the loaders and actions that answer with it, the JSON actions (CSRF check) with their fetcher hook, and what a failed call to the API becomes (`apiCallFailure`):
 
 ```ts
-import { isApiErrorLike, nextOf, requestIdOf } from '@alxia/react-router/errors';
+import { isApiErrorLike, nextOf, requestIdOf } from '@softistx/alxia-react-router/errors';
 
 export function describe(error: unknown, request: Request) {
 	return isApiErrorLike(error)
@@ -889,7 +891,7 @@ import {
 	ApiMessagesProvider,
 	apiCodeResolver,
 	createApiMessages,
-} from '@alxia/react-router/errors';
+} from '@softistx/alxia-react-router/errors';
 
 type Language = 'en' | 'fr';
 
@@ -913,7 +915,7 @@ export const provider = ApiMessagesProvider({
 A failed call is worded in the page's language by `createApiErrors`:
 
 ```ts
-import { createApiErrors } from '@alxia/react-router/errors';
+import { createApiErrors } from '@softistx/alxia-react-router/errors';
 import { apiMessages } from './api-messages';
 
 export const apiErrors = createApiErrors<'en' | 'fr'>({
@@ -929,7 +931,7 @@ A loader throws the API's error as a route error, with the call's request id
 for the error page; an action answers a refusal as data:
 
 ```ts
-import { errorRequestId, routeError } from '@alxia/react-router/errors';
+import { errorRequestId, routeError } from '@softistx/alxia-react-router/errors';
 import { apiErrors } from './api-errors';
 
 // In a loader's catch: a 401, 403, 404 or 503 ApiError becomes a route error.
@@ -953,7 +955,7 @@ A caught `data(body, { status })` value or `Response` (what `oauthConsent`'s act
 recognised with `isRouteRefusal(value)`, and `routeRefusalStatus(value)` reads its status:
 
 ```ts
-import { routeRefusalStatus } from '@alxia/react-router/errors';
+import { routeRefusalStatus } from '@softistx/alxia-react-router/errors';
 
 export const signedOut = (value: unknown) => routeRefusalStatus(value) === 401;
 ```
@@ -961,7 +963,7 @@ export const signedOut = (value: unknown) => routeRefusalStatus(value) === 401;
 JSON actions refuse a post from another site, and read a Standard Schema's input:
 
 ```ts
-import { jsonActions, useJsonFetcher } from '@alxia/react-router/errors';
+import { jsonActions, useJsonFetcher } from '@softistx/alxia-react-router/errors';
 import { z } from 'zod';
 
 // Behind a TLS proxy named with createServer({ proxy }), nothing to set; else: origin: () => process.env.APP_ORIGIN
@@ -980,7 +982,7 @@ A call that failed is turned into what a loader throws, and logged with the API'
 (your own `execute` calls it in its `catch`):
 
 ```ts
-import { apiCallFailure, operationName } from '@alxia/react-router/errors';
+import { apiCallFailure, operationName } from '@softistx/alxia-react-router/errors';
 import type { DocumentNode } from 'graphql';
 
 export function failed(error: unknown, document: DocumentNode, requestId?: string, signal?: AbortSignal) {
@@ -994,7 +996,7 @@ middleware awaits `freshAll()`, its loader returns `clientMessages()` and
 `server.ts` calls `warm()`:
 
 ```ts
-import { createErrorCatalogue } from '@alxia/react-router/errors';
+import { createErrorCatalogue } from '@softistx/alxia-react-router/errors';
 import { apiMessages } from './api-messages';
 
 export const catalogue = createErrorCatalogue<'en' | 'fr'>({
@@ -1023,14 +1025,14 @@ has the rest.
 
 An app that renders its pages and calls a GraphQL API that signs users in
 with `@softistx/janus` keeps the API's token in its own HttpOnly cookie.
-`@alxia/react-router/session` holds that session's server side, built on
+`@softistx/alxia-react-router/session` holds that session's server side, built on
 `/errors`; `/session/react` holds the page's hooks around it (`useSignOut`, `useLinkParam`, `useLinkFragment`,
 `useCodeField`); `/session/model` imports nothing and is safe in a component.
 `/session` and `/session/model` add no peer; `/session/react` needs `react`, an optional peer.
 
 ```ts
 // app/session.server.ts
-import { sessionCookies, signInFlow } from '@alxia/react-router/session';
+import { sessionCookies, signInFlow } from '@softistx/alxia-react-router/session';
 import { errors, json } from './errors.server'; // createApiErrors, jsonActions
 import { SignOutMutation, execute } from './api.server';
 
@@ -1076,7 +1078,7 @@ bucket that delays rather than locks, and a cap on concurrent password
 hashes. It is per process.
 
 ```ts
-import { createSignInThrottle } from '@alxia/react-router/session';
+import { createSignInThrottle } from '@softistx/alxia-react-router/session';
 
 const throttle = createSignInThrottle({ max: 5, windowMs: 15 * 60_000 });
 
@@ -1110,7 +1112,7 @@ if (delay > 0) await Bun.sleep(delay);
 
 ## A GraphQL subscription for the browser
 
-`@alxia/react-router/subscription` exposes subscriptions of your API to the
+`@softistx/alxia-react-router/subscription` exposes subscriptions of your API to the
 browser through a resource route, without giving it the token or a way to
 write its own document. `allow` maps each operation name to the document the
 server sends for it; the client names an operation and sends variables, and
@@ -1122,11 +1124,11 @@ connections mode, so `graphql-sse` works against it. It imports nothing and adds
 
 ```ts
 // app/routes/events.ts
-import { alxiaOf } from '@alxia/react-router';
+import { alxiaOf } from '@softistx/alxia-react-router';
 import {
 	createSubscriptionProxy,
 	type SubscriptionArgs,
-} from '@alxia/react-router/subscription';
+} from '@softistx/alxia-react-router/subscription';
 import { print } from 'graphql';
 import type { RouterContextProvider } from 'react-router';
 import { RoomEventsDocument } from '../generated/graphql';
@@ -1155,7 +1157,7 @@ for the rules, the options and the errors.
 
 ### Keep it alive in the page: `useLiveSubscription`
 
-`@alxia/react-router/subscription/react` is the browser side. It wraps
+`@softistx/alxia-react-router/subscription/react` is the browser side. It wraps
 `useSubscription` of `@nxgt/graphql-client/react` (an optional peer, `^0.7.0`,
 under a `GraphQLProvider`) and owns what a long-lived stream needs: reconnect
 with a growing wait (1 s doubling to 30 s), a stop on a 401 or any 4xx repeating
@@ -1164,7 +1166,7 @@ version seen per key dropped, and a debounced revalidate after every reopen but
 the first (nothing is replayed).
 
 ```tsx
-import { useLiveSubscription } from '@alxia/react-router/subscription/react';
+import { useLiveSubscription } from '@softistx/alxia-react-router/subscription/react';
 import { useRevalidator } from 'react-router';
 
 function Room({ id }: { id: string }) {
@@ -1189,23 +1191,23 @@ nothing. See the [subscription guide](https://github.com/softistx/alxia/blob/dev
 
 ## An API's MCP and OAuth endpoints on the app's origin
 
-`@alxia/react-router/mcp` serves the API's MCP server and its OAuth endpoints
+`@softistx/alxia-react-router/mcp` serves the API's MCP server and its OAuth endpoints
 on the app's own origin, so an MCP client only ever talks to the BFF.
 `mcpRelay` is a `beforeAll` plugin: it relays `/mcp`, `/oauth/authorize`,
 `/oauth/token`, `/oauth/register`, `/oauth/revoke`,
 `/.well-known/oauth-authorization-server` and
 `/.well-known/oauth-protected-resource/mcp` to the API. `/oauth/consent` (your
-consent route) and every other path stay the app's. The list is `MCP_RELAY_PATHS` of `@alxia/core`, which the API can guard with
+consent route) and every other path stay the app's. The list is `MCP_RELAY_PATHS` of `@softistx/alxia`, which the API can guard with
 `requireProxySecret` so it accepts them from the relay alone ([MCP guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/mcp.md#let-the-api-accept-them-from-the-relay-alone)).
 
-The relay runs on `@alxia/proxy`, an optional peer the app installs:
-`bun add @alxia/proxy` (without it, see
-[Cannot find package '@alxia/proxy'](./docs/troubleshooting.md#error-cannot-find-package-alxiaproxy-from-alxiareact-routerdistmcpindexjs)).
+The relay runs on `@softistx/alxia-proxy`, an optional peer the app installs:
+`bun add @softistx/alxia-proxy` (without it, see
+[Cannot find package '@softistx/alxia-proxy'](./docs/troubleshooting.md#error-cannot-find-package-softistxalxia-proxy-from-softistxalxia-react-routerdistmcpindexjs)).
 
 ```ts
 // app/server.ts
-import { createServer } from '@alxia/react-router';
-import { mcpRelay } from '@alxia/react-router/mcp';
+import { createServer } from '@softistx/alxia-react-router';
+import { mcpRelay } from '@softistx/alxia-react-router/mcp';
 
 export default createServer({
 	beforeAll: (app) =>
@@ -1250,7 +1252,7 @@ See the [MCP relay guide](https://github.com/softistx/alxia/blob/develop/package
 
 ### Media through the BFF
 
-`@alxia/react-router/media` serves and uploads the API's `@alxia/media` files
+`@softistx/alxia-react-router/media` serves and uploads the API's `@softistx/alxia-media` files
 on the app's own origin: the browser never calls the API or the bucket.
 `proxyMediaRead` (`GET`, `HEAD`) and `proxyMediaWrite` (`PUT`, `DELETE`) are the
 `loader` and `action` of a `/media/*` resource route. It checks the request is
@@ -1258,12 +1260,12 @@ same-site, sends the session's Bearer (never the browser's cookie, Authorization
 or API key), answers a `413` for an upload that declares more than the kind's
 `maxBytes` before calling the API, streams both bodies, forwards `Range`,
 `If-None-Match` and `If-Range`, and passes the API's status and headers through.
-A write needs a session (`getToken`, else 401). Opt-in: `onRefusal` / `onSuccess` to word the answers, `forwardQuery` to pass query parameters to the API, `requireHeaders` to demand a header on writes (403 `header_required`). It imports nothing. The page uploads with `uploadMedia` from `@alxia/react-router/media/client` (progress, abort, typed refusals). Do not apply a `Cache-Control: no-store` middleware to `/media`.
+A write needs a session (`getToken`, else 401). Opt-in: `onRefusal` / `onSuccess` to word the answers, `forwardQuery` to pass query parameters to the API, `requireHeaders` to demand a header on writes (403 `header_required`). It imports nothing. The page uploads with `uploadMedia` from `@softistx/alxia-react-router/media/client` (progress, abort, typed refusals). Do not apply a `Cache-Control: no-store` middleware to `/media`.
 
 ```ts
 // app/routes.ts: route('media/*', 'routes/media.ts')
 // app/routes/media.ts
-import { proxyMediaRead, proxyMediaWrite, type MediaProxyOptions } from '@alxia/react-router/media';
+import { proxyMediaRead, proxyMediaWrite, type MediaProxyOptions } from '@softistx/alxia-react-router/media';
 import type { ActionFunctionArgs, LoaderFunctionArgs } from 'react-router';
 
 declare function sessionToken(request: Request): string | null;
@@ -1281,7 +1283,7 @@ export const action = (args: ActionFunctionArgs) => proxyMediaWrite(args, option
 Opt-in extras on the same `options`:
 
 ```ts
-import type { MediaProxyOptions } from '@alxia/react-router/media';
+import type { MediaProxyOptions } from '@softistx/alxia-react-router/media';
 
 const extras: Partial<MediaProxyOptions> = {
 	forwardQuery: ['x', 'y', 'size'], // PUT /media/avatars?x=10&y=20&size=256 reaches the API
@@ -1297,12 +1299,12 @@ See the [media guide](https://github.com/softistx/alxia/blob/develop/packages/re
 
 A design system that renders its links through a component of its own (a
 `LinkComponentProvider`) hands it an `href`, while React Router's `Link` takes
-`to`. `@alxia/react-router/link` (`react` and `react-router` are its only
+`to`. `@softistx/alxia-react-router/link` (`react` and `react-router` are its only
 imports) exports the adapter, so no app copies it:
 
 ```tsx
 // app/root.tsx
-import { RouterLink } from '@alxia/react-router/link';
+import { RouterLink } from '@softistx/alxia-react-router/link';
 
 <LinkComponentProvider component={RouterLink}>
 	<Outlet />
@@ -1312,12 +1314,12 @@ import { RouterLink } from '@alxia/react-router/link';
 ## A fetcher's fresh answer
 
 A keyed fetcher outlives its page, so a `useEffect` on its data replays an
-earlier visit's answer on remount. `@alxia/react-router/fetcher` (`react` and
+earlier visit's answer on remount. `@softistx/alxia-react-router/fetcher` (`react` and
 `react-router` are its imports) calls your handler once per new answer:
 
 ```tsx
-import { useJsonFetcher } from '@alxia/react-router/errors';
-import { useFetcherAnswer } from '@alxia/react-router/fetcher';
+import { useJsonFetcher } from '@softistx/alxia-react-router/errors';
+import { useFetcherAnswer } from '@softistx/alxia-react-router/fetcher';
 
 const { fetcher } = useJsonFetcher<typeof action>('save');
 const answer = useFetcherAnswer(fetcher, (result) => toast(result.message));
@@ -1328,8 +1330,8 @@ To react only when a write succeeded (close the dialog that sent it), `useFetche
 To await one submission's answer as a Promise (a confirm dialog whose `onConfirm` stays open and shows the error until it settles), `useFetcherPromise` resolves with the next new answer, or rejects with an `Error` when your `refusal(answer)` returns a message:
 
 ```tsx
-import { useJsonFetcher } from '@alxia/react-router/errors';
-import { useFetcherPromise } from '@alxia/react-router/fetcher';
+import { useJsonFetcher } from '@softistx/alxia-react-router/errors';
+import { useFetcherPromise } from '@softistx/alxia-react-router/fetcher';
 
 const { fetcher, post } = useJsonFetcher<typeof action>('delete');
 const run = useFetcherPromise(fetcher, {
@@ -1344,7 +1346,7 @@ after a pause, from a minimum length, the previous answer kept (`stale`) until
 the new one lands, and a retry:
 
 ```tsx
-import { useDebouncedFetcher } from '@alxia/react-router/fetcher';
+import { useDebouncedFetcher } from '@softistx/alxia-react-router/fetcher';
 
 const { data, stale, state, retry } = useDebouncedFetcher<Found>(
 	typed,
@@ -1361,7 +1363,7 @@ import {
 	useRevalidateOnFocus,
 	useVisibleInterval,
 	useVisibleRevalidation,
-} from '@alxia/react-router/fetcher';
+} from '@softistx/alxia-react-router/fetcher';
 
 // inside a component: the route's loaders, every minute
 useVisibleRevalidation(60_000);
@@ -1408,13 +1410,13 @@ opened on. See the [fetcher guide](https://github.com/softistx/alxia/blob/develo
 
 ## Flow docs per role and a help panel
 
-`@alxia/react-router/help` loads the flows an app documents per role
+`@softistx/alxia-react-router/help` loads the flows an app documents per role
 (`docs/flows/<name>.<lang>.md`, a front-matter and one `##` section per step,
 four WebP captures per screenshot) and answers the ones for the current screen.
 
 ```ts no-check
 // app/help.ts
-import { loadHelpFlows } from '@alxia/react-router/help';
+import { loadHelpFlows } from '@softistx/alxia-react-router/help';
 
 export const help = loadHelpFlows({
 	docs: import.meta.glob('/docs/flows/*.md', { query: '?raw', import: 'default', eager: true }),
@@ -1433,7 +1435,7 @@ open (headless: the button and the sheet are yours), and `useGuideRole` is the
 state of a role guide reader:
 
 ```tsx no-check
-import { HelpPanel } from '@alxia/react-router/help';
+import { HelpPanel } from '@softistx/alxia-react-router/help';
 
 <HelpPanel
 	load={() => import('./help').then((m) => m.bundle)}
@@ -1452,12 +1454,12 @@ has the complete example and the [role guide](https://github.com/softistx/alxia/
 
 ## A list whose state is the URL
 
-`@alxia/react-router/lists` (`react` and `react-router` are its only imports; every hook renders on the server)
+`@softistx/alxia-react-router/lists` (`react` and `react-router` are its only imports; every hook renders on the server)
 holds the three hooks a search, filters and a "load more" button need.
 
 ```tsx
 // app/routes/users.tsx
-import { usePagedRows, useSameRouteLoading, useSearchChange } from '@alxia/react-router/lists';
+import { usePagedRows, useSameRouteLoading, useSearchChange } from '@softistx/alxia-react-router/lists';
 import type { Route } from './+types/users';
 
 const USERS = Array.from({ length: 45 }, (_, i) => `user ${i + 1}`);
@@ -1502,7 +1504,7 @@ export default function Users({ loaderData }: Route.ComponentProps) {
 The loader answers `?after=<cursor>` with the next page. A loader that throws on a cursor request lands on the route's `ErrorBoundary`; wrap the read in `orFailed(after, run)` to keep the rows and offer a retry instead:
 
 ```ts
-import { orFailed } from '@alxia/react-router/lists';
+import { orFailed } from '@softistx/alxia-react-router/lists';
 
 export function loader({ request }: Route.LoaderArgs) {
 	const url = new URL(request.url);
@@ -1514,7 +1516,7 @@ export function loader({ request }: Route.LoaderArgs) {
 Numbered pages (`?page=3`) over a GraphQL connection paged by cursor: `connectionPage` walks the cursors on the server, keeps `first` under the API's cap and gives the last page when the address asks for one past it:
 
 ```ts
-import { connectionPage } from '@alxia/react-router/lists';
+import { connectionPage } from '@softistx/alxia-react-router/lists';
 
 export async function loader({ request }: Route.LoaderArgs) {
 	const asked = Number(new URL(request.url).searchParams.get('page') ?? 1);
@@ -1533,7 +1535,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 A loader that only needs a connection's rows reads them with `nodesOf`: the nodes of `edges { node }` in order, `[]` when the connection is `null` (a refused or missing read):
 
 ```ts
-import { nodesOf } from '@alxia/react-router/lists';
+import { nodesOf } from '@softistx/alxia-react-router/lists';
 
 export async function loader() {
 	const { items } = await api.items({ first: 50 }); // { edges: { node: Item }[] } | null
@@ -1543,10 +1545,10 @@ export async function loader() {
 
 ## Focus and fade on navigation
 
-`@alxia/react-router/navigation` (`react` and `react-router` are its only imports; both hooks render on the server).
+`@softistx/alxia-react-router/navigation` (`react` and `react-router` are its only imports; both hooks render on the server).
 
 ```tsx
-import { useFocusOnNavigate, useRouteTransition } from '@alxia/react-router/navigation';
+import { useFocusOnNavigate, useRouteTransition } from '@softistx/alxia-react-router/navigation';
 
 const headingRef = useFocusOnNavigate(); // <h1 ref={headingRef}>
 const { pathname, transitioning } = useRouteTransition(); // <div key={pathname} className={transitioning ? 'fade-in' : undefined}>
@@ -1557,15 +1559,15 @@ See the
 
 ## The consent screen of an OAuth server
 
-`@alxia/react-router/oauth` (the server side, `react-router` its only package import) and `@alxia/react-router/oauth/react`
+`@softistx/alxia-react-router/oauth` (the server side, `react-router` its only package import) and `@softistx/alxia-react-router/oauth/react`
 (the hook, `react` and `react-router`) hold the decision logic of the screen where a viewer allows or denies an OAuth
 client, over the GraphQL of `@softistx/janus-oauth/graphql`. You pass the three calls as functions; the card and its words stay yours.
 
 ```tsx
 // app/routes/oauth/consent.tsx
-import { alxiaOf } from '@alxia/react-router';
-import { consentShouldRevalidate, oauthConsent } from '@alxia/react-router/oauth';
-import { useConsent } from '@alxia/react-router/oauth/react';
+import { alxiaOf } from '@softistx/alxia-react-router';
+import { consentShouldRevalidate, oauthConsent } from '@softistx/alxia-react-router/oauth';
+import { useConsent } from '@softistx/alxia-react-router/oauth/react';
 import type { Route } from './+types/consent';
 
 const consent = oauthConsent({
@@ -1615,7 +1617,7 @@ The account's connected apps use `oauthGrants`: `list(ctx)` answers the grants n
 `revoke(ctx, id)` answers `revoked`, `already-revoked` (the API no longer knows it) or `step-up`.
 
 ```ts
-import { oauthGrants } from '@alxia/react-router/oauth';
+import { oauthGrants } from '@softistx/alxia-react-router/oauth';
 
 const grants = oauthGrants({
 	list: async (caller) => (await execute(ConnectedAppsQuery, {}, caller)).connectedApps,
@@ -1628,14 +1630,14 @@ const { status } = await grants.revoke(caller, apps[0].id); // 'revoked' | 'alre
 
 ## A user's API keys
 
-`@alxia/react-router/api-keys` (`react-router` is its only import) lists a user's API keys, creates one behind a step-up and
+`@softistx/alxia-react-router/api-keys` (`react-router` is its only import) lists a user's API keys, creates one behind a step-up and
 revokes one. A creation answers the secret once, `no-store`; a revocation of a key the API no longer knows counts as done.
 
 ```ts
 // app/routes/account/keys.tsx
-import { alxiaOf } from '@alxia/react-router';
-import { apiKeys } from '@alxia/react-router/api-keys';
-import { jsonActions } from '@alxia/react-router/errors';
+import { alxiaOf } from '@softistx/alxia-react-router';
+import { apiKeys } from '@softistx/alxia-react-router/api-keys';
+import { jsonActions } from '@softistx/alxia-react-router/errors';
 import type { Route } from './+types/keys';
 
 const keys = apiKeys({
@@ -1657,7 +1659,7 @@ The page replays a refused creation with `useStepUpReplay` and shows the secret 
 
 ## A relying party of an external OpenID Connect issuer
 
-`@alxia/react-router/oidc` signs users in with an issuer you do not own (Keycloak, Authentik, Google, Entra): authorization
+`@softistx/alxia-react-router/oidc` signs users in with an issuer you do not own (Keycloak, Authentik, Google, Entra): authorization
 code with PKCE (S256), state and nonce in a short-lived `__Host-` challenge cookie, cached discovery, the code exchange
 (`client_secret_basic` for a confidential client), the id token validated against the issuer's JWKS (`iss`, `aud`, `exp`,
 `nonce`, signature; `jose` is an optional peer: `bun add jose`), a sealed `__Host-` token cookie, a single-flight refresh
@@ -1665,7 +1667,7 @@ and RP-initiated logout.
 
 ```ts
 // app/oidc.server.ts
-import { oidcClient } from '@alxia/react-router/oidc';
+import { oidcClient } from '@softistx/alxia-react-router/oidc';
 
 export const oidc = oidcClient({
 	issuer: 'https://id.example.com',
@@ -1713,7 +1715,7 @@ with your answer, they carry the refreshed cookie. See the
   finished page, never a stream. Send a browser's `user-agent`. [More](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/troubleshooting.md#a-streamed-page-arrives-in-one-piece)
 - **An index route's action is `POST /?index`**; `POST /` gets React
   Router's 405. [More](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/troubleshooting.md#you-made-a-post-request-to--but-did-not-provide-an-action-for-route-root-so-there-is-no-way-to-handle-the-request)
-- **`@alxia/secure-headers`' default policy blocks the page's scripts**
+- **`@softistx/alxia-secure-headers`' default policy blocks the page's scripts**
   and forms: give the pages a policy of their own, with `nonce: true` and
   `nonceOf` in `entry.server.tsx` rather than `'unsafe-inline'`. [More](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/troubleshooting.md#refused-to-execute-inline-script-because-it-violates-the-following-content-security-policy-directive-default-src-none)
 - **Under `react-router dev`, `page()` is not served**, and an HTTP
@@ -1727,7 +1729,7 @@ with your answer, they carry the refreshed cookie. See the
 
 | export | |
 | --- | --- |
-| `createServer(options?)`, `ServerHealth` | the server of `app/server.ts`. `health` (a path or `{ path, check, timeout }`: a liveness probe declared first, in text), `beforeAll`, `configure`, `getLoadContext`, `proxy` (`alxia({ proxy })`'s, `trustProxy(…)` from `@alxia/core`), `build`, `mode`, `client`, `precompressed`, `listen`, `onListen` |
+| `createServer(options?)`, `ServerHealth` | the server of `app/server.ts`. `health` (a path or `{ path, check, timeout }`: a liveness probe declared first, in text), `beforeAll`, `configure`, `getLoadContext`, `proxy` (`alxia({ proxy })`'s, `trustProxy(…)` from `@softistx/alxia`), `build`, `mode`, `client`, `precompressed`, `listen`, `onListen` |
 | `ServerOptions<Before, App>` | its options |
 | `ReactRouterServer<App>` | what it returns: `create(wiring)` makes the app, `start(app)` listens |
 | `ServerWiring` | what `create` takes: `build`, `mode`, `client` |
@@ -1739,7 +1741,7 @@ with your answer, they carry the refreshed cookie. See the
 | `AlxiaContextOf<App>` | what `alxiaOf<App>(context)` returns: the app's context and the catch-all's `route` |
 | `ProviderLike` | what `alxiaOf` and `nonceOf` take: any React Router context provider's `get`, the generated route types' included |
 | `Register` | the interface to augment with `server: typeof server` |
-| `RegisteredApp` | the app `alxiaOf` reads with no type argument: the registered server's, else the one `@alxia/core`'s `Register` names, else a fresh app |
+| `RegisteredApp` | the app `alxiaOf` reads with no type argument: the registered server's, else the one `@softistx/alxia`'s `Register` names, else a fresh app |
 | `RegisteredOf<R, Core?>` | the app a `Register`-shaped interface names: its server's, `InvalidRegister`, or with no server `Core`, by default core's `RegisteredBase` |
 | `InvalidRegister` | what a `Register` naming neither a server nor an app reads as: every key of the app's own a compile error |
 | `AppOf<Server>` | the app a server makes |
@@ -1749,14 +1751,14 @@ with your answer, they carry the refreshed cookie. See the
 | `ReactRouterOptions<Ctx>` | its options |
 | `isReactRouterRoute(route)` | whether this package declared a route, for `matchesSpec`'s `exclude` |
 
-From `@alxia/react-router/vite`:
+From `@softistx/alxia-react-router/vite`:
 
 | export | |
 | --- | --- |
 | `alxia(options?)` | the Vite plugin, for `react-router dev`, `react-router build` and `vite preview`, building the server for Bun. `entry` is the server file: `app/server.ts` by default, or the default server when there is none. `worker` is the service worker built after `react-router build`: `app/service-worker.ts` by default when it exists, a file, `AlxiaWorkerOptions`, or `false`. `precompress` writes the `.br` and `.gz` copies of the client build: on by default, `false`, or `PrecompressOptions` (`minSize`). `allowedHosts` adds hostnames to Vite's `server.allowedHosts` and `preview.allowedHosts` (also `DEV_ALLOWED_HOSTS`, comma-separated); see [Dev tunnels](#dev-tunnels-and-other-hostnames) |
 | `AlxiaOptions`, `AlxiaWorkerOptions`, `PrecompressOptions` | its options, the worker's (`buildWorker()`'s but `root`, `client` and `file`, which is optional) |
 
-From `@alxia/react-router/pwa`:
+From `@softistx/alxia-react-router/pwa`:
 
 | export | |
 | --- | --- |
@@ -1786,7 +1788,7 @@ From `@alxia/react-router/pwa`:
 | `manifestHref(language, path?)` | the manifest's URL for a page: `/manifest.webmanifest?lang=fr` |
 | `manifestLanguage(url, supported, fallback)` | `?lang=` when it is one of `supported`, else `fallback` |
 
-From `@alxia/react-router/pwa/react` (`react`, an optional peer, is its only package import):
+From `@softistx/alxia-react-router/pwa/react` (`react`, an optional peer, is its only package import):
 
 | export | |
 | --- | --- |
@@ -1796,7 +1798,7 @@ From `@alxia/react-router/pwa/react` (`react`, an optional peer, is its only pac
 | `useUpdateNotice(notice?)` | the `{ reload, later }` to show while a new version waits and "Later" was not asked, else `undefined`; always `undefined` on the server |
 | `updateNotice` | the page's one `UpdateNoticeStore`, which `useServiceWorker` offers and `useUpdateNotice` reads by default |
 
-From `@alxia/react-router/pwa/server` (`@alxia/core` is its only package import):
+From `@softistx/alxia-react-router/pwa/server` (`@softistx/alxia` is its only package import):
 
 | export | |
 | --- | --- |
@@ -1804,7 +1806,7 @@ From `@alxia/react-router/pwa/server` (`@alxia/core` is its only package import)
 | `revalidated(response, policy?)` | a response with those two headers set, on a copy when its headers are immutable; `policy` is `WORKER_POLICY` by default |
 | `WORKER_POLICY` | `default-src 'none'; connect-src 'self'`: the worker runs no other script and fetches this site only |
 
-From `@alxia/react-router/pwa/worker` (the six `workbox-*` packages, optional peers, are its only package imports):
+From `@softistx/alxia-react-router/pwa/worker` (the six `workbox-*` packages, optional peers, are its only package imports):
 
 | export | |
 | --- | --- |
@@ -1812,7 +1814,7 @@ From `@alxia/react-router/pwa/worker` (the six `workbox-*` packages, optional pe
 | `WorkerOptions` | `contract` (required), `caching`, `assets`, `static`, `navigationPreload`, `precache` |
 | `ExpirationOptions` | `{ maxEntries?, maxAgeSeconds? }` |
 
-From `@alxia/react-router/pwa/build` (Bun; Node's built-ins its only imports):
+From `@softistx/alxia-react-router/pwa/build` (Bun; Node's built-ins its only imports):
 
 | export | |
 | --- | --- |
@@ -1820,7 +1822,7 @@ From `@alxia/react-router/pwa/build` (Bun; Node's built-ins its only imports):
 | `BuildWorkerOptions` | `file` (required), `root`, `client`, `contract`, `offline`, `precacheAssets`, `minify` |
 | `WorkerBuild` | `{ file, precache, precacheBytes, bytes }` |
 
-From `@alxia/react-router/errors` (`react-router` is its only package import, and never `@alxia/core`):
+From `@softistx/alxia-react-router/errors` (`react-router` is its only package import, and never `@softistx/alxia`):
 
 | export | |
 | --- | --- |
@@ -1850,9 +1852,9 @@ From `@alxia/react-router/errors` (`react-router` is its only package import, an
 | `requireSameSite(request, from?)`, `SameSiteOptions` | the same-site guard for any POST, a native form or JSON: 403 `Cross-site request refused` for `Origin: null`, a foreign `Origin` and a `Sec-Fetch-Site` of `cross-site` or `same-site`; a request with neither header goes on (as for `readJson`); headers only, the body stays unread. The reference is the request's own origin, `{ origin }` (a string or getter) or a `jsonActions()` instance |
 | `jsonActions({ origin? })`, `JsonActions`, `JsonActionsOptions` | the JSON helpers of the actions, bound to the app's origin (a string, or a getter read at each request; the request's own by default): `readJson(request)` (403 `Cross-site request refused` for another origin or a cross-site fetch, 415 `Expected a JSON body`, 400 `Malformed JSON body`), `requireJsonPost(request)` (a native post goes back to its page) and `readInput(request, schema)` (the body's `input` through a Standard Schema, async allowed; 400 `The form sent an input the API would refuse`) |
 | `useJsonFetcher(key?, action?)`, `JsonBody` | a fetcher that posts JSON: `{ fetcher, post(body, to?), busy }`; `to` is the action of one call |
-| `StandardSchemaV1` | the Standard Schema v1 type `readInput` takes, declared in `/errors` (type only, so no `@alxia/core`; `readInput`'s output is inferred from the schema's `~standard.types`); a Zod 4, Valibot or ArkType schema fits |
+| `StandardSchemaV1` | the Standard Schema v1 type `readInput` takes, declared in `/errors` (type only, so no `@softistx/alxia`; `readInput`'s output is inferred from the schema's `~standard.types`); a Zod 4, Valibot or ArkType schema fits |
 
-From `@alxia/react-router/session` (`react-router` and `/errors`' files are its only imports):
+From `@softistx/alxia-react-router/session` (`react-router` and `/errors`' files are its only imports):
 
 | export | |
 | --- | --- |
@@ -1869,7 +1871,7 @@ From `@alxia/react-router/session` (`react-router` and `/errors`' files are its 
 | `socialRoutes({ providers, flowCookie, start, complete, cookies, linkStart?, invalidSessionCode?, paths?, errorParam?, socialParam?, missingFlowCode?, crossSiteCode? })`, `SocialRoutes`, `SocialRoutesOptions`, `SocialStart`, `SocialStartContext`, `SocialFlowKind`, `SocialCompleteInput`, `SocialOutcome`, `SocialFlowCookie`, `SocialArgs` | the loaders of a social sign-in (`start`, `callback`) and, with `linkStart`, of linking a provider to a signed-in account (`link`, a `linked` outcome landing on `returnTo`, else the kept `?next` when not `/`, else `paths.linked`, with `?social=linked`, `complete` told the `kind`; `link` refuses a request whose `Sec-Fetch-Site` is `cross-site` or `same-site` and lands on the link landing with `?error=social_cross_site`, `crossSiteCode` renaming it) over the app's own `socialSignInStart` and `socialSignInComplete` calls: an `HttpOnly; SameSite=Lax; Path=/auth` flow cookie for 10 minutes, the checked `?next` kept in that same cookie and given back to `complete` as `returnTo` (a session or second factor lands on it unless the outcome sets its own), a 404 for a provider outside `providers`, then a session cookie, the second-factor page or `/sign-in?error=<code>` (an `error` outcome's optional `params`, e.g. `{ minutes: 5 }`, are added as `&minutes=5`); see the [session guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/session.md#social-sign-in) |
 | `TOKEN_PAGE_HEADERS` | `Referrer-Policy: no-referrer` and `X-Robots-Tag: noindex, nofollow`, for a page whose URL carries a token |
 
-From `@alxia/react-router/session/react` (`react` and `react-router` are its only imports; every hook renders on the server):
+From `@softistx/alxia-react-router/session/react` (`react` and `react-router` are its only imports; every hook renders on the server):
 
 | export | |
 | --- | --- |
@@ -1888,7 +1890,7 @@ From `@alxia/react-router/session/react` (`react` and `react-router` are its onl
 | `useOnRefusal(refusal, handler)` | the core under it, for any form library: `handler` runs once per new refusal, not for one present at mount |
 
 ```tsx
-import { useLinkFragment, useLinkParam, useLinkPost, useSignOut } from '@alxia/react-router/session/react';
+import { useLinkFragment, useLinkParam, useLinkPost, useSignOut } from '@softistx/alxia-react-router/session/react';
 
 const token = useLinkParam('token', { drop: true });
 const linked = useLinkParam('state', { live: true }); // follows a redirect to this same route
@@ -1897,7 +1899,7 @@ const { signOut, busy } = useSignOut({ next: '/orders' }); // or signOut({ next 
 const { send, busy: posting } = useLinkPost(); // send({ link }) resolves { form, retryAfter, email } | undefined
 ```
 
-From `@alxia/react-router/session/model` (it pulls in no other module):
+From `@softistx/alxia-react-router/session/model` (it pulls in no other module):
 
 | export | |
 | --- | --- |
@@ -1910,7 +1912,7 @@ From `@alxia/react-router/session/model` (it pulls in no other module):
 | `StepUpRequestAnswer`, `StepUpConfirmAnswer`, `StepUpError` | what `stepUpSteps` answers, which the reducer takes as it is (a throttle carries `retryAfter`); `StepUpError` is `'invalid' \| 'expired' \| 'failed' \| 'throttled'` |
 | `postLinkRequest(path, email, options?)`, `postLinkArgs(path, body, fields, options?)`, `LinkPostRefusal`, `LinkPostOptions`, `LINK_JSON_HEADER` | post JSON to a link route behind `handingOver` and return a promise form's refusal (`{ form, retryAfter, ...fields }`, `undefined` when accepted or a redirect is followed); `options` is `{ fetch?, navigate?(location, { replace }), unreachable? }` |
 
-From `@alxia/react-router/document`:
+From `@softistx/alxia-react-router/document`:
 
 | export | |
 | --- | --- |
@@ -1922,21 +1924,21 @@ From `@alxia/react-router/document`:
 | `PageLanguage`, `PageLanguageOptions` | the types of the instance and of its options |
 | `textDirection(language)` | `'ltr'` or `'rtl'` for `<html dir>`, from the base language |
 
-From `@alxia/react-router/entry`:
+From `@softistx/alxia-react-router/entry`:
 
 | export | |
 | --- | --- |
 | `createEntry({ streamTimeout?, nonce?, isBot?, rootData?, onError? })`, `EntryOptions`, `Entry` | `/entry`: `{ handleRequest, streamTimeout }` (`Entry`), `entry.server.tsx` for Bun on the web stream renderer |
 | `handleRequest`, `streamTimeout`, `HandleRequest` | `/entry`: the default entry (`createEntry()`), its `5_000` and the type of `handleRequest` (assignable to React Router's `ServerEntryModule['default']`) |
 
-From `@alxia/react-router/navigation` (`react` and `react-router` are its only imports; both hooks render on the server):
+From `@softistx/alxia-react-router/navigation` (`react` and `react-router` are its only imports; both hooks render on the server):
 
 | export | |
 | --- | --- |
 | `useFocusOnNavigate()` | a ref to put on the page heading: focus moves to it after a `PUSH` or `POP` that changed the pathname, not on the first render, a `REPLACE` or a search-only change; it gets `tabIndex={-1}` when it has none |
 | `useRouteTransition(duration?)`, `RouteTransition`, `DEFAULT_TRANSITION_MS` | `{ pathname, transitioning }`: `transitioning` is `true` for `duration` ms (default `200`) after the pathname changed, `false` on the first render and for a search or hash change |
 
-From `@alxia/react-router/lists` (`react` and `react-router` are its only imports; every hook renders on the server):
+From `@softistx/alxia-react-router/lists` (`react` and `react-router` are its only imports; every hook renders on the server):
 
 | export | |
 | --- | --- |
@@ -1947,7 +1949,7 @@ From `@alxia/react-router/lists` (`react` and `react-router` are its only import
 | `nodesOf(connection)`, `EdgesConnection` | the nodes of a connection's `edges { node }`, in order, as a new array; `[]` for a `null` or `undefined` connection or `edges`, and a `null` edge or node is skipped |
 | `orFailed(after, run)`, `FAILED`, `isFailedPage(value)`, `FailedPage` | the loader half of `usePagedRows`: `run()`'s answer; an error is rethrown when `after` is empty, and with an `after` it answers `FAILED` (`{ failed: true }`, typed `Promise<T \| FailedPage>`), except a 3xx `Response`, which is rethrown. `isFailedPage` narrows an answer |
 
-From `@alxia/react-router/help` (`react` and `react-router` are its only imports) and `/help/check` (Node and Bun):
+From `@softistx/alxia-react-router/help` (`react` and `react-router` are its only imports) and `/help/check` (Node and Bun):
 
 | export | |
 | --- | --- |
@@ -1958,7 +1960,7 @@ From `@alxia/react-router/help` (`react` and `react-router` are its only imports
 | `parseFlow(source, file)`, `FlowFormatError`, `HelpFlow`, `HelpStep`, `HelpCapture`, `captureFile(name, width, theme)`, `CAPTURE_WIDTHS`, `CAPTURE_THEMES`, `CaptureWidth`, `CaptureTheme`, `ParsedFlow` | one flow file and its types; a capture is `<name>.<1440\|360>.<light\|dark>.webp` |
 | `checkHelp({ root?, routes?, flows?, ignore?, config? })`, `readRouteConfig`, `flattenRoutes`, `matchesIgnore`, `routeId`, `RouteEntry`, `FlatRoute`, `CheckHelpOptions`, `CheckHelpResult`, `HelpProblem` | `/help/check`: fails on a screen route no flow covers (a flow citing a layout covers the screens under it), a route a flow cites that does not exist, a missing capture; also `alxia-react-router help check` |
 
-From `@alxia/react-router/oauth` (`react-router` is its only package import):
+From `@softistx/alxia-react-router/oauth` (`react-router` is its only package import):
 
 | export | |
 | --- | --- |
@@ -1971,7 +1973,7 @@ From `@alxia/react-router/oauth` (`react-router` is its only package import):
 | `isRouteRefusal(value)`, `routeRefusalStatus(value)`, `RouteRefusal`, `DataRefusal` | re-exported from `/errors`, to recognise what the consent action throws and read its status |
 | `ConsentAnswer`, `ConsentDecisionIntent` | the types of the action's answer and of `'approve' \| 'deny'` |
 
-From `@alxia/react-router/oidc` (`react-router`, `/session`'s cookies and `jose`, an optional peer):
+From `@softistx/alxia-react-router/oidc` (`react-router`, `/session`'s cookies and `jose`, an optional peer):
 
 | export | |
 | --- | --- |
@@ -1979,26 +1981,26 @@ From `@alxia/react-router/oidc` (`react-router`, `/session`'s cookies and `jose`
 | `generateDpopKey(alg?)`, `signDpopProof(key, { method, url, accessToken?, nonce? })`, `DpopKey`, `DpopBinding`, `DpopAlgorithm`, `DpopProofInput` | DPoP proofs (RFC 9449) for code that keeps its own key; `OidcUser.dpop` is a `DpopBinding` (`thumbprint`, `proof`, `headers`, `fetch`) or `null` |
 | `OidcError`, `OidcErrorCode` | what `callback` throws: a `code` and the `headers` that clear the spent challenge |
 
-From `@alxia/react-router/api-keys` (`react-router` is its only import):
+From `@softistx/alxia-react-router/api-keys` (`react-router` is its only import):
 
 | export | |
 | --- | --- |
 | `apiKeys({ errors, list, create, revoke, notFound?, stepUpRequired? })`, `ApiKeysOptions`, `ApiKeysRoute`, `ApiKeyLike`, `CreatedApiKey` | `{ list(ctx), create(ctx, input, language), revoke(ctx, id, language) }`: the keys newest first; a creation answers `CreateKeyAnswer` (`{ ok: true, intent: 'create-key', secret, apiKey }`, `no-store`, or a refusal with `stepUp`); a revocation answers `RevokeKeyAnswer` (an unknown key is `alreadyRevoked`) |
 | `CreateKeyAnswer`, `RevokeKeyAnswer` | what the page's fetcher reads |
 
-From `@alxia/react-router/oauth/react` (`react` and `react-router` are its only imports):
+From `@softistx/alxia-react-router/oauth/react` (`react` and `react-router` are its only imports):
 
 | export | |
 | --- | --- |
 | `useConsent(requestId, { request, confirm, go?, action? })`, `UseConsentOptions` | `{ approve(bound?), deny, pending, expired, error, dialogProps }`: posts the decision as JSON (`approve`'s `bound`, a `ConsentBound`, with it), replays it after the shared step-up (`useStepUpReplay`), follows the callback with a hard navigation (`go`) and holds `pending` until the page is left |
 
-From `@alxia/react-router/link` (`react` and `react-router` are its only imports; it renders on the server):
+From `@softistx/alxia-react-router/link` (`react` and `react-router` are its only imports; it renders on the server):
 
 | export | |
 | --- | --- |
 | `RouterLink`, `RouterLinkProps` | React Router's `Link` as a UI library's link component: takes `href` (or `to`), spreads `className`, `children`, `ref` and every anchor prop onto the `<a>`, keeps `Link`'s own props (`replace`, `prefetch`, `reloadDocument`, ...) |
 
-From `@alxia/react-router/fetcher` (`react` and `react-router` are its imports; it renders on the server):
+From `@softistx/alxia-react-router/fetcher` (`react` and `react-router` are its imports; it renders on the server):
 
 | export | |
 | --- | --- |
@@ -2012,20 +2014,20 @@ From `@alxia/react-router/fetcher` (`react` and `react-router` are its imports; 
 | `useRevalidateOnFocus({ minHiddenMs?, enabled? }?)`, `RevalidateOnFocusOptions` | `useRevalidator` on the page's return, no timer: when the tab becomes visible or the window gains focus after being hidden or blurred for at least `minHiddenMs` (default `30_000`), revalidates the route's loaders once; skips a revalidation already in flight; `enabled: false` removes the listeners |
 | `useDebouncedFetcher(value, to, { delayMs?, minLength?, enabled?, key?, keep? }?)`, `DebouncedFetcher`, `DebouncedFetcherOptions`, `DebouncedFetcherState` | a resource route loaded for what is typed: one `fetcher.load` after `delayMs` (250) without a change and from `minLength` (1) trimmed characters; `to` is a URL or `(value) => url`; returns `{ data, stale, state, retry }`: `data` is the answer for the value as it stands, else the previous one with `stale` set; `state` is `'idle' \| 'waiting' \| 'loading' \| 'done'`; `keep(answer)` filters what may stay as the stale answer; `retry()` (stable) asks again at once |
 
-From `@alxia/react-router/mcp` (needs `@alxia/proxy`, installed by the app):
+From `@softistx/alxia-react-router/mcp` (needs `@softistx/alxia-proxy`, installed by the app):
 
 | export | |
 | --- | --- |
-| `mcpRelay({ api, secret: { header, value }, timeout?, consent? })`, `McpRelayOptions` | a `beforeAll` plugin relaying the paths of `MCP_RELAY_PATHS` (`@alxia/core`) to `api`; see the guide |
+| `mcpRelay({ api, secret: { header, value }, timeout?, consent? })`, `McpRelayOptions` | a `beforeAll` plugin relaying the paths of `MCP_RELAY_PATHS` (`@softistx/alxia`) to `api`; see the guide |
 | `CONSENT_COOKIE`, `CONSENT_COOKIE_PLAIN`, `CONSENT_PATH`, `CONSENT_REQUEST_HEADER` | the binding cookie's names (`__Host-` over HTTPS, plain over HTTP), the consent path and the header `oauthConsent` forwards; the same names as `/oauth` |
 
-From `@alxia/react-router/subscription` (no import, no peer):
+From `@softistx/alxia-react-router/subscription` (no import, no peer):
 
 | export | |
 | --- | --- |
 | `createSubscriptionProxy({ endpoint, allow, getToken, headers?, origin?, heartbeatMs?, fetch? })`, `SubscriptionProxy`, `SubscriptionProxyOptions`, `SubscriptionArgs` | a resource route's `loader` (GET) and `action` (POST) relaying GraphQL subscriptions over SSE (graphql-sse's distinct connections mode). `allow` is `{ [operationName]: document }`: the proxy sends its own document, the client's `query` and `extensions` are ignored and an unknown name is a 403. Both methods refuse a cross-site request (403) and a POST that is not JSON (415); 401 without a token; 400 for a malformed or oversize request (body 64 KiB, query string and variables 16 KiB); the bearer and `headers` upstream (`headers(request, { request, context, params })`: a function gets the route's context, which never leaves it), a heartbeat comment every `heartbeatMs` (15000), the upstream aborted with the client, a pulled relay with a 1 MiB cap per event, an upstream 429 passed on with `Retry-After` and `retryAfter`, 502 for an upstream failure |
 
-From `@alxia/react-router/subscription/react` (imports `react` and `@nxgt/graphql-client/react`, an optional peer):
+From `@softistx/alxia-react-router/subscription/react` (imports `react` and `@nxgt/graphql-client/react`, an optional peer):
 
 | export | |
 | --- | --- |
@@ -2035,7 +2037,7 @@ From `@alxia/react-router/subscription/react` (imports `react` and `@nxgt/graphq
 | `backoffDelay(attempt, random)`, `BACKOFF_MIN_MS`, `BACKOFF_MAX_MS` | the wait before reconnect `attempt`: 1 s doubling to 30 s, spread over its upper half |
 | `createVersions()`, `createRevalidateScheduler(timers, fire)`, `REVALIDATE_DEBOUNCE_MS`, `REVALIDATE_MAX_WAIT_MS` | the highest version per key, and the debounced read |
 
-From `@alxia/react-router/media` (no import, no peer):
+From `@softistx/alxia-react-router/media` (no import, no peer):
 
 | export | |
 | --- | --- |
@@ -2043,7 +2045,7 @@ From `@alxia/react-router/media` (no import, no peer):
 | `proxyMediaWrite(args, options)` | a resource route's `action`: `PUT <kind>` (the raw file, streamed; 413 before the API when the declared length is over `maxBytes`) and `DELETE <kind>/<key>`; 401 without a session |
 | `MediaProxyOptions` (`api`, `kinds`, `getToken`, `headers?`, `origin?`, `prefix?`, `apiPrefix?`, `fetch?`, `onRefusal?`, `onSuccess?`, `forwardQuery?`, `requireHeaders?`), `MediaArgs`, `MediaKindLimit`, `MediaRefusal`, `MediaSuccess`, `MediaHookResult` | the options and the route's arguments |
 
-From `@alxia/react-router/media/client` (no import, no peer; browser only, safe in the client bundle):
+From `@softistx/alxia-react-router/media/client` (no import, no peer; browser only, safe in the client bundle):
 
 | export | |
 | --- | --- |

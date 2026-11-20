@@ -5,8 +5,8 @@ far its forwarded headers can be trusted, and what to strip before a request
 or a response crosses.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { proxy } from '@alxia/proxy';
+import { alxia } from '@softistx/alxia';
+import { proxy } from '@softistx/alxia-proxy';
 
 const app = alxia().use('/api', proxy('http://users.internal:8080', {
 	rewrite: '/api',
@@ -51,8 +51,8 @@ credential. A header the proxy sets is overwritten, so a client cannot forge it
 through the proxy:
 
 ```ts
-import { alxia, type BaseContext } from '@alxia/core';
-import { proxy } from '@alxia/proxy';
+import { alxia, type BaseContext } from '@softistx/alxia';
+import { proxy } from '@softistx/alxia-proxy';
 
 const app = alxia()
 	.use(async (_ctx, next) => next({ user: { sub: 'u1' } }))   // your guard

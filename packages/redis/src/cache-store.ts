@@ -1,4 +1,4 @@
-import type { CachedResponse, CacheStore } from '@alxia/cache';
+import type { CachedResponse, CacheStore } from '@softistx/alxia-cache';
 import { bindCache, defineCache } from '@softistx/redis';
 import { z } from 'zod';
 import { nameUnder, type RedisTarget } from './handle';
@@ -51,7 +51,7 @@ function tagKeeper(
 }
 
 /**
- * An `@alxia/cache` store in Redis, on `@softistx/redis`'s typed caches: every
+ * An `@softistx/alxia-cache` store in Redis, on `@softistx/redis`'s typed caches: every
  * process sharing the Redis serves what one of them kept. A record that no
  * longer reads as a response is a miss, and is dropped. Tags are Redis sets
  * of the keys they name.

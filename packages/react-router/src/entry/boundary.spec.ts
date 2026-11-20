@@ -14,9 +14,9 @@ describe('/entry', () => {
 		]);
 	});
 
-	test('reaches no @alxia/core, node: module or bun', async () => {
+	test('reaches no @softistx/alxia, node: module or bun', async () => {
 		for (const specifier of await importsOf(ENTRY)) {
-			expect(specifier).not.toStartWith('@alxia/');
+			expect(specifier).not.toStartWith('@softistx/alxia');
 			expect(specifier).not.toStartWith('node:');
 			expect(specifier).not.toStartWith('bun');
 		}

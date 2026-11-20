@@ -1,8 +1,8 @@
 // An app behind di, behind exported values whose types are inferred: a
-// declaration build must be able to name each one through `@alxia/di`,
-// `@alxia/core` and `@softistx/di` alone (TS2883 otherwise).
-import { alxia } from '@alxia/core';
-import { di } from '@alxia/di';
+// declaration build must be able to name each one through `@softistx/alxia-di`,
+// `@softistx/alxia` and `@softistx/di` alone (TS2883 otherwise).
+import { alxia } from '@softistx/alxia';
+import { di } from '@softistx/alxia-di';
 import { container, token } from '@softistx/di';
 
 interface Orders {

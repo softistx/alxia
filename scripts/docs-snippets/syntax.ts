@@ -1,7 +1,7 @@
 /**
  * The check of a fragment: a `ts` fence of a package's README or guide
  * that names no file. It is no app of its own, so it is not type-checked,
- * but it must parse, and every name it imports from an `@alxia/*` package
+ * but it must parse, and every name it imports from an `@softistx/alxia*` package
  * must be one that package declares: a comment that swallows a call, an
  * unclosed brace or a renamed export fails here.
  */
@@ -102,11 +102,11 @@ export function swallowedCalls(code: string): string[] {
 	return code.split('\n').filter((line) => swallowed.test(line));
 }
 
-/** The names each `@alxia/*` specifier is imported for, `import { a, b as c }` read as `a`, `b`. */
+/** The names each `@softistx/alxia*` specifier is imported for, `import { a, b as c }` read as `a`, `b`. */
 export function importsOf(code: string): Map<string, string[]> {
 	const found = new Map<string, string[]>();
 	const pattern =
-		/import\s+(?:type\s+)?(?:[\w$]+\s*,\s*)?\{([^}]*)\}\s*from\s*['"](@alxia\/[^'"]+)['"]/g;
+		/import\s+(?:type\s+)?(?:[\w$]+\s*,\s*)?\{([^}]*)\}\s*from\s*['"](@softistx\/alxia[^'"]*)['"]/g;
 	for (const [, list = '', specifier = ''] of code.matchAll(pattern)) {
 		const names = list
 			.split(',')
@@ -155,7 +155,7 @@ function declarationsOf(name: string): string | null {
 	return text;
 }
 
-/** The package an `@alxia/*` specifier names: `@alxia/core/testing` is `@alxia/core`. */
+/** The package an `@softistx/alxia*` specifier names: `@softistx/alxia/testing` is `@softistx/alxia`. */
 function packageOf(specifier: string): string {
 	return specifier.split('/').slice(0, 2).join('/');
 }

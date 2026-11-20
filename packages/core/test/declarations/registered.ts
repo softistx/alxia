@@ -1,6 +1,6 @@
 // `Register` augmented, and what reads it, behind exported values whose
 // types are inferred: a declaration build must name each one through
-// `@alxia/core` alone (TS2883 otherwise). This file is in no typecheck of
+// `@softistx/alxia` alone (TS2883 otherwise). This file is in no typecheck of
 // the package, whose specs read `Register` unregistered: only the
 // declaration build of the installed tarball compiles it, in one program
 // with the other fixtures here: they compile with `Register` augmented too,
@@ -11,13 +11,13 @@ import {
 	defineAppMiddleware,
 	defineMiddleware,
 	defineRoutes,
-} from '@alxia/core';
+} from '@softistx/alxia';
 
 export const base = alxia()
 	.decorate({ greeting: 'hello' })
 	.derive(() => ({ user: { id: 'ada' } }));
 
-declare module '@alxia/core' {
+declare module '@softistx/alxia' {
 	interface Register {
 		context: typeof base;
 	}

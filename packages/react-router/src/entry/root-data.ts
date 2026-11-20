@@ -14,7 +14,7 @@ const ROOT = 'root';
 
 /**
  * The root's loader data when the root's loader did not run: the request's
- * `language`, if a middleware (`@alxia/language`) put one on alxia's context.
+ * `language`, if a middleware (`@softistx/alxia-language`) put one on alxia's context.
  * `undefined` when none did, or when the request did not come through alxia.
  */
 export function languageData(

@@ -6,7 +6,7 @@
  * path or a header, and the result is checked against the target before
  * any fetch.
  */
-import { HttpError } from '@alxia/core';
+import { HttpError } from '@softistx/alxia';
 import type { Plan } from './options';
 
 /** The body of the 400 a path that would leave the target's path gets. */

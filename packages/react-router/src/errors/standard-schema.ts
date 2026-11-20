@@ -2,7 +2,7 @@
  * The part of [Standard Schema](https://standardschema.dev) v1 that `readInput`
  * calls, declared here so `/errors` names no other package, not even as a
  * type. It is structurally the specification's interface: a Zod 4, Valibot
- * or ArkType schema, or `@alxia/core`'s `StandardSchemaV1`, is accepted as is.
+ * or ArkType schema, or `@softistx/alxia`'s `StandardSchemaV1`, is accepted as is.
  */
 export interface StandardSchemaV1<Input = unknown, Output = Input> {
 	readonly '~standard': {

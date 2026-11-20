@@ -8,8 +8,8 @@ server-rendered pages: `csp()` writes the policy from directives,
 caches, and `clearSiteData()` empties the browser's cache on sign-out.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { secureHeaders } from '@alxia/secure-headers';
+import { alxia } from '@softistx/alxia';
+import { secureHeaders } from '@softistx/alxia-secure-headers';
 
 const app = alxia()
 	.use(secureHeaders())
@@ -49,7 +49,7 @@ interface SecureHeadersOptions {
 typed by that interface still give the plain `SecureHeaders`.
 
 `secureHeaders` returns a middleware: give it to `app.use`, called, and the
-app keeps its type. `SecureHeaders` is a `Middleware` from `@alxia/core`
+app keeps its type. `SecureHeaders` is a `Middleware` from `@softistx/alxia`
 that adds nothing to the context. It waits for the rest of the chain with
 `settle`, then sets the headers on the response, so it covers every route
 declared after it, and every request no route matches — a 404, a 405 —
@@ -162,8 +162,8 @@ that needs its own policy sets it on its reply, and the other defaults
 still apply:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { secureHeaders } from '@alxia/secure-headers';
+import { alxia } from '@softistx/alxia';
+import { secureHeaders } from '@softistx/alxia-secure-headers';
 
 const app = alxia()
 	.use(secureHeaders({ referrerPolicy: 'same-origin', xFrameOptions: false }))
@@ -183,7 +183,7 @@ response.headers.get('x-frame-options');         // null                   — f
 `set.headers` in a handler or a `derive` works the same way, since it ends
 up on the response before the middleware reads it.
 
-That is how `@alxia/graphql`'s IDE loads under the strict default: it sets
+That is how `@softistx/alxia-graphql`'s IDE loads under the strict default: it sets
 the `Content-Security-Policy` it needs, and `secureHeaders` keeps it.
 
 ## A nonce per request
@@ -194,8 +194,8 @@ names a nonce: `script-src 'nonce-…'`, and the same value on each
 `nonce: true` does both halves.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { secureHeaders } from '@alxia/secure-headers';
+import { alxia } from '@softistx/alxia';
+import { secureHeaders } from '@softistx/alxia-secure-headers';
 
 const app = alxia()
 	.use(
@@ -239,7 +239,7 @@ policy contains. Use it to put the nonce in `style-src`, or in a directive
 of your own choosing:
 
 ```ts
-import { NONCE, secureHeaders } from '@alxia/secure-headers';
+import { NONCE, secureHeaders } from '@softistx/alxia-secure-headers';
 
 app.use(
 	secureHeaders({
@@ -280,7 +280,7 @@ header, unless it writes it into its own policy.
 
 ### With React Router
 
-`@alxia/react-router` reads the nonce from the context, if one is there,
+`@softistx/alxia-react-router` reads the nonce from the context, if one is there,
 with `nonceOf(loadContext)` in `entry.server.tsx`. Neither package depends
 on the other. `pageHeaders({ https })` is the policy that goes with it
 ([below](#pages-pageheaders)). See
@@ -299,7 +299,7 @@ takes the directives as an object and returns the string, so
 `contentSecurityPolicy` still takes a string and nothing else changes.
 
 ```ts
-import { csp, NONCE, secureHeaders } from '@alxia/secure-headers';
+import { csp, NONCE, secureHeaders } from '@softistx/alxia-secure-headers';
 
 app.use(
 	secureHeaders({
@@ -342,8 +342,8 @@ server-rendered page with a nonce needs, so an app does not write the policy
 itself.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { pageHeaders } from '@alxia/secure-headers';
+import { alxia } from '@softistx/alxia';
+import { pageHeaders } from '@softistx/alxia-secure-headers';
 
 const app = alxia()
 	.use(pageHeaders({ https: true }))
@@ -424,8 +424,8 @@ reused, since it is only worth something if an attacker cannot guess it.
 `cacheControl` is off by default, because an API often wants its own caching.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { csp, NONCE, secureHeaders } from '@alxia/secure-headers';
+import { alxia } from '@softistx/alxia';
+import { csp, NONCE, secureHeaders } from '@softistx/alxia-secure-headers';
 
 const app = alxia();
 
@@ -452,8 +452,8 @@ empty it. `clearSiteData(types, options?)` sends the header on a successful
 answer, and only on one:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { clearSiteData } from '@alxia/secure-headers';
+import { alxia } from '@softistx/alxia';
+import { clearSiteData } from '@softistx/alxia-secure-headers';
 
 const cleared = clearSiteData(['cache']);
 
@@ -527,8 +527,8 @@ a header that is already there. So:
   keeps it: `secureHeaders` deleted them before that one ran.
 
 ```ts
-import { alxia, defineMiddleware, settle, withHeaders } from '@alxia/core';
-import { secureHeaders } from '@alxia/secure-headers';
+import { alxia, defineMiddleware, settle, withHeaders } from '@softistx/alxia';
+import { secureHeaders } from '@softistx/alxia-secure-headers';
 
 const referrerOrigin = defineMiddleware(async (ctx, next) =>
 	withHeaders(await settle(ctx, next()), (headers) => headers.set('referrer-policy', 'origin')),
@@ -557,11 +557,11 @@ session) declared before it answers its `401` without them.
 The middleware sends the twelve headers above and nothing else. Another one —
 `Content-Security-Policy-Report-Only` while a policy is being tried, say —
 is a middleware of your own, with `settle` and `withHeaders` from
-`@alxia/core`:
+`@softistx/alxia`:
 
 ```ts
-import { alxia, defineMiddleware, settle, withHeaders } from '@alxia/core';
-import { secureHeaders } from '@alxia/secure-headers';
+import { alxia, defineMiddleware, settle, withHeaders } from '@softistx/alxia';
+import { secureHeaders } from '@softistx/alxia-secure-headers';
 
 const reportOnly = defineMiddleware(async (ctx, next) =>
 	withHeaders(await settle(ctx, next()), (headers) => {
@@ -651,8 +651,8 @@ and a test that holds the headers in place:
 
 ```ts
 // app.ts
-import { alxia } from '@alxia/core';
-import { secureHeaders } from '@alxia/secure-headers';
+import { alxia } from '@softistx/alxia';
+import { secureHeaders } from '@softistx/alxia-secure-headers';
 
 const production = Bun.env.NODE_ENV === 'production';
 const PAGE_POLICY =
@@ -707,8 +707,8 @@ that holds the policy in place:
 
 ```ts
 // app.ts
-import { alxia } from '@alxia/core';
-import { pageHeaders } from '@alxia/secure-headers';
+import { alxia } from '@softistx/alxia';
+import { pageHeaders } from '@softistx/alxia-secure-headers';
 
 export const app = alxia()
 	.use(

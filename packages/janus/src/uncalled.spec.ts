@@ -3,7 +3,7 @@
  * it is declared, naming itself, rather than answering every request 500.
  */
 import { describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { janusErrors } from './errors';
 import { permission } from './permission';
 import { session } from './session';

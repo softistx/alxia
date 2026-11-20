@@ -1,5 +1,5 @@
-import { parseTrustedProxies } from "@alxia/core";
-import { defineEnv } from "@alxia/env";
+import { parseTrustedProxies } from "@softistx/alxia";
+import { defineEnv } from "@softistx/alxia-env";
 import { z } from "zod";
 
 // `bun dev` and `bun test` run in development and test; anything else,

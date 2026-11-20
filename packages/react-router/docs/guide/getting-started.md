@@ -1,25 +1,25 @@
 # Getting started
 
-`@alxia/react-router` serves a React Router **framework-mode** app with
+`@softistx/alxia-react-router` serves a React Router **framework-mode** app with
 server rendering from an alxia app, under Bun. This page covers starting one:
-a new app with `bun create @alxia`, the official template with alxia added
+a new app with `bunx @softistx/alxia-create`, the official template with alxia added
 to it, or an app you already have.
 
-## A new app: `bun create @alxia`
+## A new app: `bunx @softistx/alxia-create`
 
 ```sh
-bun create @alxia my-app --template react-router
+bunx @softistx/alxia-create my-app --template react-router
 cd my-app
 bun dev
 ```
 
-[`@alxia/create`](https://www.npmjs.com/package/@alxia/create) copies React
+[`@softistx/alxia-create`](https://www.npmjs.com/package/@softistx/alxia-create) copies React
 Router's official template with alxia's layer already applied: the steps
 of the next section, done.
 
-- `@alxia/core` and `@alxia/react-router` installed, and every dependency
+- `@softistx/alxia` and `@softistx/alxia-react-router` installed, and every dependency
   moved to the newest release alxia accepts (see
-  [`@alxia/create`'s Versions](https://github.com/softistx/alxia/blob/develop/packages/create/docs/guide.md#versions));
+  [`@softistx/alxia-create`'s Versions](https://github.com/softistx/alxia/blob/develop/packages/create/docs/guide.md#versions));
 - `alxia()` in `vite.config.ts`, the `bunfig.toml`, and `start` running
   `NODE_ENV=production bun build/server/index.js`;
 - Biome, with `lint`, `format`, `check`, `check:ci` and `verify` scripts;
@@ -27,7 +27,7 @@ of the next section, done.
   `oven/bun:1-alpine`, as [Deploying](deploying.md#deploying) describes.
 
 `bun run verify` checks, typechecks and builds it.
-[`@alxia/create`'s guide](https://github.com/softistx/alxia/blob/develop/packages/create/docs/guide.md#running-it)
+[`@softistx/alxia-create`'s guide](https://github.com/softistx/alxia/blob/develop/packages/create/docs/guide.md#running-it)
 lists the command's options. The template keeps `@react-router/serve` in its
 dependencies, unused: remove it if you like.
 
@@ -45,14 +45,14 @@ Then make three changes.
 **1. Install** alxia and this package:
 
 ```sh
-bun add @alxia/core @alxia/react-router
+bun add @softistx/alxia @softistx/alxia-react-router
 ```
 
 **2. Add `alxia()`** to the plugins in `vite.config.ts`:
 
 ```ts
 // vite.config.ts
-import { alxia } from '@alxia/react-router/vite';
+import { alxia } from '@softistx/alxia-react-router/vite';
 import { reactRouter } from '@react-router/dev/vite';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
@@ -106,7 +106,7 @@ What the template keeps:
 - With `bunx create-react-router`, its `typescript` 5.9. This package's
   peer asks for 6 or 7, so `bun add` warns, but the template's code
   typechecks with 5.9. `bun add -d typescript@^6` silences the warning;
-  `bun create @alxia` writes 6 or 7 already.
+  `bunx @softistx/alxia-create` writes 6 or 7 already.
 
 React Router 8 is required: its loaders receive a `RouterContextProvider`,
 and alxia's context is set on it.

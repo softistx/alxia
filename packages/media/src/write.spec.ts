@@ -7,7 +7,7 @@ import {
 	spyOn,
 	test,
 } from 'bun:test';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { KiB, mediaApp, type Viewer } from '../test/app';
 import { pdf, png, startMedia, type TestMedia } from '../test/s3';
 import { defineMediaKind, mediaRoutes } from '.';
@@ -205,7 +205,7 @@ describe('a client that stalls', () => {
 
 describe('callbacks that throw', () => {
 	test('authorizeWrite and authorizeRead that throw are not refusals: the app answers 500, nothing is stored', async () => {
-		const { alxia } = await import('@alxia/core');
+		const { alxia } = await import('@softistx/alxia');
 		const { defineMediaKind, mediaRoutes } = await import('./index');
 		const kind = defineMediaKind({
 			name: 'files',

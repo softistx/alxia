@@ -1,4 +1,6 @@
-# @alxia/react-router
+# @softistx/alxia-react-router
+
+> Released as `@alxia/react-router` up to the last version below; the package moved to `@softistx/alxia-react-router` in the next minor.
 
 ## 0.82.2
 

@@ -1,4 +1,4 @@
-import { alxia, trustProxy } from "@alxia/core";
+import { alxia, trustProxy } from "@softistx/alxia";
 import { env } from "./env";
 import type { Todo } from "./generated/types";
 
@@ -26,7 +26,7 @@ export const base = createBase(env.TRUSTED_PROXIES);
 
 // Register the base, never the app: the app mounts the route files, whose
 // type reads this, and would then be typed by itself.
-declare module "@alxia/core" {
+declare module "@softistx/alxia" {
   interface Register {
     context: typeof base;
   }

@@ -1,5 +1,5 @@
 {
-	"name": "@alxia/events",
+	"name": "@softistx/alxia-events",
 	"version": "0.2.5",
 	"description": "An event bus for an application on @softistx/mongo and @softistx/redis: events written to a transactional outbox with the domain change, relayed to queues, delivered at least once and applied once through an inbox",
 	"license": "MIT",
@@ -41,8 +41,8 @@
 		]
 	},
 	"devDependencies": {
-		"@alxia/modules": "workspace:^",
-		"@alxia/tenancy": "workspace:^",
+		"@softistx/alxia-modules": "workspace:^",
+		"@softistx/alxia-tenancy": "workspace:^",
 		"@softistx/mongo": "^0.30.1",
 		"@softistx/redis": "^0.24.0",
 		"@types/bun": "^1.4.4",
@@ -51,8 +51,8 @@
 		"zod": "^4.6.5"
 	},
 	"peerDependencies": {
-		"@alxia/modules": "workspace:^",
-		"@alxia/tenancy": "workspace:^",
+		"@softistx/alxia-modules": "workspace:^",
+		"@softistx/alxia-tenancy": "workspace:^",
 		"@softistx/mongo": ">=0.27.0 <1",
 		"@softistx/redis": "^0.14.0 || ^0.15.0 || ^0.16.0 || ^0.17.0 || ^0.18.0 || ^0.19.0 || ^0.20.0 || ^0.21.0 || ^0.22.0 || ^0.23.0 || ^0.24.0",
 		"mongodb": "^7.7.0",

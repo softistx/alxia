@@ -1,5 +1,5 @@
-import { alxia, defineMiddleware, trustProxy } from "@alxia/core";
-import type { GraphQLContext } from "@alxia/graphql";
+import { alxia, defineMiddleware, trustProxy } from "@softistx/alxia";
+import type { GraphQLContext } from "@softistx/alxia-graphql";
 import { env } from "./env";
 import type { Loaders } from "./loaders";
 import { db } from "./store";

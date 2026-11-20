@@ -186,7 +186,7 @@ function inputOf(body: unknown, requireBound: boolean): ConsentInput {
  * client (`oauthRequest`, `approveOAuthRequest` and `denyOAuthRequest` of
  * `@softistx/janus-oauth/graphql`): a loader and an action for one route, the
  * GraphQL calls passed in. The page reads `useConsent`
- * (`@alxia/react-router/oauth/react`).
+ * (`@softistx/alxia-react-router/oauth/react`).
  *
  * With `choices`, the loader also answers what the page's picker offers
  * (the viewer's workspaces), and the page posts the one chosen as `bound`,

@@ -1,4 +1,6 @@
-# @alxia/i18n
+# @softistx/alxia-i18n
+
+> Released as `@alxia/i18n` up to the last version below; the package moved to `@softistx/alxia-i18n` in the next minor.
 
 ## 0.6.5
 

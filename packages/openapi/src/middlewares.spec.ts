@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { alxia, defineMiddleware, validate } from '@alxia/core';
+import { alxia, defineMiddleware, validate } from '@softistx/alxia';
 import { z } from 'zod';
 import { matchesSpec } from './routes';
 

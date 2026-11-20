@@ -4,9 +4,9 @@ This page covers what a browser gets when it opens the endpoint — GraphiQL, Ap
 `Content-Security-Policy` each loads under.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { graphql } from '@alxia/graphql';
-import { createSchema } from '@graxia/core';
+import { alxia } from '@softistx/alxia';
+import { graphql } from '@softistx/alxia-graphql';
+import { createSchema } from '@softistx/graxia';
 
 const schema = createSchema()({
 	typeDefs: /* GraphQL */ `type Query { hello: String! }`,
@@ -58,7 +58,7 @@ your own to keep it out of production.
 
 ## GraphiQL
 
-The default, in dev. `graphiql` takes `@graxia/graphiql`'s `GraphiQLOptions` — not `true` or
+The default, in dev. `graphiql` takes `@softistx/graxia-graphiql`'s `GraphiQLOptions` — not `true` or
 `false`, which `ide` decides:
 
 ```ts
@@ -72,7 +72,7 @@ graphql(app, {
 });
 ```
 
-Its other options are listed in the `@graxia/graphiql` documentation.
+Its other options are listed in the `@softistx/graxia-graphiql` documentation.
 
 The page serves GraphiQL's script and stylesheet itself, from the endpoint
 (`?graphiql-asset=<file>`): nothing loads from a third-party host. The
@@ -125,22 +125,22 @@ into the page's HTML and script, so a title or document from configuration
 cannot break out of it.
 
 The page loads the Sandbox's script from Apollo's CDN and frames
-`sandbox.embed.apollographql.com`; it is sent with `sandboxContentSecurityPolicy()` from `@graxia/graphiql`:
+`sandbox.embed.apollographql.com`; it is sent with `sandboxContentSecurityPolicy()` from `@softistx/graxia-graphiql`:
 
 ```text
 default-src 'self'; script-src 'self' 'unsafe-inline' https://embeddable-sandbox.cdn.apollographql.com; style-src 'self' 'unsafe-inline'; frame-src https://sandbox.embed.apollographql.com; img-src 'self' data: https:; connect-src 'self'
 ```
 
-## With `@alxia/secure-headers`
+## With `@softistx/alxia-secure-headers`
 
-`@alxia/secure-headers` keeps a header a response already has, so the
+`@softistx/alxia-secure-headers` keeps a header a response already has, so the
 IDE's policy survives it and every other route keeps the strict one. A middleware
 of your own that **overwrites** `Content-Security-Policy` on every
 response blocks the IDE's scripts, and the page stays blank: set it only
 when the response has none.
 
 ```ts
-import { alxia, defineMiddleware, settle, withHeaders } from '@alxia/core';
+import { alxia, defineMiddleware, settle, withHeaders } from '@softistx/alxia';
 
 const defaultPolicy = defineMiddleware(async (ctx, next) =>
 	withHeaders(await settle(ctx, next()), (headers) => {

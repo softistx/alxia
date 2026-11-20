@@ -1,4 +1,6 @@
-# @alxia/graphql
+# @softistx/alxia-graphql
+
+> Released as `@alxia/graphql` up to the last version below; the package moved to `@softistx/alxia-graphql` in the next minor.
 
 ## 0.18.5
 

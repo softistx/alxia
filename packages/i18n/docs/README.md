@@ -1,4 +1,4 @@
-# @alxia/i18n documentation
+# @softistx/alxia-i18n documentation
 
 The [package README](../README.md) is the short version. This folder is
 the long one: the catalogues and every option, what the routes behind the

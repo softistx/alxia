@@ -4,7 +4,7 @@ import {
 	markFactory,
 	type Problem,
 	type RequiresOf,
-} from '@alxia/core';
+} from '@softistx/alxia';
 import type {
 	CheckableOf,
 	ModelConfig,

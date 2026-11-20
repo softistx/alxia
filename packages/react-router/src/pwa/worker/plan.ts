@@ -65,13 +65,13 @@ export function workerPlan(
 	const { contract } = options;
 	if (!contract) {
 		throw new TypeError(
-			'startWorker(): contract is required: pass defineWorkerContract({ cachePrefix }) from @alxia/react-router/pwa.',
+			'startWorker(): contract is required: pass defineWorkerContract({ cachePrefix }) from @softistx/alxia-react-router/pwa.',
 		);
 	}
 	const precache = options.precache ?? injected;
 	if (!precache) {
 		throw new Error(
-			'startWorker(): no precache list. Build this worker with alxia() from @alxia/react-router/vite (app/service-worker.ts) or buildWorker() from @alxia/react-router/pwa/build, which write it in.',
+			'startWorker(): no precache list. Build this worker with alxia() from @softistx/alxia-react-router/vite (app/service-worker.ts) or buildWorker() from @softistx/alxia-react-router/pwa/build, which write it in.',
 		);
 	}
 	const offlineUrl = contract.offlineUrl;

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { graphqlClient } from "@alxia/graphql/testing";
+import { graphqlClient } from "@softistx/alxia-graphql/testing";
 import { app } from "./app";
 import { db, pubsub, queries } from "./store";
 

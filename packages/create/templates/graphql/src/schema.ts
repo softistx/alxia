@@ -1,4 +1,4 @@
-import { createSchema } from "@graxia/core";
+import { createSchema } from "@softistx/graxia";
 import typeDefs from "../schema.graphql" with { type: "text" };
 import type { Context } from "./context";
 import type { Resolvers } from "./generated/resolvers";

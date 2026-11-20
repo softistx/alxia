@@ -7,7 +7,7 @@ the graceful shutdown on `SIGTERM` have a page of their own:
 [Health and shutdown](health-and-shutdown.md).
 
 ```ts
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 
 const app = alxia().get('/', ({ reply }) => reply(200, 'hello'));
 
@@ -128,7 +128,7 @@ alone. Guard it with `?.`, or listen in the test
 What it is good for:
 
 ```ts
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 
 const app = alxia()
 	.ws('/news', { open: (socket) => socket.subscribe('news'), message: () => {} })
@@ -162,7 +162,7 @@ is the proxy. `forwardedIp` reads the client from the header the proxies
 append to:
 
 ```ts
-import { alxia, forwardedIp } from '@alxia/core';
+import { alxia, forwardedIp } from '@softistx/alxia';
 
 const app = alxia({ ip: forwardedIp({ trusted: 1 }) }) // one proxy in front
 	.get('/ip', ({ ip, reply }) => reply(200, ip ?? 'unknown'));
@@ -219,7 +219,7 @@ address. The `secret` is checked when `forwardedIp` is declared, as
 `trustProxy`'s is: an empty or unset `value` (a variable the platform did
 not set), a short one or one with a space at an end throws
 `forwardedIp: secret.value …`, so the check is never off by accident. Declare
-the variable with `@alxia/env`, `secret: true`. To go without a secret, say
+the variable with `@softistx/alxia-env`, `secret: true`. To go without a secret, say
 so at the call site:
 
 ```ts
@@ -239,10 +239,10 @@ forwardedIp({
 });
 ```
 
-`@alxia/proxy` never forwards the secret header upstream: the secret proves
+`@softistx/alxia-proxy` never forwards the secret header upstream: the secret proves
 the proxy to this app, not to the next one. Pass `forwardedIp(...)` directly
 as the `ip` option: a wrapper (`ip: (r, s) => forwardedIp(o)(r, s)`) loses
-the mark that names the header, and `@alxia/proxy` would then forward the
+the mark that names the header, and `@softistx/alxia-proxy` would then forward the
 secret.
 
 To demand the secret on some routes only, give `appliesTo` a test of the
@@ -305,7 +305,7 @@ a custom `ip` function is read as it returns. `canonicalIp(address)` gives
 your own values the same form:
 
 ```ts
-import { alxia, canonicalIp } from '@alxia/core';
+import { alxia, canonicalIp } from '@softistx/alxia';
 
 const blocked = new Set(['2001:DB8::0:1', '::ffff:198.51.100.4'].map(canonicalIp));
 const app = alxia()
@@ -323,14 +323,14 @@ When the app also needs the scheme and host the client asked for, declare
 the proxies once with the `proxy` option instead: it reads `ctx.ip` the
 same way, and those two besides.
 
-### The client as words: `describeDevice(ua)`, its kind, and `@alxia/core/device`
+### The client as words: `describeDevice(ua)`, its kind, and `@softistx/alxia/device`
 
 A list of sessions or devices shows a person "Chrome on macOS", not a
 User-Agent. `describeDevice(ua)` reads one, with the order that matters (Edge,
 Opera, Firefox and Chrome on iOS also carry `Chrome` or `Safari`).
 
 ```ts
-import { describeDevice } from '@alxia/core';
+import { describeDevice } from '@softistx/alxia';
 
 describeDevice('Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Version/17.0 Safari/605.1.15'); // 'Safari on macOS'
 describeDevice('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) CriOS/120.0 Mobile Safari/604.1'); // 'Chrome on iOS'
@@ -352,7 +352,7 @@ describeDevice(null); // null
 #### Another language, a kind, a fallback
 
 ```ts
-import { describeDevice, deviceKind, parseDevice } from '@alxia/core/device';
+import { describeDevice, deviceKind, parseDevice } from '@softistx/alxia/device';
 
 const ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1';
 
@@ -365,7 +365,7 @@ describeDevice('curl/8.4.0', { fallback: 'Unknown device' }); // 'Unknown device
 - `separator` replaces the English ` on `; the browser and system names stay
   product names. `fallback` replaces the first 40 characters of an agent that
   names neither; a blank or `null` agent still gives `null`.
-- `@alxia/core/device` exports the same functions and imports no Node module,
+- `@softistx/alxia/device` exports the same functions and imports no Node module,
   so a browser bundle (a settings screen listing sessions) can take them
   without the framework.
 
@@ -379,7 +379,7 @@ through that one definition — the client's address, `ctx.ip`, and the
 scheme and host it asked for, `originalUrl(ctx)`:
 
 ```ts
-import { alxia, originalUrl, trustProxy } from '@alxia/core';
+import { alxia, originalUrl, trustProxy } from '@softistx/alxia';
 
 const app = alxia({ proxy: trustProxy({ trusted: ['10.0.0.0/8'] }) }).get(
 	'/login',
@@ -418,8 +418,8 @@ function trustProxy(options: TrustProxyOptions): ProxyTrust;
 proxies said: change it freely, the request's URL stays. `ctx.url` itself
 is never rewritten, so routing, `ctx.url.pathname` and every package
 reading it see the request as it reached the app.
-`@alxia/telemetry`'s `url.scheme`, `server.address` and `server.port`, and the
-`X-Forwarded-Proto` and `-Host` that `@alxia/proxy` sends upstream, read it:
+`@softistx/alxia-telemetry`'s `url.scheme`, `server.address` and `server.port`, and the
+`X-Forwarded-Proto` and `-Host` that `@softistx/alxia-proxy` sends upstream, read it:
 the public scheme, host and port behind a trusted proxy.
 
 **What is believed.** The scheme and host are read only from a connection
@@ -608,7 +608,7 @@ is all you can say, have the proxy prove itself: it sets a header to a
 secret only it and the app know.
 
 ```ts
-import { alxia, trustProxy } from '@alxia/core';
+import { alxia, trustProxy } from '@softistx/alxia';
 import { env } from './env';
 
 const app = alxia({
@@ -635,7 +635,7 @@ The proxy, say a BFF, sets the header on every request it sends, and a
 **fresh** `X-Forwarded-For` of its own, never the client's copy passed through:
 
 ```ts
-import { proxy } from '@alxia/proxy';
+import { proxy } from '@softistx/alxia-proxy';
 
 app.use(
 	proxy('http://app.internal:3000', {
@@ -660,9 +660,9 @@ and not `host`, `forwarded`, any `x-forwarded-*` nor the `header` option;
 each value a string of 16 characters or more.
 
 **The header does not travel on.** The name is kept on the request's
-context, `proxySecretHeader(ctx)`, and `@alxia/proxy` deletes it before it
-forwards a request, so an upstream never receives it. `@alxia/logger` and
-`@alxia/telemetry` write no header, so the value reaches no log line nor span.
+context, `proxySecretHeader(ctx)`, and `@softistx/alxia-proxy` deletes it before it
+forwards a request, so an upstream never receives it. `@softistx/alxia-logger` and
+`@softistx/alxia-telemetry` write no header, so the value reaches no log line nor span.
 
 **Security.** The secret is a bearer credential: whoever holds it is
 believed, whatever address it comes from.
@@ -672,7 +672,7 @@ believed, whatever address it comes from.
 - Never pass the client's copy through: the proxy sets the header itself.
 - `ctx.headers` and the request a `refusal` function is given still hold the
   header. Do not log or echo them.
-- Keep it in a secret store and in `@alxia/env` with `secret: true`, which
+- Keep it in a secret store and in `@softistx/alxia-env` with `secret: true`, which
   prints it as `***`.
 
 ### Paths only the relay reaches
@@ -684,7 +684,7 @@ relay's shared secret, so a client that finds the API's address cannot skip
 the relay.
 
 ```ts
-import { alxia, forwardedIp, MCP_RELAY_PATHS, requireProxySecret } from '@alxia/core';
+import { alxia, forwardedIp, MCP_RELAY_PATHS, requireProxySecret } from '@softistx/alxia';
 import { env } from './env';
 
 const secret = { header: 'x-app-proxy-secret', value: env.PROXY_SECRET };
@@ -750,8 +750,8 @@ the UI host rate-limits, since two take anonymous callers. `/oauth/consent`
 is the UI's own page and is in neither.
 
 ```ts
-import { MCP_RELAY_PATHS, OAUTH_LIMITED_PATHS } from '@alxia/core';
-import type { McpRelayPath, OAuthLimitedPath } from '@alxia/core';
+import { MCP_RELAY_PATHS, OAUTH_LIMITED_PATHS } from '@softistx/alxia';
+import type { McpRelayPath, OAuthLimitedPath } from '@softistx/alxia';
 
 const limited: readonly OAuthLimitedPath[] = OAUTH_LIMITED_PATHS;
 const relayed: readonly McpRelayPath[] = MCP_RELAY_PATHS;
@@ -779,7 +779,7 @@ array, and `cloudflareRangesFetched` the day it was copied from
 (a nightly check fails when they change):
 
 ```ts
-import { alxia, cloudflareRanges, trustProxy } from '@alxia/core';
+import { alxia, cloudflareRanges, trustProxy } from '@softistx/alxia';
 
 const app = alxia({
 	proxy: trustProxy({ trusted: [...cloudflareRanges, '172.16.0.0/12'], untrusted: 'refuse' }), // + Traefik's network
@@ -797,7 +797,7 @@ the app at start instead of trusting too much or too little. The `create`
 templates use it for their `TRUSTED_PROXIES`:
 
 ```ts
-import { alxia, parseTrustedProxies, trustProxy } from '@alxia/core';
+import { alxia, parseTrustedProxies, trustProxy } from '@softistx/alxia';
 
 const trusted = parseTrustedProxies(Bun.env.TRUSTED_PROXIES);
 const app = alxia({
@@ -839,7 +839,7 @@ TRUSTED_PROXIES=172.16.0.0/12
 ```
 
 ```ts
-import { alxia, trustProxy } from '@alxia/core';
+import { alxia, trustProxy } from '@softistx/alxia';
 
 const app = alxia({
 	proxy: trustProxy({ trusted: ['172.16.0.0/12'], untrusted: 'refuse' }), // the proxy network
@@ -859,7 +859,7 @@ above.
 
 ### What reads the original URL
 
-`@alxia/react-router` hands React Router a request at `originalUrl(ctx)`,
+`@softistx/alxia-react-router` hands React Router a request at `originalUrl(ctx)`,
 so `request.url` in a loader or an action is the public one. In the core,
 `redirect(location)` sends the location as given, which a browser resolves
 against the URL it asked for: a relative one needs nothing; build an
@@ -867,7 +867,7 @@ absolute one from `originalUrl(ctx)`, as for a cookie's `secure` on
 `ctx.set.cookies` when it depends on the scheme. Nothing else in the
 packages reads the scheme: `secureHeaders` sends `Strict-Transport-Security`
 on every response, which a browser ignores over plain HTTP; the cookies
-`@alxia/janus` and `@alxia/language` set are `Secure` by default; `apiDocs`'
+`@softistx/alxia-janus` and `@softistx/alxia-language` set are `Secure` by default; `apiDocs`'
 `servers` come from the document, and its `connect-src 'self'` is resolved
 by the browser against the page's own URL.
 
@@ -921,7 +921,7 @@ signals, are in [Health and shutdown](health-and-shutdown.md#graceful-shutdown).
 
 | Getter | Holds |
 | --- | --- |
-| `app.routes` | every HTTP route as the app runs it (`RouteDefinition`): method, full path, schema, handler — what `@alxia/openapi`'s `matchesSpec` checks against the document |
+| `app.routes` | every HTTP route as the app runs it (`RouteDefinition`): method, full path, schema, handler — what `@softistx/alxia-openapi`'s `matchesSpec` checks against the document |
 | `app.sockets` | every socket route (`SocketDefinition`) |
 | `app.server` | the server `listen` started, until `stop` |
 

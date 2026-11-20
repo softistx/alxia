@@ -8,12 +8,12 @@ attacker. Seven points, each a few lines, from the
 whose files they are (`src/context.ts` holds the base, which each app builds on with `base.fork()`). Add the packages the snippets use:
 
 ```sh
-bun add @alxia/rate-limit
+bun add @softistx/alxia-rate-limit
 ```
 
 ## Rate limit the endpoint
 
-`@alxia/rate-limit` goes to `use` before the endpoint, and counts the
+`@softistx/alxia-rate-limit` goes to `use` before the endpoint, and counts the
 requests to it. Key it by the viewer, so one user's allowance is theirs
 wherever they connect from, and by the client's address for an anonymous
 request. Behind a proxy, the address is the proxy's unless the app reads the
@@ -22,14 +22,14 @@ entries the client wrote (the recipe's base reads the number of proxies from
 `PROXY_HOPS`):
 
 ```ts
-import { alxia, forwardedIp } from '@alxia/core';
+import { alxia, forwardedIp } from '@softistx/alxia';
 
 const base = alxia({ ip: forwardedIp({ trusted: 1 }) }); // one proxy in front
 ```
 
 ```ts no-check
 // file: src/limits.ts
-import { rateLimit } from '@alxia/rate-limit';
+import { rateLimit } from '@softistx/alxia-rate-limit';
 import type { UserRecord } from './store';
 
 // What is counted: the viewer's id, else the client's address. `undefined`
@@ -59,8 +59,8 @@ client, before the operation runs.
 
 ```ts
 // file: src/field-limits.ts
-import { fieldRateLimit, limitFromStore } from '@alxia/graphql';
-import { MemoryStore } from '@alxia/rate-limit';
+import { fieldRateLimit, limitFromStore } from '@softistx/alxia-graphql';
+import { MemoryStore } from '@softistx/alxia-rate-limit';
 
 const store = new MemoryStore();
 
@@ -97,13 +97,13 @@ A limit is any `{ consume(key, cost) }` answering `{ allowed, retryAfter }`
 share a count. Two ways to build one:
 
 ```ts no-check
-// An @alxia/rate-limit store (the memory store, or redisStore for many processes):
+// An @softistx/alxia-rate-limit store (the memory store, or redisStore for many processes):
 // one consume per unit of cost, stopped at the first refusal. A store that
 // declares its own policy needs none here, and one that differs is an error.
 const fromStore = limitFromStore(store, { limit: 5, windowMs: 60_000 });
 
 // A @softistx/redis bound limit, which takes the cost itself. `handle` is the
-// wired Redis handle of your app (see @alxia/redis), `signIn` a limit defined on it.
+// wired Redis handle of your app (see @softistx/alxia-redis), `signIn` a limit defined on it.
 const fromRedis = {
 	consume: (key: string, cost: number) =>
 		handle.limits.signIn.consume({ ip: key }, cost),
@@ -164,7 +164,7 @@ field names: it is not authorisation.
 graxia always masks errors: an `Error` a resolver throws reaches the client
 as `Unexpected error.` with a correlation id (`extensions.reference`), and the
 original goes to `onUnexpected` on the server. Leave it so. To tell the client
-something, throw `exposedError(code, message)` from `@graxia/core`, or a
+something, throw `exposedError(code, message)` from `@softistx/graxia`, or a
 `GraphQLError` (shown as it is, so never put a secret in its message), with an
 `extensions.code` the client can switch on. A status for the refusal is not
 read from an `http.status` extension: graxia answers by its own rules (the
@@ -172,7 +172,7 @@ read from an `http.status` extension: graxia answers by its own rules (the
 
 ```ts
 // file: src/errors.ts
-import { exposedError } from '@graxia/core';
+import { exposedError } from '@softistx/graxia';
 import { GraphQLError } from 'graphql';
 
 // What a client may read: a stable `code`, and a message meant for people.
@@ -263,7 +263,7 @@ JSON never costs more than the limit. The limit is graxia's `limits.bodyBytes`:
   its size), a body that is not JSON is `400 BODY_NOT_JSON`, one that cannot be
   read is `400 BODY_UNREADABLE`, and the parser's own error is never sent. The
   whole list is graxia's [refusal codes](https://github.com/softistx/graxia/blob/develop/packages/core/docs/guide/http.md#refusal-codes);
-  the type of a code is `GraxiaErrorCode`, re-exported by `@alxia/graphql`.
+  the type of a code is `GraxiaErrorCode`, re-exported by `@softistx/alxia-graphql`.
   Under `Accept: application/json` (the default) a 400 refusal is a `200`; `413`, `415`, `404`, `405` and `406` never change.
 - **No double counting.** Core's own counter never runs on the endpoint's
   `POST` (it would turn a chunked body past the limit into an unreadable
@@ -289,14 +289,14 @@ cross-site `POST` does not carry it); two more close the rest.
 
 - Graxia's CSRF prevention (on by default, below) refuses a request without a
   custom header: a browser cannot add one to a request across origins without
-  a CORS preflight, which `@alxia/cors` answers only for the origins you named.
+  a CORS preflight, which `@softistx/alxia-cors` answers only for the origins you named.
 - Require `application/json` on a `POST`, which an HTML form cannot send. A
   form-encoded `POST` and a `GET` query are the two a form or a link can make,
   so this is a middleware before the endpoint.
 
 ```ts
 // file: src/csrf.ts
-import { defineMiddleware, HttpError } from '@alxia/core';
+import { defineMiddleware, HttpError } from '@softistx/alxia';
 
 // A POST that is not JSON is refused with a 415 before graxia reads it.
 export const jsonOnly = defineMiddleware(async ({ request }, next) => {
@@ -307,7 +307,7 @@ export const jsonOnly = defineMiddleware(async ({ request }, next) => {
 });
 ```
 
-`@alxia/graphql` runs on graxia, whose `csrf` option is on by default: a
+`@softistx/alxia-graphql` runs on graxia, whose `csrf` option is on by default: a
 `GET`, or a `POST` that is not JSON, needs one of the headers
 `x-graphql-csrf`, `graphql-require-preflight`, `apollo-require-preflight` or
 `x-apollo-operation-name`, and a WebSocket upgrade from another origin is
@@ -324,8 +324,8 @@ document that was not registered:
 
 ```ts no-check
 // file: src/persisted.ts
-import { alxia } from '@alxia/core';
-import { graphql } from '@alxia/graphql';
+import { alxia } from '@softistx/alxia';
+import { graphql } from '@softistx/alxia-graphql';
 
 // Hash to document: from a file the build wrote, here a literal.
 const manifest = { '5f1bb2a0c2a0': '{ notes { text } }' };
@@ -341,14 +341,14 @@ graphql(alxia(), { schema, trustedDocuments: { manifest, mode: 'strict' } });
 
 ```ts no-check
 // file: src/production.ts
-import { logger } from '@alxia/logger';
+import { logger } from '@softistx/alxia-logger';
 import { base } from './context';
 import { jsonOnly } from './csrf';
 import { operationLimits } from './depth';
 import { limitTo } from './limits';
 import { createLoaders } from './loaders';
 import { schema } from './schema';
-import { graphql } from '@alxia/graphql';
+import { graphql } from '@softistx/alxia-graphql';
 
 export const production = base.fork()
 	.use(logger())

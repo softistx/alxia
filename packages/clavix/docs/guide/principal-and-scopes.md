@@ -1,11 +1,11 @@
 # The principal and scopes
 
-`auth.bearer()` is `@alxia/jwt`'s bearer guard with a schema: routes after it read a
+`auth.bearer()` is `@softistx/alxia-jwt`'s bearer guard with a schema: routes after it read a
 `ClavixPrincipal` as `user`.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { clavix, requireScope } from '@alxia/clavix';
+import { alxia } from '@softistx/alxia';
+import { clavix, requireScope } from '@softistx/alxia-clavix';
 
 const auth = clavix({ domain: 'clavix.example.com', audience: 'https://api.example.com' });
 

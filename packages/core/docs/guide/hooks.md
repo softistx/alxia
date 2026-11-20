@@ -8,7 +8,7 @@ shorthands for a middleware that only adds to the context of the routes
 after it.
 
 ```ts
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 
 const tokens = new Map([['Bearer ada', { id: 1, name: 'Ada' }]]);
 
@@ -40,7 +40,7 @@ logger, a config. The same object every request.
 
 ```ts
 import { Database } from 'bun:sqlite';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 
 const app = alxia()
 	.decorate({ db: new Database('app.sqlite'), log: console })

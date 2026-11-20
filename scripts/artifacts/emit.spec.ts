@@ -65,8 +65,8 @@ async function emit(
 describe('withFixtures', () => {
 	test('keeps only the packages that hold test/declarations/', async () => {
 		const root = await scratch();
-		const a = await pkg(root, '@alxia/a', { 'app.ts': '' });
-		const b = await pkg(root, '@alxia/b');
+		const a = await pkg(root, '@softistx/alxia-a', { 'app.ts': '' });
+		const b = await pkg(root, '@softistx/alxia-b');
 		await mkdir(join(b.dir, 'test'), { recursive: true });
 		expect(withFixtures([a, b])).toEqual([a]);
 	});
@@ -85,10 +85,14 @@ describe('TSCONFIG', () => {
 describe('declarationsEmit', () => {
 	test('passes, running nothing, when no package has a fixture', async () => {
 		const root = await scratch();
-		const { ok, ran } = await emit(root, [await pkg(root, '@alxia/a')], () => ({
-			exitCode: 0,
-			output: '',
-		}));
+		const { ok, ran } = await emit(
+			root,
+			[await pkg(root, '@softistx/alxia-a')],
+			() => ({
+				exitCode: 0,
+				output: '',
+			}),
+		);
 		expect(ok).toBe(true);
 		expect(ran).toEqual([]);
 	});
@@ -96,7 +100,7 @@ describe('declarationsEmit', () => {
 	test("compiles a copy of each fixture folder under the consumer's settings", async () => {
 		const root = await scratch();
 		const workdir = await scratch();
-		const a = await pkg(root, '@alxia/a', {
+		const a = await pkg(root, '@softistx/alxia-a', {
 			'app.ts': 'export const a = 1;',
 			'nested/more.ts': 'export const b = 2;',
 			'tsconfig.json': '{"compilerOptions":{"strict":false}}',
@@ -106,7 +110,7 @@ describe('declarationsEmit', () => {
 			output: '',
 		}));
 		expect(ok).toBe(true);
-		const dir = join(workdir, 'declarations', '@alxia__a');
+		const dir = join(workdir, 'declarations', '@softistx__alxia-a');
 		expect(ran).toEqual([dir]);
 		expect((await readdir(dir)).sort()).toEqual([
 			'app.ts',
@@ -121,18 +125,18 @@ describe('declarationsEmit', () => {
 	test('fails, naming each broken package with what tsc said', async () => {
 		const root = await scratch();
 		const workdir = await scratch();
-		const good = await pkg(root, '@alxia/good', { 'app.ts': '' });
-		const bad = await pkg(root, '@alxia/bad', { 'app.ts': '' });
+		const good = await pkg(root, '@softistx/alxia-good', { 'app.ts': '' });
+		const bad = await pkg(root, '@softistx/alxia-bad', { 'app.ts': '' });
 		const ts2883 =
 			"app.ts(3,17): error TS2883: The inferred type of 'app' cannot be named without a reference to 'Hidden'.";
 		const { ok, printed } = await emit(workdir, [good, bad], (dir) =>
-			dir.endsWith('@alxia__bad')
+			dir.endsWith('@softistx__alxia-bad')
 				? { exitCode: 2, output: `${ts2883}\n` }
 				: { exitCode: 0, output: '' },
 		);
 		expect(ok).toBe(false);
-		expect(printed).toContain('ok      @alxia/good');
-		expect(printed).toContain('FAIL    @alxia/bad');
+		expect(printed).toContain('ok      @softistx/alxia-good');
+		expect(printed).toContain('FAIL    @softistx/alxia-bad');
 		expect(printed).toContain(`            ${ts2883}`);
 		expect(printed).toContain(
 			"1 package(s)' fixtures do not emit their declarations.",

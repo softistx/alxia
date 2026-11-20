@@ -46,7 +46,7 @@ const SCALAR_FONTS = 'https://fonts.scalar.com';
 
 /**
  * The page's own policy, which `secureHeaders` keeps (a header a route set
- * is kept, as for `@alxia/graphql`'s IDE): the pinned version's scripts
+ * is kept, as for `@softistx/alxia-graphql`'s IDE): the pinned version's scripts
  * and styles alone, the one inline script of Swagger UI by its nonce, and
  * nothing else. Requests go to this server — the spec — and to the
  * `origins` of the document's servers, which "Try it out" calls.

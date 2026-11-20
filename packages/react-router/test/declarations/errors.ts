@@ -1,8 +1,8 @@
 // The /errors model behind exported values whose types are inferred: a
 // declaration build must be able to name each one through
-// `@alxia/react-router/errors` alone (TS2883 otherwise).
+// `@softistx/alxia-react-router/errors` alone (TS2883 otherwise).
 
-import type { StandardSchemaV1 as CoreStandardSchemaV1 } from '@alxia/core';
+import type { StandardSchemaV1 as CoreStandardSchemaV1 } from '@softistx/alxia';
 import {
 	type ApiErrorLike,
 	ApiMessagesProvider,
@@ -31,8 +31,8 @@ import {
 	type StandardSchemaV1,
 	useJsonFetcher,
 	waitMinutes,
-} from '@alxia/react-router/errors';
-import { useFormRefusal } from '@alxia/react-router/fetcher';
+} from '@softistx/alxia-react-router/errors';
+import { useFormRefusal } from '@softistx/alxia-react-router/fetcher';
 
 export const minutes = waitMinutes({ retryAfter: 90 });
 

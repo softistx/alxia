@@ -77,8 +77,8 @@ error status.
 answer early:
 
 ```ts
-import { alxia, defineMiddleware } from '@alxia/core';
-import { cors } from '@alxia/cors';
+import { alxia, defineMiddleware } from '@softistx/alxia';
+import { cors } from '@softistx/alxia-cors';
 
 const app = alxia()
 	.use(cors({ origin: 'https://app.example.com' }))   // first

@@ -9,7 +9,7 @@ import { alxiaRanges } from '../src/versions';
 
 /**
  * Writes `template` into `.fixture-<template>` inside the package, so the
- * project resolves `@alxia/*`, Zod and the rest to this workspace's: it
+ * project resolves `@softistx/alxia*`, Zod and the rest to this workspace's: it
  * typechecks and passes its own spec against them with no install.
  * `scripts/verify-templates.ts` does the same from the packed tarballs,
  * installed. Removed after the file.

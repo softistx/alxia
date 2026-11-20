@@ -1,7 +1,7 @@
 // A middleware file: `defineAppMiddleware(fn)` reads the registered
 // context with no generic and no import of the app; `defineMiddleware(fn)`
 // reads the base context alone, as an inline middleware does.
-import { alxia, defineAppMiddleware, defineMiddleware } from '@alxia/core';
+import { alxia, defineAppMiddleware, defineMiddleware } from '@softistx/alxia';
 import { base } from './context';
 
 export const profile = defineAppMiddleware(

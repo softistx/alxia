@@ -53,7 +53,7 @@ describe('what a middleware of use() passes next()', () => {
 	});
 });
 
-describe('a validate of another copy of @alxia/core', () => {
+describe('a validate of another copy of @softistx/alxia', () => {
 	// What that copy's validate() is: a function marked by the same global symbol.
 	const Query = z.object({ page: z.coerce.number() });
 	const foreign = Object.defineProperty(() => {}, Symbol.for('alxia.builtin'), {

@@ -1,4 +1,6 @@
-# @alxia/media
+# @softistx/alxia-media
+
+> Released as `@alxia/media` up to the last version below; the package moved to `@softistx/alxia-media` in the next minor.
 
 ## 0.11.4
 

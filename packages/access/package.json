@@ -1,5 +1,5 @@
 {
-	"name": "@alxia/access",
+	"name": "@softistx/alxia-access",
 	"version": "0.2.4",
 	"description": "Permissions, roles and guards for an application: a role catalogue built from the modules' permissions and default grants, boot errors for an unknown or duplicate permission, request guards over a tenant scope and a hook mapping refusals to the host's error codes",
 	"license": "MIT",
@@ -41,11 +41,11 @@
 		]
 	},
 	"devDependencies": {
-		"@alxia/modules": "workspace:^",
+		"@softistx/alxia-modules": "workspace:^",
 		"@types/bun": "^1.4.4"
 	},
 	"peerDependencies": {
-		"@alxia/modules": "workspace:^",
+		"@softistx/alxia-modules": "workspace:^",
 		"typescript": "^6.0.3 || ^7.0.0"
 	}
 }

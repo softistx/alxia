@@ -34,7 +34,7 @@ export function resolve(target: RedisTarget): ResolvedTarget {
 	const [only] = names;
 	if (names.length !== 1 || only === undefined) {
 		throw new TypeError(
-			`@alxia/redis: this @softistx/redis handle wires ${names.length} Redis instances (${names.map((name) => `"${name}"`).join(', ')}), and one is needed. Pass the client of one, as handle.clients.${names[0] ?? 'name'}, with its prefix in the name you give.`,
+			`@softistx/alxia-redis: this @softistx/redis handle wires ${names.length} Redis instances (${names.map((name) => `"${name}"`).join(', ')}), and one is needed. Pass the client of one, as handle.clients.${names[0] ?? 'name'}, with its prefix in the name you give.`,
 		);
 	}
 	const instance = target.instances[only as never] as {

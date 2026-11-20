@@ -1,5 +1,5 @@
 /** What a response must be to be kept, and what is kept of it. */
-import { vary as addVary } from '@alxia/core';
+import { vary as addVary } from '@softistx/alxia';
 import type { Control } from './control';
 import type { CachedResponse } from './store';
 

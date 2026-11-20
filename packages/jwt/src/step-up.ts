@@ -5,7 +5,7 @@ import {
 	problem,
 	problemOf,
 	type Reply,
-} from '@alxia/core';
+} from '@softistx/alxia';
 import type { JwtClaims } from './jwt';
 
 /**

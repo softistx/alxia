@@ -3,12 +3,12 @@
 A UI library that renders its links through a component of its own (a
 `LinkComponentProvider`) hands that component an `href` and spreads every other
 prop onto the anchor. React Router's `Link` takes `to`, so an app adapts it.
-`@alxia/react-router/link` exports that adapter. `react` and `react-router` are
+`@softistx/alxia-react-router/link` exports that adapter. `react` and `react-router` are
 its only imports, and it renders on the server.
 
 ```tsx
 // app/root.tsx
-import { RouterLink } from '@alxia/react-router/link';
+import { RouterLink } from '@softistx/alxia-react-router/link';
 
 export default function App() {
 	return (

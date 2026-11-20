@@ -1,4 +1,6 @@
-# @alxia/modules
+# @softistx/alxia-modules
+
+> Moved from `@alxia/modules`: see the [migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md).
 
 Modules for an application: one manifest per module (its collections, GraphQL,
 permissions, texts, migrations, jobs and events), a registry resolved in
@@ -7,7 +9,7 @@ on, and a test that holds the boundaries between modules. No dependency, and
 no tie to a database, a GraphQL server or the rest of alxia.
 
 ```sh
-bun add @alxia/modules
+bun add @softistx/alxia-modules
 bun add -d typescript
 ```
 
@@ -15,7 +17,7 @@ bun add -d typescript
 
 ```ts
 // src/modules/notes/module.ts
-import { defineModule } from '@alxia/modules';
+import { defineModule } from '@softistx/alxia-modules';
 
 export const notes = defineModule({
 	name: 'notes',
@@ -28,12 +30,12 @@ export const notes = defineModule({
 });
 
 // src/modules/registry.ts
-import { resolveModules } from '@alxia/modules';
+import { resolveModules } from '@softistx/alxia-modules';
 
 export const registered = [accounts, notes] as const;
 export const modules = resolveModules(registered); // dependency order, checked
 
-declare module '@alxia/modules' {
+declare module '@softistx/alxia-modules' {
 	interface Register {
 		modules: typeof registered;
 		// also: migration, collection, scope, duration (typed slots, see docs/guide.md)
@@ -45,7 +47,7 @@ The application reads everything from the resolved list, never from a module
 by name:
 
 ```ts
-import { migrationsOf, permissionsOf, textsOf, typeDefsOf } from '@alxia/modules';
+import { migrationsOf, permissionsOf, textsOf, typeDefsOf } from '@softistx/alxia-modules';
 
 typeDefsOf(modules); // GraphQL SDL, dependency order
 permissionsOf(modules); // every permission once
@@ -55,7 +57,7 @@ migrationsOf(modules); // a module after what it depends on
 Type a module's database access to what it may touch:
 
 ```ts
-import type { ModuleMongo } from '@alxia/modules';
+import type { ModuleMongo } from '@softistx/alxia-modules';
 
 type NotesDb = ModuleMongo<'notes'>; // its collections and accounts'
 ```
@@ -63,7 +65,7 @@ type NotesDb = ModuleMongo<'notes'>; // its collections and accounts'
 Hold the boundaries in a spec:
 
 ```ts
-import { assertBoundaries } from '@alxia/modules';
+import { assertBoundaries } from '@softistx/alxia-modules';
 
 test('modules only meet through public.ts', async () => {
 	await assertBoundaries(modules, 'src/modules/**/*.ts');

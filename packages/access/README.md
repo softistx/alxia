@@ -1,16 +1,18 @@
-# @alxia/access
+# @softistx/alxia-access
+
+> Moved from `@alxia/access`: see the [migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md).
 
 Permissions, roles and guards for an application: a role catalogue built from
 the permissions and default grants the modules declare, boot errors for an
 unknown or duplicate permission, request guards over a tenant scope, and a
 hook that maps refusals to the host's error codes. The only peer is
-`@alxia/modules`; no database, no GraphQL server. The scope the guards read
-comes from `@alxia/tenancy` (`lazyScope`), which this package does not
+`@softistx/alxia-modules`; no database, no GraphQL server. The scope the guards read
+comes from `@softistx/alxia-tenancy` (`lazyScope`), which this package does not
 require: any `{ member }` scope works.
 
 ```sh
-bun add @alxia/access
-bun add @alxia/modules
+bun add @softistx/alxia-access
+bun add @softistx/alxia-modules
 bun add -d typescript
 ```
 
@@ -20,7 +22,7 @@ Modules declare what they guard (`<area>:read` or `<area>:manage`, or an action 
 of the host's roles hold it by default. The host supplies its roles.
 
 ```ts
-import { defineModule } from '@alxia/modules';
+import { defineModule } from '@softistx/alxia-modules';
 
 export const notes = defineModule({
 	name: 'notes',
@@ -30,7 +32,7 @@ export const notes = defineModule({
 ```
 
 ```ts
-import { createAccess } from '@alxia/access';
+import { createAccess } from '@softistx/alxia-access';
 
 export const access = createAccess([notes], {
 	roles: ['owner', 'editor', 'member'],
@@ -44,14 +46,14 @@ access.permissionsOf('editor'); // ['notes:read', 'notes:manage']
 ## Guards
 
 Each reads the request's viewer, the catalogue and the lazy scope of
-`@alxia/tenancy`, and throws an `AccessError` (or lets the scope's own
+`@softistx/alxia-tenancy`, and throws an `AccessError` (or lets the scope's own
 refusal through):
 
 ```ts
-import { requirePermission, requireSelf } from '@alxia/access';
-import { lazyScope } from '@alxia/tenancy';
+import { requirePermission, requireSelf } from '@softistx/alxia-access';
+import { lazyScope } from '@softistx/alxia-tenancy';
 
-// In a request: `store` is your tenancy store (@alxia/tenancy), `request` the
+// In a request: `store` is your tenancy store (@softistx/alxia-tenancy), `request` the
 // Request, `viewer` the signed-in account ({ id: string } | null), `userId` an id.
 const ctx = { viewer, access, scope: lazyScope(store, request, viewer) };
 
@@ -80,7 +82,7 @@ The codes (`auth.errors.unauthenticated`, `auth.errors.forbidden`, and the
 ## Refusals to the host's error codes
 
 ```ts
-import { refusalMapper, withRefusals } from '@alxia/access';
+import { refusalMapper, withRefusals } from '@softistx/alxia-access';
 
 // HostError is the host's own error class
 const mapped = refusalMapper((refusal) => new HostError(refusal.code, refusal.status, refusal.params));
@@ -89,19 +91,19 @@ const resolve = withRefusals((r) => new HostError(r.code, r.status, r.params), a
 
 `refusalOf(error)` recognises an `AccessError` and any error with an
 `auth.errors.*` or `tenancy.errors.*` code and a numeric `status`, so
-`@alxia/tenancy`'s refusals map the same way.
+`@softistx/alxia-tenancy`'s refusals map the same way.
 
 ### Refusal codes
 
 `AccessError` carries `auth.errors.unauthenticated` (401) or `auth.errors.forbidden`
-(403). They keep their `auth.errors.` namespace on purpose, like `@alxia/tenancy`'s
+(403). They keep their `auth.errors.` namespace on purpose, like `@softistx/alxia-tenancy`'s
 `tenancy.errors.*`: they are the keys an existing host's i18n catalogue already
 translates, and they stay consistent with the `perOrganization` store and its
 `x-organization-id` header. Renaming them would break every translation for no gain.
 The boot errors are a different kind, a developer's and never shown to a user, and use
 the kernel's shape: `access.invalid-permission`, `access.unknown-role`,
 `access.undeclared-grant` and a message, on `AccessCatalogueError`. A permission two
-modules declare is `@alxia/modules`' `ModuleGraphError`
+modules declare is `@softistx/alxia-modules`' `ModuleGraphError`
 (`modules.duplicate-declaration`).
 
 ## API
@@ -109,7 +111,7 @@ modules declare is `@alxia/modules`' `ModuleGraphError`
 | Export | What it does |
 | --- | --- |
 | `createAccess(modules, { roles, all?, actions?, roleOf? })`, `Access`, `AccessOptions` | the role catalogue built from the registry: `roles`, `permissions`, `matrix`, `roleCan`, `permissionsOf`, `holds` |
-| `Viewer` | `{ id }`, the account a request is made by (`@alxia/tenancy` has its own of the same shape) |
+| `Viewer` | `{ id }`, the account a request is made by (`@softistx/alxia-tenancy` has its own of the same shape) |
 | `Permission`, `isPermission(value, actions?)` | the `<area>:<action>` type, and its check (`read` and `manage`, plus the `actions` given) |
 | `requireViewer`, `requireMember`, `requirePermission`, `requireAnyPermission`, `requireSelf`, `can`, `GuardContext` | the request guards, and the context they read (`viewer`, `access`, `scope`) |
 | `permissionsReadWrite(read, write, select?)`, `membersReadPermissionWrites(write, select?)`, `scopeOf({ read, write }, select?)` | a module's two guards, `{ reading, writing }` |
@@ -117,7 +119,7 @@ modules declare is `@alxia/modules`' `ModuleGraphError`
 | `AccessError`, `AccessErrorCode`, `unauthenticated()`, `forbidden(permission)` | the refusals, and their constructors |
 | `AccessCatalogueError`, `AccessCatalogueErrorCode` | the boot error of `createAccess`, with a namespaced `code` |
 
-Peer: `@alxia/modules`, `typescript`.
+Peer: `@softistx/alxia-modules`, `typescript`.
 
 ## Documentation
 

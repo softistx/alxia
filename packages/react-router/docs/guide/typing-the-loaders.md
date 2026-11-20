@@ -19,7 +19,7 @@ that request. Three forms read it, each the same object:
 
 ```ts
 // app/routes/account.tsx
-import { type AlxiaArgs, withAlxia } from '@alxia/react-router';
+import { type AlxiaArgs, withAlxia } from '@softistx/alxia-react-router';
 import { redirect } from 'react-router';
 import type { Route } from './+types/account';
 
@@ -39,7 +39,7 @@ React Router's arguments alone, with `fn`'s return type, so the generated
 `next` is passed on:
 
 ```ts
-import { type AlxiaArgs, withAlxia } from '@alxia/react-router';
+import { type AlxiaArgs, withAlxia } from '@softistx/alxia-react-router';
 import type { Route } from './+types/admin';
 
 export const middleware: Route.MiddlewareFunction[] = [
@@ -63,7 +63,7 @@ through alxia it throws what `alxiaOf` throws.
 The `declare module` block in `app/server.ts` names the server once:
 
 ```ts
-declare module '@alxia/react-router' {
+declare module '@softistx/alxia-react-router' {
 	interface Register {
 		server: typeof server;
 	}
@@ -74,7 +74,7 @@ Every loader, action and middleware then reads it typed, with no import:
 
 ```ts
 // app/routes/account.tsx
-import { alxiaOf } from '@alxia/react-router';
+import { alxiaOf } from '@softistx/alxia-react-router';
 import { data, redirect } from 'react-router';
 import type { Route } from './+types/account';
 
@@ -118,7 +118,7 @@ export type Server = typeof server;
 
 ```ts
 // app/routes/home.tsx
-import { alxiaOf } from '@alxia/react-router';
+import { alxiaOf } from '@softistx/alxia-react-router';
 import type { Server } from '../server';
 import type { Route } from './+types/home';
 
@@ -132,9 +132,9 @@ export function loader({ context }: Route.LoaderArgs) {
 The type argument may also be an alxia app, the app *before* the
 catch-all, for a server of your own. Anything else is a compile error.
 
-## With `@alxia/core`'s `Register`
+## With `@softistx/alxia`'s `Register`
 
-`@alxia/core` has a `Register` of its own, which names the chain that
+`@softistx/alxia` has a `Register` of its own, which names the chain that
 builds an app's context, for its route files
 ([The app's type](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/types.md#register-and-appcontext)).
 `alxiaOf(context)` reads it when this package's `Register` names no
@@ -142,11 +142,11 @@ server:
 
 ```ts
 // app/context.ts
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 
 export const base = alxia().derive(({ request }) => ({ user: request.headers.get('x-user') }));
 
-declare module '@alxia/core' {
+declare module '@softistx/alxia' {
 	interface Register {
 		context: typeof base;
 	}
@@ -158,12 +158,12 @@ export default server;
 ```
 
 `alxiaOf(context).user` is then typed with no declaration in
-`@alxia/react-router`. Which one is read, in order:
+`@softistx/alxia-react-router`. Which one is read, in order:
 
 1. a type argument, `alxiaOf<typeof server>(context)`;
 2. this package's `Register`, `server: typeof server`: the whole app the
    pages run behind, `base` and everything `configure` adds after it;
-3. `@alxia/core`'s `Register`, `context: typeof base`: only what `base`
+3. `@softistx/alxia`'s `Register`, `context: typeof base`: only what `base`
    builds;
 4. neither: `BaseContext`, the request, its URL, `reply` and the rest of
    what every middleware reads.
@@ -199,7 +199,7 @@ for the types. From an action, its `publish` reaches the app's
 
 ```ts
 // app/routes/todos.tsx
-import { alxiaOf } from '@alxia/react-router';
+import { alxiaOf } from '@softistx/alxia-react-router';
 import type { Route } from './+types/todos';
 
 export async function action({ request, context }: Route.ActionArgs) {
@@ -261,7 +261,7 @@ server's alone: a `clientLoader` or a `clientAction` has no alxia context.
 Without the plugin, under a plain `react-router dev`, or in a unit test
 that calls a loader with a bare provider, there is no alxia context, and
 `alxiaOf` and `context.alxia` throw, saying so. The getter is installed
-when `@alxia/react-router` is first imported: a test whose program never
+when `@softistx/alxia-react-router` is first imported: a test whose program never
 imports it reads `context.alxia` as `undefined`. See
 [the troubleshooting entry](../troubleshooting.md#alxiaof-this-request-has-no-alxia-context-).
 
@@ -281,7 +281,7 @@ export const greetingContext = createContext<string>('unset');
 
 ```ts
 // app/server.ts
-import { createServer } from '@alxia/react-router';
+import { createServer } from '@softistx/alxia-react-router';
 import { greetingContext } from './context';
 
 export default createServer({

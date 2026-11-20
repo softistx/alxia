@@ -1,4 +1,4 @@
-import { defineModule } from '@alxia/modules';
+import { defineModule } from '@softistx/alxia-modules';
 import { defineCollection, id } from '@softistx/mongo';
 import { z } from 'zod';
 

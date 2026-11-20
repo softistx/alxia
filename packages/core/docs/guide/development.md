@@ -9,7 +9,7 @@ app is declared, and type errors, in every mode.
 ## The dev switch
 
 ```ts
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 
 const app = alxia({ dev: process.env['APP_DEV'] === '1' });
 ```
@@ -18,7 +18,7 @@ const app = alxia({ dev: process.env['APP_DEV'] === '1' });
 closed: `NODE_ENV` unset, `staging`, `prod`, `Production`, `production` and
 `test` (what `bun test` sets) all leave it off, so an app started on a VM,
 a platform or a container that forgot to set `NODE_ENV` never shows a stack
-to the world. Every `bun create @alxia` template's `dev` script sets it:
+to the world. Every `bunx @softistx/alxia-create` template's `dev` script sets it:
 `NODE_ENV=development bun --hot src/server.ts` (`react-router dev` for the
 React Router template), and its `bun start` runs
 `NODE_ENV=production bun dist/…`. Write your own `dev` script the same way:
@@ -57,7 +57,7 @@ A plugin reads the switch of the app serving the request with
 GraphiQL and `health()` names its checks only in dev:
 
 ```ts
-import { alxia, isDev } from '@alxia/core';
+import { alxia, isDev } from '@softistx/alxia';
 
 const app = alxia().get('/debug', (ctx) =>
 	isDev(ctx) ? ctx.reply(200, { route: ctx.route }) : ctx.reply(404, 'not here'),
@@ -94,7 +94,7 @@ route's method is `ALL`
 name is its function's: `anonymous` for one written inline in the call,
 `auth` for one assigned to `const auth`. Every package of alxia names its
 own (`cors`, `logger`, `secureHeaders`, `bearer`, …); `derive` and
-`decorate` are left out. `@alxia/graphql`'s endpoint is `→ graphql`.
+`decorate` are left out. `@softistx/alxia-graphql`'s endpoint is `→ graphql`.
 
 ### `onListen`
 
@@ -114,7 +114,7 @@ app.listen({
 `middlewares`, `handler` — and `table` the text `listen` would print.
 Outside dev the table's head reads `alxia listening on <url>`, without
 `(dev)`. `dev` is the app's switch. An `onListen` that throws is logged, and the
-server keeps listening. The `bun create @alxia` templates print the table
+server keeps listening. The `bunx @softistx/alxia-create` templates print the table
 in dev and the URL alone in production this way.
 
 ## The 404 hint
@@ -194,7 +194,7 @@ ranks `text/html` above JSON, a browser's navigation, gets a page:
   </pre>
   <ol>                                    the stack, the app's own frames marked
     <li class="app">at handler (/app/src/todos.ts:20:11)</li>
-    <li>at serve (/app/node_modules/@alxia/core/dist/index.js:…)</li>
+    <li>at serve (/app/node_modules/@softistx/alxia/dist/index.js:…)</li>
   </ol>
   <footer>alxia in dev: alxia({ dev: false }), or NODE_ENV=production, answers a 500 without it.</footer>
 </main></body>
@@ -205,7 +205,7 @@ A frame is the app's when its file is under the working directory and not
 in `node_modules`. Everything is escaped. The page loads nothing: its one
 `<style>` is let in by its own `Content-Security-Policy`, `default-src
 'none'; style-src 'nonce-…'`, with a fresh nonce each time, which
-`@alxia/secure-headers` keeps, as it keeps any policy a response sets. It
+`@softistx/alxia-secure-headers` keeps, as it keeps any policy a response sets. It
 is sent with `Cache-Control: no-store`.
 
 Any other client — `fetch`'s `*/*`, `application/json`, a GraphQL client's
@@ -244,7 +244,7 @@ factory (health): call it, plugin(health())`). Mark your own with
 `markFactory`:
 
 ```ts
-import { defineMiddleware, markFactory } from '@alxia/core';
+import { defineMiddleware, markFactory } from '@softistx/alxia';
 
 export function audit(options: AuditOptions = {}) {
 	return defineMiddleware(async function audit(ctx, next) {
@@ -287,7 +287,7 @@ are spliced into the chain where it stands, so a request runs them as if
 each were written there:
 
 ```ts
-import { alxia, compose, defineMiddleware, validate } from '@alxia/core';
+import { alxia, compose, defineMiddleware, validate } from '@softistx/alxia';
 
 const guarded = compose(session, csrf, auth, tenant, audit);
 

@@ -34,7 +34,7 @@ it to fail prints nothing; those are under [Traps](#traps), by symptom.
 - [``Type '"pets"' is not assignable to type '`/${string}`'``](#type-pets-is-not-assignable-to-type-string)
 - [`Argument of type '{ method: string; path: string; }[]' is not assignable to parameter of type 'Operations'`](#argument-of-type--method-string-path-string--is-not-assignable-to-parameter-of-type-operations)
 - [`Property 'routes' is missing in type '…' but required in type '{ readonly routes: readonly RouteDefinition[]; }'`](#property-routes-is-missing-in-type--but-required-in-type--readonly-routes-readonly-routedefinition-)
-- [`Module '"@alxia/openapi"' has no exported member 'docs'`](#module-alxiaopenapi-has-no-exported-member-docs)
+- [`Module '"@softistx/alxia-openapi"' has no exported member 'docs'`](#module-softistxalxia-openapi-has-no-exported-member-docs)
 
 **Traps**
 
@@ -95,7 +95,7 @@ that no operation declares, named by method and full path. Without
 **Why:** the route is not in the spec — an admin route, a health check, the
 pages of a React Router app, an `app.static('/assets', …)` mount
 (`GET /assets/*`) — or the spec's operation was renamed or removed and the
-route was not. The probes of `@alxia/core`'s `health()` and the routes
+route was not. The probes of `@softistx/alxia`'s `health()` and the routes
 of `apiDocs()` are never listed: `matchesSpec` leaves them out by itself,
 so a `/health` here is a route written by hand.
 
@@ -227,10 +227,10 @@ allow `https://cdn.jsdelivr.net` for `script-src` and `style-src`,
 
 **Why:** under `strict`, `matchesSpec` leaves out the routes `apiDocs` declared, by their
 handlers. A route declared by hand at `/docs`, or by a copy of
-`@alxia/openapi` the check does not share (two versions installed), is not
+`@softistx/alxia-openapi` the check does not share (two versions installed), is not
 recognised.
 
-**Fix:** one version of `@alxia/openapi` (`bun why @alxia/openapi`), or
+**Fix:** one version of `@softistx/alxia-openapi` (`bun why @softistx/alxia-openapi`), or
 `matchesSpec(app, operations, { strict: true, exclude: (r) => r.path.startsWith('/docs') })`.
 
 ## Generator
@@ -255,7 +255,7 @@ it either. Named events whose data is JSON are generated.
 
 **Fix:** give each event's data `contentMediaType: application/json` and a
 `contentSchema` in the spec, as below, or declare the route by hand, with
-`eventStream` from `@alxia/core`, which takes a schema per event name
+`eventStream` from `@softistx/alxia`, which takes a schema per event name
 ([server-sent events](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/server-sent-events.md)).
 
 ```yaml
@@ -364,7 +364,7 @@ See [Testing with the generated client](guide/testing.md#keep-one-apprequest-tes
 document do not declare. `error.response` is the unread `Response`.
 
 **Fix:** declare the status in the document and generate again, or fix the
-route so it does not send it. The entry in `@alxia/create`'s
+route so it does not send it. The entry in `@softistx/alxia-create`'s
 [troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/create/docs/troubleshooting.md#undeclaredstatuserror-gettodo-get-todosid-no-418-reply-is-declared)
 has the whole of it.
 
@@ -416,7 +416,7 @@ without `as const`.
 **Fix:** keep the literals:
 
 ```ts
-import type { RouteOperation } from '@alxia/core';
+import type { RouteOperation } from '@softistx/alxia';
 
 const ops = [{ method: 'GET', path: '/pets' }] as const;
 // or: const ops: RouteOperation[] = [{ method: 'GET', path: '/pets' }];
@@ -435,10 +435,10 @@ app given in the wrong order, `implemented(operations, app)`.
 
 **Fix:** the app first: `implemented(app, operations)`.
 
-### `Module '"@alxia/openapi"' has no exported member 'docs'`
+### `Module '"@softistx/alxia-openapi"' has no exported member 'docs'`
 
 ```text
-error TS2305: Module '"@alxia/openapi"' has no exported member 'docs'.
+error TS2305: Module '"@softistx/alxia-openapi"' has no exported member 'docs'.
 ```
 
 Also for `openapi`, `toJsonSchema`, `Converter`, `openApiPath` and the other

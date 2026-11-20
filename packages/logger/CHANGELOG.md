@@ -1,4 +1,6 @@
-# @alxia/logger
+# @softistx/alxia-logger
+
+> Released as `@alxia/logger` up to the last version below; the package moved to `@softistx/alxia-logger` in the next minor.
 
 ## 0.6.19
 

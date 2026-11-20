@@ -1,10 +1,10 @@
-import { collectionsOf, defineModule } from '@alxia/modules';
+import { collectionsOf, defineModule } from '@softistx/alxia-modules';
 import {
 	perOrganization,
 	single,
 	type Tenant,
 	type TenantRegistry,
-} from '@alxia/tenancy';
+} from '@softistx/alxia-tenancy';
 import {
 	connectMongo,
 	defineCollection,

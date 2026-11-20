@@ -29,10 +29,10 @@ export function serverEntry({
 	dev,
 	client,
 }: EntryOptions): string {
-	const lines = ['// Written by @alxia/react-router/vite.'];
+	const lines = ['// Written by @softistx/alxia-react-router/vite.'];
 	if (file === undefined) {
 		lines.push(
-			"import { createServer } from '@alxia/react-router';",
+			"import { createServer } from '@softistx/alxia-react-router';",
 			'const server = createServer();',
 		);
 	} else {
@@ -40,7 +40,7 @@ export function serverEntry({
 			`import server from ${JSON.stringify(file)};`,
 			"if (typeof server?.create !== 'function' || typeof server.start !== 'function') {",
 			`\tthrow new TypeError(${JSON.stringify(
-				`${NAME}: ${label} must export createServer() from @alxia/react-router as its default export: export default createServer({ … }).`,
+				`${NAME}: ${label} must export createServer() from @softistx/alxia-react-router as its default export: export default createServer({ … }).`,
 			)});`,
 			'}',
 		);

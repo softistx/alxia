@@ -6,8 +6,8 @@ to, hands the routes after it a typed `user` and `session` and a bound
 session's cookie again.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { janusErrors, session } from '@alxia/janus';
+import { alxia } from '@softistx/alxia';
+import { janusErrors, session } from '@softistx/alxia-janus';
 import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 import { z } from 'zod';
 
@@ -103,8 +103,8 @@ With several user types, `type` narrows `user` to one of them; a user of
 another type is anonymous there. Scope it with `group`:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { janusErrors, session } from '@alxia/janus';
+import { alxia } from '@softistx/alxia';
+import { janusErrors, session } from '@softistx/alxia-janus';
 import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 import { z } from 'zod';
 
@@ -171,8 +171,8 @@ answers `401 {"error":"unauthenticated"}` before it runs. Use the middleware
 twice — once open, for the sign-in routes; once required, for the rest:
 
 ```ts
-import { alxia, validate } from '@alxia/core';
-import { janusErrors, session } from '@alxia/janus';
+import { alxia, validate } from '@softistx/alxia';
+import { janusErrors, session } from '@softistx/alxia-janus';
 import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 import { z } from 'zod';
 
@@ -229,8 +229,8 @@ conditions:
   session it replaced does not undo it.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { session } from '@alxia/janus';
+import { alxia } from '@softistx/alxia';
+import { session } from '@softistx/alxia-janus';
 import { createMemoryStores, fixedClock, janus, scryptHasher } from '@softistx/janus';
 import { z } from 'zod';
 
@@ -284,8 +284,8 @@ given to every request.
 
 ```ts
 import { expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
-import { session } from '@alxia/janus';
+import { alxia } from '@softistx/alxia';
+import { session } from '@softistx/alxia-janus';
 import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 import { z } from 'zod';
 
@@ -336,7 +336,7 @@ function session<A extends Auth<{ readonly type: string }>, const T extends User
 // a middleware that gives Added, or answers Refused
 type SessionMiddleware<Added extends object, Refused = never> = Middleware<Empty, Promise<Refused | Next<Added>>>;
 
-// the 401 under @alxia/core's alxia({ errors: 'problem' })
+// the 401 under @softistx/alxia's alxia({ errors: 'problem' })
 type UnauthenticatedProblem = Problem<401>;
 
 interface SessionOptions<T extends string> {
@@ -360,7 +360,7 @@ type UserOfAuth<A> = A extends Auth<infer U> ? U : never;
 `RequestAuth` and `DeviceCookieOptions` are shown in
 [Signing in and out](sign-in-and-out.md#signatures).
 `UserOf<A, T>` is `Extract<UserOfAuth<A>, { readonly type: T }>`; it is not
-exported. `Middleware`, `Next`, `Empty`, `Reply` and `Problem` are `@alxia/core`'s; `Session` and
+exported. `Middleware`, `Next`, `Empty`, `Reply` and `Problem` are `@softistx/alxia`'s; `Session` and
 `SharedApi` are `@softistx/janus`'s.
 
 Next: [Signing in and out](sign-in-and-out.md) sets the cookie this middleware

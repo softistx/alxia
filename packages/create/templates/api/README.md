@@ -1,7 +1,7 @@
 # An alxia API
 
 An [alxia](https://github.com/softistx/alxia) app with
-[Zod](https://zod.dev), made with `bun create @alxia`. It is OpenAPI spec
+[Zod](https://zod.dev), made with `bunx @softistx/alxia-create`. It is OpenAPI spec
 first: `openapi.yaml` is the contract, the routes are bound to the
 operations generated from it, and a client is generated from the same file.
 
@@ -25,13 +25,13 @@ operations generated from it, and a client is generated from the same file.
   validated just before the handler, and the handler's reply checked
   against the operation's responses.
 - `src/app.ts`: the app: the base, `health()`'s probes (`GET /health`,
-  liveness, and `GET /ready`, readiness), `apiDocs` from `@alxia/openapi`
+  liveness, and `GET /ready`, readiness), `apiDocs` from `@softistx/alxia-openapi`
   (the API reference at `/docs`, `openapi.yaml` at `/docs/openapi.yaml`),
   then `todoRoutes`. `openapi.yaml` is imported, so the build bundles it.
   Mounting the routes on an app that does not give the base's context is a
   compile error.
 - `src/env.ts`: the environment, `defineEnv` from
-  [`@alxia/env`](https://www.npmjs.com/package/@alxia/env): `PORT`,
+  [`@softistx/alxia-env`](https://www.npmjs.com/package/@softistx/alxia-env): `PORT`,
   `API_KEY` and `API_DOCS`, each checked by its own Zod schema once, when
   the module is first imported. A missing or malformed one stops the
   process with every issue, before it listens, and `API_KEY` prints as
@@ -41,7 +41,7 @@ operations generated from it, and a client is generated from the same file.
 - `src/app.spec.ts`: a typed client (`@nxgt/openapi-httpyz` over
   `generated/operations.ts`, its `fetch` being `app.fetch`: no server, no
   port; each reply narrowed on its status), one `app.request()` test, and `matchesSpec` from
-  [`@alxia/openapi`](https://www.npmjs.com/package/@alxia/openapi): every
+  [`@softistx/alxia-openapi`](https://www.npmjs.com/package/@softistx/alxia-openapi): every
   operation of `openapi.yaml` has its route (`strict: true` also fails on a
   route outside it).
 - `biome.json`: Biome's lint and format settings ([Lint and format](#lint-and-format)).
@@ -212,4 +212,4 @@ docker run --rm -p 3000:3000 -e API_KEY=change-me my-api
 ```
 
 Next: [Getting started](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/getting-started.md)
-and the rest of [`@alxia/core`'s guide](https://github.com/softistx/alxia/tree/develop/packages/core/docs).
+and the rest of [`@softistx/alxia`'s guide](https://github.com/softistx/alxia/tree/develop/packages/core/docs).

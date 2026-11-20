@@ -130,7 +130,7 @@ describe('react-router build, with the package in ssr.external', () => {
 		// A server whose `configure` derives a nonce, as a secure-headers one does.
 		await Bun.write(
 			join(fixture.root, 'app', 'server.ts'),
-			`import { createServer } from '@alxia/react-router';
+			`import { createServer } from '@softistx/alxia-react-router';
 import { configure } from '../base';
 
 export default createServer({

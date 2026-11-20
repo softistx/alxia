@@ -6,7 +6,7 @@ import {
 	eventStream,
 	responds,
 	validate,
-} from '@alxia/core';
+} from '@softistx/alxia';
 import { z } from 'zod';
 import { compress } from './compress';
 

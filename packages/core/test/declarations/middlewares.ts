@@ -1,5 +1,5 @@
 // The middleware model behind exported functions whose return types are
-// inferred: a declaration build must name each one through `@alxia/core`.
+// inferred: a declaration build must name each one through `@softistx/alxia`.
 import {
 	alxia,
 	compose,
@@ -7,7 +7,7 @@ import {
 	type Empty,
 	responds,
 	validate,
-} from '@alxia/core';
+} from '@softistx/alxia';
 
 const Ping = {
 	'~standard': {

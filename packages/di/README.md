@@ -1,6 +1,8 @@
-# @alxia/di
+# @softistx/alxia-di
 
-Dependency injection for [alxia](https://www.npmjs.com/package/@alxia/core),
+> Moved from `@alxia/di`: see the [migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md).
+
+Dependency injection for [alxia](https://www.npmjs.com/package/@softistx/alxia),
 on `@softistx/di`: typed Tokens, no
 decorators, no dependency. Each request gets its own Scope, created only if
 the request uses it and disposed of when it ends. A route reads what it
@@ -8,13 +10,13 @@ needs from its context, exposed by name, and a Token the Container does
 not provide fails to compile.
 
 ```sh
-bun add @alxia/di @softistx/di @alxia/core
+bun add @softistx/alxia-di @softistx/di @softistx/alxia
 bun add -d typescript
 ```
 
 `@softistx/di` is public on npmjs: no scope entry or token is needed.
 
-The peers are `@alxia/core` (`^0.14.0`: `deps.lifecycle` reads the server `onStop` is given), `@softistx/di` (`^0.3.1`) and `typescript`
+The peers are `@softistx/alxia` (`^0.14.0`: `deps.lifecycle` reads the server `onStop` is given), `@softistx/di` (`^0.3.1`) and `typescript`
 (`^6.0.3 || ^7.0.0`): the Container is the app's own, built with its copy of
 `@softistx/di`. Your `tsconfig.json` needs:
 
@@ -30,8 +32,8 @@ The peers are `@alxia/core` (`^0.14.0`: `deps.lifecycle` reads the server `onSto
 ## Usage
 
 ```ts
-import { alxia } from '@alxia/core';
-import { di } from '@alxia/di';
+import { alxia } from '@softistx/alxia';
+import { di } from '@softistx/alxia-di';
 import { container, token } from '@softistx/di';
 
 interface Db {

@@ -1,5 +1,5 @@
 {
-	"name": "@alxia/rate-limit",
+	"name": "@softistx/alxia-rate-limit",
 	"version": "0.6.7",
 	"description": "Rate limiting for alxia: a 429 with Retry-After past the limit, the remaining allowance typed in the context, pluggable stores",
 	"license": "MIT",
@@ -41,12 +41,12 @@
 		]
 	},
 	"devDependencies": {
-		"@alxia/core": "workspace:^",
+		"@softistx/alxia": "workspace:^",
 		"@types/bun": "^1.4.4",
 		"zod": "^4.2.0"
 	},
 	"peerDependencies": {
-		"@alxia/core": "workspace:^",
+		"@softistx/alxia": "workspace:^",
 		"typescript": "^6.0.3 || ^7.0.0"
 	}
 }

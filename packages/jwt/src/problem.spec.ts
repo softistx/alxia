@@ -3,7 +3,7 @@
  * under `alxia({ errors: 'problem' })`, its challenge kept.
  */
 import { describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { z } from 'zod';
 import { bearer } from './bearer';
 import { createJwt } from './jwt';

@@ -1,4 +1,4 @@
-# @alxia/secure-headers documentation
+# @softistx/alxia-secure-headers documentation
 
 The [package README](../README.md) is the short version. This folder is
 the long one: every option with its default, which responses get the

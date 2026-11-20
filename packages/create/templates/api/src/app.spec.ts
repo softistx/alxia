@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { matchesSpec } from "@alxia/openapi";
 import { createHttpClient } from "@nxgt/httpyz";
 import { createOpenApiClient } from "@nxgt/openapi-httpyz";
+import { matchesSpec } from "@softistx/alxia-openapi";
 import { app } from "./app";
 import { env } from "./env";
 import { operations as routes } from "./generated/alxia";

@@ -1,8 +1,8 @@
 # Media through the BFF
 
 A browser never talks to the API for a file, nor to the bucket. It asks your
-app, which relays to the API's [`@alxia/media`](https://github.com/softistx/alxia/blob/develop/packages/media/docs/guide.md)
-routes. `@alxia/react-router/media` is that relay: one resource route,
+app, which relays to the API's [`@softistx/alxia-media`](https://github.com/softistx/alxia/blob/develop/packages/media/docs/guide.md)
+routes. `@softistx/alxia-react-router/media` is that relay: one resource route,
 mounted at `/media/*`, for uploads, reads and deletes.
 
 It imports nothing (web APIs only), so it adds no peer.
@@ -21,7 +21,7 @@ export default [
 
 ```ts
 // app/routes/media.ts
-import { proxyMediaRead, proxyMediaWrite, type MediaProxyOptions } from '@alxia/react-router/media';
+import { proxyMediaRead, proxyMediaWrite, type MediaProxyOptions } from '@softistx/alxia-react-router/media';
 import type { ActionFunctionArgs, LoaderFunctionArgs } from 'react-router';
 
 declare function sessionToken(request: Request): string | null;
@@ -91,7 +91,7 @@ export const action = (args: ActionFunctionArgs) => proxyMediaWrite(args, option
   extras (`limit` on a 413), with `Cache-Control: no-store`. They are always
   this JSON, even when the API answers its own refusals as `problem+json`
   (`errorFormat`): a client that reads both reads `error` first. The codes are
-  [`@alxia/media`'s](https://github.com/softistx/alxia/blob/develop/packages/media/README.md#refusals)
+  [`@softistx/alxia-media`'s](https://github.com/softistx/alxia/blob/develop/packages/media/README.md#refusals)
   where the API has one (`not_found`, `too_large`, `size_mismatch` for a
   Content-Length that is not a number); these exist only at the proxy:
 
@@ -113,7 +113,7 @@ By default the API's body and status pass through and the proxy's refusals are
 both optional, both after the API has answered (or the proxy has refused):
 
 ```ts
-import type { MediaProxyOptions } from '@alxia/react-router/media';
+import type { MediaProxyOptions } from '@softistx/alxia-react-router/media';
 
 declare function messageFor(code: string | undefined, request: Request): string;
 
@@ -136,7 +136,7 @@ returns a `Response` (sent as it is), data (sent as JSON with the same status;
 refusals stay `no-store`) or `undefined` to keep the default. One that throws
 is a 500 `proxy_misconfigured`.
 
-Data returned for a 204 or 205 (`@alxia/media`'s `DELETE` answers 204) is sent
+Data returned for a 204 or 205 (`@softistx/alxia-media`'s `DELETE` answers 204) is sent
 as a 200 JSON, since those statuses cannot carry a body; a `Response` you
 return is sent as you built it. The hooks read at most 64 KiB of the API's JSON
 body, counted as it streams (a chunked or compressed body has no usable
@@ -148,7 +148,7 @@ hooks are off by default, so a route without them answers as before.
 
 ## The query string
 
-`@alxia/media`'s own routes read no query parameter, so the proxy forwards none
+`@softistx/alxia-media`'s own routes read no query parameter, so the proxy forwards none
 by default: whatever a browser appends would otherwise reach the API's
 middlewares (an app-level crop or resize step, say) unasked. `forwardQuery`
 opts in, for writes and for reads alike (a rendition read may need its
@@ -179,12 +179,12 @@ the page sends the value.
 
 ## From the page
 
-`@alxia/react-router/media/client` is the page's side. It imports nothing and
+`@softistx/alxia-react-router/media/client` is the page's side. It imports nothing and
 uses only browser APIs, so it is safe in the client bundle (keep the proxy
 functions out of client code: they belong to the resource route).
 
 ```tsx
-import { MediaUploadError, uploadMedia } from '@alxia/react-router/media/client';
+import { MediaUploadError, uploadMedia } from '@softistx/alxia-react-router/media/client';
 
 async function upload(
 	file: File,

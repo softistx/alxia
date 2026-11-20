@@ -1,4 +1,4 @@
-import { alxia, eventStream } from '@alxia/core';
+import { alxia, eventStream } from '@softistx/alxia';
 import { z } from 'zod';
 
 // alxia.ts as `@nxgt/openapi-codegen` writes it with `alxia: true`.

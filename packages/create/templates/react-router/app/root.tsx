@@ -1,4 +1,4 @@
-import { useNonce } from "@alxia/react-router/document";
+import { useNonce } from "@softistx/alxia-react-router/document";
 import { useEffect, useRef, ViewTransition } from "react";
 import {
   isRouteErrorResponse,

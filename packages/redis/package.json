@@ -1,5 +1,5 @@
 {
-	"name": "@alxia/redis",
+	"name": "@softistx/alxia-redis",
 	"version": "0.7.9",
 	"description": "Redis for alxia on @softistx/redis: a rate-limit store every process shares, idempotent routes, caches and locks in the context",
 	"license": "MIT",
@@ -41,26 +41,26 @@
 		]
 	},
 	"devDependencies": {
-		"@alxia/cache": "workspace:^",
-		"@alxia/core": "workspace:^",
-		"@alxia/rate-limit": "workspace:^",
+		"@softistx/alxia-cache": "workspace:^",
+		"@softistx/alxia": "workspace:^",
+		"@softistx/alxia-rate-limit": "workspace:^",
 		"@softistx/redis": "^0.24.0",
 		"@types/bun": "^1.4.4",
 		"zod": "^4.6.5"
 	},
 	"peerDependencies": {
-		"@alxia/cache": "workspace:^",
-		"@alxia/core": "workspace:^",
-		"@alxia/rate-limit": "workspace:^",
+		"@softistx/alxia-cache": "workspace:^",
+		"@softistx/alxia": "workspace:^",
+		"@softistx/alxia-rate-limit": "workspace:^",
 		"@softistx/redis": "^0.14.0 || ^0.15.0 || ^0.16.0 || ^0.17.0 || ^0.18.0 || ^0.19.0 || ^0.20.0 || ^0.21.0 || ^0.22.0 || ^0.23.0 || ^0.24.0",
 		"typescript": "^6.0.3 || ^7.0.0",
 		"zod": "^4.6.5"
 	},
 	"peerDependenciesMeta": {
-		"@alxia/cache": {
+		"@softistx/alxia-cache": {
 			"optional": true
 		},
-		"@alxia/rate-limit": {
+		"@softistx/alxia-rate-limit": {
 			"optional": true
 		}
 	}

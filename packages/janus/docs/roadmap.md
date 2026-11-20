@@ -1,13 +1,13 @@
 # Roadmap
 
-What `@alxia/janus` gives an app, and what is coming. This page is a
+What `@softistx/alxia-janus` gives an app, and what is coming. This page is a
 direction, not a commitment: the version something shipped in is the only
 number on it. Every release, with each change it made, is in
 [`CHANGELOG.md`](https://github.com/softistx/alxia/blob/develop/packages/janus/CHANGELOG.md).
 
 ## Now
 
-Nothing in progress.
+- **Moving to the `@softistx` scope.** The package is now `@softistx/alxia-janus` (it was `@alxia/janus`). Same code and API; replace the dependency and the imports ([migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md)). The old name is deprecated.
 
 ## Next
 
@@ -19,8 +19,8 @@ Nothing scheduled yet.
 
 ## Not planned
 
-- **A runtime dependency.** `@alxia/janus` declares no dependency, only
-  peers: it is built on `@alxia/core`'s public API, `@softistx/janus`, and
+- **A runtime dependency.** `@softistx/alxia-janus` declares no dependency, only
+  peers: it is built on `@softistx/alxia`'s public API, `@softistx/janus`, and
   Bun's own cookie parser.
 - **Identities of its own.** Users, passwords, sessions and permissions are
   `@softistx/janus`'s, with your database behind its stores: this package only
@@ -28,7 +28,7 @@ Nothing scheduled yet.
   flow `@softistx/janus` adds is usable here without a release of this one.
 - **A BFF that calls a janus API.** An app that renders its pages and holds
   the session in its own cookie does not run this package: it calls the API.
-  Its session is `@alxia/react-router/session`.
+  Its session is `@softistx/alxia-react-router/session`.
 
 ## Shipped
 

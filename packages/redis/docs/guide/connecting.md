@@ -1,12 +1,12 @@
 # Connecting
 
-This page covers the one thing every export of `@alxia/redis` takes first:
+This page covers the one thing every export of `@softistx/alxia-redis` takes first:
 a Bun `RedisClient`, how to open it, when to build what takes it, and
 how to close it.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { redis } from '@alxia/redis';
+import { alxia } from '@softistx/alxia';
+import { redis } from '@softistx/alxia-redis';
 import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL'] ?? 'redis://127.0.0.1:6379');
@@ -37,7 +37,7 @@ even when two calls race, and gives back a `RedisConnection` with
 same:
 
 ```ts
-import { redisStore } from '@alxia/redis';
+import { redisStore } from '@softistx/alxia-redis';
 import { RedisClient } from 'bun';
 
 const client = new RedisClient(Bun.env['REDIS_URL']);
@@ -54,9 +54,9 @@ Each export binds the client it is given when it is called. Open the
 connection first, then build the app:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { rateLimit } from '@alxia/rate-limit';
-import { idempotency, redisStore } from '@alxia/redis';
+import { alxia } from '@softistx/alxia';
+import { rateLimit } from '@softistx/alxia-rate-limit';
+import { idempotency, redisStore } from '@softistx/alxia-redis';
 import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
@@ -72,7 +72,7 @@ see [Testing](testing.md).
 
 ## When Redis is down
 
-`@alxia/redis` does not catch Redis's errors. A command that fails while a
+`@softistx/alxia-redis` does not catch Redis's errors. A command that fails while a
 request runs fails that request: the app answers
 `500 {"error":"internal"}` and logs Bun's error, code
 `ERR_REDIS_CONNECTION_CLOSED`: `Max reconnection attempts reached` for the
@@ -83,7 +83,7 @@ A short outage recovers on its own while the client is still retrying;
 after it has given up, do not count on it coming back — restart the process.
 There is no fail-open mode: a rate limit that cannot count does not let the
 request through, and an idempotent route that cannot take its key does not
-run. The response cache is the exception, as `@alxia/cache` decides it: a
+run. The response cache is the exception, as `@softistx/alxia-cache` decides it: a
 cached route whose `redisCacheStore` cannot answer runs and answers
 `X-Cache: MISS`, with the outage's first error logged; only its
 invalidations reject.
@@ -114,7 +114,7 @@ everywhere.
 `connection.ping()` never throws, and is a health route in one line:
 
 ```ts
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
@@ -152,9 +152,9 @@ client takes the handle too, and the deployment's `prefix` is then in front of
 every key it writes:
 
 ```ts
-import { cache } from '@alxia/cache';
-import { alxia, health } from '@alxia/core';
-import { idempotency, redis, redisCacheStore, redisCheck } from '@alxia/redis';
+import { cache } from '@softistx/alxia-cache';
+import { alxia, health } from '@softistx/alxia';
+import { idempotency, redis, redisCacheStore, redisCheck } from '@softistx/alxia-redis';
 import { defineCache, defineRedis, openRedis } from '@softistx/redis';
 import { z } from 'zod';
 
@@ -223,9 +223,9 @@ from the definitions and writing `<prefix>:<name>:<key>`, the layout every
 store and to the middleware instead of a name:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { rateLimit } from '@alxia/rate-limit';
-import { idempotency, idempotencyResult, redisStore } from '@alxia/redis';
+import { alxia } from '@softistx/alxia';
+import { rateLimit } from '@softistx/alxia-rate-limit';
+import { idempotency, idempotencyResult, redisStore } from '@softistx/alxia-redis';
 import { defineIdempotency, defineRateLimit, defineRedis, openRedis } from '@softistx/redis';
 
 const api = defineRateLimit({ name: 'api', key: (ip: string) => ip, limit: 100, per: 60_000 });
@@ -263,7 +263,7 @@ What to know:
   `redisStore(handle.limits.byIp)` for a limit keyed by `{ ip }` does not
   compile.
 - **The idempotency keeps a response.** Its `schema` must be
-  `idempotencyResult`, the shape `@alxia/redis` stores (status, headers, body),
+  `idempotencyResult`, the shape `@softistx/alxia-redis` stores (status, headers, body),
   and its key must take a string; the middleware builds
   `<route>:<scope>:<Idempotency-Key>` itself. Another schema does not compile.
 - **A guard bound by hand works too**: `redisStore(bindRateLimit(client, api))`,

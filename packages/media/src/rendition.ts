@@ -28,7 +28,7 @@ export interface MediaRendition {
 	readonly size: string;
 	readonly contentType: string;
 	readonly bytes: Uint8Array;
-	/** The picture's width in pixels, when the rendition is one: set by `@alxia/media/image`, given to the `uploaded` hook. */
+	/** The picture's width in pixels, when the rendition is one: set by `@softistx/alxia-media/image`, given to the `uploaded` hook. */
 	readonly width?: number;
 	/** The picture's height in pixels, like `width`. */
 	readonly height?: number;
@@ -42,7 +42,7 @@ export interface MediaStoredRendition {
 	readonly height?: number;
 }
 
-/** What a kind makes of each upload. `@alxia/media/image` gives one for pictures. */
+/** What a kind makes of each upload. `@softistx/alxia-media/image` gives one for pictures. */
 export interface MediaRenditions {
 	/**
 	 * The content types `make` gives, exact. A size is served as the type it
@@ -103,7 +103,9 @@ async function readBack(
 ): Promise<Uint8Array> {
 	const opened = await bucket.open({ key }, { timeoutMs });
 	if (opened === undefined) {
-		throw new Error(`@alxia/media: ${key} was gone right after its upload`);
+		throw new Error(
+			`@softistx/alxia-media: ${key} was gone right after its upload`,
+		);
 	}
 	return new Uint8Array(await new Response(opened.stream).arrayBuffer());
 }

@@ -5,9 +5,9 @@ and what the `context` option adds — how to type a schema with it, and the
 compile error when the schema reads what the app does not build.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { graphql, type GraphQLContext } from '@alxia/graphql';
-import { createSchema } from '@graxia/core';
+import { alxia } from '@softistx/alxia';
+import { graphql, type GraphQLContext } from '@softistx/alxia-graphql';
+import { createSchema } from '@softistx/graxia';
 
 const users = new Map([['1', { id: '1', name: 'Ada' }]]);
 
@@ -65,7 +65,7 @@ A resolver's context holds:
 | From | Fields |
 | --- | --- |
 | graxia (`CoreContext`) | `signal`: the operation's `AbortSignal`, aborted when the client leaves, the stream ends or the server shuts down |
-| the app's middlewares | everything `decorate` and `derive` added before the endpoint, and what middlewares such as `@alxia/jwt`'s `bearer` add (`user`) |
+| the app's middlewares | everything `decorate` and `derive` added before the endpoint, and what middlewares such as `@softistx/alxia-jwt`'s `bearer` add (`user`) |
 | the route (`BaseContext`) | `request`, `url`, `ip`, `server`, `route`, `pathParams`, `error`, and `set` |
 | a WebSocket operation (`GraphQLWsContext`) | `connectionParams`, the client's, when the operation came over `ws` |
 | the `context` option | what it returns, as `UserContext` ([below](#the-context-option)) |
@@ -139,17 +139,17 @@ on any app, but its resolvers see graxia's context only: reading `viewer`
 there is `Property 'viewer' does not exist`. Type the schema to read the
 app's context.
 
-## With a token: `@alxia/jwt`
+## With a token: `@softistx/alxia-jwt`
 
-A guard is a middleware like any other, given to `use` before the endpoint. With `@alxia/jwt`'s `bearer`, the
+A guard is a middleware like any other, given to `use` before the endpoint. With `@softistx/alxia-jwt`'s `bearer`, the
 endpoint requires a token and `user` is the token's claims, typed by the
 schema you give it:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { graphql, type GraphQLContext, type GraphQLContextInit } from '@alxia/graphql';
-import { bearer, createJwt } from '@alxia/jwt';
-import { createSchema } from '@graxia/core';
+import { alxia } from '@softistx/alxia';
+import { graphql, type GraphQLContext, type GraphQLContextInit } from '@softistx/alxia-graphql';
+import { bearer, createJwt } from '@softistx/alxia-jwt';
+import { createSchema } from '@softistx/graxia';
 import { z } from 'zod';
 
 const jwt = createJwt({ secret: Bun.env['JWT_SECRET']! });
@@ -170,7 +170,7 @@ const schema = createSchema<GraphQLContext<typeof base>>()({
 const app = base.plugin((app) => graphql(app, { schema }));
 ```
 
-The guard's `401` and its body are `@alxia/jwt`'s, described in its
+The guard's `401` and its body are `@softistx/alxia-jwt`'s, described in its
 [bearer guard guide](https://github.com/softistx/alxia/blob/develop/packages/jwt/docs/guide/bearer-guard.md).
 
 ## The `context` option
@@ -276,7 +276,7 @@ a request and a `key` runs `load`, every later call returns the same value.
 
 ```ts
 import DataLoader from 'dataloader';
-import { oncePerRequest } from '@alxia/graphql';
+import { oncePerRequest } from '@softistx/alxia-graphql';
 
 const categoryLoader = (context: object) =>
 	oncePerRequest(
@@ -318,7 +318,7 @@ request, and `freshPerMutation(resolvers)` calls it before every function of
 `Mutation`:
 
 ```ts
-import { freshPerMutation } from '@alxia/graphql';
+import { freshPerMutation } from '@softistx/alxia-graphql';
 
 const resolvers = freshPerMutation({
 	Query: { /* one cache for the whole request */ },
@@ -348,4 +348,4 @@ an array: each map is wrapped on its own and graxia merges them afterwards.
 
 - [Mounting the endpoint](endpoint.md): which middlewares run before it.
 - [Middlewares](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/middleware.md),
-  in `@alxia/core`'s guide: `decorate` and `derive`.
+  in `@softistx/alxia`'s guide: `decorate` and `derive`.

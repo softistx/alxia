@@ -1,22 +1,24 @@
-# @alxia/cache
+# @softistx/alxia-cache
 
-HTTP response caching for [alxia](https://www.npmjs.com/package/@alxia/core),
+> Moved from `@alxia/cache`: see the [migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md).
+
+HTTP response caching for [alxia](https://www.npmjs.com/package/@softistx/alxia),
 as a middleware, with no dependency: fresh responses served again, stale ones served while
 they refresh, one route run for many concurrent misses, tags to empty it,
 ETags and 304s. In memory, or in Redis with
-[`@alxia/redis`](https://www.npmjs.com/package/@alxia/redis)'s
+[`@softistx/alxia-redis`](https://www.npmjs.com/package/@softistx/alxia-redis)'s
 `redisCacheStore`.
 
 ```sh
-bun add @alxia/cache @alxia/core
+bun add @softistx/alxia-cache @softistx/alxia
 bun add -d typescript
 ```
 
 ## Usage
 
 ```ts
-import { cache } from '@alxia/cache';
-import { alxia, validate } from '@alxia/core';
+import { cache } from '@softistx/alxia-cache';
+import { alxia, validate } from '@softistx/alxia';
 import { z } from 'zod'; // any Standard Schema validates a body; zod is one
 
 const Product = z.object({ id: z.string(), name: z.string() });
@@ -111,8 +113,8 @@ alxia().use(perTenant);             // a compile error: no `user` in this app's 
 ## Two stores
 
 ```ts
-import { MemoryCacheStore } from '@alxia/cache';
-import { redisCacheStore } from '@alxia/redis';
+import { MemoryCacheStore } from '@softistx/alxia-cache';
+import { redisCacheStore } from '@softistx/alxia-redis';
 
 cache({ ttl: 60, store: new MemoryCacheStore({ maxEntries: 5_000, maxBytes: 128 * 1024 * 1024 }) });
 cache({ ttl: 60, store: redisCacheStore(connection.client, { name: 'shop' }) });

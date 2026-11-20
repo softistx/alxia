@@ -1,7 +1,7 @@
 /** `batching` reaches graxia: off by default, on with `true`, capped by `{ limit }`. */
 import { describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
-import { createSchema } from '@graxia/core';
+import { alxia } from '@softistx/alxia';
+import { createSchema } from '@softistx/graxia';
 import { send } from '../test/body';
 import { graphql } from './graphql';
 

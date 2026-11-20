@@ -1,5 +1,5 @@
 {
-	"name": "@alxia/tenancy",
+	"name": "@softistx/alxia-tenancy",
 	"version": "0.7.4",
 	"description": "Tenancy for an application on @softistx/mongo: one contract, two stores (a database per organisation next to a core database, or a single database), a request scope resolved from a header, provisioning and a loop over every tenant",
 	"license": "MIT",
@@ -41,7 +41,7 @@
 		]
 	},
 	"devDependencies": {
-		"@alxia/modules": "workspace:^",
+		"@softistx/alxia-modules": "workspace:^",
 		"@softistx/mongo": "^0.30.1",
 		"@types/bun": "^1.4.4",
 		"mongodb": "^7.7.0",
@@ -49,7 +49,7 @@
 		"zod": "^4.6.5"
 	},
 	"peerDependencies": {
-		"@alxia/modules": "workspace:^",
+		"@softistx/alxia-modules": "workspace:^",
 		"@softistx/mongo": ">=0.27.0 <1",
 		"mongodb": "^7.7.0",
 		"typescript": "^6.0.3 || ^7.0.0"

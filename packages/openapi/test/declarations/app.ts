@@ -1,15 +1,15 @@
 // An app bound to its operations, behind exported functions whose return
 // types are inferred: a declaration build must be able to name each one
-// through `@alxia/openapi`, `@alxia/core` and `zod` alone (TS2883
+// through `@softistx/alxia-openapi`, `@softistx/alxia` and `zod` alone (TS2883
 // otherwise).
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import {
 	apiDocs,
 	implemented,
 	isApiDocsRoute,
 	matchesSpec,
 	type Operations,
-} from '@alxia/openapi';
+} from '@softistx/alxia-openapi';
 import { z } from 'zod';
 
 // As `@nxgt/openapi-codegen` writes them with its `alxia` option.

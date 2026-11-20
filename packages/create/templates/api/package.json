@@ -16,9 +16,9 @@
     "verify": "bun run generate --check && bun run check:ci && bun run typecheck && bun run test"
   },
   "dependencies": {
-    "@alxia/core": "workspace:^",
-    "@alxia/env": "workspace:^",
-    "@alxia/openapi": "workspace:^",
+    "@softistx/alxia": "workspace:^",
+    "@softistx/alxia-env": "workspace:^",
+    "@softistx/alxia-openapi": "workspace:^",
     "zod": "^4.5.4"
   },
   "devDependencies": {

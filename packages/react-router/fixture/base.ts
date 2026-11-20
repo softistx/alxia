@@ -3,8 +3,8 @@
  * configures, and what the runtime specs serve the build behind. A
  * function, so each spec gets an app of its own.
  */
-import { alxia } from '@alxia/core';
-import type { FreshApp } from '@alxia/react-router';
+import { alxia } from '@softistx/alxia';
+import type { FreshApp } from '@softistx/alxia-react-router';
 
 /**
  * `/api/health`, a `user` from the `x-user` header, and

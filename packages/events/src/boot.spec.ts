@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { defineModule, type ModuleGraphError } from '@alxia/modules';
+import { defineModule, type ModuleGraphError } from '@softistx/alxia-modules';
 import { openSingle, registry } from '../test/harness';
 import { createEvents, type EventsError, eventsModule } from '.';
 

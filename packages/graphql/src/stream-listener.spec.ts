@@ -5,8 +5,8 @@
  * ends it.
  */
 import { afterEach, describe, expect, test } from 'bun:test';
-import { alxia, shutdownSignal } from '@alxia/core';
-import { createSchema } from '@graxia/core';
+import { alxia, shutdownSignal } from '@softistx/alxia';
+import { createSchema } from '@softistx/graxia';
 import { graphql } from './graphql';
 
 const schema = createSchema()({

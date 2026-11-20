@@ -1,7 +1,11 @@
 import { beforeAll, describe, expect, test } from 'bun:test';
 // By its published name, as the fixture's entry.server imports it: one
 // `alxiaContext` for the catch-all and the entry.
-import { alxiaContext, nonceOf, reactRouter } from '@alxia/react-router';
+import {
+	alxiaContext,
+	nonceOf,
+	reactRouter,
+} from '@softistx/alxia-react-router';
 import { RouterContextProvider, type ServerBuild } from 'react-router';
 import { makeBase } from '../fixture/base';
 import { browser, fixtureBuild } from '../test/fixture';
@@ -23,7 +27,7 @@ async function page(app: ReturnType<typeof makeBase>, path: string) {
 
 describe('nonceOf in entry.server', () => {
 	test("every script of the page carries the context's nonce, the streamed ones too", async () => {
-		// A derive of the app's own: no @alxia/secure-headers needed.
+		// A derive of the app's own: no @softistx/alxia-secure-headers needed.
 		const app = makeBase()
 			.derive(() => ({ nonce: 'bm9uY2Utb2YtYS1zcGVj' }))
 			.plugin((app) => reactRouter(app, { build }));

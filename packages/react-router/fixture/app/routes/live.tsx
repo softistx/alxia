@@ -1,4 +1,4 @@
-import { type AlxiaArgs, withAlxia } from '@alxia/react-router';
+import { type AlxiaArgs, withAlxia } from '@softistx/alxia-react-router';
 import {
 	type ActionFunctionArgs,
 	type LoaderFunctionArgs,

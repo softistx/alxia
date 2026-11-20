@@ -4,7 +4,7 @@ A page that posts JSON through a keyed fetcher (`useJsonFetcher('save')`) often
 reacts to each answer once: a toast, a form error. A keyed fetcher outlives its
 component, so its data from an earlier visit is still there when the component
 mounts again, and a plain `useEffect` on `fetcher.data` reacts to it as if it
-were new. `@alxia/react-router/fetcher` holds the hook that tells them apart
+were new. `@softistx/alxia-react-router/fetcher` holds the hook that tells them apart
 (`useFetcherAnswer`, which reads the fetcher structurally) and the one that
 loads a resource route for what the user types (`useDebouncedFetcher`, below),
 and the ones that read data again while the page is visible
@@ -13,8 +13,8 @@ import, plus `react-router` for the hooks that use a fetcher or the
 revalidator, and all render on the server.
 
 ```tsx
-import { useJsonFetcher } from '@alxia/react-router/errors';
-import { useFetcherAnswer } from '@alxia/react-router/fetcher';
+import { useJsonFetcher } from '@softistx/alxia-react-router/errors';
+import { useFetcherAnswer } from '@softistx/alxia-react-router/fetcher';
 
 export function SaveForm() {
 	const { fetcher, post } = useJsonFetcher<typeof action>('save');
@@ -51,8 +51,8 @@ react a second time to a success it already handled. `useFetcherDone` calls
 `fetcher.state` is `'idle'`.
 
 ```tsx
-import { useJsonFetcher } from '@alxia/react-router/errors';
-import { useFetcherDone } from '@alxia/react-router/fetcher';
+import { useJsonFetcher } from '@softistx/alxia-react-router/errors';
+import { useFetcherDone } from '@softistx/alxia-react-router/fetcher';
 
 const { fetcher } = useJsonFetcher<typeof action>('rename');
 useFetcherDone(fetcher, (result) => result.ok, () => setOpen(false));
@@ -75,8 +75,8 @@ fetcher's next new answer, on top of `useFetcherAnswer`, so the app keeps no
 ref of resolve and reject.
 
 ```tsx
-import { useJsonFetcher } from '@alxia/react-router/errors';
-import { useFetcherPromise } from '@alxia/react-router/fetcher';
+import { useJsonFetcher } from '@softistx/alxia-react-router/errors';
+import { useFetcherPromise } from '@softistx/alxia-react-router/fetcher';
 
 const { fetcher, post } = useJsonFetcher<typeof action>('delete');
 const run = useFetcherPromise(fetcher, {
@@ -127,7 +127,7 @@ accepted. A route action answers `{ sent, formError, retryAfter, fieldErrors }`.
 `authRefusal` is the mapping between the two, so no app writes its own copy.
 
 ```tsx
-import { authRefusal } from '@alxia/react-router/fetcher';
+import { authRefusal } from '@softistx/alxia-react-router/fetcher';
 
 const onSubmit = async (values: { email: string; password: string }) => {
 	const answer = await run(() =>
@@ -156,7 +156,7 @@ keystroke, ask from a minimum length, never act on an answer for older words,
 keep the previous answer on screen while the next one loads, offer a retry.
 
 ```tsx
-import { useDebouncedFetcher } from '@alxia/react-router/fetcher';
+import { useDebouncedFetcher } from '@softistx/alxia-react-router/fetcher';
 
 type SuggestAnswer = { items: string[] } | { failed: true };
 
@@ -215,7 +215,7 @@ import { useFetcher } from 'react-router';
 import {
 	useVisibleInterval,
 	useVisibleRevalidation,
-} from '@alxia/react-router/fetcher';
+} from '@softistx/alxia-react-router/fetcher';
 
 export function Board({ menuOpen }: { menuOpen: boolean }) {
 	// the route's loaders, every minute, never while a menu is open
@@ -250,7 +250,7 @@ A page whose figures should be fresh when the user comes back to the tab, with
 no polling, revalidates its route's loaders on the return.
 
 ```tsx
-import { useRevalidateOnFocus } from '@alxia/react-router/fetcher';
+import { useRevalidateOnFocus } from '@softistx/alxia-react-router/fetcher';
 
 export function Dashboard({ saving }: { saving: boolean }) {
 	// once when the user returns after 30 s or more, never while saving
@@ -278,7 +278,7 @@ with its own Edit, a row of a list) posts one section's values to the route's
 own action and handles the same answers every time: a field's refusal under
 the field, a stale version kept open with a reload, a save that went through
 resetting the form from the record the page now reads. The pair is
-`sectionAction` on the server (`@alxia/react-router/errors`, see the
+`sectionAction` on the server (`@softistx/alxia-react-router/errors`, see the
 [errors guide](errors.md#saving-a-section-sectionaction)) and `useSectionSave`
 on the client.
 
@@ -289,7 +289,7 @@ words and no component. The form is any object with `handleSubmit`, `reset`,
 `setError` and `setFocus` (React Hook Form's `useForm()` result fits; the object must be stable across renders, as it is).
 
 ```tsx
-import { useSectionSave } from '@alxia/react-router/fetcher';
+import { useSectionSave } from '@softistx/alxia-react-router/fetcher';
 import { useForm } from 'react-hook-form';
 
 export function IdentityCard({ record, onClose }: Props) {
@@ -341,7 +341,7 @@ from the moment it opened: a page read again meanwhile never turns a stale
 save into a fresh one.
 
 ```tsx
-import { useRowSave } from '@alxia/react-router/fetcher';
+import { useRowSave } from '@softistx/alxia-react-router/fetcher';
 
 const { onSubmit, busy, notice, onCancel } = useRowSave({
 	form,

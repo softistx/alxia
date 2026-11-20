@@ -17,7 +17,7 @@ export interface Policy {
 
 /**
  * Where requests are counted, and what decides. The memory store counts in
- * one process with a fixed window; `@alxia/redis`'s counts across every
+ * one process with a fixed window; `@softistx/alxia-redis`'s counts across every
  * process sharing a Redis, with GCRA.
  */
 export interface RateLimitStore {
@@ -27,7 +27,7 @@ export interface RateLimitStore {
 	reset(key: string): void | Promise<void>;
 	/**
 	 * The policy the store counts by itself, when it has one of its own — a
-	 * rate limit defined elsewhere, as `@alxia/redis`'s `redisStore` of a wired
+	 * rate limit defined elsewhere, as `@softistx/alxia-redis`'s `redisStore` of a wired
 	 * limit. `rateLimit({ store })` then reads `limit` and `windowMs` from it,
 	 * and refuses numbers that differ.
 	 */

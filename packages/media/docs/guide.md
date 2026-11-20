@@ -6,13 +6,13 @@ A browser never talks to the bucket. It asks your server, and your server
 streams the object back:
 
 ```
-browser  ->  your server (@alxia/media routes)  ->  private bucket
+browser  ->  your server (@softistx/alxia-media routes)  ->  private bucket
 ```
 
 That removes a whole class of setup: no presigned URL to sign per read, no
 public hostname for storage, no CORS rule on the bucket, no `img-src` for
 another origin in your CSP. The cost is that file bytes cross your server,
-which `@alxia/media` keeps cheap by streaming them in both directions.
+which `@softistx/alxia-media` keeps cheap by streaming them in both directions.
 
 A file is identified by its **key**, a UUID the upload answers. A record keeps
 the key, never a URL.
@@ -20,8 +20,8 @@ the key, never a URL.
 ## Mounting the routes
 
 ```ts
-import { alxia } from '@alxia/core';
-import { defineMediaKind, mediaRoutes } from '@alxia/media';
+import { alxia } from '@softistx/alxia';
+import { defineMediaKind, mediaRoutes } from '@softistx/alxia-media';
 import { bindBucket, defineBucket } from '@softistx/s3';
 
 interface Session {
@@ -65,7 +65,7 @@ to serve media to.
 record that carries it:
 
 ```ts
-import { defineMediaKind } from '@alxia/media';
+import { defineMediaKind } from '@softistx/alxia-media';
 
 declare function isInPublishedQuiz(key: string): Promise<boolean>;
 declare function isInViewersAttempt(userId: string, key: string): Promise<boolean>;
@@ -103,7 +103,7 @@ Choose it deliberately: anyone who learns a key can read the file.
 **before** a byte of the body is read:
 
 ```ts
-import { defineMediaKind } from '@alxia/media';
+import { defineMediaKind } from '@softistx/alxia-media';
 
 const uploads = new Map<string, { count: number; resetAt: number }>();
 
@@ -129,7 +129,7 @@ export const avatars = defineMediaKind<{ user: { id: string } }>({
 });
 ```
 
-Use your shared limiter (`@alxia/redis` for several processes) the same way:
+Use your shared limiter (`@softistx/alxia-redis` for several processes) the same way:
 the callback returns `true`, `false` or the seconds to wait.
 
 A callback that **throws** (a database that is down inside `authorizeRead`,
@@ -147,7 +147,7 @@ of the body is read, so an upload over the account's storage is refused with
 nothing stored and nothing to delete afterwards:
 
 ```ts
-import { defineMediaKind } from '@alxia/media';
+import { defineMediaKind } from '@softistx/alxia-media';
 
 declare function usedBytes(tenantId: string): Promise<number>;
 const LIMIT = 5 * 1024 * 1024 * 1024;
@@ -211,7 +211,7 @@ writes `authorizeRead: ({ viewer }) => viewer ? check(viewer) : { code:
 your own, with its code, status and the numbers the page words it from:
 
 ```ts
-import { defineMediaKind } from '@alxia/media';
+import { defineMediaKind } from '@softistx/alxia-media';
 
 declare function countReferences(key: string): Promise<number>;
 
@@ -240,9 +240,9 @@ option receives it as `refusal.details.params`.
 own, and reads and deletes look only there:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { defineMediaKind, MediaRefusal, mediaRoutes } from '@alxia/media';
-import type { MediaBucket } from '@alxia/media';
+import { alxia } from '@softistx/alxia';
+import { defineMediaKind, MediaRefusal, mediaRoutes } from '@softistx/alxia-media';
+import type { MediaBucket } from '@softistx/alxia-media';
 
 declare const bucket: MediaBucket;
 declare function tenantOf(request: Request): string | undefined;
@@ -271,7 +271,7 @@ export const app = alxia().plugin(
 To place a key by hand (a migration script), `mediaPlace` checks the prefix too:
 
 ```ts
-import { mediaPlace } from '@alxia/media';
+import { mediaPlace } from '@softistx/alxia-media';
 
 const place = mediaPlace('files', 'tenants/acme');
 place('0b1c2d3e-0000-4000-8000-000000000000', 'thumb'); // tenants/acme/files/<key>/thumb
@@ -297,7 +297,7 @@ tenant's answer and give it to another. Make such a kind private
 per mount). A prefix derived from the path or the session cookie needs
 nothing.
 
-Behind `@alxia/react-router/media`, `crop: 'query'` needs
+Behind `@softistx/alxia-react-router/media`, `crop: 'query'` needs
 `forwardQuery: ['x', 'y', 'size']` on the proxy.
 
 ## Shaping the upload's answer
@@ -305,9 +305,9 @@ Behind `@alxia/react-router/media`, `crop: 'query'` needs
 `uploaded(uploaded, ctx)` returns the `200` body, from the stored upload:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { mediaRoutes } from '@alxia/media';
-import type { MediaBucket } from '@alxia/media';
+import { alxia } from '@softistx/alxia';
+import { mediaRoutes } from '@softistx/alxia-media';
+import type { MediaBucket } from '@softistx/alxia-media';
 
 declare const bucket: MediaBucket;
 
@@ -321,14 +321,14 @@ export const app = alxia().plugin(
 ```
 
 `sizes` are the renditions actually stored. `renditions` lists the same ones
-with their `contentType` and, for a picture made by `@alxia/media/image`, its
+with their `contentType` and, for a picture made by `@softistx/alxia-media/image`, its
 `width` and `height` in pixels, so you can store them beside the key without
 reading the stored file:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { mediaRoutes } from '@alxia/media';
-import type { MediaBucket } from '@alxia/media';
+import { alxia } from '@softistx/alxia';
+import { mediaRoutes } from '@softistx/alxia-media';
+import type { MediaBucket } from '@softistx/alxia-media';
 
 declare const bucket: MediaBucket;
 
@@ -443,7 +443,7 @@ that type; an object stored as any other type it does not accept is a download.
 
 ## Images
 
-`@alxia/media/image` turns a kind into an image kind: every picture it takes
+`@softistx/alxia-media/image` turns a kind into an image kind: every picture it takes
 is made into square renditions at upload, served at
 `<prefix>/<kind>/<key>/<size>`. It needs **Bun 1.4.1 or later**, where
 `Bun.Image` exists, and its optional peer `@softistx/image`. That peer is public on npmjs. Install it:
@@ -456,12 +456,12 @@ The subpath imports the peer by a literal specifier when it is imported, so
 an app that bundles its server (`bun build`) carries `@softistx/image` in the
 bundle, and an app without it fails at startup, not at the first upload.
 
-`@alxia/media/image` is import-only: it loads the peer with a top-level
-`await`, so `require('@alxia/media/image')` throws. Use `import`.
+`@softistx/alxia-media/image` is import-only: it loads the peer with a top-level
+`await`, so `require('@softistx/alxia-media/image')` throws. Use `import`.
 
 ```ts
-import { defineMediaKind } from '@alxia/media';
-import { withImageRendition } from '@alxia/media/image';
+import { defineMediaKind } from '@softistx/alxia-media';
+import { withImageRendition } from '@softistx/alxia-media/image';
 
 interface Viewer {
 	readonly viewer: { id: string; canUpload: boolean } | null;
@@ -513,7 +513,7 @@ By default nothing is enlarged: a picture whose short side is under
 above its short side is scaled up and comes out soft.
 
 ```ts
-import { withImageRendition } from '@alxia/media/image';
+import { withImageRendition } from '@softistx/alxia-media/image';
 
 export const thumbnails = withImageRendition({
 	sizes: [512, 128],
@@ -547,8 +547,8 @@ that already holds `<kind>/<key>/256.webp` is adopted without copying a single
 object by turning on `keyExtension`:
 
 ```ts
-import { defineMediaKind } from '@alxia/media';
-import { withImageRendition } from '@alxia/media/image';
+import { defineMediaKind } from '@softistx/alxia-media';
+import { withImageRendition } from '@softistx/alxia-media/image';
 
 export const avatar = defineMediaKind({
 	name: 'avatar',
@@ -581,7 +581,7 @@ stored in `format` under the size `full`. A kind with `full` only has
 `sizes: ['full']`; beside squares it lists `['256', 'full']`.
 
 ```ts
-import { withImageRendition } from '@alxia/media/image';
+import { withImageRendition } from '@softistx/alxia-media/image';
 
 // a 2880x1800 PNG with GPS EXIF -> GET /media/shots/<key>/full: a 2560x1600
 // WebP with no metadata
@@ -605,7 +605,7 @@ the three means the centred default. A function of the request does the same
 from anything else:
 
 ```ts
-import { withImageRendition } from '@alxia/media/image';
+import { withImageRendition } from '@softistx/alxia-media/image';
 
 export const fromQuery = withImageRendition({ sizes: [256, 64], crop: 'query' });
 // PUT /media/avatars?x=10&y=20&size=300
@@ -632,8 +632,8 @@ dropped, so the original's EXIF and GPS data never reach the bucket.
 with `withImageRendition`:
 
 ```ts
-import { defineMediaKind } from '@alxia/media';
-import { withImageRendition } from '@alxia/media/image';
+import { defineMediaKind } from '@softistx/alxia-media';
+import { withImageRendition } from '@softistx/alxia-media/image';
 
 export const avatars = defineMediaKind({
 	name: 'avatars',
@@ -706,7 +706,7 @@ lists. A `MediaRefusal` it throws answers the upload; any other error is a
 answered beside the code.
 
 ```ts
-import { defineMediaKind, MediaRefusal } from '@alxia/media';
+import { defineMediaKind, MediaRefusal } from '@softistx/alxia-media';
 
 export const transcripts = defineMediaKind({
 	name: 'transcripts',
@@ -739,7 +739,7 @@ import {
 	isMediaRefusal,
 	MEDIA_REFUSAL_STATUS,
 	newMediaKey,
-} from '@alxia/media';
+} from '@softistx/alxia-media';
 
 const key = newMediaKey(); // a lower-case UUID: what a record keeps
 isMediaKey(key); // true; a path segment that is not a key is a 404 before your code runs
@@ -817,7 +817,7 @@ video poster) are made by your own code, after the upload. Declare the names
 alone, on any kind, `accept: '*'` included, with no `renditions`:
 
 ```ts
-import { defineMediaKind, mediaPlace } from '@alxia/media';
+import { defineMediaKind, mediaPlace } from '@softistx/alxia-media';
 
 const files = defineMediaKind({
 	name: 'files',
@@ -853,8 +853,8 @@ signatures, real `Range` handling and real refusals:
 
 ```ts
 import { afterAll, beforeAll, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
-import { defineMediaKind, mediaRoutes } from '@alxia/media';
+import { alxia } from '@softistx/alxia';
+import { defineMediaKind, mediaRoutes } from '@softistx/alxia-media';
 import { bindBucket, defineBucket } from '@softistx/s3';
 import { startTestS3, type TestS3 } from '@softistx/s3/testing';
 

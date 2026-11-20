@@ -1,6 +1,6 @@
 name: nxgt versions
 
-# The adapters — @alxia/i18n, @alxia/janus, @alxia/redis, @alxia/telemetry —
+# The adapters — @softistx/alxia-i18n, @softistx/alxia-janus, @softistx/alxia-redis, @softistx/alxia-telemetry —
 # peer the @nxgt/* package they wrap and install it as a devDependency, and
 # their specs run only the version bun.lock holds: a new @nxgt/* release is
 # tested by nobody here until the lock is bumped, and a new 0.x minor is not

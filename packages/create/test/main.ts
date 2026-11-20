@@ -8,7 +8,7 @@ import { alxiaRanges } from '../src/versions';
 import { fakeRegistry } from './registry';
 
 export const ALXIA = await alxiaRanges();
-/** The version each `@alxia/*` range starts at: `0.3.1` for `^0.3.1`. */
+/** The version each `@softistx/alxia*` range starts at: `0.3.1` for `^0.3.1`. */
 const ALXIA_VERSIONS = Object.fromEntries(
 	Object.entries(ALXIA).map(([name, range]) => [name, [range.slice(1)]]),
 );
@@ -23,7 +23,7 @@ export const VERSIONS = {
 	'@nxgt/openapi-codegen': ['0.10.0', '0.11.0', '0.11.1', '0.12.0'],
 	dataloader: ['2.2.2', '2.2.3'],
 	graphql: ['17.0.2', '17.1.0'],
-	'@graxia/core': ['0.6.3', '0.7.0'],
+	'@softistx/graxia': ['0.6.3', '0.7.0'],
 	'@graphql-codegen/cli': ['7.4.3', '7.4.4'],
 	'@graphql-codegen/typescript': ['6.1.0', '6.1.1'],
 	'@graphql-codegen/typescript-resolvers': ['6.1.0', '6.1.1'],

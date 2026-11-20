@@ -4,12 +4,12 @@ import { readPackages, subpathsOf } from './packages';
 describe('subpathsOf', () => {
 	test('names every exported subpath, and not package.json', () => {
 		expect(
-			subpathsOf('@alxia/core', {
+			subpathsOf('@softistx/alxia', {
 				'.': {},
 				'./integration': {},
 				'./package.json': './package.json',
 			}),
-		).toEqual(['@alxia/core', '@alxia/core/integration']);
+		).toEqual(['@softistx/alxia', '@softistx/alxia/integration']);
 	});
 });
 
@@ -18,7 +18,7 @@ describe('readPackages', () => {
 		const pkgs = await readPackages();
 		expect(pkgs.length).toBeGreaterThan(0);
 		for (const pkg of pkgs) {
-			expect(pkg.name).toStartWith('@alxia/');
+			expect(pkg.name).toStartWith('@softistx/alxia');
 			expect(pkg.dir).toContain('/packages/');
 		}
 	});

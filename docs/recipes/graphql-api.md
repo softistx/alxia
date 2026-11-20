@@ -7,19 +7,19 @@ is there in development and gone in production, and the process drains
 cleanly when it is stopped, with the same tests, middlewares, probes and
 Dockerfile as any alxia app.
 
-In alxia the GraphQL endpoint is a route. [`@alxia/graphql`](../../packages/graphql)
+In alxia the GraphQL endpoint is a route. [`@softistx/alxia-graphql`](../../packages/graphql)
 mounts [graxia](https://github.com/softistx/graxia/tree/develop/packages/core#readme)
-(`@graxia/core`, on graphql 17) at `/graphql`, **behind the app's
+(`@softistx/graxia`, on graphql 17) at `/graphql`, **behind the app's
 middlewares**, and a resolver reads what they added, typed. graxia's plugins
 and options are yours whole, and Envelop's plugins run through `fromEnvelop`
-from `@graxia/envelop`.
+from `@softistx/graxia-envelop`.
 
-`bun create @alxia my-graph --template graphql` writes the project below,
+`bunx @softistx/alxia-create my-graph --template graphql` writes the project below,
 with a development token in place of a JWT. This recipe goes on to the
 production parts: a real token, authorisation, the drain and the probes.
 
 ```sh
-bun add @alxia/core @alxia/graphql @alxia/jwt @alxia/logger @graxia/core @graxia/graphiql graphql
+bun add @softistx/alxia @softistx/alxia-graphql @softistx/alxia-jwt @softistx/alxia-logger @softistx/graxia @softistx/graxia-graphiql graphql
 bun add -d @graphql-codegen/cli @graphql-codegen/typescript @graphql-codegen/typescript-resolvers typescript
 ```
 
@@ -100,12 +100,12 @@ declare module '*.graphql' {
 Authentication is a middleware, as everywhere in alxia. This one **refuses
 nothing**: a query may be anonymous, so `viewer` is the user or `null`, and a
 resolver that needs a user says so. To refuse every anonymous request instead,
-give the endpoint `@alxia/jwt`'s `bearer()`: a 401 before GraphQL runs
+give the endpoint `@softistx/alxia-jwt`'s `bearer()`: a 401 before GraphQL runs
 (see [the layers of an auth error](#auth-errors-in-three-layers)).
 
 ```ts
 // file: src/store.ts
-import { createPubSub } from '@graxia/core';
+import { createPubSub } from '@softistx/graxia';
 
 export interface UserRecord {
 	id: string;
@@ -147,7 +147,7 @@ export async function findUsers(ids: readonly string[]): Promise<(UserRecord | E
 
 ```ts
 // file: src/jwt.ts
-import { createJwt } from '@alxia/jwt';
+import { createJwt } from '@softistx/alxia-jwt';
 
 export const jwt = createJwt({
 	secret: Bun.env['JWT_SECRET'] ?? 'a-development-secret-of-32-bytes-or-more',
@@ -157,8 +157,8 @@ export const jwt = createJwt({
 
 ```ts
 // file: src/context.ts
-import { alxia, defineMiddleware, forwardedIp, health } from '@alxia/core';
-import type { GraphQLContext } from '@alxia/graphql';
+import { alxia, defineMiddleware, forwardedIp, health } from '@softistx/alxia';
+import type { GraphQLContext } from '@softistx/alxia-graphql';
 import { jwt } from './jwt';
 import type { Loaders } from './loaders';
 import { db } from './store';
@@ -253,14 +253,14 @@ export const resolvers: Resolvers = {
 };
 ```
 
-`createSchema<Context>()` from `@graxia/core` takes the context type, then
+`createSchema<Context>()` from `@softistx/graxia` takes the context type, then
 the schema text and the resolvers. A schema
 whose resolvers read a context the app does not build does not compile, so
 renaming `viewer` in the middleware finds every resolver that read it.
 
 ```ts
 // file: src/schema.ts
-import { createSchema } from '@graxia/core';
+import { createSchema } from '@softistx/graxia';
 import typeDefs from '../schema.graphql' with { type: 'text' };
 import type { Context } from './context';
 import { resolvers } from './resolvers';
@@ -312,8 +312,8 @@ module-level or `decorate` them on the app:
 
 ```ts
 // file: src/app.ts
-import { graphql } from '@alxia/graphql';
-import { logger } from '@alxia/logger';
+import { graphql } from '@softistx/alxia-graphql';
+import { logger } from '@softistx/alxia-logger';
 import { base } from './context';
 import { createLoaders } from './loaders';
 import { schema } from './schema';
@@ -345,7 +345,7 @@ app.listen({ port: Number(Bun.env['PORT'] ?? 3000), shutdownTimeout: 10_000 });
 - **GraphiQL** answers a `GET` from a browser at `/graphql` in dev
   (`NODE_ENV=development`), and nowhere else unless `ide: 'graphiql'` says
   so. Use `ide: 'apollo-sandbox'` for Apollo's explorer. Either gets a
-  `Content-Security-Policy` that lets it load, which `@alxia/secure-headers`
+  `Content-Security-Policy` that lets it load, which `@softistx/alxia-secure-headers`
   keeps ([the IDE guide](../../packages/graphql/docs/guide/ide.md)).
 - **The drain.** A subscription is a long response, and would hold the
   shutdown until `shutdownTimeout`: alxia ends it as soon as the shutdown
@@ -426,14 +426,14 @@ they are in each resolver's context. A shutdown closes the sockets with
 
 ## 6. Test it, in process
 
-`graphqlClient` from `@alxia/graphql/testing` POSTs (or, with `method: 'GET'`, GETs) to the endpoint through
+`graphqlClient` from `@softistx/alxia-graphql/testing` POSTs (or, with `method: 'GET'`, GETs) to the endpoint through
 `app.fetch`, with no port, and hands back `status`, `data`, `errors` and the
 `response` ([the testing guide](../../packages/graphql/docs/guide/testing.md)).
 
 ```ts
 // file: src/app.spec.ts
 import { describe, expect, spyOn, test } from 'bun:test';
-import { graphqlClient } from '@alxia/graphql/testing';
+import { graphqlClient } from '@softistx/alxia-graphql/testing';
 import { app } from './app';
 import { jwt } from './jwt';
 import { db, pubsub } from './store';
@@ -550,12 +550,12 @@ who may ask how often, and the defaults that help a developer help an
 attacker. Seven points, each a few lines. Add the packages the snippets use:
 
 ```sh
-bun add @alxia/rate-limit
+bun add @softistx/alxia-rate-limit
 ```
 
 ### Rate limit the endpoint
 
-`@alxia/rate-limit` goes to `use` before the endpoint, and counts the
+`@softistx/alxia-rate-limit` goes to `use` before the endpoint, and counts the
 requests to it. Key it by the viewer, so one user's allowance is theirs
 wherever they connect from, and by the client's address for an anonymous
 request. Behind a proxy, the address is the proxy's unless the app reads the
@@ -564,7 +564,7 @@ base (`forwardedIp`, which never believes the entries the client wrote).
 
 ```ts
 // file: src/limits.ts
-import { rateLimit } from '@alxia/rate-limit';
+import { rateLimit } from '@softistx/alxia-rate-limit';
 import type { UserRecord } from './store';
 
 // What is counted: the viewer's id, else the client's address. `undefined`
@@ -619,13 +619,13 @@ field names: it is not authorisation.
 graxia always masks errors: an `Error` a resolver throws reaches the client
 as `Unexpected error.` with a correlation id, and the original goes to
 `onUnexpected` on the server. Leave it so. To tell the client something,
-throw `exposedError(code, message)` from `@graxia/core`, or a `GraphQLError`
+throw `exposedError(code, message)` from `@softistx/graxia`, or a `GraphQLError`
 (shown as it is, so never put a secret in its message), with an
 `extensions.code` the client can switch on.
 
 ```ts
 // file: src/errors.ts
-import { exposedError } from '@graxia/core';
+import { exposedError } from '@softistx/graxia';
 import { GraphQLError } from 'graphql';
 
 // What a client may read: a stable `code`, and a message meant for people.
@@ -670,7 +670,7 @@ prevention is **on by default**.
   a custom header, `x-graphql-csrf` among the names it accepts by default
   (`csrf.requireHeader` sets your own list): a browser
   cannot add one to a request across origins without a CORS preflight, which
-  `@alxia/cors` answers only for the origins you named. A JSON `POST` needs
+  `@softistx/alxia-cors` answers only for the origins you named. A JSON `POST` needs
   none, and a `POST` that is not JSON is a 415.
 - `csrf: { sameOrigin: true }` goes further for a cookie-authenticated
   endpoint: a request whose `Origin` is not the endpoint's own is refused with
@@ -710,14 +710,14 @@ export const persisted = { manifest: operations, mode: 'strict' } as const;
 
 ```ts
 // file: src/production.ts
-import { logger } from '@alxia/logger';
+import { logger } from '@softistx/alxia-logger';
 import { base } from './context';
 import { csrf } from './csrf';
 import { limitTo } from './limits';
 import { createLoaders } from './loaders';
 import { operationLimits } from './operation-limits';
 import { schema } from './schema';
-import { graphql } from '@alxia/graphql';
+import { graphql } from '@softistx/alxia-graphql';
 
 export const production = base.fork()
 	.use(logger())
@@ -742,10 +742,10 @@ nests itself shows what the real one has no field for.
 ```ts
 // file: src/hardening.spec.ts
 import { describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
-import { graphql } from '@alxia/graphql';
-import { graphqlClient } from '@alxia/graphql/testing';
-import { createSchema } from '@graxia/core';
+import { alxia } from '@softistx/alxia';
+import { graphql } from '@softistx/alxia-graphql';
+import { graphqlClient } from '@softistx/alxia-graphql/testing';
+import { createSchema } from '@softistx/graxia';
 import { base } from './context';
 import { invalid, notFound } from './errors';
 import { jwt } from './jwt';
@@ -928,7 +928,7 @@ describe('persisted operations', () => {
   options, where it is served, what it answers, errors, health and shutdown
 - [The typed context](../../packages/graphql/docs/guide/context.md):
   `GraphQLContext`, headers and cookies from a resolver, a token with
-  `@alxia/jwt`
+  `@softistx/alxia-jwt`
 - [Plugins and options](../../packages/graphql/docs/guide/plugins.md):
   masked errors, batching, subscriptions, depth limits, response caching
 - [Harden it for production](../../packages/graphql/docs/guide/production.md):
@@ -941,4 +941,4 @@ describe('persisted operations', () => {
 - [Errors](../../packages/core/docs/guide/errors.md#graphql),
   [Authentication](authentication.md), [Testing](testing.md),
   [Deploying](deploying.md)
-- [`@alxia/graphql` troubleshooting](../../packages/graphql/docs/troubleshooting.md)
+- [`@softistx/alxia-graphql` troubleshooting](../../packages/graphql/docs/troubleshooting.md)

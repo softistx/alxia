@@ -1,4 +1,6 @@
-# @alxia/access
+# @softistx/alxia-access
+
+> Released as `@alxia/access` up to the last version below; the package moved to `@softistx/alxia-access` in the next minor.
 
 ## 0.2.4
 

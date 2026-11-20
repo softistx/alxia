@@ -6,7 +6,7 @@ import {
 	defineMiddleware,
 	type Empty,
 	validate,
-} from '@alxia/core';
+} from '@softistx/alxia';
 import { $ } from 'bun';
 import { z } from 'zod';
 import {

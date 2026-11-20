@@ -4,8 +4,8 @@
  * `NODE_ENV` says.
  */
 import { afterEach, beforeAll, expect, test } from 'bun:test';
-import type { Alxia } from '@alxia/core';
-import { createServer } from '@alxia/react-router';
+import type { Alxia } from '@softistx/alxia';
+import { createServer } from '@softistx/alxia-react-router';
 import type { ServerBuild } from 'react-router';
 import { fixtureBuild } from '../test/fixture';
 

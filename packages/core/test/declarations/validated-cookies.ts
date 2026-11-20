@@ -3,14 +3,14 @@
 // that read the cookies raw, `BaseContext`'s: one made by `defineMiddleware`
 // with no context of its own, one typed by `BaseContext`, a guard typed by
 // what it requires. Each route must compile, its types named through
-// `@alxia/core`.
+// `@softistx/alxia`.
 import {
 	alxia,
 	type BaseContext,
 	compose,
 	defineMiddleware,
 	validate,
-} from '@alxia/core';
+} from '@softistx/alxia';
 
 interface Session {
 	readonly sid?: string;

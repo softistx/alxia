@@ -5,8 +5,8 @@ for its pages: the error's shape (and a REST API's RFC 9457 problem replies), th
 request is for, the catalogue store of the API's messages, the form checks in
 the API's words, the provider that fills the catalogue, the wording of a
 refusal, the loaders, the error page and the actions that answer with it, the JSON those actions read and the fetcher hook that posts it, calling the API from a loader, and keeping the API's catalogue fresh.
-The code is in `@alxia/react-router/errors`, which has no UI. Its one runtime
-import is `react-router`, never `@alxia/core`, so a page can import it
+The code is in `@softistx/alxia-react-router/errors`, which has no UI. Its one runtime
+import is `react-router`, never `@softistx/alxia`, so a page can import it
 (`boundary.spec.ts` checks the built files).
 
 - [What the subpath holds](#what-the-subpath-holds)
@@ -60,7 +60,7 @@ an `Error` named `ApiError` that has an `errors` array, like the client's
 when two copies of the client are installed.
 
 ```ts
-import { isApiErrorLike } from '@alxia/react-router/errors';
+import { isApiErrorLike } from '@softistx/alxia-react-router/errors';
 
 export function codeOf(error: unknown) {
 	return isApiErrorLike(error) ? error.code : undefined;
@@ -71,7 +71,7 @@ export function codeOf(error: unknown) {
 date: a 409 whose code ends with `.errors.stale-version`.
 
 ```ts
-import { isStaleVersion } from '@alxia/react-router/errors';
+import { isStaleVersion } from '@softistx/alxia-react-router/errors';
 
 export function needsReload(error: unknown) {
 	return isStaleVersion(error);
@@ -87,7 +87,7 @@ or `userProfiles.errors.slug-taken` (the module is kebab-case or camelCase).
 `retryAfter` seconds rounded up.
 
 ```ts
-import { waitMinutes } from '@alxia/react-router/errors';
+import { waitMinutes } from '@softistx/alxia-react-router/errors';
 
 waitMinutes({ retryAfter: 90 }); // 2
 waitMinutes({ params: { minutes: 4 } }); // 4
@@ -106,7 +106,7 @@ rate-limited mutation).
 
 ```ts
 import { data } from 'react-router';
-import { isApiErrorLike, retryAfterOf } from '@alxia/react-router/errors';
+import { isApiErrorLike, retryAfterOf } from '@softistx/alxia-react-router/errors';
 
 export async function action({ request }: { request: Request }) {
   try {
@@ -130,7 +130,7 @@ A wrong second-factor or step-up code is refused with `@softistx/janus`'s
 left.
 
 ```ts
-import { attemptsLeftOf } from '@alxia/react-router/errors';
+import { attemptsLeftOf } from '@softistx/alxia-react-router/errors';
 
 attemptsLeftOf(error); // 3 after a wrong code, 0 on the last, undefined if uncounted
 ```
@@ -147,7 +147,7 @@ import {
 	isThrottledReason,
 	retryAfterOf,
 	type ApiErrorLike,
-} from '@alxia/react-router/errors';
+} from '@softistx/alxia-react-router/errors';
 
 // A throttled code asks to wait; any other refusal says the tries it leaves.
 const reading = (error: ApiErrorLike) =>
@@ -167,7 +167,7 @@ OpenAPI client has no GraphQL `errors`. Turn its `{ status, data }` reply into
 a typed error with `problemError`:
 
 ```ts
-import { problemError, routeError } from '@alxia/react-router/errors';
+import { problemError, routeError } from '@softistx/alxia-react-router/errors';
 
 // A reply from an OpenAPI client.
 const reply = {
@@ -197,7 +197,7 @@ route's action does, on a 400 or the viewer callback's 401) or a `Response`.
 reads its status, so no check on React Router's internals is needed.
 
 ```ts
-import { isRouteRefusal, routeRefusalStatus } from '@alxia/react-router/errors';
+import { isRouteRefusal, routeRefusalStatus } from '@softistx/alxia-react-router/errors';
 
 export async function action(run: () => Promise<unknown>) {
 	try {
@@ -213,7 +213,7 @@ export async function action(run: () => Promise<unknown>) {
 ```
 
 Any thrown `Response` counts, whatever its status (a route may throw a redirect), so read the status before treating it as an error. A plain `Error`, a non-object, or a `data()` with no status is not a refusal. The `data()` test reads React Router's `type` and `init.status`; its spec builds the value with the real `data()`, so a change there fails it.
-`@alxia/react-router/oauth` re-exports both.
+`@softistx/alxia-react-router/oauth` re-exports both.
 
 ## The request id
 
@@ -221,7 +221,7 @@ An API that echoes `x-request-id` lets a page tell the user which request
 failed, and the API's log find it.
 
 ```ts
-import { requestIdOf } from '@alxia/react-router/errors';
+import { requestIdOf } from '@softistx/alxia-react-router/errors';
 
 export function idOf(response: Response) {
 	return requestIdOf(response); // undefined when the API sent none
@@ -239,7 +239,7 @@ redirecting to it after sign-in.
 
 
 ```ts
-import { nextOf } from '@alxia/react-router/errors';
+import { nextOf } from '@softistx/alxia-react-router/errors';
 
 nextOf('https://app.test/todos/list.data?q=a&_routes=root'); // '/todos/list?q=a'
 ```
@@ -255,7 +255,7 @@ package never split it. Make one in a module of its own:
 ```ts
 // app/api-messages.ts
 import { formatMessage } from '@nxgt/material/i18n';
-import { createApiMessages } from '@alxia/react-router/errors';
+import { createApiMessages } from '@softistx/alxia-react-router/errors';
 
 export const apiMessages = createApiMessages<'en' | 'fr'>({
 	format: formatMessage,
@@ -301,7 +301,7 @@ types only:
 
 ```tsx
 // app/root.tsx
-import { ApiMessagesProvider } from '@alxia/react-router/errors';
+import { ApiMessagesProvider } from '@softistx/alxia-react-router/errors';
 import { apiMessages } from './api-messages';
 
 export default function App({ loaderData }: Route.ComponentProps) {
@@ -325,7 +325,7 @@ should read as the API words it. A refinement carries the API's code in
 
 ```ts
 // app/code-resolver.ts
-import { apiCodeResolver } from '@alxia/react-router/errors';
+import { apiCodeResolver } from '@softistx/alxia-react-router/errors';
 import { apiMessages } from './api-messages';
 import { getLanguage, translate } from './i18n';
 
@@ -360,7 +360,7 @@ says which keys are API codes (`<module>.errors.<slug>` by default, the
 module in kebab-case or camelCase).
 
 ```ts
-import { apiCodeResolver } from '@alxia/react-router/errors';
+import { apiCodeResolver } from '@softistx/alxia-react-router/errors';
 import { apiMessages } from './api-messages';
 import { getLanguage, translate } from './i18n';
 
@@ -389,7 +389,7 @@ keeps. Make one beside the catalogue:
 
 ```ts
 // app/api-errors.ts
-import { createApiErrors } from '@alxia/react-router/errors';
+import { createApiErrors } from '@softistx/alxia-react-router/errors';
 import { apiMessages } from './api-messages';
 import { translate } from './i18n';
 
@@ -510,7 +510,7 @@ export const apiErrors = createApiErrors<'en' | 'fr'>({
 
 ```ts
 import { data } from 'react-router';
-import { isApiErrorLike } from '@alxia/react-router/errors';
+import { isApiErrorLike } from '@softistx/alxia-react-router/errors';
 import { apiErrors } from './api-errors';
 import type { Route } from './+types/todos';
 
@@ -541,7 +541,7 @@ becomes a 500 that carries only the id; anything else is returned as it is,
 so `throw` it too.
 
 ```ts
-import { routeError } from '@alxia/react-router/errors';
+import { routeError } from '@softistx/alxia-react-router/errors';
 import type { Route } from './+types/todo';
 
 // Your own call to the API, declared here as a stub.
@@ -561,7 +561,7 @@ the user can quote, `errorRequestId(error)` (`undefined` for an error that
 carries none):
 
 ```tsx
-import { errorRequestId } from '@alxia/react-router/errors';
+import { errorRequestId } from '@softistx/alxia-react-router/errors';
 import { isRouteErrorResponse, useRouteError } from 'react-router';
 
 export function ErrorBoundary() {
@@ -691,13 +691,13 @@ field; otherwise it is the refusal's message followed by the messages of the
 issues that map to no field (the `formError` of `submitForm`), and it is the
 refusal's message alone for a refusal that names no field or an API it cannot
 reach.
-On the page, `useFormRefusal(fetcher.data)` (from `@alxia/react-router/fetcher`) returns the `FormErrors` of the
+On the page, `useFormRefusal(fetcher.data)` (from `@softistx/alxia-react-router/fetcher`) returns the `FormErrors` of the
 last answer, or `undefined` for no answer, a done step or a refusal without
 `fieldErrors`.
 
 ```tsx
 import { useFetcher } from 'react-router';
-import { useFormRefusal } from '@alxia/react-router/fetcher';
+import { useFormRefusal } from '@softistx/alxia-react-router/fetcher';
 import { apiErrors } from './api-errors';
 import type { Route } from './+types/items';
 
@@ -737,7 +737,7 @@ statuses })`, `fetcherResult(language, about, run, { statuses, reword })` and
 
 ## Saving a section: `sectionAction`
 
-The action half of `useSectionSave` (`@alxia/react-router/fetcher`, see the
+The action half of `useSectionSave` (`@softistx/alxia-react-router/fetcher`, see the
 [fetcher guide](fetcher.md#saving-a-section-or-a-row-in-place-usesectionsave-userowsave)).
 `sectionAction(errors, language, intent, run, { fieldOf, isStale })` runs one
 section's write and answers `{ ok: true, intent }`, or, through `data()`, the
@@ -749,7 +749,7 @@ refusal are thrown for the error page. Both callbacks are the app's:
 package knows no error class or code.
 
 ```ts
-import { sectionAction } from '@alxia/react-router/errors';
+import { sectionAction } from '@softistx/alxia-react-router/errors';
 
 export async function action({ request }: Route.ActionArgs) {
 	const { intent, ...input } = (await jsonActions().readJson(request)) as {
@@ -784,7 +784,7 @@ helpers that do it.
 
 ```ts
 // app/json.ts
-import { jsonActions } from '@alxia/react-router/errors';
+import { jsonActions } from '@softistx/alxia-react-router/errors';
 
 export const { readJson, requireJsonPost, readInput } = jsonActions();
 ```
@@ -837,7 +837,7 @@ export async function action({ request }: Route.ActionArgs) {
 
 The Standard Schema types are declared in `/errors` itself (a few lines,
 the specification's own interface), so the subpath never imports
-`@alxia/core`, not even a type. `@alxia/core`'s `StandardSchemaV1`, and every
+`@softistx/alxia`, not even a type. `@softistx/alxia`'s `StandardSchemaV1`, and every
 vendor's schema, fit them as they are.
 
 `requireJsonPost(request)` is for an action that a native form also posts to:
@@ -860,7 +860,7 @@ still post natively (a `<form method="post">` handled by `request.formData()`)
 needs the same refusal without the JSON requirement: `requireSameSite`.
 
 ```ts
-import { requireSameSite } from '@alxia/react-router/errors';
+import { requireSameSite } from '@softistx/alxia-react-router/errors';
 import type { Route } from './+types/account';
 
 export async function action({ request }: Route.ActionArgs) {
@@ -914,7 +914,7 @@ the answer. `post`'s second argument is the action of one call, for a list
 whose rows each post to their own record.
 
 ```tsx
-import { useJsonFetcher } from '@alxia/react-router/errors';
+import { useJsonFetcher } from '@softistx/alxia-react-router/errors';
 import type { action } from './todos';
 
 export function RenameTodo({ id }: { id: string }) {
@@ -979,7 +979,7 @@ import {
 	operationName,
 	requestIdOf,
 	routeError,
-} from '@alxia/react-router/errors';
+} from '@softistx/alxia-react-router/errors';
 import type { DocumentNode } from 'graphql';
 
 const url = 'https://api.example.com/graphql';
@@ -1044,7 +1044,7 @@ it imports nothing: the app's two calls to its API are options.
 
 ```ts
 // app/catalogue.server.ts
-import { createErrorCatalogue } from '@alxia/react-router/errors';
+import { createErrorCatalogue } from '@softistx/alxia-react-router/errors';
 import { apiMessages } from './api-messages';
 import { api } from './api.server';
 
@@ -1122,7 +1122,7 @@ request finds the messages held. It never throws: a failure is logged.
 
 ```ts
 // app/server.ts
-import { createServer } from '@alxia/react-router';
+import { createServer } from '@softistx/alxia-react-router';
 import { catalogue } from './catalogue.server';
 
 catalogue.warm();

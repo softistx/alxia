@@ -9,7 +9,7 @@ packages call plugins — a logger, CORS, a bearer check — are middlewares,
 given to `use`.
 
 ```ts
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 
 const auth = alxia().derive(({ request }) => ({
 	user: request.headers.get('x-user') ?? 'anonymous',
@@ -29,11 +29,11 @@ const app = alxia({ prefix: '/api' })
 
 Put what builds the context in one file, the base, and register it; each
 file of routes then starts from that context with `defineRoutes`, and
-imports `@alxia/core` alone:
+imports `@softistx/alxia` alone:
 
 ```ts
 // src/context.ts
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 
 export const base = alxia()
 	.decorate({ db })
@@ -42,7 +42,7 @@ export const base = alxia()
 		return user ? { user } : reply(401, { error: 'unauthorized' as const });
 	});
 
-declare module '@alxia/core' {
+declare module '@softistx/alxia' {
 	interface Register {
 		context: typeof base;
 	}
@@ -51,7 +51,7 @@ declare module '@alxia/core' {
 
 ```ts
 // src/routes/todos.ts
-import { defineRoutes, validate } from '@alxia/core';
+import { defineRoutes, validate } from '@softistx/alxia';
 
 export const todos = defineRoutes('/todos')
 	.get('/', ({ db, user, reply }) => reply(200, db.todos.of(user.id)))
@@ -116,7 +116,7 @@ export const app = base.fork().plugin(todos);
 ```ts
 // src/todos.spec.ts
 import { expect, test } from 'bun:test';
-import { defineMiddleware } from '@alxia/core';
+import { defineMiddleware } from '@softistx/alxia';
 import { base } from './context';
 import { todos } from './routes/todos';
 
@@ -201,7 +201,7 @@ middlewares may add nothing
 ([Middleware: `use(path, …)`](middleware.md#use-with-a-path)).
 
 ```ts
-import { alxia, defineMiddleware } from '@alxia/core';
+import { alxia, defineMiddleware } from '@softistx/alxia';
 
 const auth = defineMiddleware(({ request, reply }, next) => {
 	const id = request.headers.get('x-user');
@@ -285,7 +285,7 @@ afterwards is not mounted: declare it completely first.
 
 ```ts
 // rate-limit.ts — an app plugin that answers 429
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 
 const hits = new Map<string, number>();
 
@@ -320,7 +320,7 @@ plugin<Result extends AnyAlxia>(plugin: (app: App) => Result): Result
 
 
 ```ts
-import { alxia, type Plugin } from '@alxia/core';
+import { alxia, type Plugin } from '@softistx/alxia';
 
 const closing =
 	(pool: { end(): Promise<void> }): Plugin =>
@@ -358,7 +358,7 @@ them:
 | `shapeOf` | `(path: string) => string` | the path with its parameter names erased, as the router compares two paths: `'/pets/:'` for `/pets/:id` and `/pets/:petId` alike. Only a whole `:name` segment is a parameter, and a `:` anywhere else throws. Throws the `TypeError` of [Paths](routes.md#paths) for a path no route may be declared at |
 
 ```ts
-import { alxia, check, defineMiddleware, settle, vary, withHeaders } from '@alxia/core';
+import { alxia, check, defineMiddleware, settle, vary, withHeaders } from '@softistx/alxia';
 import { z } from 'zod';
 
 // a compression-style middleware: every response varies by Accept-Encoding
@@ -376,11 +376,11 @@ const tenant = alxia().derive(async ({ request, reply }) => {
 });
 ```
 
-A tool that reads `app.routes` — `@alxia/openapi`'s `matchesSpec` is one — looks a
+A tool that reads `app.routes` — `@softistx/alxia-openapi`'s `matchesSpec` is one — looks a
 path up as the core declares and matches it:
 
 ```ts
-import { alxia, joinPath, shapeOf } from '@alxia/core';
+import { alxia, joinPath, shapeOf } from '@softistx/alxia';
 
 const app = alxia({ prefix: '/api' }).get('/pets/:id', ({ params, reply }) => reply(200, params.id));
 

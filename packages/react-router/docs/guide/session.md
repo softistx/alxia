@@ -8,22 +8,22 @@ behalf.
 
 It covers three subpaths:
 
-- `@alxia/react-router/session`, the server side: the cookies, the sign-in
+- `@softistx/alxia-react-router/session`, the server side: the cookies, the sign-in
   flow, the step-up and the pages a mail's link opens. It imports
   `react-router` and `/errors`' files, nothing else, knows no API client and
   adds no peer.
-- `@alxia/react-router/session/react`, the page's hooks around those flows:
+- `@softistx/alxia-react-router/session/react`, the page's hooks around those flows:
   signing out, a mail link's parameter, a one-code field and the step-up
   with the replay of the refused action. They import
   `react` and `react-router`, both already peers.
-- `@alxia/react-router/session/model`, the part that imports nothing and is
+- `@softistx/alxia-react-router/session/model`, the part that imports nothing and is
   safe in a component as well as in a loader: redirects that stay on the
   site, the sign-in pages' paths, and the step-up's state.
 
 The flow speaks `@softistx/janus`'s words (`signedIn`, `secondFactor`,
 `CODE_INVALID`, `via: 'email' | 'secondFactor'`) without importing it; the app
 maps its API's enums once. An app that runs `@softistx/janus` itself, with its own
-database, wants [`@alxia/janus`](https://www.npmjs.com/package/@alxia/janus)
+database, wants [`@softistx/alxia-janus`](https://www.npmjs.com/package/@softistx/alxia-janus)
 instead.
 
 - [A complete sign-in](#a-complete-sign-in)
@@ -49,7 +49,7 @@ wording. `toAnswer` maps the API's result to a `SignInAnswer` (see
 
 ```ts
 // app/cookies.server.ts
-import { sessionCookies } from '@alxia/react-router/session';
+import { sessionCookies } from '@softistx/alxia-react-router/session';
 
 export const cookies = sessionCookies({
 	session: 'my-app_session',
@@ -60,7 +60,7 @@ export const cookies = sessionCookies({
 
 ```ts
 // app/errors.server.ts
-import { createApiErrors, jsonActions } from '@alxia/react-router/errors';
+import { createApiErrors, jsonActions } from '@softistx/alxia-react-router/errors';
 
 export const errors = createApiErrors<'en' | 'fr'>({
 	messages: apiMessages,
@@ -71,7 +71,7 @@ export const json = jsonActions({ origin: () => process.env.APP_ORIGIN });
 
 ```ts
 // app/session.server.ts
-import { signInFlow } from '@alxia/react-router/session';
+import { signInFlow } from '@softistx/alxia-react-router/session';
 import { SignOutMutation, execute } from './api.server';
 import { cookies } from './cookies.server';
 import { errors, json } from './errors.server';
@@ -94,7 +94,7 @@ a message:
 ```tsx
 // app/routes/sign-in.tsx
 import { data, redirect } from 'react-router';
-import { useJsonFetcher } from '@alxia/react-router/errors';
+import { useJsonFetcher } from '@softistx/alxia-react-router/errors';
 import { cookies } from '~/cookies.server';
 import { json } from '~/errors.server';
 import { signIn } from '~/session.server';
@@ -140,7 +140,7 @@ included:
 ```ts
 // app/routes/sign-in.second-factor.tsx
 import { redirect } from 'react-router';
-import { signInPath } from '@alxia/react-router/session/model';
+import { signInPath } from '@softistx/alxia-react-router/session/model';
 import { cookies } from '~/cookies.server';
 import { signIn } from '~/session.server';
 
@@ -222,7 +222,7 @@ redirect: `safeNext` answers a path of this site (with its search and hash),
 and `/` for anything else.
 
 ```ts
-import { safeNext } from '@alxia/react-router/session/model';
+import { safeNext } from '@softistx/alxia-react-router/session/model';
 
 safeNext('/orders/42?tab=items'); // '/orders/42?tab=items'
 safeNext('//evil.test'); // '/'
@@ -236,7 +236,7 @@ tab or a newline, or reads `\` as `/`), a value over 2000 characters, and
 one that resolves to another site once its dot segments are applied. A
 percent-encoded `//` stays a path of this site; it is not decoded.
 
-`nextOf(request.url)` from [`@alxia/react-router/errors`](errors.md) is the
+`nextOf(request.url)` from [`@softistx/alxia-react-router/errors`](errors.md) is the
 page a request is for, and `safeNext` is applied on the way back.
 
 ## The sign-in pages' paths
@@ -250,7 +250,7 @@ import {
 	SIGN_IN_PATHS,
 	secondFactorPath,
 	signInPath,
-} from '@alxia/react-router/session/model';
+} from '@softistx/alxia-react-router/session/model';
 
 signInPath('/orders'); // '/sign-in?next=%2Forders'
 signInPath('/', { query: { expired: '1' } }); // '/sign-in?expired=1'
@@ -271,7 +271,7 @@ Both are `HttpOnly`, so a script never reads them.
 
 ```ts
 // app/cookies.server.ts
-import { sessionCookies } from '@alxia/react-router/session';
+import { sessionCookies } from '@softistx/alxia-react-router/session';
 
 export const cookies = sessionCookies({
 	session: 'my-app_session',
@@ -405,7 +405,7 @@ value is `<expiresAt ms>.<nonce>.<mac>`, the MAC an HMAC-SHA256 of
 
 ```ts
 // app/operator.server.ts
-import { signedSession } from '@alxia/react-router/session';
+import { signedSession } from '@softistx/alxia-react-router/session';
 
 export const operator = signedSession({
 	secret: process.env.SESSION_SECRET ?? '',
@@ -447,7 +447,7 @@ requests arrive together). `createSignInThrottle` is both, next to
 
 ```ts
 // app/throttle.server.ts
-import { createSignInThrottle } from '@alxia/react-router/session';
+import { createSignInThrottle } from '@softistx/alxia-react-router/session';
 
 export const throttle = createSignInThrottle({
 	max: 5, // failures per key...
@@ -635,11 +635,11 @@ it (`C`) for every step. Without a context, `revoke` receives `undefined`.
 
 ```ts
 // app/session.server.ts
-import type { AlxiaContextOf } from '@alxia/react-router';
+import type { AlxiaContextOf } from '@softistx/alxia-react-router';
 
 // The app's registered context: `ip` is the address alxia resolved
 // (through its `proxy` option), and `language` is there when the app
-// registers `@alxia/language`.
+// registers `@softistx/alxia-language`.
 type Caller = AlxiaContextOf;
 
 export const signIn = signInFlow({
@@ -795,7 +795,7 @@ signInFlow({
 ```
 
 The count is `attemptsLeftOf(error)` of
-[`@alxia/react-router/errors`](errors.md#the-tries-a-code-leaves), which
+[`@softistx/alxia-react-router/errors`](errors.md#the-tries-a-code-leaves), which
 reads janus's `extensions.attemptsLeft`.
 
 #### The wait, for a code field that locks itself
@@ -854,7 +854,7 @@ is the server half: two steps for the route's action, whose answers
 
 ```ts
 // app/step-up.server.ts
-import { stepUpSteps } from '@alxia/react-router/session';
+import { stepUpSteps } from '@softistx/alxia-react-router/session';
 import { signIn } from './session.server';
 
 export const stepUp = stepUpSteps({
@@ -885,7 +885,7 @@ passes an object with the members the step-up reads, typed `StepUpSignIn`, with
 no cast:
 
 ```ts
-import { type StepUpSignIn, stepUpSteps } from '@alxia/react-router/session';
+import { type StepUpSignIn, stepUpSteps } from '@softistx/alxia-react-router/session';
 
 const signIn: StepUpSignIn<'en' | 'fr'> = {
 	errors, // createApiErrors(...)
@@ -997,7 +997,7 @@ type StepUpError = 'invalid' | 'expired' | 'failed' | 'throttled';
 ```
 
 The answer must not be cached: `Cache-Control: private, no-store`, which
-`@alxia/secure-headers`' `pageHeaders` sets.
+`@softistx/alxia-secure-headers`' `pageHeaders` sets.
 
 A refused request reaches the UI as `error` (`'failed'`, or `'throttled'` for a
 mail held back) with `message`, the refusal worded for the page. The reducer
@@ -1042,7 +1042,7 @@ is worded by the `wording` option, which sees the error before `errors` does,
 so it can say the wait:
 
 ```ts
-import { waitMinutes } from '@alxia/react-router/errors';
+import { waitMinutes } from '@softistx/alxia-react-router/errors';
 
 stepUpSteps({
 	// …
@@ -1118,7 +1118,7 @@ import {
 	INITIAL_STEP_UP,
 	stepUpProps,
 	stepUpReducer,
-} from '@alxia/react-router/session/model';
+} from '@softistx/alxia-react-router/session/model';
 
 let state = stepUpReducer(INITIAL_STEP_UP, { type: 'start' });
 state = stepUpReducer(state, {
@@ -1162,7 +1162,7 @@ API's token in (a janus `Set-Cookie` cannot be relayed to the browser).
 
 ```ts
 // app/social.server.ts
-import { socialRoutes } from '@alxia/react-router/session';
+import { socialRoutes } from '@softistx/alxia-react-router/session';
 import { cookies } from './session.server';
 
 // The app's own: its caller context and its GraphQL client.
@@ -1362,7 +1362,7 @@ beside the app's `signInFlow`:
 
 ```ts
 // app/links.server.ts
-import { authLinks } from '@alxia/react-router/session';
+import { authLinks } from '@softistx/alxia-react-router/session';
 import { signIn } from './session.server';
 
 export const links = authLinks({
@@ -1386,7 +1386,7 @@ const ConfirmArgs = z.object({ token: z.string().max(200) });
 ```tsx
 // app/routes/auth/magic-link.tsx
 import { data } from 'react-router';
-import { TOKEN_PAGE_HEADERS } from '@alxia/react-router/session';
+import { TOKEN_PAGE_HEADERS } from '@softistx/alxia-react-router/session';
 
 const PATH = '/auth/magic-link';
 
@@ -1560,7 +1560,7 @@ resource route. Give the route a `loader` that sends that GET back to the
 page, or let the form post only after hydration.
 
 ```ts
-import { handingOver } from '@alxia/react-router/session';
+import { handingOver } from '@softistx/alxia-react-router/session';
 import { redirect } from 'react-router';
 import { z } from 'zod';
 
@@ -1592,7 +1592,7 @@ export const action = handingOver(async ({ request }: { request: Request }) => {
 
 On the page, `postLinkRequest(path, email, options?)` and
 `postLinkArgs(path, body, fields, options?)`, from
-`@alxia/react-router/session/model` (a module that pulls in no other module
+`@softistx/alxia-react-router/session/model` (a module that pulls in no other module
 and is safe in a component), post the JSON and return what the form's
 `onSubmit` takes: `undefined` when the answer is accepted (`sent`) or a
 `{ redirect }` is followed, else `{ form, retryAfter, ...fields }`, `fields`
@@ -1607,7 +1607,7 @@ is never followed. `postLinkRequest` posts `{ input: { email } }` and carries
   shape, in the app's language (English by default); it is never a success.
 
 ```ts
-import { postLinkArgs, postLinkRequest } from '@alxia/react-router/session/model';
+import { postLinkArgs, postLinkRequest } from '@softistx/alxia-react-router/session/model';
 
 export const onRequest = (email: string) =>
 	postLinkRequest('/forgot/submit', email, { unreachable: 'Une erreur est survenue.' });
@@ -1617,7 +1617,7 @@ export const onReset = (token: string, password: string) =>
 
 ## The page's hooks
 
-`@alxia/react-router/session/react` holds the client pieces every app
+`@softistx/alxia-react-router/session/react` holds the client pieces every app
 writes around the flows above. It imports `react` and `react-router` (peers
 the package already has) and nothing else; every hook renders on the server.
 
@@ -1628,7 +1628,7 @@ and same-origin only), wherever the control is. `busy` is true from the call
 until the navigation it starts has ended, so the button can show it.
 
 ```tsx
-import { useSignOut } from '@alxia/react-router/session/react';
+import { useSignOut } from '@softistx/alxia-react-router/session/react';
 
 export function SignOutButton() {
 	const { signOut, busy } = useSignOut();
@@ -1673,7 +1673,7 @@ hash), so a token is not left in the history, a bookmark or a screenshot. It is
 `null` when the parameter is absent or empty.
 
 ```tsx
-import { useLinkParam } from '@alxia/react-router/session/react';
+import { useLinkParam } from '@softistx/alxia-react-router/session/react';
 
 export default function ResetPassword() {
 	const token = useLinkParam('token', { drop: true });
@@ -1726,7 +1726,7 @@ log or a `Referer`. It returns the decoded fragment, read once.
   find the fragment already gone.
 
 ```tsx
-import { useLinkFragment } from '@alxia/react-router/session/react';
+import { useLinkFragment } from '@softistx/alxia-react-router/session/react';
 
 export default function AcceptInvitation() {
 	const code = useLinkFragment({ drop: true });
@@ -1764,7 +1764,7 @@ banner rendered on every page, posting to one resource route), and
 `fieldErrors.email` like any link action.
 
 ```tsx
-import { useLinkPost } from '@alxia/react-router/session/react';
+import { useLinkPost } from '@softistx/alxia-react-router/session/react';
 
 export default function Confirm() {
 	const { send, busy } = useLinkPost();
@@ -1791,8 +1791,8 @@ synchronous one). It returns `code`, `setCode`, `ref` (put it on the input),
 `check()` (the parsed value, or `undefined` with `error` set).
 
 ```tsx
-import { useCodeField } from '@alxia/react-router/session/react';
-import { TOTP_CODE } from '@alxia/react-router/session/model';
+import { useCodeField } from '@softistx/alxia-react-router/session/react';
+import { TOTP_CODE } from '@softistx/alxia-react-router/session/model';
 import { Form, useActionData } from 'react-router';
 import { z } from 'zod';
 
@@ -1823,7 +1823,7 @@ underneath, `useOnRefusal(refusal, handler)`, which calls `handler` once per
 new refusal:
 
 ```tsx
-import { useOnRefusal } from '@alxia/react-router/session/react';
+import { useOnRefusal } from '@softistx/alxia-react-router/session/react';
 import { useForm } from 'react-hook-form';
 
 const form = useForm({ defaultValues: { code: '' } /* , resolver */ });
@@ -1872,7 +1872,7 @@ import {
 	confirmAnswerOf,
 	requestAnswerOf,
 	useStepUpReplay,
-} from '@alxia/react-router/session/react';
+} from '@softistx/alxia-react-router/session/react';
 import type { action as stepUpAction } from './step-up'; // the route with `stepUp.route`
 
 type DeleteItem = { intent: 'delete-item'; id: string };
@@ -1957,7 +1957,7 @@ import { useFetcher } from 'react-router';
 import {
 	type StepUpChannel,
 	useStepUpRunner,
-} from '@alxia/react-router/session/react';
+} from '@softistx/alxia-react-router/session/react';
 
 type ItemRequest = { intent: 'remove' | 'rename'; id: string; name?: string };
 type ItemOutcome = { ok: boolean; error?: string };
@@ -2016,7 +2016,7 @@ that decides itself what to do once the code is accepted. `start()` asks for a
 challenge, `submit(code)` posts it, `release()` forgets everything.
 
 ```tsx
-import { useStepUp } from '@alxia/react-router/session/react';
+import { useStepUp } from '@softistx/alxia-react-router/session/react';
 
 const stepUp = useStepUp({ request, confirm, onConfirmed: () => revalidate() });
 // stepUp.phase: 'asking' | 'failed' | 'code' | 'expired' | 'confirmed'
@@ -2027,8 +2027,8 @@ dialog), and `stepUpDialogPhase(state)` is what the dialog shows for a
 `stepUpReducer` state:
 
 ```ts
-import { asksStepUp, stepUpDialogPhase } from '@alxia/react-router/session/react';
-import { INITIAL_STEP_UP } from '@alxia/react-router/session/model';
+import { asksStepUp, stepUpDialogPhase } from '@softistx/alxia-react-router/session/react';
+import { INITIAL_STEP_UP } from '@softistx/alxia-react-router/session/model';
 
 asksStepUp({ ok: false, stepUp: true }); // true
 stepUpDialogPhase(INITIAL_STEP_UP); // 'asking'
@@ -2036,7 +2036,7 @@ stepUpDialogPhase(INITIAL_STEP_UP); // 'asking'
 
 ## The types and the rest of `/session/model`
 
-The rest of `@alxia/react-router/session/model`, beside `safeNext`,
+The rest of `@softistx/alxia-react-router/session/model`, beside `safeNext`,
 `signInPath` and the step-up's reducer above:
 
 ```ts
@@ -2052,7 +2052,7 @@ import {
 	type StepUpProps,
 	type StepUpRequestAnswer,
 	type StepUpVia,
-} from '@alxia/react-router/session/model';
+} from '@softistx/alxia-react-router/session/model';
 
 TOTP_CODE.test('123456'); // true: six digits, nothing else
 HOME; // '/', where `safeNext` falls back to

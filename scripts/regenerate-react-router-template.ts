@@ -2,8 +2,8 @@
 /**
  * Writes `packages/create/templates/react-router/` again from React Router's
  * official scaffold, then adds alxia's layer — the same three edits
- * `examples/react-router` made: `@alxia/core` and `@alxia/react-router` in
- * the dependencies (as `workspace:^`, which `@alxia/create` replaces with
+ * `examples/react-router` made: `@softistx/alxia` and `@softistx/alxia-react-router` in
+ * the dependencies (as `workspace:^`, which `@softistx/alxia-create` replaces with
  * the versions it was published beside), `dev` under
  * `NODE_ENV=development` (alxia's dev switch), `start` running the build on Bun,
  * `alxia()` after `reactRouter()` in `vite.config.ts`; `app/root.tsx`'s
@@ -24,9 +24,9 @@
  * and `bunfig.toml` as `_bunfig.toml`, since `bun publish` leaves them out
  * of a tarball, and `biome.json` as `_biome.json`, since a `biome.json`
  * inside this workspace without `"root": false` is an error to its Biome.
- * `@alxia/create` renames them back when it copies the template.
+ * `@softistx/alxia-create` renames them back when it copies the template.
  *
- * Run it when React Router ships a new major, once `@alxia/react-router`'s
+ * Run it when React Router ships a new major, once `@softistx/alxia-react-router`'s
  * peer range accepts it, then read the diff:
  *
  *   bun scripts/regenerate-react-router-template.ts
@@ -53,7 +53,7 @@ import {
 
 const ROOT = join(import.meta.dir, '..');
 const TEMPLATE = join(ROOT, 'packages/create/templates/react-router');
-const IMPORT = 'import { alxia } from "@alxia/react-router/vite";\n';
+const IMPORT = 'import { alxia } from "@softistx/alxia-react-router/vite";\n';
 
 /** `vite.config.ts` with `alxia()` after its one `reactRouter()`. */
 export function addPlugin(config: string): string {
@@ -114,8 +114,8 @@ export function addAlxia(manifest: Manifest): Manifest {
 	const dependencies = Object.fromEntries(
 		Object.entries({
 			...manifest.dependencies,
-			'@alxia/core': 'workspace:^',
-			'@alxia/react-router': 'workspace:^',
+			'@softistx/alxia': 'workspace:^',
+			'@softistx/alxia-react-router': 'workspace:^',
 		}).sort(([a], [b]) => (a < b ? -1 : 1)),
 	);
 	return {

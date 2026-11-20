@@ -1,8 +1,8 @@
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 
 export const first = alxia().derive(() => ({ user: 'ada' }));
 
-declare module '@alxia/core' {
+declare module '@softistx/alxia' {
 	interface Register {
 		context: typeof first;
 	}

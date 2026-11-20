@@ -84,7 +84,7 @@ export const TEST_CODE =
  * be emitted as a `.d.ts`, a published module importing `bun:test`, or a
  * sibling's source that is not in the tarball. A `templates/` folder is not
  * the package's code but projects it writes, whose specs are theirs:
- * `@alxia/create`'s `api` template ships `src/app.spec.ts` to copy.
+ * `@softistx/alxia-create`'s `api` template ships `src/app.spec.ts` to copy.
  */
 export function testCodeProblems(
 	manifest: Record<string, unknown>,

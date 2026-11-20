@@ -2,14 +2,14 @@
 
 This page covers `defineEnv`: the environment checked once, each variable by
 its own schema, with secrets redacted and a `.env.example` generated from the
-same schema. It starts with the app's context, then `@alxia/graphql`, `.env`
+same schema. It starts with the app's context, then `@softistx/alxia-graphql`, `.env`
 and Docker, secrets and the example file. [The guide](guide.md) covers
 `parseEnv`, which checks one object schema, and how each validator turns
 strings into values; every schema in it works here as a variable's schema.
 
 ```ts
 // src/env.ts
-import { defineEnv } from '@alxia/env';
+import { defineEnv } from '@softistx/alxia-env';
 import { z } from 'zod';
 
 export const env = defineEnv(
@@ -54,12 +54,12 @@ Decorate the base once, register it, and every route and plugin reads
 
 ```ts
 // src/context.ts
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { env } from './env';
 
 export const base = alxia().decorate({ env });
 
-declare module '@alxia/core' {
+declare module '@softistx/alxia' {
 	interface Register {
 		context: typeof base;
 	}
@@ -68,7 +68,7 @@ declare module '@alxia/core' {
 
 ```ts
 // src/routes/health.ts: no import of the app, nor of the env
-import { defineRoutes } from '@alxia/core';
+import { defineRoutes } from '@softistx/alxia';
 
 export const health = defineRoutes().get('/health', ({ env, reply }) =>
 	reply(200, { port: env.PORT }),
@@ -81,7 +81,7 @@ declare is a compile error. A `defineAppMiddleware(fn)` reads it the same
 way, and is refused on a route whose app does not give `env`:
 
 ```ts
-import { defineAppMiddleware } from '@alxia/core';
+import { defineAppMiddleware } from '@softistx/alxia';
 
 export const withPort = defineAppMiddleware(({ env }, next) =>
 	next({ port: env.PORT }),
@@ -90,15 +90,15 @@ export const withPort = defineAppMiddleware(({ env }, next) =>
 
 Outside a request, a module imports `env` itself.
 
-## With `@alxia/graphql`
+## With `@softistx/alxia-graphql`
 
 A resolver's context holds every `decorate` of the app, so `env` is there
 with its types:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { type GraphQLContext, graphql } from '@alxia/graphql';
-import { createSchema } from '@graxia/core';
+import { alxia } from '@softistx/alxia';
+import { type GraphQLContext, graphql } from '@softistx/alxia-graphql';
+import { createSchema } from '@softistx/graxia';
 import { env } from './env';
 
 const base = alxia().decorate({ env });
@@ -281,7 +281,7 @@ refuses nothing. To keep the file from drifting, compare it in a test:
 
 ```ts
 import { expect, test } from 'bun:test';
-import { envExample } from '@alxia/env';
+import { envExample } from '@softistx/alxia-env';
 import { env } from './env';
 
 test('.env.example is the schema', async () => {

@@ -1,4 +1,6 @@
-# @alxia/create
+# @softistx/alxia-create
+
+> Released as `@alxia/create` up to the last version below; the package moved to `@softistx/alxia-create` in the next minor.
 
 ## 0.8.5
 

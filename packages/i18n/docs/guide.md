@@ -1,14 +1,14 @@
 # Guide
 
 This page covers `createI18n()`: the catalogues and the fallback, the
-`@alxia/language` options it passes through, what the routes behind it
+`@softistx/alxia-language` options it passes through, what the routes behind it
 read, how messages are formatted and keys typed, where its own `t()` knows
 the request's language and where it does not, and how `@softistx/i18n`'s
 `translate` follows it.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { createI18n } from '@alxia/i18n';
+import { alxia } from '@softistx/alxia';
+import { createI18n } from '@softistx/alxia-i18n';
 
 const en = { home: { title: 'Welcome', greeting: 'Hello {name}' } };
 const fr = { home: { title: 'Bienvenue', greeting: 'Bonjour {name}' } };
@@ -75,7 +75,7 @@ interface I18nContext<Key extends string> {
 
 `C` and `Fallback` are inferred from `resources` and `fallback`, and `Ctx`
 from the type `resolve`'s parameter is annotated with: `RequiresOf<Ctx, 'resolve'>`,
-`@alxia/core`'s, is what that annotation adds to `BaseContext`, and `Empty`
+`@softistx/alxia`'s, is what that annotation adds to `BaseContext`, and `Empty`
 when `resolve` is absent or not annotated. See
 [Reading the app's context](#reading-the-apps-context).
 
@@ -112,7 +112,7 @@ does not grow `@softistx/i18n`'s list; see [`@softistx/i18n`'s own `translate`](
 | `contentLanguage` | `boolean` | `true` | `Content-Language` on every response the middleware runs for |
 | `resolve` | `(ctx: BaseContext & Ctx) => string \| undefined` | none | decides after every source, before `fallback`; annotate `ctx` to read what an earlier middleware adds |
 
-Every option but `resources`, `fallback`, `fallbacks` and `languages` is `@alxia/language`'s, passed
+Every option but `resources`, `fallback`, `fallbacks` and `languages` is `@softistx/alxia-language`'s, passed
 through as it is; its [guide](https://github.com/softistx/alxia/blob/develop/packages/language/docs/guide.md)
 details each one, how `Accept-Language` is negotiated, and the `Vary` the
 middleware adds. `supported` is not an option here: it is `resources`' keys.
@@ -123,7 +123,7 @@ One catalogue per language, nested as deep as you like. A leaf is an
 [ICU message](#messages); a key is its dotted path, `cart.items`:
 
 ```ts
-import { createI18n } from '@alxia/i18n';
+import { createI18n } from '@softistx/alxia-i18n';
 
 const en = {
 	cart: {
@@ -145,7 +145,7 @@ Catalogues kept in JSON files work as they are, typed keys included, with
 `resolveJsonModule` in your `tsconfig.json`:
 
 ```ts
-import { createI18n } from '@alxia/i18n';
+import { createI18n } from '@softistx/alxia-i18n';
 import en from './locales/en.json';
 import fr from './locales/fr.json';
 
@@ -158,7 +158,7 @@ messages, and `zod.*`. Spread its `resources` into yours to translate them
 with the same `t`:
 
 ```ts
-import { createI18n } from '@alxia/i18n';
+import { createI18n } from '@softistx/alxia-i18n';
 import { resources as shared } from '@softistx/i18n';
 
 const en = { ...shared.en, home: { title: 'Welcome' } };
@@ -193,8 +193,8 @@ TypeError: createI18n(): there is no catalogue for the fallback "de"
 To read the language from the path rather than the query:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { createI18n } from '@alxia/i18n';
+import { alxia } from '@softistx/alxia';
+import { createI18n } from '@softistx/alxia-i18n';
 
 const i18n = createI18n({
 	resources: { en: { home: { title: 'Welcome' } }, fr: { home: { title: 'Bienvenue' } } },
@@ -219,8 +219,8 @@ the annotation — the languages and the keys are still inferred from
 does not give `user` before it cannot use it.
 
 ```ts
-import { alxia, type BaseContext } from '@alxia/core';
-import { createI18n } from '@alxia/i18n';
+import { alxia, type BaseContext } from '@softistx/alxia';
+import { createI18n } from '@softistx/alxia-i18n';
 
 interface User {
 	readonly language: string | null;
@@ -242,7 +242,7 @@ alxia().use(i18n);
 // error TS2345: … `user` is missing from the context: add a middleware that gives it before this one
 ```
 
-This is `@alxia/language`'s check, carried through; its
+This is `@softistx/alxia-language`'s check, carried through; its
 [guide](https://github.com/softistx/alxia/blob/develop/packages/language/docs/guide.md#reading-the-apps-context)
 details it. A `resolve` left unannotated reads `BaseContext` only, and the
 middleware requires nothing. Annotated `any`, it is refused on every
@@ -255,11 +255,11 @@ app:
 | --- | --- | --- |
 | `t` | `Translate<KeyOf<C[Fallback]>>` | translates into the request's language |
 | `language` | `keyof C & string` | the request's language: `'en' \| 'fr'` |
-| `languageSource` | `LanguageSource \| 'resolve' \| 'fallback'` | what decided it, from `@alxia/language` |
+| `languageSource` | `LanguageSource \| 'resolve' \| 'fallback'` | what decided it, from `@softistx/alxia-language` |
 
 ```ts
-import { alxia } from '@alxia/core';
-import { createI18n } from '@alxia/i18n';
+import { alxia } from '@softistx/alxia';
+import { createI18n } from '@softistx/alxia-i18n';
 
 const i18n = createI18n({
 	resources: { en: { home: { title: 'Welcome' } }, fr: { home: { title: 'Bienvenue' } } },
@@ -290,7 +290,7 @@ Messages are ICU, formatted by `@softistx/i18n` with `intl-messageformat` in
 the request's language. The second argument of `t` holds the values:
 
 ```ts
-import { createI18n } from '@alxia/i18n';
+import { createI18n } from '@softistx/alxia-i18n';
 
 const en = {
 	greeting: 'Hello {name}',
@@ -326,7 +326,7 @@ messages. Fill it from the fallback before passing it — a nested merge, as
 a spread only replaces whole branches:
 
 ```ts
-import { createI18n } from '@alxia/i18n';
+import { createI18n } from '@softistx/alxia-i18n';
 
 type Tree = { readonly [key: string]: unknown };
 
@@ -356,7 +356,7 @@ export const i18n = createI18n({ resources: { en, de: fill(en, de) }, fallback: 
 else:
 
 ```ts
-import { createI18n } from '@alxia/i18n';
+import { createI18n } from '@softistx/alxia-i18n';
 
 const en = { cart: { items: '{count, plural, one {One item} other {# items}}' } };
 const fr = { cart: { items: '{count, plural, one {Un article} other {# articles}}', extra: 'Rien' } };
@@ -384,7 +384,7 @@ To type a function that receives `t`, or a key it is given, name the types
 from the catalogue:
 
 ```ts
-import { createI18n, type KeyOf, type Translate } from '@alxia/i18n';
+import { createI18n, type KeyOf, type Translate } from '@softistx/alxia-i18n';
 
 const en = { cart: { items: '{count, plural, one {One item} other {# items}}' } };
 export const i18n = createI18n({ resources: { en }, fallback: 'en' });
@@ -399,8 +399,8 @@ nested deeper gives `section.${string}`, any key under it. The bound is what
 lets a function generic over its catalogues hand them to `createI18n`:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { type Catalogues, createI18n } from '@alxia/i18n';
+import { alxia } from '@softistx/alxia';
+import { type Catalogues, createI18n } from '@softistx/alxia-i18n';
 
 export function translatedWith<const C extends Catalogues, const Fallback extends keyof C & string>(
 	resources: C,
@@ -419,8 +419,8 @@ By default a key the request's catalogue lacks answers **itself**. Give
 `fallBackTo()`:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { createI18n } from '@alxia/i18n';
+import { alxia } from '@softistx/alxia';
+import { createI18n } from '@softistx/alxia-i18n';
 
 const en = { home: { title: 'Welcome', soon: 'Coming soon' } };
 const fr = { home: { title: 'Bienvenue' } };
@@ -484,8 +484,8 @@ Catalogues read from a database or a file are typed `Record<string, …>`, so
 give the catalogues when you have them:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { createI18n } from '@alxia/i18n';
+import { alxia } from '@softistx/alxia';
+import { createI18n } from '@softistx/alxia-i18n';
 
 type Key = 'home.title' | 'cart.items';
 
@@ -518,7 +518,7 @@ alxia()
   defaults to `resources`' keys, else `[fallback]`.
 - **`setResources(resources)`** replaces the catalogues atomically. The
   languages supported become its keys: `supported` is updated **in place**
-  (the same array) and `@alxia/language` reads it for the next request. It
+  (the same array) and `@softistx/alxia-language` reads it for the next request. It
   throws a `TypeError`, changing nothing, when `resources` has no catalogue
   for `fallback` (so does `createI18n()` given such `resources`). On a literal
   catalogue its parameter is typed by the known languages, so `language`
@@ -542,7 +542,7 @@ is a dependency.
 ### Declare the codes
 
 ```ts
-import { defineCodes } from '@alxia/i18n';
+import { defineCodes } from '@softistx/alxia-i18n';
 
 export const authCodes = defineCodes('auth', ['forbidden', 'expired']);
 type AuthCode = (typeof authCodes)[number]; // 'auth.errors.forbidden' | 'auth.errors.expired'
@@ -553,7 +553,7 @@ Write the area and the slugs as literals so that the union type is exact.
 ### Build a catalogue, with a stable version
 
 ```ts
-import { catalogueOf, catalogueVersion, resolveCatalogue } from '@alxia/i18n';
+import { catalogueOf, catalogueVersion, resolveCatalogue } from '@softistx/alxia-i18n';
 
 const rows = [
 	{ key: 'auth.errors.forbidden', language: 'en', text: 'Forbidden' },
@@ -588,7 +588,7 @@ catalogueVersion(chain) === version; // true
 ### Read one message, or a list of them
 
 ```ts
-import { catalogueOf, has, messageAt, messagesOf, stableJson } from '@alxia/i18n';
+import { catalogueOf, has, messageAt, messagesOf, stableJson } from '@softistx/alxia-i18n';
 
 const fr = catalogueOf(rows, 'fr');
 const en = catalogueOf(rows, 'en');
@@ -606,7 +606,7 @@ dotted path.
 ### Check the coverage at load time
 
 ```ts
-import { assertCoverage, catalogueOf, defineCodes } from '@alxia/i18n';
+import { assertCoverage, catalogueOf, defineCodes } from '@softistx/alxia-i18n';
 
 const codes = defineCodes('auth', ['forbidden', 'expired']);
 const rows = [{ key: 'auth.errors.forbidden', language: 'en', text: 'Forbidden' }];
@@ -624,7 +624,7 @@ To check every language, not only the fallback, loop over them with
 `uncovered`:
 
 ```ts
-import { catalogueOf, uncovered } from '@alxia/i18n';
+import { catalogueOf, uncovered } from '@softistx/alxia-i18n';
 
 for (const language of ['en', 'fr']) {
 	const missing = uncovered(codes, catalogueOf(rows, language));
@@ -635,7 +635,7 @@ for (const language of ['en', 'fr']) {
 ### Seed a migration
 
 ```ts
-import { removeTexts, restoreTexts, seedsOf, upsertTexts, type TextStore } from '@alxia/i18n';
+import { removeTexts, restoreTexts, seedsOf, upsertTexts, type TextStore } from '@softistx/alxia-i18n';
 
 const store: TextStore = {
 	async upsert(rows) {
@@ -684,8 +684,8 @@ Nothing is passed down: the request's language follows every `await` and
 every function the route calls, an event stream's generator included.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { createI18n } from '@alxia/i18n';
+import { alxia } from '@softistx/alxia';
+import { createI18n } from '@softistx/alxia-i18n';
 
 const i18n = createI18n({
 	resources: {
@@ -727,8 +727,8 @@ Declare it after `.use(i18n)` (and after the observers, `logger()` and
 `telemetry()`):
 
 ```ts
-import { alxia, defineMiddleware, HttpError } from '@alxia/core';
-import { createI18n } from '@alxia/i18n';
+import { alxia, defineMiddleware, HttpError } from '@softistx/alxia';
+import { createI18n } from '@softistx/alxia-i18n';
 import { resources as shared } from '@softistx/i18n';
 
 const i18n = createI18n({ resources: { en: shared.en, fr: shared.fr }, fallback: 'en' });
@@ -757,7 +757,7 @@ Outside any request, a job that knows its user's language uses
 language:
 
 ```ts
-import { createI18n, type KeyOf } from '@alxia/i18n';
+import { createI18n, type KeyOf } from '@softistx/alxia-i18n';
 import { createTranslator } from '@softistx/i18n';
 
 const en = { mail: { subject: 'Your order {id}' } };
@@ -784,8 +784,8 @@ translates through them — answer in the alxia request's language, for a langua
 catalogue for:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { createI18n } from '@alxia/i18n';
+import { alxia } from '@softistx/alxia';
+import { createI18n } from '@softistx/alxia-i18n';
 import { getLanguage, translate, resources as shared } from '@softistx/i18n';
 
 const i18n = createI18n({ resources: { en: shared.en, fr: shared.fr }, fallback: 'en' });
@@ -819,9 +819,9 @@ middleware says so in `Vary` — `Accept-Language, Cookie` with the default `ord
 and a cache in front of it needs the same headers:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { cache } from '@alxia/cache';
-import { createI18n } from '@alxia/i18n';
+import { alxia } from '@softistx/alxia';
+import { cache } from '@softistx/alxia-cache';
+import { createI18n } from '@softistx/alxia-i18n';
 
 const i18n = createI18n({
 	resources: { en: { home: { title: 'Welcome' } }, fr: { home: { title: 'Bienvenue' } } },
@@ -840,8 +840,8 @@ export const app = alxia()
 
 ```ts
 import { expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
-import { createI18n } from '@alxia/i18n';
+import { alxia } from '@softistx/alxia';
+import { createI18n } from '@softistx/alxia-i18n';
 
 const i18n = createI18n({
 	resources: { en: { home: { title: 'Welcome' } }, fr: { home: { title: 'Bienvenue' } } },
@@ -870,7 +870,7 @@ request's language, and a language switcher that sticks:
 
 ```ts
 // src/i18n.ts
-import { createI18n } from '@alxia/i18n';
+import { createI18n } from '@softistx/alxia-i18n';
 import { resources as shared } from '@softistx/i18n';
 import ownEn from './locales/en.json';
 import ownFr from './locales/fr.json';
@@ -884,7 +884,7 @@ export const i18n = createI18n({
 
 ```ts
 // src/app.ts
-import { alxia, defineMiddleware, HttpError } from '@alxia/core';
+import { alxia, defineMiddleware, HttpError } from '@softistx/alxia';
 import { i18n } from './i18n';
 
 const carts = new Map<string, string[]>([['c1', ['book', 'pen']]]);

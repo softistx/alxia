@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { ContentTooLargeError } from '@alxia/core';
+import { ContentTooLargeError } from '@softistx/alxia';
 import { watchBody } from './body';
 import type { Plan } from './options';
 import { acrossUpstreams, socketNeverReached, Unreached } from './retry';

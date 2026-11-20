@@ -6,7 +6,7 @@ import {
 	expect,
 	test,
 } from 'bun:test';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { png, startMedia, type TestMedia } from '../test/s3';
 import { defineMediaKind, mediaRoutes } from './index';
 import { mediaPlace, newMediaKey } from './key';

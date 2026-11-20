@@ -1,5 +1,5 @@
 /**
- * What `ide: 'apollo-sandbox'` gives `@graxia/graphiql`'s `apolloSandbox()`:
+ * What `ide: 'apollo-sandbox'` gives `@softistx/graxia-graphiql`'s `apolloSandbox()`:
  * the page's title and the state the Sandbox opens with.
  */
 

@@ -1,5 +1,5 @@
 /**
- * `@alxia/react-router/oauth`: the server side of the screen where a viewer
+ * `@softistx/alxia-react-router/oauth`: the server side of the screen where a viewer
  * allows or denies an OAuth client, and the account's connected apps (the
  * GraphQL of `@softistx/janus-oauth/graphql`): `oauthConsent`'s loader and action
  * and `oauthGrants`' list and revoke, over the app's own GraphQL calls, and

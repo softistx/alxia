@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from 'bun:test';
-import { alxia, health } from '@alxia/core';
+import { alxia, health } from '@softistx/alxia';
 import { issuerServer, testKey } from '../test/issuer';
 import { clavix } from './clavix';
 

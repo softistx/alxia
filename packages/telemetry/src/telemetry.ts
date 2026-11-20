@@ -5,7 +5,7 @@ import {
 	markFactory,
 	type Next,
 	type RequestContext,
-} from '@alxia/core';
+} from '@softistx/alxia';
 import {
 	continuing,
 	createTelemetry,
@@ -75,7 +75,7 @@ export type TelemetryMiddleware = Middleware<
  * fresh trace. The span is named for the route, `GET /users/:id`, once
  * routing has matched. Only a 5xx marks it an error. A WebSocket upgrade
  * gets a span that ends with its answer, and each operation its socket's
- * plugin reports with core's `startOperation` (`@alxia/graphql` over `ws`
+ * plugin reports with core's `startOperation` (`@softistx/alxia-graphql` over `ws`
  * does) a span of its own, a child of the upgrade's, from its start to its
  * end: `subscription OnNote`, an error when answered with errors.
  *

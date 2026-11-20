@@ -1,4 +1,4 @@
-/** What `@alxia/create`'s tarball must hold of each template. */
+/** What `@softistx/alxia-create`'s tarball must hold of each template. */
 import type { Tarball } from '../artifacts/tarball';
 import { report } from './report';
 
@@ -8,7 +8,7 @@ import { report } from './report';
  * renamed when they are copied; `biome.json` is `_biome.json`, which this
  * repository's Biome would refuse as a nested root. `.vscode/` ships as it is.
  */
-/** The templates `@alxia/create` ships. */
+/** The templates `@softistx/alxia-create` ships. */
 export type TemplateName = 'minimal' | 'api' | 'graphql' | 'react-router';
 
 const SHIPPED: Readonly<Record<TemplateName, readonly string[]>> = {
@@ -80,7 +80,7 @@ const SHIPPED: Readonly<Record<TemplateName, readonly string[]>> = {
 
 export function templateShipped(tarballs: readonly Tarball[]): boolean {
 	const create = tarballs.find(
-		({ manifest }) => manifest['name'] === '@alxia/create',
+		({ manifest }) => manifest['name'] === '@softistx/alxia-create',
 	);
 	const entries = create?.entries ?? [];
 	return Object.entries(SHIPPED).every(([template, files]) =>
@@ -88,7 +88,7 @@ export function templateShipped(tarballs: readonly Tarball[]): boolean {
 			files.every((file) =>
 				entries.includes(`package/templates/${template}/${file}`),
 			),
-			`@alxia/create's tarball holds templates/${template}: ${files.join(', ')}`,
+			`@softistx/alxia-create's tarball holds templates/${template}: ${files.join(', ')}`,
 		),
 	);
 }

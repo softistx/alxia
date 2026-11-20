@@ -277,7 +277,7 @@ it will be used on.
 and the app that mounts it must then give it, before the guard:
 
 ```ts
-import type { BaseContext } from '@alxia/core';
+import type { BaseContext } from '@softistx/alxia';
 
 const byTenant = permission(access, 'view', 'record', ({ tenant, pathParams }: BaseContext & { tenant: Tenant }) =>
 	tenant.records.get(pathParams['id'] ?? '') ?? null,
@@ -313,7 +313,7 @@ app.plugin(tenancy).use(byTenant);
 ```
 
 More on this message in
-[`@alxia/core`'s troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/core/docs/troubleshooting.md#the-plugin-reads--which-this-apps-context-does-not-give-add-the-plugin-or-middleware-that-gives-it-first).
+[`@softistx/alxia`'s troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/core/docs/troubleshooting.md#the-plugin-reads--which-this-apps-context-does-not-give-add-the-plugin-or-middleware-that-gives-it-first).
 
 ### `Types of property 'tenant' are incompatible`
 
@@ -344,7 +344,7 @@ permission(access, 'view', 'record', ({ tenant, pathParams }: BaseContext & { te
 ```
 
 More on this message in
-[`@alxia/core`'s troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/core/docs/troubleshooting.md#the-plugin-reads--which-this-apps-context-gives-with-another-type).
+[`@softistx/alxia`'s troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/core/docs/troubleshooting.md#the-plugin-reads--which-this-apps-context-gives-with-another-type).
 
 ### `the plugin's load reads its context as any: annotate what it reads, or leave it unannotated`
 
@@ -382,7 +382,7 @@ Or leave it unannotated when it reads only the request, as `byParam`'s
 `load` does.
 
 More on this message in
-[`@alxia/core`'s troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/core/docs/troubleshooting.md#the-plugins--reads-its-context-as-any-annotate-what-it-reads-or-leave-it-unannotated).
+[`@softistx/alxia`'s troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/core/docs/troubleshooting.md#the-plugins--reads-its-context-as-any-annotate-what-it-reads-or-leave-it-unannotated).
 
 ## Runtime
 

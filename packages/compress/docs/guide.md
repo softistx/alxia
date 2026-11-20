@@ -5,8 +5,8 @@ streamed body is flushed, the headers it writes, its options, and
 `negotiate` on its own.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { compress } from '@alxia/compress';
+import { alxia } from '@softistx/alxia';
+import { compress } from '@softistx/alxia-compress';
 
 const app = alxia()
 	.use(compress())
@@ -35,7 +35,7 @@ function compress(options?: CompressOptions): Middleware<Empty, Promise<Response
 function negotiate(accept: string | null, offered: readonly Encoding[]): Encoding | undefined;
 ```
 
-`compress` returns a middleware from `@alxia/core`, for `app.use`. It waits
+`compress` returns a middleware from `@softistx/alxia`, for `app.use`. It waits
 for the rest of the chain, then answers the response compressed, and adds
 nothing to the context: routes and replies are the same with or without it.
 It sees every response that comes back through it: the routes declared
@@ -158,8 +158,8 @@ ends, and a page's shell would reach the browser only with its last
 deferred part.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { compress } from '@alxia/compress';
+import { alxia } from '@softistx/alxia';
+import { compress } from '@softistx/alxia-compress';
 
 const encoder = new TextEncoder();
 const app = alxia()
@@ -259,8 +259,8 @@ reads the headers as the middlewares **after** it left them, and the ones
 **before** it see the compressed response.
 
 ```ts
-import { alxia, defineMiddleware, settle, withHeaders } from '@alxia/core';
-import { compress } from '@alxia/compress';
+import { alxia, defineMiddleware, settle, withHeaders } from '@softistx/alxia';
+import { compress } from '@softistx/alxia-compress';
 
 // after compress(): its Cache-Control is read when compress() decides
 const noTransformRaw = defineMiddleware(async (ctx, next) => {
@@ -296,8 +296,8 @@ An API, a built front end whose bundler already wrote `.br` and `.gz`
 copies, and an event stream — compressed where it pays, and nowhere else:
 
 ```ts
-import { alxia, eventStream, responds } from '@alxia/core';
-import { compress } from '@alxia/compress';
+import { alxia, eventStream, responds } from '@softistx/alxia';
+import { compress } from '@softistx/alxia-compress';
 import { z } from 'zod';
 
 const Tick = z.object({ at: z.number() });
@@ -335,8 +335,8 @@ the body decoded with `node:zlib`:
 ```ts
 import { expect, test } from 'bun:test';
 import { brotliDecompressSync, gunzipSync } from 'node:zlib';
-import { alxia } from '@alxia/core';
-import { compress } from '@alxia/compress';
+import { alxia } from '@softistx/alxia';
+import { compress } from '@softistx/alxia-compress';
 
 const big = 'alxia '.repeat(1000);
 const app = alxia()
@@ -367,7 +367,7 @@ The choice `compress()` makes, exported for a handler or a middleware that
 encodes on its own — a file it caches per encoding, a proxy:
 
 ```ts
-import { negotiate } from '@alxia/compress';
+import { negotiate } from '@softistx/alxia-compress';
 
 negotiate('gzip, deflate, br, zstd', ['zstd', 'br', 'gzip']); // 'zstd'
 negotiate('gzip;q=1, br;q=0.8', ['br', 'gzip']);              // 'gzip'

@@ -42,8 +42,8 @@ a trap that prints nothing is headed by its symptom.
 - [`Type 'Alxia<Empty, "">' provides no match for the signature '(ctx: BaseContext & Empty, next: NextFunction): MiddlewareReturn'`](#type-alxiaempty--provides-no-match-for-the-signature-ctx-basecontext--empty-next-nextfunction-middlewarereturn), on `use(app)`
 - [`Target signature provides too few arguments. Expected 2 or more, but got 1.`](#target-signature-provides-too-few-arguments-expected-2-or-more-but-got-1), on `plugin(middleware)`
 - [`Property 'part' does not exist on type 'Refusal'`](#property-part-does-not-exist-on-type-refusal)
-- [`The inferred type of '…' cannot be named without a reference to '…' from '…/@alxia/core/dist/…'`](#the-inferred-type-of--cannot-be-named-without-a-reference-to--from-alxiacoredist)
-- [`Module '"@alxia/core"' has no exported member 'RoutesOf'`](#module-alxiacore-has-no-exported-member-routesof), and the names removed in 0.5
+- [`The inferred type of '…' cannot be named without a reference to '…' from '…/@softistx/alxia/dist/…'`](#the-inferred-type-of--cannot-be-named-without-a-reference-to--from-softistxalxiadist)
+- [`Module '"@softistx/alxia"' has no exported member 'RoutesOf'`](#module-softistxalxia-has-no-exported-member-routesof), and the names removed in 0.5
 - [`Generic type 'Alxia<Ctx, Prefix>' requires between 0 and 2 type arguments`](#generic-type-alxiactx-prefix-requires-between-0-and-2-type-arguments)
 - [`'app' implicitly has type 'any' because it does not have a type annotation and is referenced directly or indirectly in its own initializer`](#app-implicitly-has-type-any-because-it-does-not-have-a-type-annotation-and-is-referenced-directly-or-indirectly-in-its-own-initializer), with `Register`
 - [`Property '…' does not exist on type 'BaseContext & { readonly 'Register.context must be typeof base, …': never; }'`](#property--does-not-exist-on-type-basecontext---readonly-registercontext-must-be-typeof-base--never-)
@@ -203,12 +203,12 @@ With `exactOptionalPropertyTypes` on, the same message comes as `TS2375`.
 **Why:** a path parameter is always a string. `z.number()` refuses `"42"`,
 so the route could never match a request.
 
-**Fix:** coerce the string, with `zq` from `@alxia/zod` or with your
+**Fix:** coerce the string, with `zq` from `@softistx/alxia-zod` or with your
 validator's own coercion:
 
 ```ts
-import { validate } from '@alxia/core';
-import { zq } from '@alxia/zod';
+import { validate } from '@softistx/alxia';
+import { zq } from '@softistx/alxia-zod';
 
 app.get('/users/:id', validate({ params: z.object({ id: zq.int() }) }), ({ params, reply }) =>
 	reply(200, { id: params.id }), // params.id: number
@@ -261,7 +261,7 @@ never be validated, and the handler would read the raw value.
 `bodyLimit` and `detail` to the options:
 
 ```ts
-import { responds, validate } from '@alxia/core';
+import { responds, validate } from '@softistx/alxia';
 
 app.get('/users', { detail: { summary: 'Users' } }, validate({ query: z.object({ page: zq.int().optional() }) }), responds({ 200: z.array(User) }), handler);
 ```
@@ -286,7 +286,7 @@ the message is `"299 is not an HTTP status"`.
 **Fix:** declare a registered status:
 
 ```ts
-import { responds } from '@alxia/core';
+import { responds } from '@softistx/alxia';
 
 app.get('/users', responds({ 200: z.array(User) }), handler);
 ```
@@ -307,7 +307,7 @@ document says.
 **Fix:** declare the status, then reply with it:
 
 ```ts
-import { responds, validate } from '@alxia/core';
+import { responds, validate } from '@softistx/alxia';
 
 app.post('/users', validate({ body: NewUser }), responds({ 201: User }), async ({ body, reply }) =>
 	reply(201, await createUser(body)),
@@ -492,7 +492,7 @@ app.get('/', validate({ cookies: z.object({ sid: z.string().optional() }) }), si
 ```
 
 **Why:** after the `validate`, `ctx.cookies` is the schema's output, and
-the middleware would read a `sid` that may be missing. Up to `@alxia/core`
+the middleware would read a `sid` that may be missing. Up to `@softistx/alxia`
 0.14.0 every shared middleware after such a `validate` got this error — one
 typed by `BaseContext`, one made by `defineMiddleware(fn)` with no context,
 a guard that reads no cookies — when the output was not a
@@ -575,12 +575,12 @@ input is not a string, `z.number()` rather than `z.coerce.number()`, or a
 so the route would refuse every request; `pathParams`, read before or
 after a `validate`, holds the strings the path carried.
 
-**Fix:** coerce the string, with `zq` from `@alxia/zod` or with your
+**Fix:** coerce the string, with `zq` from `@softistx/alxia-zod` or with your
 validator's own coercion, and read `pathParams` as strings:
 
 ```ts
-import { defineMiddleware, validate } from '@alxia/core';
-import { zq } from '@alxia/zod';
+import { defineMiddleware, validate } from '@softistx/alxia';
+import { zq } from '@softistx/alxia-zod';
 
 app.get('/posts/:id', validate({ params: z.object({ id: zq.int() }) }), ({ params, reply }) => reply(200, { id: params.id }));
 
@@ -696,8 +696,8 @@ the plugin, name its requirement with string keys.
 
 **When:** an app mounts a plugin whose requirement is inferred from a
 callback (with `RequiresOf`), and that callback's parameter is annotated
-`any`, or `Record<string, any>`. `@alxia/language`'s `resolve` and
-`@alxia/janus`'s `load`, `subject` and `ctx` are such callbacks; the
+`any`, or `Record<string, any>`. `@softistx/alxia-language`'s `resolve` and
+`@softistx/alxia-janus`'s `load`, `subject` and `ctx` are such callbacks; the
 message names the one at fault.
 
 ```ts
@@ -833,7 +833,7 @@ middleware, `validate(…)` or `responds(…)`, so it stands where it runs.
 among the middlewares:
 
 ```ts
-import { responds, validate } from '@alxia/core';
+import { responds, validate } from '@softistx/alxia';
 
 app.post('/posts', { bodyLimit: 1024 * 1024 }, auth, validate({ body: Post }), responds({ 201: Post }), handler);
 ```
@@ -1101,7 +1101,7 @@ and `PathAt<Prefix, P, StaticPath<P>>` for `static`. The path is then
 checked where the wrapper is called, and the route keeps its literal path:
 
 ```ts
-import { alxia, type PathAt, type RoutePath, type StaticPath } from '@alxia/core';
+import { alxia, type PathAt, type RoutePath, type StaticPath } from '@softistx/alxia';
 
 export function routedAt<const P extends RoutePath>(path: PathAt<'', P>) {
 	return alxia().get(path, ({ reply }) => reply(200, 'x'));
@@ -1208,7 +1208,7 @@ body past the route's `bodyLimit`, has a `limit` and no `part` or
 **Fix:** check `kind` first, and rethrow what you leave to its default:
 
 ```ts
-import { defineMiddleware, problem, refusalOf } from '@alxia/core';
+import { defineMiddleware, problem, refusalOf } from '@softistx/alxia';
 
 const refusals = defineMiddleware(async (_ctx, next) => {
 	try {
@@ -1221,7 +1221,7 @@ const refusals = defineMiddleware(async (_ctx, next) => {
 });
 ```
 
-### `The inferred type of '…' cannot be named without a reference to '…' from '…/@alxia/core/dist/…'`
+### `The inferred type of '…' cannot be named without a reference to '…' from '…/@softistx/alxia/dist/…'`
 
 **When:** `tsc` with `declaration: true` (a library, or a project with
 `composite`), on an exported function or constant whose type is an app
@@ -1229,29 +1229,29 @@ inferred from its builders: TS2883, *"This is likely not portable. A type
 annotation is necessary."*
 
 **Why:** the declaration of that export must name every type the app's
-type is made of, through `@alxia/core` itself, which exports each of them
+type is made of, through `@softistx/alxia` itself, which exports each of them
 (`AppWithRoute`, `RouteApp`, `MiddlewareForms`, `Next`, …).
 
 **Fix:** a type core fails to export is a bug: report it with the code.
 Until then, annotate the export, for example as `AnyAlxia`, or as
 `Alxia<Ctx, Prefix>` with the context it builds.
 
-### `Module '"@alxia/core"' has no exported member 'RoutesOf'`
+### `Module '"@softistx/alxia"' has no exported member 'RoutesOf'`
 
 **When:** code written for 0.3 imports `RoutesOf`, or another type that
 described a route to a client — `RouteEntryOf`, `RouteRecord`,
 `RouteTable`, `RouteInput`, `RouteOutput`, `Outcome`, `OutcomeOf`,
 `SocketRecord`, `SocketEntryOf`, `RefusalOutcome`, `KindOutcome`,
 `DefaultRefusalOutcome`, `DefaultLimitOutcome`, `IsLimited`,
-`BehindShortcuts`, `AppWithSocket`, or `@alxia/graphql`'s `GraphQLRoutes`
-— from `@alxia/core` 0.4 or later. Code written for 0.4 that imports a
+`BehindShortcuts`, `AppWithSocket`, or `@softistx/alxia-graphql`'s `GraphQLRoutes`
+— from `@softistx/alxia` 0.4 or later. Code written for 0.4 that imports a
 type of the request hooks or the forms 0.5 removed gets the same error,
 naming it: `RouteHook`, `RefusalHook`, `RefusalSchema`, `WrapMethod`,
 `DeprecatedForms`, `PluginForms`, … (the list is in
 [Upgrading](upgrading.md)).
 
 ```text
-error TS2305: Module '"@alxia/core"' has no exported member 'RoutesOf'.
+error TS2305: Module '"@softistx/alxia"' has no exported member 'RoutesOf'.
 ```
 
 **Why:** alxia is OpenAPI spec first. A route adds nothing to the app's
@@ -1297,7 +1297,7 @@ than the base that builds the context:
 ```ts
 export const app = alxia().derive(auth).plugin(todos); // todos = defineRoutes(…)
 
-declare module '@alxia/core' {
+declare module '@softistx/alxia' {
 	interface Register {
 		context: typeof app;
 	}
@@ -1328,7 +1328,7 @@ on the app after it:
 // src/context.ts
 export const base = alxia().derive(auth);
 
-declare module '@alxia/core' {
+declare module '@softistx/alxia' {
 	interface Register {
 		context: typeof base;
 	}
@@ -1358,7 +1358,7 @@ than as an `any`.
 **Fix:** name the app, `typeof base`:
 
 ```ts
-declare module '@alxia/core' {
+declare module '@softistx/alxia' {
 	interface Register {
 		context: typeof base;
 	}
@@ -1408,7 +1408,7 @@ with stays a `defineMiddleware(fn)` (or names what it reads,
 
 ```ts
 // src/context.ts
-import { alxia, defineMiddleware } from '@alxia/core';
+import { alxia, defineMiddleware } from '@softistx/alxia';
 
 const requestId = defineMiddleware((ctx, next) =>
 	next({ requestId: ctx.request.headers.get('x-request-id') ?? 'none' }),
@@ -1416,14 +1416,14 @@ const requestId = defineMiddleware((ctx, next) =>
 
 export const base = alxia().decorate({ db }).use(requestId);
 
-declare module '@alxia/core' {
+declare module '@softistx/alxia' {
 	interface Register {
 		context: typeof base;
 	}
 }
 
 // src/middlewares.ts — reads the registered context
-import { defineAppMiddleware } from '@alxia/core';
+import { defineAppMiddleware } from '@softistx/alxia';
 
 export const profile = defineAppMiddleware(({ db, requestId }, next) => next({ profile: db.find(requestId) }));
 ```
@@ -1437,7 +1437,7 @@ whole segment`, `is a dot segment` and `declares ":…" twice` — are refused
 by the type first when the path is a literal, with the same message after
 `Invalid path:`
 ([the compile error](#argument-of-type--is-not-assignable-to-parameter-of-type-invalid-path-)). The eight about a path's syntax are also thrown
-by `shapeOf(path)`, and so by a tool that calls it: `@alxia/openapi`'s
+by `shapeOf(path)`, and so by a tool that calls it: `@softistx/alxia-openapi`'s
 `implemented` and `matchesSpec` throw them for an operation path no route may
 be declared at, after their own name (`implemented(): …`, `matchesSpec(): …`).
 
@@ -1683,7 +1683,7 @@ run in turn. Only the first object after the path is read as the options.
 **Fix:** make it a middleware, or wrap the schema:
 
 ```ts
-import { validate } from '@alxia/core';
+import { validate } from '@softistx/alxia';
 
 app.post('/posts', auth, validate({ body: Post }), handler);   // not app.post('/posts', auth, { body: Post }, handler)
 ```
@@ -1836,7 +1836,7 @@ value names one. The message ends with what was given, as JSON.
 **Fix:** give one of the two; `'json'` is the default:
 
 ```ts
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 
 const app = alxia({ errors: 'problem' }); // RFC 9457 problems, application/problem+json
 ```
@@ -1945,7 +1945,7 @@ report is kept, both in milliseconds.
 every probe:
 
 ```ts
-import { health } from '@alxia/core';
+import { health } from '@softistx/alxia';
 
 app.plugin(health({ checks, timeout: 1_000, cache: 1_000 }));
 ```
@@ -2222,7 +2222,7 @@ alxia({
 });
 ```
 
-An empty `PROXY_SECRET` (a variable the platform did not set) is this error: declare it with `@alxia/env`, `secret: true`, so the app does not start without it. `forwardedIp` fails the same way, on purpose: an unset secret never turns the check off. To go without one, leave `secret` out:
+An empty `PROXY_SECRET` (a variable the platform did not set) is this error: declare it with `@softistx/alxia-env`, `secret: true`, so the app does not start without it. `forwardedIp` fails the same way, on purpose: an unset secret never turns the check off. To go without one, leave `secret` out:
 
 ```ts
 alxia({
@@ -2266,7 +2266,7 @@ alxia({
 
 **Why:** the middleware guards the paths it is given; with none it would guard nothing, so it is refused when made, not silently off.
 
-**Fix:** give the list, or `MCP_RELAY_PATHS` of `@alxia/core`:
+**Fix:** give the list, or `MCP_RELAY_PATHS` of `@softistx/alxia`:
 
 ```ts
 app.use(requireProxySecret({ paths: MCP_RELAY_PATHS, secret }));
@@ -2347,12 +2347,12 @@ alxia({ proxy: trustProxy({ trusted: ['10.0.0.0/8'], canonical: false }) });
 **Fix:** add Cloudflare's ranges, and make the reverse proxy trust them too (`forwardedHeaders.trustedIPs`):
 
 ```ts
-import { alxia, cloudflareRanges, trustProxy } from '@alxia/core';
+import { alxia, cloudflareRanges, trustProxy } from '@softistx/alxia';
 
 alxia({ proxy: trustProxy({ trusted: [...cloudflareRanges, '172.16.0.0/12'] }) });
 ```
 
-From the environment, `TRUSTED_PROXIES=cloudflare,172.16.0.0/12` in a project made by `bun create @alxia`. Do not read `CF-Connecting-IP` instead: a request straight to the origin can forge it ([Behind Cloudflare and a reverse proxy](guide/serving.md#behind-cloudflare-and-a-reverse-proxy)).
+From the environment, `TRUSTED_PROXIES=cloudflare,172.16.0.0/12` in a project made by `bunx @softistx/alxia-create`. Do not read `CF-Connecting-IP` instead: a request straight to the origin can forge it ([Behind Cloudflare and a reverse proxy](guide/serving.md#behind-cloudflare-and-a-reverse-proxy)).
 
 ### Behind a Cloudflare Tunnel, `ctx.ip` is `cloudflared`'s or a forged address
 
@@ -2367,7 +2367,7 @@ TRUSTED_PROXIES=172.16.0.0/12
 ```
 
 ```ts
-import { alxia, trustProxy } from '@alxia/core';
+import { alxia, trustProxy } from '@softistx/alxia';
 
 alxia({ proxy: trustProxy({ trusted: ['172.16.0.0/12'], untrusted: 'refuse' }) });
 ```
@@ -2383,7 +2383,7 @@ Do not read `X-Real-Ip` (it is `cloudflared`'s address) or `CF-Connecting-IP`.
 **Fix:** compare against the canonical form, or pass your own values through `canonicalIp`; or keep the written form with `canonical: false`, or, without a proxy, an `ip` of your own:
 
 ```ts
-import { alxia, canonicalIp } from '@alxia/core';
+import { alxia, canonicalIp } from '@softistx/alxia';
 
 const allowed = new Set(['::ffff:192.0.2.1', '2001:DB8::1'].map(canonicalIp));
 alxia().get('/admin', (ctx) => ctx.reply(allowed.has(ctx.ip ?? '') ? 200 : 403, 'admin'));
@@ -2451,8 +2451,8 @@ from:
 **Fix:** coerce strings, accept one or many, and send the `content-type`:
 
 ```ts
-import { validate } from '@alxia/core';
-import { zq } from '@alxia/zod';
+import { validate } from '@softistx/alxia';
+import { zq } from '@softistx/alxia-zod';
 
 app.get(
 	'/items',
@@ -2498,7 +2498,7 @@ still gets the default 400.
 **Fix:** give the middleware first, and return a reply for the refusal:
 
 ```ts
-import { alxia, defineMiddleware, problem, refusalOf, validate } from '@alxia/core';
+import { alxia, defineMiddleware, problem, refusalOf, validate } from '@softistx/alxia';
 
 const refusals = defineMiddleware(async (_ctx, next) => {
 	try {
@@ -2558,7 +2558,7 @@ middleware given **before `bodyLimit()`** (before the route, for a
 for the refusal of kind `body_limit`:
 
 ```ts
-import { defineMiddleware, problem, refusalOf, validate } from '@alxia/core';
+import { defineMiddleware, problem, refusalOf, validate } from '@softistx/alxia';
 
 const limits = defineMiddleware(async (_ctx, next) => {
 	try {
@@ -2757,7 +2757,7 @@ src/server.ts` and `NODE_ENV` unset, or set to anything but `development`:
 routes nor its stacks. Before 0.5 it was on unless `NODE_ENV` was
 `production` or `test`.
 
-**Fix:** set it in the `dev` script, as every `bun create @alxia` template
+**Fix:** set it in the `dev` script, as every `bunx @softistx/alxia-create` template
 does, or decide in the app:
 
 ```json
@@ -2779,7 +2779,7 @@ say nothing of its routes nor its errors. Dev fails closed: `NODE_ENV`
 unset, `staging` or `Production` leaves it off.
 
 **Fix:** where the app is deployed, do not set `NODE_ENV=development`
-(every `bun create @alxia` template's `Dockerfile` sets `production`), or
+(every `bunx @softistx/alxia-create` template's `Dockerfile` sets `production`), or
 say so in the app:
 
 ```ts
@@ -3308,7 +3308,7 @@ not declare, which is sent as it is
 **Fix:** declare the status in `responds`:
 
 ```ts
-import { responds } from '@alxia/core';
+import { responds } from '@softistx/alxia';
 
 app.post('/users', responds({ 201: User, 409: Conflict }), handler);
 ```
@@ -3500,9 +3500,9 @@ app.get('/users', async ({ reply }) => {
 ```text
 TypeError: Body already used
  code: "ERR_BODY_ALREADY_USED"
-      at readBody (…/@alxia/core/dist/index.js)
-      at validateBody (…/@alxia/core/dist/index.js)
-      at validateStep (…/@alxia/core/dist/index.js)
+      at readBody (…/@softistx/alxia/dist/index.js)
+      at validateBody (…/@softistx/alxia/dist/index.js)
+      at validateStep (…/@softistx/alxia/dist/index.js)
 ```
 
 **When:** a route with a `validate({ body })` answers
@@ -3523,7 +3523,7 @@ such as `pathParams`, `cookies` and the headers
 ([What a middleware reads](guide/middleware.md#what-a-middleware-reads)):
 
 ```ts
-import { alxia, defineMiddleware, validate } from '@alxia/core';
+import { alxia, defineMiddleware, validate } from '@softistx/alxia';
 import { z } from 'zod';
 
 const notAdmin = defineMiddleware<{ body: { title: string } }>()(({ body, reply }, next) =>
@@ -3704,13 +3704,13 @@ signal during the drain exits at once with 1 when alxia owns the exit. See
 **Why:** a request in flight that never ends holds the drain: a long poll,
 or a streamed body that is not an event stream. At the timeout the server
 closes what is left. Streams of events a route replies with, and
-`@alxia/graphql` subscriptions, end by themselves when shutdown starts.
+`@softistx/alxia-graphql` subscriptions, end by themselves when shutdown starts.
 
 **Fix:** end the request when the shutdown starts, with `shutdownSignal`, an
 `AbortSignal` aborted at that moment:
 
 ```ts
-import { shutdownSignal } from '@alxia/core';
+import { shutdownSignal } from '@softistx/alxia';
 
 app.get('/poll', async (ctx) => {
 	// waitForMessages: your own, resolving with [] once either signal aborts
@@ -3798,7 +3798,7 @@ in a `try`, and pass the stored name as is.
 
 ```ts
 // file: src/zone.ts
-import { dayIn } from '@alxia/core';
+import { dayIn } from '@softistx/alxia';
 
 export const today = (timeZone: string) => dayIn(timeZone, new Date());
 ```

@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 // By its published name, as the fixture's build imports it: see react-router.spec.ts.
-import { type AlxiaArgs, alxiaContext, withAlxia } from '@alxia/react-router';
+import {
+	type AlxiaArgs,
+	alxiaContext,
+	withAlxia,
+} from '@softistx/alxia-react-router';
 import {
 	type ActionFunctionArgs,
 	type LoaderFunctionArgs,

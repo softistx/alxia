@@ -1,4 +1,4 @@
 export {
   handleRequest as default,
   streamTimeout,
-} from "@alxia/react-router/entry";
+} from "@softistx/alxia-react-router/entry";

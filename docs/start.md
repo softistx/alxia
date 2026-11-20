@@ -11,18 +11,18 @@ and runs the test, in a project made of these files alone.
 ## Make the project
 
 ```sh
-bun create @alxia my-app --template minimal
+bunx @softistx/alxia-create my-app --template minimal
 cd my-app
 bun dev
 ```
 
-`minimal` is the default template: one dependency, `@alxia/core`, no
-generated code. (`npm create @alxia` works too; the project it writes runs
+`minimal` is the default template: one dependency, `@softistx/alxia`, no
+generated code. (`npx @softistx/alxia-create` works too; the project it writes runs
 on Bun either way.) The other templates start from another shape: `api`,
 spec first, from an OpenAPI document
 ([spec-first CRUD](recipes/spec-first-crud.md)); `graphql`
 ([a GraphQL API](recipes/graphql-api.md)); `react-router`, React Router's own
-template served by alxia ([`@alxia/react-router`](../packages/react-router))
+template served by alxia ([`@softistx/alxia-react-router`](../packages/react-router))
 
 `bun dev` reloads `src/index.ts` on every change and prints the route table:
 
@@ -39,7 +39,7 @@ curl localhost:3000
 This is the route, as the template writes it:
 
 ```ts excerpt
-import { alxia } from "@alxia/core";
+import { alxia } from "@softistx/alxia";
 
 export const app = alxia().get("/", ({ reply }) =>
   reply(200, { hello: "world" }),
@@ -78,7 +78,7 @@ gives every request an id and sends it back.
 
 ```ts
 // file: src/request-id.ts
-import { defineMiddleware } from "@alxia/core";
+import { defineMiddleware } from "@softistx/alxia";
 
 export const requestId = defineMiddleware(async ({ request }, next) => {
   const id = request.headers.get("x-request-id") ?? crypto.randomUUID();
@@ -115,13 +115,13 @@ a 400 that lists every issue, before the handler runs.
 
 ## Read the environment once
 
-`defineEnv` (`bun add @alxia/env`) checks the environment when the module is
+`defineEnv` (`bun add @softistx/alxia-env`) checks the environment when the module is
 first imported. A missing or malformed variable stops the process before it
 listens, with every issue; a variable declared `secret` prints as `***`.
 
 ```ts
 // file: src/env.ts
-import { defineEnv } from "@alxia/env";
+import { defineEnv } from "@softistx/alxia-env";
 import { z } from "zod";
 
 export const env = defineEnv({
@@ -135,7 +135,7 @@ is the whole of `src/index.ts`, with everything above in it:
 
 ```ts
 // file: src/index.ts
-import { alxia, validate } from "@alxia/core";
+import { alxia, validate } from "@softistx/alxia";
 import { z } from "zod";
 import { env } from "./env";
 import { requestId } from "./request-id";
@@ -266,5 +266,5 @@ docker run --rm -p 3000:3000 my-app
 - A task to do: the [recipes](recipes/README.md): authentication, a
   spec-first CRUD, GraphQL, uploads, SSE and WebSockets, testing, errors,
   health and shutdown, caching and rate limiting, deploying.
-- The reference: [`@alxia/core`'s guide](../packages/core/docs/README.md),
+- The reference: [`@softistx/alxia`'s guide](../packages/core/docs/README.md),
   and the [package table](../README.md#packages).

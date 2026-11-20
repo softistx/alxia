@@ -114,7 +114,7 @@ listened again after the stop that disposed of it.
 the last app to stop, and build a new Container for an app that listens
 again. See [Lifecycle](guide/lifecycle.md#forks).
 
-### `@alxia/di: disposing the Scope of GET /orders failed`
+### `@softistx/alxia-di: disposing the Scope of GET /orders failed`
 
 Logged by the default `onDisposeError`, followed by the error, often a
 `DisposeError` (`DI_DISPOSE_FAILED`) from `@softistx/di` holding each failure.

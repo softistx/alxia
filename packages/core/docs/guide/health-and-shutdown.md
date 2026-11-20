@@ -6,7 +6,7 @@ container platform, systemd: the liveness and readiness probes of
 `SIGINT`.
 
 ```ts
-import { alxia, health } from '@alxia/core';
+import { alxia, health } from '@softistx/alxia';
 
 const app = alxia()
 	.plugin(health({
@@ -85,7 +85,7 @@ own timeout (Kubernetes' default is 1 second).
 ### Text, and liveness alone
 
 ```ts
-import { alxia, health } from '@alxia/core';
+import { alxia, health } from '@softistx/alxia';
 
 const database = { ping: async () => true }; // your dependency
 
@@ -112,19 +112,19 @@ const app = alxia()
 	.use(bearer({ jwt }));
 ```
 
-`@alxia/logger`'s `skip` keeps the probes out of the log: every probe,
+`@softistx/alxia-logger`'s `skip` keeps the probes out of the log: every probe,
 every second, would be most of it.
 
 ### `matchesSpec` and `isHealthRoute`
 
 The probes are no operation of the OpenAPI document, and
-`@alxia/openapi`'s `matchesSpec` leaves them out by itself, wherever they
+`@softistx/alxia-openapi`'s `matchesSpec` leaves them out by itself, wherever they
 are mounted: nothing to `exclude`. It tells them apart with
 `isHealthRoute`, which tells `health()`'s routes from any other, whatever
 their path — for a check of your own over `app.routes`:
 
 ```ts
-import { isHealthRoute } from '@alxia/core';
+import { isHealthRoute } from '@softistx/alxia';
 
 const documented = app.routes.filter((route) => !isHealthRoute(route));
 ```
@@ -149,7 +149,7 @@ process exits — 0, or 1 when an `onStop` hook throws or outlasts
 
 1. **Readiness turns 503**, and `shutdownSignal(ctx)` aborts: every stream
    of server-sent events a route replies with ends, and so does every
-   `@alxia/graphql` subscription.
+   `@softistx/alxia-graphql` subscription.
 2. **New connections are refused.**
 3. **Every open socket is closed** with 1001, going away.
 4. **The requests in flight finish**, for `shutdownTimeout` milliseconds
@@ -224,7 +224,7 @@ hand — holds the drain until `shutdownTimeout`. End it on
 starts:
 
 ```ts
-import { shutdownSignal } from '@alxia/core';
+import { shutdownSignal } from '@softistx/alxia';
 
 app.get('/poll', async (ctx) => {
 	const update = await Promise.race([
@@ -240,13 +240,13 @@ and a new signal is given to the requests.
 
 ### GraphQL
 
-An `@alxia/graphql` endpoint drains like any route: a query or a mutation
+An `@softistx/alxia-graphql` endpoint drains like any route: a query or a mutation
 in flight is answered, and a subscription over server-sent events is
 ended when the shutdown starts — graxia's stream is cancelled, as when the
 client leaves, and the client reads the end of the stream and reconnects
 to another instance. `health()` mounts beside it.
 
-### `@alxia/react-router`
+### `@softistx/alxia-react-router`
 
 `createServer({ health })` mounts `health({ format: 'text', ready: false })`
 first of all, for a liveness probe that needs no session. `createServer()`'s `start`, what `bun build/server/index.js` runs, calls

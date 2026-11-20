@@ -1,7 +1,7 @@
 # Typed routes from an OpenAPI document
 
 > **Since 0.4:** this note's `@alxia/openapi-routes` shipped, and is now
-> `@alxia/openapi`; the document writer it calls `@alxia/openapi` is
+> `@softistx/alxia-openapi`; the document writer it calls `@alxia/openapi` is
 > retired. alxia is spec first. The old name left the repository at 0.5:
 > below, `@alxia/openapi-routes` is the package as it was planned.
 
@@ -9,7 +9,7 @@ Status: **approved** by the owner on 2026-10-02. Each slice below is one
 PR, built in the order given at the end.
 
 Today alxia goes from code to contract: a route declares its schemas, and
-`@alxia/openapi` writes the document. This note proposes the opposite
+`@softistx/alxia-openapi` writes the document. This note proposes the opposite
 direction, contract first. An OpenAPI document generates the routes' schemas,
 and the handler is the only thing left to write. Two things inspire it:
 `@nxgt/openapi-hono` in nxgt-http, and the owner's remark that "the options
@@ -98,7 +98,7 @@ export const getPet = {
 export const operations = { searchEmployees, getPet } as const;
 ```
 
-The generated file imports only `zod`, and neither `@alxia/core` nor any
+The generated file imports only `zod`, and neither `@softistx/alxia` nor any
 runtime package: it is plain data. Two mappings need care:
 - **Paths:** `{id}` becomes `:id`. A path alxia cannot route is skipped with
   a warning, as `routable.ts` already does for Hono.
@@ -174,4 +174,4 @@ specs.
    is in another repository, and its PR follows that repository's own rules
    and approvals.
 3. **alxia:** `@alxia/openapi-routes` (`implemented`, `matchesSpec`), plus a
-   "From an OpenAPI document" guide page in `@alxia/openapi`.
+   "From an OpenAPI document" guide page in `@softistx/alxia-openapi`.

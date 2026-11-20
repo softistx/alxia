@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Rewrites the workspace to build against the oldest version of each
- * `@nxgt/*` and `@graxia/*` peer the packages accept: the lowest stable release its range
+ * `@nxgt/*` and `@softistx/graxia*` peer the packages accept: the lowest stable release its range
  * admits, in either form the ranges take (`^0.7.0 || ^0.8.0` and
  * `>=0.17.1 <0.30.0`), asked of npm.
  *
@@ -10,7 +10,7 @@
  * range, so a floor could rot unseen. CI's "Floor peers" job runs this,
  * installs, then builds, typechecks, tests and verifies the artifacts. The
  * floor is pinned exactly, in the devDependencies of every package that
- * installs the peer (`@alxia/janus` installs `@softistx/i18n` beside its own
+ * installs the peer (`@softistx/alxia-janus` installs `@softistx/i18n` beside its own
  * peer): one copy then sits in the workspace.
  *
  * It edits each package's `devDependencies` and the examples' dependencies
@@ -26,7 +26,7 @@ import {
 	write,
 } from './newest-peers';
 
-const SCOPES = ['@nxgt/', '@graxia/'];
+const SCOPES = ['@nxgt/', '@softistx/graxia'];
 
 /** The lowest stable version of `versions` the range admits; throws when none. */
 export function floorOf(range: string, versions: readonly string[]): string {
@@ -52,7 +52,7 @@ export async function publishedVersions(name: string): Promise<string[]> {
 	return Object.keys(body.versions);
 }
 
-/** The ranges each `@nxgt/*` or `@graxia/*` peer is accepted with, by name. */
+/** The ranges each `@nxgt/*` or `@softistx/graxia*` peer is accepted with, by name. */
 function peerRanges(packages: ReadonlyMap<string, Manifest>) {
 	const ranges = new Map<string, Set<string>>();
 	for (const manifest of packages.values()) {
@@ -71,7 +71,7 @@ function peerRanges(packages: ReadonlyMap<string, Manifest>) {
 }
 
 /**
- * The packages with every `@nxgt/*` and `@graxia/*` peer pinned to its floor, exact, in the
+ * The packages with every `@nxgt/*` and `@softistx/graxia*` peer pinned to its floor, exact, in the
  * `devDependencies` of each package that installs it. Pure: `versionsOf`
  * answers the published versions, and the caller writes the result.
  */

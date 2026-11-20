@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { floodUpstream, numbers, stallingUpstream } from '../test/flood';
 import { client, socketUpstream } from '../test/sockets';
 import { serve, until } from '../test/upstream';

@@ -2,7 +2,7 @@
 
 Each entry is headed by the text you see: a TypeScript error, an exception
 at startup, an exception in the log beside a `500 {"error":"internal"}`, or
-the response a client got. `@alxia/redis` throws almost nothing of its own: the
+the response a client got. `@softistx/alxia-redis` throws almost nothing of its own: the
 messages are `@softistx/redis`'s and Bun's, and it lets
 each through; its own refusals, a handle of several instances, a wired guard given a
 `name`, `ttl` or `lease`, or a client given without a `name`, say what to pass instead. It prints one warning of its own, under
@@ -11,8 +11,8 @@ each through; its own refusals, a handle of several instances, a wired guard giv
 **Install and types**
 
 - [`404 / no version matching, or 401 from npm.softistx.com`](#404--no-version-matching-or-401-from-npmsoftistxcom)
-- [`error TS2307: Cannot find module '@alxia/rate-limit' or its corresponding type declarations.`](#error-ts2307-cannot-find-module-alxiarate-limit-or-its-corresponding-type-declarations)
-- [`error TS2307: Cannot find module '@alxia/cache' or its corresponding type declarations.`](#error-ts2307-cannot-find-module-alxiacache-or-its-corresponding-type-declarations)
+- [`error TS2307: Cannot find module '@softistx/alxia-rate-limit' or its corresponding type declarations.`](#error-ts2307-cannot-find-module-softistxalxia-rate-limit-or-its-corresponding-type-declarations)
+- [`error TS2307: Cannot find module '@softistx/alxia-cache' or its corresponding type declarations.`](#error-ts2307-cannot-find-module-softistxalxia-cache-or-its-corresponding-type-declarations)
 - [`Property 'cache' does not exist on type '… & RedisContext<…> …'`](#property-cache-does-not-exist-on-type---rediscontext-)
 - [`Property '…' does not exist on type 'CacheControls'`](#property--does-not-exist-on-type-cachecontrols)
 
@@ -25,7 +25,7 @@ each through; its own refusals, a handle of several instances, a wired guard giv
 - [`TypeError: redisStore: the definition "…" is not the rate this limit counts by`](#typeerror-redisstore-the-definition--is-not-the-rate-this-limit-counts-by)
 - [`RedisError: connectRedis: this URI is already connected with other options. Pass the same options everywhere, or close the first connection.`](#rediserror-connectredis-this-uri-is-already-connected-with-other-options-pass-the-same-options-everywhere-or-close-the-first-connection)
 
-- [`TypeError: @alxia/redis: this @softistx/redis handle wires N Redis instances (…), and one is needed.`](#typeerror-alxiaredis-this-softistxredis-handle-wires-n-redis-instances--and-one-is-needed)
+- [`TypeError: @softistx/alxia-redis: this @softistx/redis handle wires N Redis instances (…), and one is needed.`](#typeerror-softistxalxia-redis-this-softistxredis-handle-wires-n-redis-instances--and-one-is-needed)
 - [`TypeError: defineRedis: instance "default" wires no cache, no channel, no rate limit and no idempotency. Pass the module that exports them, or drop the instance.`](#typeerror-defineredis-instance-default-wires-no-cache-no-channel-no-rate-limit-and-no-idempotency-pass-the-module-that-exports-them-or-drop-the-instance)
 - [`TypeError: defineRedis: instance "default" wires the cache "users" and the rate limit "login" under one name, "user". They would share every key in Redis. Give one of them a name of its own.`](#typeerror-defineredis-instance-default-wires-the-cache-users-and-the-rate-limit-login-under-one-name-user-they-would-share-every-key-in-redis-give-one-of-them-a-name-of-its-own)
 
@@ -76,33 +76,33 @@ each through; its own refusals, a handle of several instances, a wired guard giv
 
 **Fix:** drop the `@softistx` scope entry from `bunfig.toml` (or `.npmrc`) and bump to `@softistx/redis` `^0.24.0`.
 
-### `error TS2307: Cannot find module '@alxia/rate-limit' or its corresponding type declarations.`
+### `error TS2307: Cannot find module '@softistx/alxia-rate-limit' or its corresponding type declarations.`
 
-**When:** typechecking an app that uses `@alxia/redis` without
-`@alxia/rate-limit` installed, with `skipLibCheck` off. The error points
-into `node_modules/@alxia/redis/dist/store.d.ts`.
+**When:** typechecking an app that uses `@softistx/alxia-redis` without
+`@softistx/alxia-rate-limit` installed, with `skipLibCheck` off. The error points
+into `node_modules/@softistx/alxia-redis/dist/store.d.ts`.
 
-**Why:** `@alxia/rate-limit` is an optional peer: `redisStore` returns its
+**Why:** `@softistx/alxia-rate-limit` is an optional peer: `redisStore` returns its
 `RateLimitStore` type. Nothing loads it at run time, so the app runs; only
 `tsc` reads the declaration.
 
 **Fix:** install it, or turn `skipLibCheck` on:
 
 ```sh
-bun add @alxia/rate-limit
+bun add @softistx/alxia-rate-limit
 ```
 
-### `error TS2307: Cannot find module '@alxia/cache' or its corresponding type declarations.`
+### `error TS2307: Cannot find module '@softistx/alxia-cache' or its corresponding type declarations.`
 
-**When:** the same, for `@alxia/cache`, pointing into
-`node_modules/@alxia/redis/dist/cache-store.d.ts`.
+**When:** the same, for `@softistx/alxia-cache`, pointing into
+`node_modules/@softistx/alxia-redis/dist/cache-store.d.ts`.
 
-**Why:** `redisCacheStore` returns `@alxia/cache`'s `CacheStore` type.
+**Why:** `redisCacheStore` returns `@softistx/alxia-cache`'s `CacheStore` type.
 
 **Fix:**
 
 ```sh
-bun add @alxia/cache
+bun add @softistx/alxia-cache
 ```
 
 ### `Property 'cache' does not exist on type '… & RedisContext<…> …'`
@@ -116,14 +116,14 @@ error TS2339: Property 'cache' does not exist on type 'Omit<BaseContext, "reply"
 ```
 
 A `derive(({ cache }) => ({ caches: cache }))` written to keep them apart
-from `@alxia/cache`'s `cache` fails the same way, on the `derive`:
+from `@softistx/alxia-cache`'s `cache` fails the same way, on the `derive`:
 
 ```text
 error TS2339: Property 'cache' does not exist on type 'BaseContext & Empty & RedisContext<{ readonly users: CacheDefinition<string, ZodObject<…>>; }>'.
 ```
 
 **Why:** `redis()` puts its caches in the context as `caches`, so that they
-never meet `@alxia/cache`'s `cache`.
+never meet `@softistx/alxia-cache`'s `cache`.
 
 **Fix:** read `caches`, and drop the `derive`:
 
@@ -138,7 +138,7 @@ alxia()
 ### `Property '…' does not exist on type 'CacheControls'`
 
 **When:** the same old name, on a route behind both `redis()` and
-`@alxia/cache`'s `cache()`.
+`@softistx/alxia-cache`'s `cache()`.
 
 ```text
 error TS2339: Property 'users' does not exist on type 'CacheControls'.
@@ -148,7 +148,7 @@ error TS2339: Property 'users' does not exist on type 'CacheControls'.
 caches are `ctx.caches`.
 
 **Fix:** `caches.users`, as above
-([With `@alxia/cache`](guide/caches-and-locks.md#with-alxiacache)).
+([With `@softistx/alxia-cache`](guide/caches-and-locks.md#with-softistxalxia-cache)).
 
 ## Startup
 
@@ -242,7 +242,7 @@ await check.close();
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
 ```
 
-### `TypeError: @alxia/redis: this @softistx/redis handle wires N Redis instances (…), and one is needed.`
+### `TypeError: @softistx/alxia-redis: this @softistx/redis handle wires N Redis instances (…), and one is needed.`
 
 **When:** a handle wiring several instances is given to `redis()`,
 `redisStore`, `redisCacheStore`, `idempotency` or `redisCheck`, at startup.
@@ -398,9 +398,9 @@ RedisError: Connection has failed
  code: "ERR_REDIS_CONNECTION_CLOSED"
 ```
 
-**Why:** `@alxia/redis` does not catch Redis's errors: a rate limit does
+**Why:** `@softistx/alxia-redis` does not catch Redis's errors: a rate limit does
 not let the request through uncounted, and an idempotent route does not
-run unguarded. The response cache is the exception, as `@alxia/cache`
+run unguarded. The response cache is the exception, as `@softistx/alxia-cache`
 decides it: a cached route whose store cannot answer runs and answers
 `X-Cache: MISS`, with the outage's first error logged — only its invalidations
 reject.
@@ -484,12 +484,12 @@ never showed. The route answers `500 {"error":"internal"}`:
 
 ```text
 TypeError: undefined is not an object (evaluating 'cache.users')              ← redis() alone
-TypeError: undefined is not an object (evaluating 'cache.users.remember')     ← with @alxia/cache's cache()
+TypeError: undefined is not an object (evaluating 'cache.users.remember')     ← with @softistx/alxia-cache's cache()
 TypeError: undefined is not an object (evaluating 'caches.users')             ← with the old derive
 ```
 
 **Why:** the Redis caches are `ctx.caches`. Nothing else in the context is
-`cache` but `@alxia/cache`'s controls, and the old
+`cache` but `@softistx/alxia-cache`'s controls, and the old
 `derive(({ cache }) => ({ caches: cache }))` now replaces the real `caches`
 with `undefined`.
 
@@ -552,7 +552,7 @@ startup, with [`TypeError: rateLimit: windowMs must be a whole number of 1 or mo
 **Fix:** a whole number of milliseconds, at least 1:
 
 ```ts
-import { redisStore } from '@alxia/redis';
+import { redisStore } from '@softistx/alxia-redis';
 import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
@@ -580,7 +580,7 @@ To shut a route, answer it yourself.
 **Fix:** a whole number, at least 1:
 
 ```ts
-import { redisStore } from '@alxia/redis';
+import { redisStore } from '@softistx/alxia-redis';
 import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);

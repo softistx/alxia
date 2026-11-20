@@ -60,7 +60,7 @@ value is never in a line. The entries below cover the lines you will see most.
 stack, catch the error and exit:
 
 ```ts
-import { EnvError, parseEnv } from '@alxia/env';
+import { EnvError, parseEnv } from '@softistx/alxia-env';
 import { z } from 'zod';
 
 const Env = z.object({ DATABASE_URL: z.url() });
@@ -387,7 +387,7 @@ alone.
 `base` is built with stays a `defineMiddleware(fn)`:
 
 ```ts
-import { alxia, defineMiddleware } from '@alxia/core';
+import { alxia, defineMiddleware } from '@softistx/alxia';
 
 const requestId = defineMiddleware((ctx, next) =>
 	next({ requestId: ctx.request.headers.get('x-request-id') ?? 'none' }),

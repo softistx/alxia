@@ -20,7 +20,7 @@ describe('create-alxia: the minimal and graphql projects written', () => {
 		const manifest = await json(join(project.root, 'hello', 'package.json'));
 		expect(manifest.name).toBe('hello');
 		expect(manifest.dependencies).toEqual({
-			'@alxia/core': ALXIA['@alxia/core'],
+			'@softistx/alxia': ALXIA['@softistx/alxia'],
 		});
 		expect(manifest.devDependencies.typescript).toBe('^7.0.2');
 		expect(manifest.devDependencies['@biomejs/biome']).toBe('2.5.16');
@@ -42,11 +42,11 @@ describe('create-alxia: the minimal and graphql projects written', () => {
 		const dir = join(project.root, 'gql');
 		const manifest = await json(join(dir, 'package.json'));
 		expect(manifest.dependencies).toEqual({
-			'@alxia/core': ALXIA['@alxia/core'],
-			'@alxia/env': ALXIA['@alxia/env'],
-			'@alxia/graphql': ALXIA['@alxia/graphql'],
-			'@graxia/core': '^0.14.0',
-			'@graxia/graphiql': '^0.2.8',
+			'@softistx/alxia': ALXIA['@softistx/alxia'],
+			'@softistx/alxia-env': ALXIA['@softistx/alxia-env'],
+			'@softistx/alxia-graphql': ALXIA['@softistx/alxia-graphql'],
+			'@softistx/graxia': '^0.15.0',
+			'@softistx/graxia-graphiql': '^0.3.0',
 			dataloader: '^2.2.3',
 			graphql: '^17.1.0',
 			zod: '^4.6.5',

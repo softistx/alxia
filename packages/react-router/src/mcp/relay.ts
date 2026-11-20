@@ -1,13 +1,13 @@
 /**
  * The forwarding core of a BFF relay: exact paths of the app's own origin
- * sent to the API with `@alxia/proxy`, the client's cookies never sent, the
+ * sent to the API with `@softistx/alxia-proxy`, the client's cookies never sent, the
  * client address and the shared secret set rather than appended. Internal:
  * `/mcp` is its first user and a media relay can share it, passing the
  * `request` edit that adds what it needs (a session Bearer), which this
  * core never adds.
  */
-import type { Middleware } from '@alxia/core';
-import { type ProxyContext, proxy } from '@alxia/proxy';
+import type { Middleware } from '@softistx/alxia';
+import { type ProxyContext, proxy } from '@softistx/alxia-proxy';
 
 /** The most bytes a body may hold on a relayed path, 413 above. */
 export interface RelayRoute {

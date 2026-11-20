@@ -1,7 +1,7 @@
 /**
  * The paths a UI host's backend-for-frontend relays to its API so that an
  * MCP client finds the MCP server and its OAuth authorization server on
- * the UI's origin: one list, read by the relay (`@alxia/react-router/mcp`),
+ * the UI's origin: one list, read by the relay (`@softistx/alxia-react-router/mcp`),
  * by the API that accepts those paths from the relay alone
  * (`requireProxySecret`), and by an app's deploy checks.
  */

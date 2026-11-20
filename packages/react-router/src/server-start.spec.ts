@@ -86,7 +86,7 @@ async function run(
 	env: Record<string, string> = {},
 ) {
 	const script = [
-		"import { createServer } from '@alxia/react-router';",
+		"import { createServer } from '@softistx/alxia-react-router';",
 		`const build = await import(${JSON.stringify(SERVER_BUILD)});`,
 		...lines,
 	].join('\n');

@@ -5,8 +5,8 @@
  * route table and `matchesSpec` see it.
  */
 import { describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
-import { bearer, createJwt } from '@alxia/jwt';
+import { alxia } from '@softistx/alxia';
+import { bearer, createJwt } from '@softistx/alxia-jwt';
 import { upstream } from '../test/upstream';
 import { proxy } from './index';
 

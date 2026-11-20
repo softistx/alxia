@@ -5,7 +5,7 @@ import type {
 	MiddlewareContext,
 	Next,
 	Plugin,
-} from '@alxia/core';
+} from '@softistx/alxia';
 import type {
 	AnyToken,
 	Scope,

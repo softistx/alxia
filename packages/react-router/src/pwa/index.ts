@@ -1,5 +1,5 @@
 /**
- * `@alxia/react-router/pwa`: the code with no UI an installable app shares.
+ * `@softistx/alxia-react-router/pwa`: the code with no UI an installable app shares.
  * No import at all, so the page, the service worker, a build script and the
  * server can each import it.
  */

@@ -3,18 +3,18 @@
 This page takes an empty Bun project to a running, validated, tested app,
 and points at the page that goes deeper at each step.
 
-To skip ahead, `bun create @alxia my-app --template api` writes an app of
+To skip ahead, `bunx @softistx/alxia-create my-app --template api` writes an app of
 the shape this page ends with — a route validated by Zod, behind an API-key
 check of its own, and a spec calling it in process with `app.request()` —
 and installs it
-([`@alxia/create`](https://www.npmjs.com/package/@alxia/create)). By hand:
+([`@softistx/alxia-create`](https://www.npmjs.com/package/@softistx/alxia-create)). By hand:
 
 ```sh
-bun add @alxia/core zod
+bun add @softistx/alxia zod
 bun add -d typescript
 ```
 
-`@alxia/core` has no dependency and knows no validator: it reads any
+`@softistx/alxia` has no dependency and knows no validator: it reads any
 [Standard Schema](https://standardschema.dev). Zod is used on these pages;
 Valibot, ArkType or a schema written by hand work the same
 ([Routes](routes.md#any-standard-schema)).
@@ -23,7 +23,7 @@ Valibot, ArkType or a schema written by hand work the same
 
 ```ts
 // src/app.ts
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 
 export const app = alxia().get('/health', ({ reply }) => reply(200, { ok: true }));
 ```
@@ -49,7 +49,7 @@ document, not from the app's type: alxia is spec first.
 ## A route that validates
 
 ```ts
-import { alxia, responds, validate } from '@alxia/core';
+import { alxia, responds, validate } from '@softistx/alxia';
 import { z } from 'zod';
 
 const User = z.object({ id: z.number(), name: z.string() });

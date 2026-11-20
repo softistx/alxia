@@ -9,7 +9,7 @@ import {
 	problem,
 	problemOf,
 	type Reply,
-} from '@alxia/core';
+} from '@softistx/alxia';
 import {
 	JanusError,
 	type JanusErrorCode,

@@ -3,7 +3,7 @@
  * onto `createGraxia`'s, the legacy names (`maxTokens`, `maxNesting`,
  * `parseCache`, `maskedErrors`) kept, and the operation reporter.
  */
-import type { GraxiaOptions } from '@graxia/core';
+import type { GraxiaOptions } from '@softistx/graxia';
 import {
 	type DevOfRequest,
 	type ExplorerOptions,
@@ -93,7 +93,7 @@ function subscriptionsOf(ws: Wiring['ws']): Subscriptions {
 }
 
 /**
- * @alxia/telemetry spans the operations; graxia's own operation span would
+ * @softistx/alxia-telemetry spans the operations; graxia's own operation span would
  * double it, so only its step spans (parse, validate, execute) stay, as
  * children of the active host span. The default is merged under a given
  * `telemetry` object, so one that sets only `resolverSpans` keeps it; `false`

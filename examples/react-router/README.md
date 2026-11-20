@@ -3,7 +3,7 @@
 React Router's official template, served by
 [alxia](https://github.com/softistx/alxia/tree/develop/packages/core) under
 Bun through
-[`@alxia/react-router`](https://github.com/softistx/alxia/tree/develop/packages/react-router).
+[`@softistx/alxia-react-router`](https://github.com/softistx/alxia/tree/develop/packages/react-router).
 The setup is four small changes. The rest of the example shows what an optional
 `app/server.ts` adds on top.
 
@@ -30,7 +30,7 @@ can remove.
 ## 2. Add alxia
 
 ```sh
-bun add @alxia/core @alxia/react-router
+bun add @softistx/alxia @softistx/alxia-react-router
 bun add -d typescript@^6
 ```
 
@@ -39,7 +39,7 @@ so `bun add` warns until it is raised; 7 works too.
 
 ```diff
  // vite.config.ts
-+import { alxia } from "@alxia/react-router/vite";
++import { alxia } from "@softistx/alxia-react-router/vite";
  import { reactRouter } from "@react-router/dev/vite";
  import tailwindcss from "@tailwindcss/vite";
  import { defineConfig } from "vite";
@@ -93,7 +93,7 @@ the build. Here it adds:
 | file | |
 | --- | --- |
 | `app/server.ts` | `logger()`, `compress()`, and `secureHeaders()` with `nonce: true` and a policy React Router's scripts, its `<Form>` posts and the template's Google Fonts pass (the default blocks all three); `script-src` has a fresh nonce per request, no `'unsafe-inline'`. Also a session deriving `user`, `POST /api/todos` validated by a Zod schema, `getLoadContext` setting React Router's own `userContext`, and the `Register` declaration that types `alxiaOf(context)` |
-| `app/entry.server.tsx` | re-exports `handleRequest` and `streamTimeout` from `@alxia/react-router/entry`, which hands the router the response's nonce (`nonceOf(loadContext)`) |
+| `app/entry.server.tsx` | re-exports `handleRequest` and `streamTimeout` from `@softistx/alxia-react-router/entry`, which hands the router the response's nonce (`nonceOf(loadContext)`) |
 | `app/session.server.ts` | sessions in memory, keyed by the `sid` cookie, which the `derive` reads from the request's `cookies`. Anyone may sign in by name: there is no real authentication |
 | `app/todos.server.ts` | the todos, in memory, and `NewTodo`, the schema both the page's form and the API's body are validated with |
 | `app/context.ts` | `userContext`, a React Router context key, for a route that does not import alxia |
@@ -103,8 +103,8 @@ the build. Here it adds:
 | `app/routes/slow.tsx` | a page streamed behind `<Await>`: the shell and its fallback first, the deferred value 400 ms later |
 | `app/server.spec.ts` | the app as it ships (see below) |
 
-The added dependencies are `@alxia/logger`, `@alxia/compress`,
-`@alxia/secure-headers` and `zod`. `@types/bun` is a dev dependency, and
+The added dependencies are `@softistx/alxia-logger`, `@softistx/alxia-compress`,
+`@softistx/alxia-secure-headers` and `zod`. `@types/bun` is a dev dependency, and
 `"bun"` is added to the tsconfig's `types` for the session's
 `Bun.Cookie` and the spec.
 
@@ -114,7 +114,7 @@ every script React Router and React render carries it:
 
 ```tsx
 // app/entry.server.tsx
-export { handleRequest as default, streamTimeout } from "@alxia/react-router/entry";
+export { handleRequest as default, streamTimeout } from "@softistx/alxia-react-router/entry";
 ```
 
 `app/server.ts` is optional for a new app, but this example's routes read
@@ -156,7 +156,7 @@ targets `esnext`.
 
 The template's `Dockerfile` builds and runs on Node, which no longer runs
 the app once `start` runs Bun. This one replaces it, the same one
-[`@alxia/create`](https://github.com/softistx/alxia/tree/develop/packages/create)'s
+[`@softistx/alxia-create`](https://github.com/softistx/alxia/tree/develop/packages/create)'s
 `react-router` template ships: multi-stage, every dependency and
 `bun run build` in a stage of their own on `oven/bun:1`, and a final
 image on `oven/bun:1-alpine`, about 130 MB, holding `build/` alone, no
@@ -175,8 +175,8 @@ docker run -p 3000:3000 react-router-example
 
 Inside alxia's repository the example has no `bun.lock` of its own, the
 workspace's is at the root, so the image resolves the published
-`@alxia/*` versions its `package.json` names. Until
-`@alxia/react-router` 0.4.0, the first whose plugin bundles the build, is
+`@softistx/alxia*` versions its `package.json` names. Until
+`@softistx/alxia-react-router` 0.4.0, the first whose plugin bundles the build, is
 published, that image's container stops at startup with
 [`Cannot find package '…'`](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/troubleshooting.md#error-cannot-find-package--from-appbuildserverindexjs):
 its `build/` still imports the packages the image does not hold. An app of your own commits
@@ -187,7 +187,7 @@ has the commented file.
 
 ## Read more
 
-- [The `@alxia/react-router` README](https://github.com/softistx/alxia/blob/develop/packages/react-router/README.md): the quick start, `createServer`'s options and the API.
+- [The `@softistx/alxia-react-router` README](https://github.com/softistx/alxia/blob/develop/packages/react-router/README.md): the quick start, `createServer`'s options and the API.
 - [Its guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/README.md): how dev and the build work, customising the server, typing the loaders, the app's own keys, the CSP nonce, escape hatches, testing and deploying.
 - [Its troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/troubleshooting.md): each message, and the traps that print none, the secure-headers policy among them.
-- [`@alxia/logger`](https://github.com/softistx/alxia/tree/develop/packages/logger), [`@alxia/compress`](https://github.com/softistx/alxia/tree/develop/packages/compress) and [`@alxia/secure-headers`](https://github.com/softistx/alxia/tree/develop/packages/secure-headers): the middlewares `app/server.ts` uses.
+- [`@softistx/alxia-logger`](https://github.com/softistx/alxia/tree/develop/packages/logger), [`@softistx/alxia-compress`](https://github.com/softistx/alxia/tree/develop/packages/compress) and [`@softistx/alxia-secure-headers`](https://github.com/softistx/alxia/tree/develop/packages/secure-headers): the middlewares `app/server.ts` uses.

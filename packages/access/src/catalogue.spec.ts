@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { defineModule, ModuleGraphError } from '@alxia/modules';
+import { defineModule, ModuleGraphError } from '@softistx/alxia-modules';
 import { accessFor, roles } from '../test/harness';
 import { createAccess } from './catalogue';
 import { AccessCatalogueError } from './errors';

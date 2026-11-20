@@ -1,4 +1,6 @@
-# @alxia/context-storage
+# @softistx/alxia-context-storage
+
+> Released as `@alxia/context-storage` up to the last version below; the package moved to `@softistx/alxia-context-storage` in the next minor.
 
 ## 0.3.22
 

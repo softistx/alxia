@@ -43,11 +43,11 @@ describe('the graphql template', () => {
 				'bun run generate --check && bun run check:ci && bun run typecheck && bun run test',
 		});
 		expect(Object.keys(manifest.dependencies ?? {})).toEqual([
-			'@alxia/core',
-			'@alxia/env',
-			'@alxia/graphql',
-			'@graxia/core',
-			'@graxia/graphiql',
+			'@softistx/alxia',
+			'@softistx/alxia-env',
+			'@softistx/alxia-graphql',
+			'@softistx/graxia',
+			'@softistx/graxia-graphiql',
 			'dataloader',
 			'graphql',
 			'zod',
@@ -102,7 +102,7 @@ describe('the graphql template', () => {
 		const own = (await read('package.json')).devDependencies;
 		for (const name of CODEGEN) {
 			expect(KEPT_EXACT.has(name)).toBe(true);
-			// @alxia/create's own devDependency, which this spec runs --check with.
+			// @softistx/alxia-create's own devDependency, which this spec runs --check with.
 			expect(pinned[name]).toBe(own[name]);
 			const installed = await Bun.file(
 				Bun.resolveSync(`${name}/package.json`, import.meta.dir),

@@ -1,13 +1,13 @@
 # Roadmap
 
-What `@alxia/jwt` gives an app, and what is coming. This page is a
+What `@softistx/alxia-jwt` gives an app, and what is coming. This page is a
 direction, not a commitment: the version something shipped in is the only
 number on it. Every release, with each change it made, is in
 [`CHANGELOG.md`](https://github.com/softistx/alxia/blob/develop/packages/jwt/CHANGELOG.md).
 
 ## Now
 
-Nothing in progress.
+- **Moving to the `@softistx` scope.** The package is now `@softistx/alxia-jwt` (it was `@alxia/jwt`). Same code and API; replace the dependency and the imports ([migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md)). The old name is deprecated.
 
 ## Next
 
@@ -19,9 +19,9 @@ Nothing scheduled yet.
 
 ## Not planned
 
-- **A runtime dependency.** `@alxia/jwt` signs and verifies with the
+- **A runtime dependency.** `@softistx/alxia-jwt` signs and verifies with the
   platform's own Web Crypto, and installs nothing beside itself and its
-  `@alxia/core` peer: adding it to an app adds no JWT or crypto library to
+  `@softistx/alxia` peer: adding it to an app adds no JWT or crypto library to
   audit or update.
 
 ## Shipped

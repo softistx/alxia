@@ -4,7 +4,7 @@
  * the routes are built, never requested.
  */
 import { describe, expect, expectTypeOf, test } from 'bun:test';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { container, type Scope, token } from '@softistx/di';
 import {
 	Config,

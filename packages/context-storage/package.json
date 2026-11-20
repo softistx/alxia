@@ -1,5 +1,5 @@
 {
-	"name": "@alxia/context-storage",
+	"name": "@softistx/alxia-context-storage",
 	"version": "0.3.22",
 	"description": "The request's context anywhere it runs \u2014 a service, a repository, a logger \u2014 through AsyncLocalStorage: alxia's hono/context-storage, typed by the app",
 	"license": "MIT",
@@ -41,12 +41,12 @@
 		]
 	},
 	"devDependencies": {
-		"@alxia/core": "workspace:^",
+		"@softistx/alxia": "workspace:^",
 		"@types/bun": "^1.4.4",
 		"zod": "^4.6.5"
 	},
 	"peerDependencies": {
-		"@alxia/core": "workspace:^",
+		"@softistx/alxia": "workspace:^",
 		"typescript": "^6.0.3 || ^7.0.0"
 	}
 }

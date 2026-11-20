@@ -6,8 +6,8 @@ cookie that tells `janus()` a sign-in comes from a device it has seen
 before — and the unbound functions for code outside a route.
 
 ```ts
-import { alxia, validate } from '@alxia/core';
-import { janusErrors, session } from '@alxia/janus';
+import { alxia, validate } from '@softistx/alxia';
+import { janusErrors, session } from '@softistx/alxia-janus';
 import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 import { z } from 'zod';
 
@@ -74,8 +74,8 @@ With several user types, the flow is the type's; `ctx.auth.send` is the
 same:
 
 ```ts
-import { alxia, validate } from '@alxia/core';
-import { janusErrors, session } from '@alxia/janus';
+import { alxia, validate } from '@softistx/alxia';
+import { janusErrors, session } from '@softistx/alxia-janus';
 import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 import { z } from 'zod';
 
@@ -151,8 +151,8 @@ client keeps in a long-lived cookie and presents at its next sign-in.
 `ctx.auth.device` reads it, `ctx.auth.send` writes it back:
 
 ```ts
-import { alxia, validate } from '@alxia/core';
-import { janusErrors, session } from '@alxia/janus';
+import { alxia, validate } from '@softistx/alxia';
+import { janusErrors, session } from '@softistx/alxia-janus';
 import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 import { z } from 'zod';
 
@@ -228,7 +228,7 @@ name `@softistx/janus-hono` uses, so a device one of them remembers, the other
 does too:
 
 ```ts
-import { DEVICE_COOKIE } from '@alxia/janus';
+import { DEVICE_COOKIE } from '@softistx/alxia-janus';
 
 DEVICE_COOKIE; // 'janus-device'
 ```
@@ -241,8 +241,8 @@ helper shared by several routes, a test, or a route declared **before**
 any `session()`, which then looks up no session at all:
 
 ```ts
-import { alxia, validate } from '@alxia/core';
-import { deviceOf, janusErrors, sendSession, session, signOut } from '@alxia/janus';
+import { alxia, validate } from '@softistx/alxia';
+import { deviceOf, janusErrors, sendSession, session, signOut } from '@softistx/alxia-janus';
 import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 import { z } from 'zod';
 
@@ -336,5 +336,5 @@ interface DeviceCookieOptions {
 const DEVICE_COOKIE = 'janus-device';
 ```
 
-`ResponseSettings` is `@alxia/core`'s, `Session` is `@softistx/janus`'s;
+`ResponseSettings` is `@softistx/alxia`'s, `Session` is `@softistx/janus`'s;
 `Auth` is described in [Sessions](sessions.md#signature).

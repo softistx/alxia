@@ -11,7 +11,7 @@ in `defaultGrants`. `read` and `manage` are always allowed; for a narrower
 action the host lists it in `createAccess`' `actions` (see below):
 
 ```ts
-import { defineModule } from '@alxia/modules';
+import { defineModule } from '@softistx/alxia-modules';
 
 export const billing = defineModule({
 	name: 'billing',
@@ -33,8 +33,8 @@ The host supplies its roles. `createAccess` merges every module's grants
 into one matrix, frozen row by row:
 
 ```ts
-import { createAccess } from '@alxia/access';
-import { resolveModules } from '@alxia/modules';
+import { createAccess } from '@softistx/alxia-access';
+import { resolveModules } from '@softistx/alxia-modules';
 
 const modules = resolveModules([billing]);
 
@@ -84,12 +84,12 @@ an `access.invalid-permission` boot error. The `Permission` type accepts any
 ## Guarding an operation
 
 A guard reads a context with the viewer, the catalogue and the request's
-lazy scope (`lazyScope` from `@alxia/tenancy` resolves it once and keeps its
+lazy scope (`lazyScope` from `@softistx/alxia-tenancy` resolves it once and keeps its
 refusals):
 
 ```ts
-import { requirePermission } from '@alxia/access';
-import { lazyScope } from '@alxia/tenancy';
+import { requirePermission } from '@softistx/alxia-access';
+import { lazyScope } from '@softistx/alxia-tenancy';
 
 const ctx = { viewer, access, scope: lazyScope(store, request, viewer) };
 
@@ -121,7 +121,7 @@ The scope's `member` is the role by default (`Membership<Role>`). When the
 membership answers a record, give `roleOf`:
 
 ```ts
-import { createAccess } from '@alxia/access';
+import { createAccess } from '@softistx/alxia-access';
 
 export const access = createAccess(modules, {
 	roles: ['owner', 'member'],
@@ -134,7 +134,7 @@ passes; a `string` variable does not until it is checked, or comes from an
 `as const` list:
 
 ```ts
-import { isPermission, requirePermission } from '@alxia/access';
+import { isPermission, requirePermission } from '@softistx/alxia-access';
 
 if (isPermission(name)) await requirePermission(ctx, name);
 
@@ -147,7 +147,7 @@ await requirePermission(ctx, needed[0]);
 What belongs to one account is never opened by a grant:
 
 ```ts
-import { requireSelf } from '@alxia/access';
+import { requireSelf } from '@softistx/alxia-access';
 
 await requireSelf(ctx, userId); // 403 unless the viewer is userId
 await requireSelf(ctx, userId, { or: 'members:manage' }); // or a holder of that permission
@@ -161,7 +161,7 @@ await requireSelf(ctx, userId, { or: 'members:manage' }); // or a holder of that
 ### A module's two guards
 
 ```ts
-import { permissionsReadWrite } from '@alxia/access';
+import { permissionsReadWrite } from '@softistx/alxia-access';
 
 export const { reading, writing } = permissionsReadWrite(
 	'billing:read',
@@ -176,12 +176,12 @@ write }, select)` does the same for guards of your own, and
 
 ## Single-tenant hosts
 
-On `@alxia/tenancy`'s `single` store the scope's `member` is `undefined`: no
+On `@softistx/alxia-tenancy`'s `single` store the scope's `member` is `undefined`: no
 membership is checked. Say which role the viewer has from the viewer
 itself, since the store gives nothing else:
 
 ```ts
-import { createAccess } from '@alxia/access';
+import { createAccess } from '@softistx/alxia-access';
 
 export const access = createAccess(modules, {
 	roles: ['owner', 'member'],
@@ -199,7 +199,7 @@ Both carry `code`, `status` and `params`. Map them once to the host's error
 type:
 
 ```ts
-import { type Refusal, refusalMapper, withRefusals } from '@alxia/access';
+import { type Refusal, refusalMapper, withRefusals } from '@softistx/alxia-access';
 
 // HostError is the host's own error class
 const toHost = (refusal: Refusal) =>

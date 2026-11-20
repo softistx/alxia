@@ -1,6 +1,6 @@
 /** What `graphql()` hands graxia: the telemetry default under a user's object, the parse cache's byte budget. */
 import { describe, expect, test } from 'bun:test';
-import { createSchema } from '@graxia/core';
+import { createSchema } from '@softistx/graxia';
 import { graxiaOptions } from './options';
 
 const schema = createSchema()({

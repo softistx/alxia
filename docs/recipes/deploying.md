@@ -6,7 +6,7 @@ without a reset, and behaves in production as it was tested: the dev
 conveniences off, the configuration from the environment, the secrets not in
 the image.
 
-Every template of `bun create @alxia` writes a `Dockerfile` that does this.
+Every template of `bunx @softistx/alxia-create` writes a `Dockerfile` that does this.
 This recipe reads it, rule by rule, so you can write your own.
 
 ## The rules
@@ -93,7 +93,7 @@ stage.
 The development helpers are on only under `NODE_ENV=development`, which
 the `dev` script sets and the image never does: in production `listen`
 prints the URL alone, no route table; a 404 carries no hint; a 500 carries
-no stack and no error page; `@alxia/graphql`'s GraphiQL is off. They fail
+no stack and no error page; `@softistx/alxia-graphql`'s GraphiQL is off. They fail
 closed, so an image that forgot `NODE_ENV` shows none of them either.
 `NODE_ENV=production` is still worth setting, for what else you keyed on
 it: `apiDocs({ enabled: … })` in the recipes. Read it with `Bun.env` at
@@ -141,7 +141,7 @@ The same shape, a different output:
 The React Router build is done by Vite; alxia's plugin bundles every
 dependency into `build/server/index.js`, so the final stage copies `build/`
 alone and the server listens on `PORT` and `HOST`
-([`@alxia/react-router`](../../packages/react-router)).
+([`@softistx/alxia-react-router`](../../packages/react-router)).
 
 ## On a platform
 
@@ -166,7 +166,7 @@ answered 403, while the platform's probes, which send none, still reach
 ([Behind a proxy](../../packages/core/docs/guide/serving.md#behind-a-proxy-proxy)):
 
 ```ts no-check
-import { alxia, trustProxy } from '@alxia/core';
+import { alxia, trustProxy } from '@softistx/alxia';
 
 const app = alxia({ proxy: trustProxy({ trusted: ['10.0.0.0/8'], untrusted: 'refuse' }) });
 ```
@@ -183,7 +183,7 @@ the node, so allow the nodes' range or the probes' exact paths
 ([Only the proxies](../../packages/core/docs/guide/serving.md#only-the-proxies-refuse-all)):
 
 ```ts no-check
-import { alxia, trustProxy } from '@alxia/core';
+import { alxia, trustProxy } from '@softistx/alxia';
 
 const app = alxia({
 	proxy: trustProxy({
@@ -215,6 +215,6 @@ replicas.
 
 - [Serving](../../packages/core/docs/guide/serving.md): port, TLS, behind a proxy
 - [Development](../../packages/core/docs/guide/development.md): what `NODE_ENV` switches
-- [`@alxia/create`'s guide](../../packages/create/docs/guide.md) and its
+- [`@softistx/alxia-create`'s guide](../../packages/create/docs/guide.md) and its
   [troubleshooting](../../packages/create/docs/troubleshooting.md)
-- [`@alxia/env`](../../packages/env): the environment, checked
+- [`@softistx/alxia-env`](../../packages/env): the environment, checked

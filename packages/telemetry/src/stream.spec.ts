@@ -1,5 +1,5 @@
 import { afterAll, afterEach, describe, expect, test } from 'bun:test';
-import { alxia, eventStream, responds } from '@alxia/core';
+import { alxia, eventStream, responds } from '@softistx/alxia';
 import {
 	createTelemetry,
 	type Exporter,

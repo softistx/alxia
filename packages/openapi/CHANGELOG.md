@@ -1,4 +1,6 @@
-# @alxia/openapi
+# @softistx/alxia-openapi
+
+> Released as `@alxia/openapi` up to the last version below; the package moved to `@softistx/alxia-openapi` in the next minor.
 
 From 0.4.0, `@alxia/openapi` is the spec-first package that was
 `@alxia/openapi-routes`: its releases up to 0.2.0, below, were published

@@ -1,12 +1,13 @@
 // `contextStorage()` with no type argument, typed by the app `Register`
 // names. A program of its own: the package's typecheck reads `Register`
 // unregistered.
-import { contextStorage } from '@alxia/context-storage';
-import { alxia, defineRoutes } from '@alxia/core';
+
+import { alxia, defineRoutes } from '@softistx/alxia';
+import { contextStorage } from '@softistx/alxia-context-storage';
 
 const base = alxia().derive(() => ({ user: { id: 'ada' } }));
 
-declare module '@alxia/core' {
+declare module '@softistx/alxia' {
 	interface Register {
 		context: typeof base;
 	}

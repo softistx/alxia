@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, expectTypeOf, test } from 'bun:test';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { issuerServer, signWith, testKey } from '../test/issuer';
 import { clavix } from './clavix';
 import type { ClavixPrincipal } from './principal';

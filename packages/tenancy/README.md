@@ -1,4 +1,6 @@
-# @alxia/tenancy
+# @softistx/alxia-tenancy
+
+> Moved from `@alxia/tenancy`: see the [migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md).
 
 Tenancy for an application on `@softistx/mongo`:
 one contract, `TenantStore`, and two strategies behind it. `perOrganization`
@@ -9,7 +11,7 @@ gets is that organisation's database, so a resolver never builds a database
 name and a query cannot reach another organisation's data.
 
 ```sh
-bun add @alxia/tenancy @alxia/modules @softistx/mongo mongodb
+bun add @softistx/alxia-tenancy @softistx/alxia-modules @softistx/mongo mongodb
 bun add -d typescript
 ```
 
@@ -19,7 +21,7 @@ bun add -d typescript
 
 ```ts
 import { connectMongo, defineMongo, openMongo } from '@softistx/mongo';
-import { perOrganization } from '@alxia/tenancy';
+import { perOrganization } from '@softistx/alxia-tenancy';
 
 const { client } = await connectMongo(process.env.MONGO_URI!);
 
@@ -44,7 +46,7 @@ tests)? Pass `databases` instead of `database` and `configure`: the store
 reuses it and never closes it, the host does.
 
 ```ts
-import { createTenantDatabases, perOrganization } from '@alxia/tenancy';
+import { createTenantDatabases, perOrganization } from '@softistx/alxia-tenancy';
 
 const databases = createTenantDatabases({ database: 'app_org_', configure });
 
@@ -70,7 +72,7 @@ not-member organisation alike, so a caller learns nothing about which exist).
 Resolve the scope once per request, only when something asks:
 
 ```ts
-import { lazyScope } from '@alxia/tenancy';
+import { lazyScope } from '@softistx/alxia-tenancy';
 
 const getScope = lazyScope(tenancy, request, viewer);
 const { mongo } = await getScope(); // the same promise every time
@@ -78,14 +80,14 @@ const { mongo } = await getScope(); // the same promise every time
 
 ## A module's handles
 
-`@alxia/modules` is a required peer. The `modules` option is optional:
+`@softistx/alxia-modules` is a required peer. The `modules` option is optional:
 without it, `forModule` throws `module "x" is not registered`.
 
 Give the store your registry and plugin code touches only the handles of its
 module, typed through `Register`; it never names a database:
 
 ```ts
-import { resolveModules } from '@alxia/modules';
+import { resolveModules } from '@softistx/alxia-modules';
 
 const modules = resolveModules(registered);
 const tenancy = perOrganization({ /* … */ modules });
@@ -167,7 +169,7 @@ For a host that serves one organisation, the same contract with no header and
 no membership check:
 
 ```ts
-import { single } from '@alxia/tenancy';
+import { single } from '@softistx/alxia-tenancy';
 
 export const tenancy = single({
 	mongo, // the one database
@@ -184,7 +186,7 @@ Code written against `TenantStore` runs on both stores unchanged.
 creates a bounded number of them, however many organisations it provisions:
 
 ```ts
-import { slotNaming } from '@alxia/tenancy';
+import { slotNaming } from '@softistx/alxia-tenancy';
 
 const database = slotNaming('app_test', 4);
 perOrganization({ /* … */ database });
@@ -208,7 +210,7 @@ database.reset(); // between tests
 | `DEFAULT_HEADER` | `'x-organization-id'`, the header when `header` is not given |
 | `membershipOf(source)` | a `Membership` for a spec, from a plain function (sync or async) or a `{ [tenantId]: answer }` map; `undefined` reads as not a member; with a map, every account is a member of a listed tenant; use a function to tell accounts apart |
 | `noMembers` | a `Membership` that admits nobody, for a spec or a locked-down host |
-| `Tenant`, `TenantStatus`, `TenantRegistry`, `TenantResult`, `EachTenant`, `Membership`, `TenantScope`, `Viewer`, `Resolution`, `EachTenantOptions`, `MigrationLists`, `MigrateMode`, `MigrationOutcome`, `TenantMigration` | the types (`Viewer` is `{ id }`; `@alxia/access` has its own of the same shape) |
+| `Tenant`, `TenantStatus`, `TenantRegistry`, `TenantResult`, `EachTenant`, `Membership`, `TenantScope`, `Viewer`, `Resolution`, `EachTenantOptions`, `MigrationLists`, `MigrateMode`, `MigrationOutcome`, `TenantMigration` | the types (`Viewer` is `{ id }`; `@softistx/alxia-access` has its own of the same shape) |
 
 ### Refusal codes
 
@@ -222,7 +224,7 @@ The boot errors (`tenancy.module-wiring`, `tenancy.unknown-migration`) are a dif
 kind: a developer's, never shown to a user, so they use the kernel's boot shape
 (`tenancy.<reason>` and a message).
 
-Peers: `@alxia/modules`, `@softistx/mongo`, `mongodb`, `typescript`.
+Peers: `@softistx/alxia-modules`, `@softistx/mongo`, `mongodb`, `typescript`.
 
 ## Documentation
 

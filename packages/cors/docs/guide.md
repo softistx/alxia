@@ -5,8 +5,8 @@ defaults to, what a refused origin gets, and where the middleware sits among
 an app's others.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { cors } from '@alxia/cors';
+import { alxia } from '@softistx/alxia';
+import { cors } from '@softistx/alxia-cors';
 
 const app = alxia()
 	.use(cors({ origin: 'https://app.example.com' }))
@@ -41,7 +41,7 @@ interface CorsOptions {
 }
 ```
 
-`cors()` returns a middleware from `@alxia/core`: pass it to `app.use`,
+`cors()` returns a middleware from `@softistx/alxia`: pass it to `app.use`,
 called. It adds nothing to the context. `app.use` middlewares run on every
 request, in the order declared, and a request no route matches — a `404`,
 a `405`, a preflight to a path with no `OPTIONS` route — runs all of the
@@ -58,7 +58,7 @@ app's top-level ones too. That is how `cors()` reaches a preflight and a
 "Whatever response" is every response the app sends: a route's reply, a
 `404` or `405` from routing, a `400` from validation, a `500`, or a response
 another middleware returned. It settles `next()` with `settle` from
-`@alxia/core`, so an error the routes threw is answered, then decorated. A browser can then read the error body too, not only
+`@softistx/alxia`, so an error the routes threw is answered, then decorated. A browser can then read the error body too, not only
 the successes.
 
 ```ts
@@ -262,8 +262,8 @@ say — answers the preflight first, without CORS headers, and the browser
 reports a failed preflight. Use `cors()` first, and a guard after it:
 
 ```ts
-import { alxia, defineMiddleware } from '@alxia/core';
-import { cors } from '@alxia/cors';
+import { alxia, defineMiddleware } from '@softistx/alxia';
+import { cors } from '@softistx/alxia-cors';
 
 const authenticated = defineMiddleware((ctx, next) =>
 	ctx.request.headers.has('authorization') ? next() : new Response(null, { status: 401 }),
@@ -294,7 +294,7 @@ Declare `cors()` after `logger()` and `secureHeaders()` so they see the
 preflight's `204` and the headers it adds, and before `compress()`, which
 compresses what comes back through it.
 
-`@alxia/graphql` sets no CORS header of its own (graxia never does), so the
+`@softistx/alxia-graphql` sets no CORS header of its own (graxia never does), so the
 GraphQL endpoint follows this middleware like any other route.
 
 ## A realistic setup
@@ -304,8 +304,8 @@ whose total the page reads from a header, and local development on any
 `localhost` port:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { cors } from '@alxia/cors';
+import { alxia } from '@softistx/alxia';
+import { cors } from '@softistx/alxia-cors';
 
 const origins = (process.env['CORS_ORIGINS'] ?? 'https://app.example.com').split(',');
 

@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, test } from 'bun:test';
-import { alxia } from '@alxia/core';
-import { createSchema } from '@graxia/core';
+import { alxia } from '@softistx/alxia';
+import { createSchema } from '@softistx/graxia';
 import { parse, type TypedQueryDocumentNode } from 'graphql';
 import { graphql } from '../graphql';
 import { graphqlClient, type QueryDocument } from './client';

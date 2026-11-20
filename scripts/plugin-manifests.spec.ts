@@ -102,7 +102,7 @@ describe('the package index', () => {
 		const index = read(INDEX_PATH);
 		for (const folder of packageFolders()) {
 			const { name } = readJson(`packages/${folder}/package.json`);
-			expect(name).toStartWith('@alxia/');
+			expect(name).toStartWith('@softistx/alxia');
 			expect(index).toContain(`## ${name}\n`);
 		}
 	});
@@ -138,12 +138,14 @@ describe('the skill and the agents', () => {
 
 	test('the relative node_modules doc paths exist in the packages', () => {
 		const paths = [
-			...read(skillPath).matchAll(/node_modules\/@alxia\/([a-z-]+)\/(\S+)/g),
-		].filter(([, pkg]) => pkg !== undefined);
-		for (const [, pkg, rest] of paths) {
+			...read(skillPath).matchAll(
+				/node_modules\/@softistx\/alxia(?:-([a-z-]+))?\/(\S+)/g,
+			),
+		].map(([, pkg, rest]) => [pkg ?? 'core', rest] as const);
+		for (const [pkg, rest] of paths) {
 			const target = (rest as string).replace(/[`,.;)]+$/, '');
 			expect(
-				existsSync(join(ROOT, 'packages', pkg as string, target)),
+				existsSync(join(ROOT, 'packages', pkg, target)),
 				`${pkg}/${target}`,
 			).toBe(true);
 		}

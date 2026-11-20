@@ -1,9 +1,9 @@
 // An app behind translations, behind exported functions whose return types
 // are inferred: a declaration build must be able to name each one through
-// `@alxia/i18n`, `@alxia/language`, `@alxia/core` and `@softistx/i18n` alone
+// `@softistx/alxia-i18n`, `@softistx/alxia-language`, `@softistx/alxia` and `@softistx/i18n` alone
 // (TS2883 otherwise).
-import { alxia, type BaseContext } from '@alxia/core';
-import { type Catalogues, createI18n } from '@alxia/i18n';
+import { alxia, type BaseContext } from '@softistx/alxia';
+import { type Catalogues, createI18n } from '@softistx/alxia-i18n';
 
 const en = { home: { title: 'Home', greeting: 'Hello {name}' } } as const;
 const fr = { home: { title: 'Accueil', greeting: 'Bonjour {name}' } } as const;

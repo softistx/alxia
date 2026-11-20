@@ -1,4 +1,4 @@
-import { alxiaOf } from '@alxia/react-router';
+import { alxiaOf } from '@softistx/alxia-react-router';
 import {
 	type ActionFunctionArgs,
 	data,
