@@ -1690,6 +1690,15 @@ An issuer that requires pushed authorization requests (RFC 9126) is handled by t
 `token_type: DPoP` answers get a proof at `/token` with the `use_dpop_nonce` retry, and `user.dpop.fetch(url)` calls an API
 with `Authorization: DPoP` and a proof for it.
 
+`revokeOnLogout: true` makes `logout` also revoke the refresh and access tokens at the issuer's `revocation_endpoint`
+(RFC 7009, same client authentication and DPoP proof as the token endpoint); a failure never blocks the sign-out and goes
+to `onRevokeError(error)`, and a stalled endpoint is aborted after `revokeTimeoutMs` (3000 ms, a positive finite number or `oidcClient` throws a `TypeError`):
+
+```ts
+const oidc = oidcClient({ /* … */ revokeOnLogout: true, onRevokeError: (e) => console.warn(e.code) });
+export const action = ({ request }: { request: Request }) => oidc.logout(request); // revokes, clears, redirects
+```
+
 `requireOidcUser` redirects to `/sign-in?next=…` (a path of this site only) when there is no session; pass its `headers`
 with your answer, they carry the refreshed cookie. See the
 [OIDC guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/oidc.md).
@@ -1966,7 +1975,7 @@ From `@alxia/react-router/oidc` (`react-router`, `/session`'s cookies and `jose`
 
 | export | |
 | --- | --- |
-| `oidcClient(options)`, `OidcOptions`, `OidcClient`, `OidcUser` | `{ signIn(request), callback(request), oidcUser(request), requireOidcUser(request), logout(request), names }`; `oidcUser` is `{ claims, accessToken, idToken, expiresAt, headers, dpop }`; options `par` (`'auto' \| 'always' \| 'never'`) and `dpop` (`{ alg?: 'ES256' \| 'EdDSA' }`) |
+| `oidcClient(options)`, `OidcOptions`, `OidcClient`, `OidcUser` | `{ signIn(request), callback(request), oidcUser(request), requireOidcUser(request), logout(request), names }`; `oidcUser` is `{ claims, accessToken, idToken, expiresAt, headers, dpop }`; options `par` (`'auto' \| 'always' \| 'never'`), `dpop` (`{ alg?: 'ES256' \| 'EdDSA' }`), `revokeOnLogout`, `revokeTimeoutMs` and `onRevokeError` |
 | `generateDpopKey(alg?)`, `signDpopProof(key, { method, url, accessToken?, nonce? })`, `DpopKey`, `DpopBinding`, `DpopAlgorithm`, `DpopProofInput` | DPoP proofs (RFC 9449) for code that keeps its own key; `OidcUser.dpop` is a `DpopBinding` (`thumbprint`, `proof`, `headers`, `fetch`) or `null` |
 | `OidcError`, `OidcErrorCode` | what `callback` throws: a `code` and the `headers` that clear the spent challenge |
 

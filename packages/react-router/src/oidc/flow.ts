@@ -21,6 +21,7 @@ export interface DiscoveryDocument {
 	readonly token_endpoint: string;
 	readonly jwks_uri: string;
 	readonly end_session_endpoint?: string;
+	readonly revocation_endpoint?: string;
 	readonly pushed_authorization_request_endpoint?: string;
 	readonly require_pushed_authorization_requests?: boolean;
 }
@@ -230,6 +231,7 @@ async function postForm(
 	code: OidcErrorCode,
 	what: string,
 	dpop?: DpopSigning,
+	signal?: AbortSignal,
 ): Promise<{ response: Response; answer: unknown }> {
 	const body = new URLSearchParams(params);
 	const headers: Record<string, string> = {
@@ -260,6 +262,7 @@ async function postForm(
 				method: 'POST',
 				headers: sent,
 				body,
+				...(signal && { signal }),
 			});
 			const given = response.headers.get('dpop-nonce');
 			if (dpop && given) dpop.nonces.set(endpoint, given);
@@ -320,6 +323,38 @@ export async function tokenRequest(
 		);
 	}
 	return answer as unknown as TokenResponse;
+}
+
+/**
+ * POST one token to the revocation endpoint (RFC 7009), with the client's authentication
+ * and the DPoP proof when the tokens are bound. Throws `OidcError('revoke-failed')` on a
+ * network error or a non-2xx answer.
+ */
+export async function revokeRequest(
+	fetcher: Fetcher,
+	endpoint: string,
+	client: Client,
+	params: { readonly token: string; readonly token_type_hint: string },
+	dpop?: DpopSigning,
+	signal?: AbortSignal,
+): Promise<void> {
+	const { response, answer } = await postForm(
+		fetcher,
+		endpoint,
+		client,
+		params,
+		'revoke-failed',
+		'revocation endpoint',
+		dpop,
+		signal,
+	);
+	if (!response.ok) {
+		const detail = detailOf(answer);
+		throw new OidcError(
+			'revoke-failed',
+			`The revocation endpoint answered ${response.status}${detail ? ` (${detail})` : ''}.`,
+		);
+	}
 }
 
 /** POST the authorization request to the pushed authorization request endpoint (RFC 9126): the `request_uri` to redirect with. */

@@ -31,6 +31,7 @@ interface Stub {
 	requirePar: boolean;
 	parEndpoint: boolean;
 	parRefuses: boolean;
+	revocation: boolean;
 	/** The server answers use_dpop_nonce until a proof carries this nonce. */
 	dpopNonce: string | undefined;
 	tokenType: string;
@@ -48,6 +49,7 @@ function server(over: Partial<Stub> = {}) {
 		requirePar: false,
 		parEndpoint: true,
 		parRefuses: false,
+		revocation: false,
 		dpopNonce: undefined,
 		tokenType: 'Bearer',
 		resourceNonce: undefined,
@@ -98,6 +100,7 @@ function server(over: Partial<Stub> = {}) {
 				...(stub.parEndpoint && {
 					pushed_authorization_request_endpoint: `${ISSUER}/par`,
 				}),
+				...(stub.revocation && { revocation_endpoint: `${ISSUER}/revoke` }),
 				require_pushed_authorization_requests: stub.requirePar,
 				dpop_signing_alg_values_supported: ['ES256', 'EdDSA'],
 			});
@@ -121,6 +124,7 @@ function server(over: Partial<Stub> = {}) {
 				{ status: 201 },
 			);
 		}
+		if (pathname === '/revoke') return new Response(null, { status: 200 });
 		if (pathname === '/token') {
 			issued++;
 			const id = await new SignJWT({
@@ -300,6 +304,35 @@ describe('DPoP', () => {
 		);
 		expect(refresh.protectedHeader.jwk).toEqual(protectedHeader.jwk as object);
 		expect(user?.dpop).not.toBeNull();
+	});
+
+	test('logout revokes both tokens with a DPoP proof of the session key', async () => {
+		const { stub, handle } = server({ tokenType: 'DPoP', revocation: true });
+		const { oidc, cookie } = await signIn(stub, handle, {
+			dpop: {},
+			revokeOnLogout: true,
+		});
+		await oidc.logout(new Request(`${APP}/logout`, { headers: { cookie } }));
+		const revoked = stub.calls.filter((call) => call.path === '/revoke');
+		expect(revoked.map((call) => call.body.get('token_type_hint'))).toEqual([
+			'refresh_token',
+			'access_token',
+		]);
+		const [code] = tokenCalls(stub);
+		const first = await jwtVerify(
+			code?.headers['dpop'] as string,
+			EmbeddedJWK,
+			{ typ: 'dpop+jwt', currentDate: new Date(stub.clock) },
+		);
+		for (const call of revoked) {
+			const { payload, protectedHeader } = await jwtVerify(
+				call.headers['dpop'] as string,
+				EmbeddedJWK,
+				{ typ: 'dpop+jwt', currentDate: new Date(stub.clock) },
+			);
+			expect(payload['htu']).toBe(`${ISSUER}/revoke`);
+			expect(protectedHeader.jwk).toEqual(first.protectedHeader.jwk as object);
+		}
 	});
 
 	test('EdDSA is chosen by the option', async () => {

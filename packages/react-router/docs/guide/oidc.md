@@ -98,7 +98,7 @@ export async function loader({ request }: { request: Request }) {
 
 `OidcError.code` is one of `discovery-failed`, `missing-challenge`, `challenge-expired`,
 `provider-error`, `issuer-mismatch`, `state-mismatch`, `missing-code`,
-`token-exchange-failed`, `invalid-id-token`, `nonce-mismatch`, `refresh-failed`, `par-failed` or `token-cookie-too-large`;
+`token-exchange-failed`, `invalid-id-token`, `nonce-mismatch`, `refresh-failed`, `par-failed`, `revoke-failed` or `token-cookie-too-large`;
 [Troubleshooting](../troubleshooting.md#the-returned-state-is-not-the-one-this-sign-in-sent-and-the-other-oidcerror-messages-oidc)
 explains each.
 
@@ -111,6 +111,35 @@ redirect: it answers `null` for a signed-out visitor.
 import { oidc } from '~/oidc.server';
 export const action = ({ request }: { request: Request }) => oidc.logout(request);
 ```
+
+### Revoking the tokens at logout
+
+By default `logout` clears the cookie and ends the issuer's session, but the
+refresh token stays valid at the issuer: a copy of the cookie keeps refreshing
+until it expires. Set `revokeOnLogout: true` to revoke the tokens too (RFC 7009).
+When discovery has a `revocation_endpoint`, `logout` unseals the session and
+POSTs the refresh token (`token_type_hint=refresh_token`), then the access
+token (`token_type_hint=access_token`). The calls authenticate exactly like
+the token endpoint's (`client_secret_basic`, or `client_id` in the body for a
+public client) and carry a DPoP proof when `dpop` is on.
+
+```ts
+export const oidc = oidcClient({
+	// …
+	revokeOnLogout: true,
+	onRevokeError: (error) => console.warn('oidc revoke', error.code, error.message),
+});
+```
+
+A failure never blocks the sign-out: a network error, a non-2xx answer or a
+failed discovery is passed to `onRevokeError` (an `OidcError` with the code
+`revoke-failed`, or `discovery-failed`), then the cookie is cleared and the
+redirect sent. A revocation endpoint that does not answer is aborted after
+`revokeTimeoutMs` (3 seconds by default, both calls together; a positive
+finite number, else `oidcClient` throws) and reported the same way; the access token is then not attempted, so it stays valid at the
+issuer until it expires. Without a `revocation_endpoint`, or without a
+session cookie, nothing is called. A refresh token is revoked only when the session has one
+(`offline_access`).
 
 `requireOidcUser` throws a redirect to `signInPath` (`/sign-in` by default)
 with `?next=` set to the current path, through `safeNext`: a path of this site
@@ -136,6 +165,9 @@ only, never an absolute URL.
 | `tokenParams` | none | extra token request parameters, sent on the code exchange and on every refresh, e.g. `{ resource: 'https://api.example' }` (RFC 8707); the flow's own parameters win; `client_id` and `client_secret` are ignored |
 | `par` | `'auto'` | pushed authorization requests, see below |
 | `dpop` | off | `{ alg?: 'ES256' \| 'EdDSA' }` binds the tokens to a key, see below |
+| `revokeOnLogout` | `false` | revoke the refresh and access tokens at `logout`, see above |
+| `revokeTimeoutMs` | `3000` | the most `logout` waits for both revocations together; past it the call is aborted and reported |
+| `onRevokeError` | none | `(error: OidcError) => void`, called for each revocation failure at `logout` |
 | `fetch`, `now` | global `fetch`, `Date.now` | for tests |
 
 ## Pushed authorization requests (RFC 9126)
@@ -226,4 +258,5 @@ fake issuer also answers `pushed_authorization_request_endpoint` (a `201` with a
 - With `dpop`, the key is stored in the cookies, so a leaked cookie leaks the key
   too; DPoP still protects tokens that leak by another path (logs, a proxy).
 - There is no back-channel logout or session check; `logout` ends the local
-  session and the issuer's.
+  session and the issuer's, and revokes the tokens only with `revokeOnLogout`
+  (and an issuer that publishes a `revocation_endpoint`).

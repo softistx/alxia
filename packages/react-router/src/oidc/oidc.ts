@@ -20,6 +20,7 @@ import {
 	type TokenResponse,
 	tokenRequest,
 } from './flow';
+import { revokeTokens } from './revoke';
 import { randomToken, s256, sameText, sealer } from './seal';
 
 /** What `oidcClient` takes. */
@@ -75,6 +76,19 @@ export interface OidcOptions {
 	 * retried once with the nonce sent, and `OidcUser.dpop` signs the proofs of calls to a resource.
 	 */
 	readonly dpop?: { readonly alg?: DpopAlgorithm | undefined } | undefined;
+	/**
+	 * Revoke the refresh token and the access token at `logout` (RFC 7009). Off by default.
+	 * When on and discovery has a `revocation_endpoint`, `logout` POSTs the refresh token
+	 * (`token_type_hint=refresh_token`) then the access token (`token_type_hint=access_token`),
+	 * with the client's authentication and the DPoP proof of the token endpoint. A failure
+	 * (network error, non-2xx) never blocks the logout: the cookie is cleared and the redirect
+	 * sent, and the failure goes to `onRevokeError`.
+	 */
+	readonly revokeOnLogout?: boolean | undefined;
+	/** The most `logout` waits for the revocations, in ms, both together. 3000 by default. A stalled endpoint is aborted and reported as `revoke-failed`; the sign-out goes on. */
+	readonly revokeTimeoutMs?: number | undefined;
+	/** Called with each revocation failure at `logout` (an `OidcError` with code `revoke-failed`, or `discovery-failed`). Nothing by default. */
+	readonly onRevokeError?: ((error: OidcError) => void) | undefined;
 	/** The `fetch` used for discovery, the keys and the token endpoint; global `fetch` by default. */
 	readonly fetch?: Fetcher | undefined;
 	/** The clock, in ms; `Date.now` by default. */
@@ -105,7 +119,7 @@ export interface OidcClient {
 	oidcUser(request: Request): Promise<OidcUser | null>;
 	/** Like `oidcUser`, but throws a redirect to the sign-in route (with a safe `next`) when there is none. */
 	requireOidcUser(request: Request): Promise<OidcUser>;
-	/** Clears the token cookie and redirects to the issuer's `end_session_endpoint` (with `id_token_hint`), else to `postLogoutRedirectUri` or `/`. Call it from an action. */
+	/** Clears the token cookie (after revoking the tokens with `revokeOnLogout`) and redirects to the issuer's `end_session_endpoint` (with `id_token_hint`), else to `postLogoutRedirectUri` or `/`. Call it from an action. */
 	logout(request: Request): Promise<Response>;
 	/** The cookie names as sent, prefixes included. */
 	readonly names: { readonly session: string; readonly challenge: string };
@@ -245,6 +259,14 @@ export function oidcClient(options: OidcOptions): OidcClient {
 	const dpopAlg = options.dpop ? (options.dpop.alg ?? 'ES256') : undefined;
 	if (dpopAlg !== undefined && !['ES256', 'EdDSA'].includes(dpopAlg)) {
 		throw new TypeError("oidcClient(): dpop.alg must be 'ES256' or 'EdDSA'.");
+	}
+	if (
+		options.revokeTimeoutMs !== undefined &&
+		!(Number.isFinite(options.revokeTimeoutMs) && options.revokeTimeoutMs > 0)
+	) {
+		throw new TypeError(
+			'oidcClient(): revokeTimeoutMs must be a positive finite number of milliseconds.',
+		);
 	}
 	const nonces = nonceMemory();
 	const signing = (key: DpopKey | undefined) =>
@@ -558,11 +580,45 @@ export function oidcClient(options: OidcOptions): OidcClient {
 			}
 		},
 		async logout(request) {
+			const report = (error: OidcError): void => {
+				try {
+					options.onRevokeError?.(error);
+				} catch {
+					// A failing hook never blocks the logout.
+				}
+			};
 			const headers = new Headers({ 'Cache-Control': 'no-store' });
 			setCookie(headers, cookies.destroy());
 			const sealed = cookies.token(request);
 			const opened = sealed ? await tokenSeal.open(sealed) : null;
-			const document = await issuerApi.discover().catch(() => null);
+			const document = await issuerApi.discover().catch((cause) => {
+				if (options.revokeOnLogout) {
+					report(
+						new OidcError(
+							'discovery-failed',
+							'Discovery failed at logout, so the tokens were not revoked.',
+							undefined,
+							{ cause },
+						),
+					);
+				}
+				return null;
+			});
+			if (
+				options.revokeOnLogout &&
+				document?.revocation_endpoint &&
+				isStored(opened)
+			) {
+				await revokeTokens({
+					fetcher,
+					client,
+					endpoint: document.revocation_endpoint,
+					stored: opened,
+					signing,
+					timeoutMs: options.revokeTimeoutMs ?? 3000,
+					report,
+				});
+			}
 			const endpoint = document?.end_session_endpoint;
 			if (!endpoint) {
 				headers.set('Location', options.postLogoutRedirectUri ?? '/');

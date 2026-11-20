@@ -25,6 +25,9 @@ interface Fake {
 	endSession: boolean;
 	refreshFails: boolean;
 	refreshOmitsIdToken: boolean;
+	revocation: boolean;
+	revokeStatus: number;
+	revokeCalls: { auth: string | null; body: URLSearchParams }[];
 }
 
 /** An issuer in process: discovery, keys and a token endpoint. */
@@ -39,6 +42,9 @@ function issuer(over: Partial<Fake> = {}) {
 		endSession: true,
 		refreshFails: false,
 		refreshOmitsIdToken: false,
+		revocation: false,
+		revokeStatus: 200,
+		revokeCalls: [],
 		...over,
 	};
 	let issued = 0;
@@ -63,8 +69,17 @@ function issuer(over: Partial<Fake> = {}) {
 				authorization_endpoint: `${ISSUER}/authorize`,
 				token_endpoint: `${ISSUER}/token`,
 				jwks_uri: `${ISSUER}/jwks`,
+				...(fake.revocation && { revocation_endpoint: `${ISSUER}/revoke` }),
 				...(fake.endSession && { end_session_endpoint: `${ISSUER}/logout` }),
 			});
+		}
+		if (pathname === '/revoke') {
+			const headers = init?.headers as Record<string, string>;
+			fake.revokeCalls.push({
+				auth: headers['authorization'] ?? null,
+				body: new URLSearchParams(String(init?.body)),
+			});
+			return new Response(null, { status: fake.revokeStatus });
 		}
 		if (pathname === '/jwks') return Response.json({ keys: [jwk] });
 		if (pathname === '/token') {
@@ -551,6 +566,183 @@ describe('oidc logout', () => {
 			new Request(`${APP}/logout`, { headers: { cookie } }),
 		);
 		expect(response.headers.get('location')).toBe(`${APP}/bye`);
+	});
+});
+
+describe('oidc logout with revokeOnLogout', () => {
+	const out = (cookie: string) =>
+		new Request(`${APP}/logout`, { headers: { cookie } });
+
+	test('revokes the refresh token then the access token, with the token endpoint authentication', async () => {
+		const { fake, oidc, cookie } = await signedIn(
+			{ revocation: true },
+			{ revokeOnLogout: true },
+		);
+		const response = await oidc.logout(out(cookie));
+		expect(fake.revokeCalls.map((c) => c.body.get('token_type_hint'))).toEqual([
+			'refresh_token',
+			'access_token',
+		]);
+		expect(fake.revokeCalls.map((c) => c.body.get('token'))).toEqual([
+			'refresh-1',
+			'access-1',
+		]);
+		for (const call of fake.revokeCalls) {
+			expect(call.auth).toBe(`Basic ${btoa('app:s3cret%2F%2B')}`);
+		}
+		expect(response.headers.get('location')).toStartWith(`${ISSUER}/logout`);
+		expect(response.headers.getSetCookie()[0]).toMatch(/Max-Age=0/);
+	});
+
+	test('a public client sends client_id in the body', async () => {
+		const { fake, oidc, cookie } = await signedIn(
+			{ revocation: true },
+			{ revokeOnLogout: true, clientSecret: undefined },
+		);
+		await oidc.logout(out(cookie));
+		expect(fake.revokeCalls[0]?.auth).toBeNull();
+		expect(fake.revokeCalls[0]?.body.get('client_id')).toBe('app');
+	});
+
+	test('a failed revoke still logs the user out and is reported', async () => {
+		const errors: OidcError[] = [];
+		const { fake, oidc, cookie } = await signedIn(
+			{ revocation: true, revokeStatus: 500 },
+			{ revokeOnLogout: true, onRevokeError: (e: OidcError) => errors.push(e) },
+		);
+		const response = await oidc.logout(out(cookie));
+		expect(fake.revokeCalls).toHaveLength(2);
+		expect(errors.map((e) => e.code)).toEqual([
+			'revoke-failed',
+			'revoke-failed',
+		]);
+		expect(response.status).toBe(302);
+		expect(response.headers.get('location')).toStartWith(`${ISSUER}/logout`);
+		expect(response.headers.getSetCookie()[0]).toMatch(/Max-Age=0/);
+	});
+
+	test('a network error on revoke still logs the user out', async () => {
+		const { fake, handle } = issuer({ revocation: true });
+		const errors: OidcError[] = [];
+		const oidc = relyingParty(
+			fake,
+			async (url, init) => {
+				if (url.endsWith('/revoke')) throw new TypeError('offline');
+				return handle(url, init);
+			},
+			{ revokeOnLogout: true, onRevokeError: (e: OidcError) => errors.push(e) },
+		);
+		const { target, challenge } = await startSignIn(oidc, fake);
+		const done = await oidc.callback(
+			callbackRequest(
+				`code=abc&state=${target.searchParams.get('state')}`,
+				challenge,
+			),
+		);
+		const response = await oidc.logout(out(cookieHeader(done)));
+		expect(errors).toHaveLength(2);
+		expect(response.headers.getSetCookie()[0]).toMatch(/Max-Age=0/);
+	});
+
+	test('a stalled revocation endpoint is aborted at revokeTimeoutMs and logout goes on', async () => {
+		const { fake, handle } = issuer({ revocation: true });
+		const errors: OidcError[] = [];
+		let stalled = 0;
+		const oidc = relyingParty(
+			fake,
+			(url, init) => {
+				if (!url.endsWith('/revoke')) return handle(url, init);
+				stalled++;
+				return new Promise<Response>((_, reject) =>
+					init?.signal?.addEventListener('abort', () =>
+						reject(init.signal?.reason),
+					),
+				);
+			},
+			{
+				revokeOnLogout: true,
+				revokeTimeoutMs: 50,
+				onRevokeError: (e: OidcError) => errors.push(e),
+			},
+		);
+		const { target, challenge } = await startSignIn(oidc, fake);
+		const done = await oidc.callback(
+			callbackRequest(
+				`code=abc&state=${target.searchParams.get('state')}`,
+				challenge,
+			),
+		);
+		const started = Date.now();
+		const response = await oidc.logout(out(cookieHeader(done)));
+		expect(Date.now() - started).toBeLessThan(1000);
+		expect(stalled).toBe(1);
+		expect(errors.map((e) => e.code)).toEqual(['revoke-failed']);
+		expect(response.headers.get('location')).toStartWith(`${ISSUER}/logout`);
+		expect(response.headers.getSetCookie()[0]).toMatch(/Max-Age=0/);
+	});
+
+	test('a fetcher that ignores the signal is cut at revokeTimeoutMs, and the access token is skipped', async () => {
+		const { fake, handle } = issuer({ revocation: true });
+		const errors: OidcError[] = [];
+		let calls = 0;
+		const oidc = relyingParty(
+			fake,
+			(url, init) => {
+				if (!url.endsWith('/revoke')) return handle(url, init);
+				calls++;
+				return new Promise<Response>(() => {});
+			},
+			{
+				revokeOnLogout: true,
+				revokeTimeoutMs: 50,
+				onRevokeError: (e: OidcError) => errors.push(e),
+			},
+		);
+		const { target, challenge } = await startSignIn(oidc, fake);
+		const done = await oidc.callback(
+			callbackRequest(
+				`code=abc&state=${target.searchParams.get('state')}`,
+				challenge,
+			),
+		);
+		const response = await oidc.logout(out(cookieHeader(done)));
+		expect(calls).toBe(1);
+		expect(errors.map((e) => e.code)).toEqual(['revoke-failed']);
+		expect(response.headers.getSetCookie()[0]).toMatch(/Max-Age=0/);
+	});
+
+	test('revokeTimeoutMs must be a positive finite number', () => {
+		const { fake, handle } = issuer();
+		for (const bad of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+			expect(() =>
+				relyingParty(fake, handle, { revokeTimeoutMs: bad }),
+			).toThrow(/revokeTimeoutMs/);
+		}
+	});
+
+	test('without a revocation_endpoint nothing is called', async () => {
+		const { fake, oidc, cookie } = await signedIn(
+			{ revocation: false },
+			{ revokeOnLogout: true },
+		);
+		const response = await oidc.logout(out(cookie));
+		expect(fake.revokeCalls).toHaveLength(0);
+		expect(response.headers.get('location')).toStartWith(`${ISSUER}/logout`);
+	});
+
+	test('off by default: the endpoint is not called', async () => {
+		const { fake, oidc, cookie } = await signedIn({ revocation: true });
+		await oidc.logout(out(cookie));
+		expect(fake.revokeCalls).toHaveLength(0);
+	});
+
+	test('without a session cookie nothing is revoked', async () => {
+		const { fake, oidc } = await signedIn(
+			{ revocation: true },
+			{ revokeOnLogout: true },
+		);
+		await oidc.logout(out(''));
+		expect(fake.revokeCalls).toHaveLength(0);
 	});
 });
 

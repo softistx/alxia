@@ -12,6 +12,7 @@ export type OidcErrorCode =
 	| 'nonce-mismatch'
 	| 'refresh-failed'
 	| 'par-failed'
+	| 'revoke-failed'
 	| 'token-cookie-too-large';
 
 /**
