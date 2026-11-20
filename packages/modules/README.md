@@ -92,7 +92,7 @@ rest of the package is plain TypeScript.
 | --- | --- |
 | `defineModule(definition)` | the manifest, frozen, with its literal type kept |
 | `resolveModules(list)` | checks the list and returns it in dependency order; throws `ModuleGraphError` |
-| `typeDefsOf`, `codesOf`, `permissionsOf`, `emitsOf`, `defaultGrantsOf`, `collectionsOf`, `coreCollectionsOf`, `migrationsOf`, `coreMigrationsOf`, `jobsOf`, `textsOf`, `resolversOf` | what the host reads from a resolved list |
+| `typeDefsOf`, `codesOf`, `permissionsOf`, `emitsOf`, `defaultGrantsOf`, `collectionsOf`, `coreCollectionsOf`, `migrationsOf`, `coreMigrationsOf`, `jobsOf`, `textsOf`, `resolversOf` | what the host reads from a resolved list (`resolversOf` needs the `resolvers` slot registered to pass to graxia without a cast) |
 | `assertBoundaries(registry, glob \| config, options)` | a test helper: throws listing every import that breaks the boundaries, with its rule (Bun only); `config` is `{ root, roots, layers, aliases }` |
 | `boundaryViolations(files, registry, options)`, `importsOf(text)` | the pure checker, and the import scanner it uses |
 | `assertJobQueues(jobs, hasQueue)` | throws `ModuleGraphError` `modules.job-without-queue` for each module whose jobs the host has no queue for, naming the module and its jobs; `hasQueue(module)` is the host's lookup |

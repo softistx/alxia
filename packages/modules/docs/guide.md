@@ -76,8 +76,8 @@ it, `ModuleMongo<Name>` accepts any name and any collection.
 
 ## Typing the opaque slots
 
-`collections`, `migrations` and a job's `scope` and `backoff.base` are opaque
-(`unknown`, `never`, `string`) because the host's layers define them. Type them
+`collections`, `migrations`, `resolvers` and a job's `scope` and `backoff.base`
+are opaque (`unknown`, `never`, `string`, `Readonly<Record<string, unknown>>`) because the host's layers define them. Type them
 once, in the same `Register` merge, and the manifests and the readers follow:
 
 ```ts
@@ -88,7 +88,7 @@ declare module '@alxia/modules' {
 		collection: CollectionConfig; // collections, coreCollections
 		scope: Scope; // what a job's run receives
 		duration: Duration; // a job's backoff.base
-		resolvers: Resolvers<Ctx>; // resolvers, e.g. graxia's resolver map
+		resolvers: Resolvers<Ctx>; // resolvers: graxia's resolver map (`import type { Resolvers } from '@graxia/core'`)
 	}
 }
 
@@ -104,7 +104,8 @@ the collections of the kernel modules the host registers too (for example
 `eventsModule`'s `_outbox` and `_inbox`), or their manifests stop compiling.
 
 Each key is optional and independent. A slot you do not register keeps its
-open type (`unknown`, `never` for `scope`, `string` for `duration`), so
+open type (`unknown`, `never` for `scope`, `string` for `duration`,
+`Readonly<Record<string, unknown>>` for `resolvers`), so
 existing code compiles unchanged. A registered slot is checked in
 `defineModule`: a migration or a duration of the wrong shape is a compile error.
 
@@ -113,7 +114,7 @@ existing code compiles unchanged. A registered slot is checked in
 | Reader | Returns |
 | --- | --- |
 | `typeDefsOf`, `codesOf` | the lists concatenated in order |
-| `resolversOf` | the resolver maps in order, modules without any left out: `createSchema()({ typeDefs, resolvers: resolversOf(modules) })` takes it as is |
+| `resolversOf` | the resolver maps in order, modules without any left out. With graxia's `Resolvers<Ctx>` registered as the `resolvers` slot (`import type { Resolvers } from '@graxia/core'`), `createSchema<Ctx>()({ typeDefs, resolvers: resolversOf(modules) })` takes it with no cast; unregistered it is `Readonly<Record<string, unknown>>[]`, which graxia refuses |
 | `permissionsOf` | every permission once |
 | `defaultGrantsOf` | permissions by role, merged across modules |
 | `collectionsOf`, `coreCollectionsOf` | collections by name |
