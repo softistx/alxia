@@ -3,19 +3,19 @@
 Each entry is headed by the text you see: a TypeScript error, an exception
 thrown when the app is built, or a response from the endpoint. Problems that
 show no message, or only the browser's, are under [Traps](#traps), by
-symptom.
+symptom. Coming from the Yoga-based releases, read
+[Migrating to graxia](migrating-to-graxia.md) first.
 
 **Install**
 
-- [`Cannot find package 'graphql-yoga' from '…/@alxia/graphql/dist/index.js'`](#cannot-find-package-graphql-yoga-from-alxiagraphqldistindexjs)
-- [`@alxia/graphql: graphql(app, { ws }) serves GraphQL over WebSocket with the optional peer graphql-ws, which is not installed: bun add graphql-ws`](#alxiagraphql-graphqlapp--ws--serves-graphql-over-websocket-with-the-optional-peer-graphql-ws-which-is-not-installed-bun-add-graphql-ws)
+- [`Cannot find package '@graxia/core' from '…/@alxia/graphql/dist/index.js'`](#cannot-find-package-graxiacore-from-alxiagraphqldistindexjs)
 
 **Types**
 
 - [`the schema's resolvers read a context the app does not build: missing …`](#the-schemas-resolvers-read-a-context-the-app-does-not-build-missing-)
-- [`Property 'viewer' does not exist on type '{ readonly '~error': "GraphQLContext needs the type of an app: GraphQLContext<typeof app>"; } & YogaInitialContext'`](#property-viewer-does-not-exist-on-type--readonly-error-graphqlcontext-needs-the-type-of-an-app-graphqlcontexttypeof-app---yogainitialcontext)
-- [`Property 'viewer' does not exist on type 'YogaInitialContext'`](#property-viewer-does-not-exist-on-type-yogainitialcontext)
-- [`Property 'query' does not exist on type 'YogaInitialContext & ServerContext<…>'`](#property-query-does-not-exist-on-type-yogainitialcontext--servercontext)
+- [`Property 'viewer' does not exist on type '{ readonly '~error': "GraphQLContext needs the type of an app: GraphQLContext<typeof app>"; } & GraphQLWsContext'`](#property-viewer-does-not-exist-on-type--readonly-error-graphqlcontext-needs-the-type-of-an-app-graphqlcontexttypeof-app---graphqlwscontext)
+- [`Property 'viewer' does not exist on type 'CoreContext'`](#property-viewer-does-not-exist-on-type-corecontext)
+- [`Property 'query' does not exist on type 'CoreContext & ServerContext<…>'`](#property-query-does-not-exist-on-type-corecontext--servercontext)
 - [`Type 'true' is not assignable to type 'GraphiQLOptions | GraphiQLOptionsFactory<…> | undefined'`](#type-true-is-not-assignable-to-type-graphiqloptions--graphiqloptionsfactory--undefined)
 - [`'graphqlEndpoint' does not exist in type 'GraphQLOptions<…>'`](#graphqlendpoint-does-not-exist-in-type-graphqloptions)
 - [``Type '"gql"' is not assignable to type '`/${string}`'``](#type-gql-is-not-assignable-to-type-string)
@@ -24,7 +24,7 @@ symptom.
 
 - [`TypeError: GET /graphql is declared twice`](#typeerror-get-graphql-is-declared-twice)
 - [`GraxiaConfigError: limits.bodyBytes must be a positive integer`](#graxiaconfigerror-limitsbodybytes-must-be-a-positive-integer)
-- [`TypeError: graphql(app, { ws: { keepAlive: 0 } }): keepAlive is the milliseconds between pings, a positive number, or false for none`](#typeerror-graphqlapp--ws--keepalive-0---keepalive-is-the-milliseconds-between-pings-a-positive-number-or-false-for-none)
+- [`TypeError: graphql(app, { ws: { keepAlive: 0 } }): keepAlive is the milliseconds between pings, a positive number up to 2147483647, or false for none`](#typeerror-graphqlapp--ws--keepalive-0---keepalive-is-the-milliseconds-between-pings-a-positive-number-up-to-2147483647-or-false-for-none)
 
 **Responses**
 
@@ -41,12 +41,13 @@ symptom.
 - [`Syntax Error: Document contains more than 15000 tokens. Parsing aborted.`](#syntax-error-document-contains-more-than-15000-tokens-parsing-aborted)
 - [`Syntax Error: Document is nested more than 1000 levels deep. Parsing aborted.`](#syntax-error-document-is-nested-more-than-1000-levels-deep-parsing-aborted)
 - [`Syntax Error: Document is nested too deeply to parse.`](#syntax-error-document-is-nested-too-deeply-to-parse)
-- [`{"errors":[{"message":"Must provide query string."}]}`](#errorsmessagemust-provide-query-string)
+- [`{"errors":[{"message":"Must provide a query string."}]}`](#errorsmessagemust-provide-a-query-string)
 - [`4406 Subprotocol not acceptable`](#4406-subprotocol-not-acceptable)
 
 **Traps**
 
 - [The endpoint answers without a guard declared after it](#the-endpoint-answers-without-a-guard-declared-after-it)
+- [graxia's parse, validate or resolver spans are missing](#graxias-parse-validate-or-resolver-spans-are-missing)
 - [The logger, CORS or secure headers miss the endpoint](#the-logger-cors-or-secure-headers-miss-the-endpoint)
 - [An anonymous request to a missing path is a 401](#an-anonymous-request-to-a-missing-path-is-a-401)
 - [A WebSocket client cannot connect: `Expected 101 status code`](#a-websocket-client-cannot-connect-expected-101-status-code)
@@ -57,40 +58,23 @@ symptom.
 
 ## Install
 
-### `Cannot find package 'graphql-yoga' from '…/@alxia/graphql/dist/index.js'`
+### `Cannot find package '@graxia/core' from '…/@alxia/graphql/dist/index.js'`
 
 **When:** importing `@alxia/graphql`, before any of your code runs. The same
-message names `graphql` when that one is missing; `tsc` reports either as
-`TS2307: Cannot find module 'graphql-yoga'`.
+message names `@graxia/graphiql` or `graphql` when that one is missing; `tsc`
+reports either as `TS2307: Cannot find module '@graxia/core'`.
 
-**Why:** `graphql-yoga` and `graphql` are peers: the package declares no
-dependency, so the app installs them.
-
-**Fix:**
-
-```sh
-bun add @alxia/graphql graphql-yoga graphql
-```
-
-With `graphql` 17, `graphql-yoga` must be 5.22 or later: an older Yoga
-declares `graphql ^15.2.0 || ^16.0.0`, and `bun install` warns about an
-incorrect peer. `bun add graphql-yoga@latest` updates it.
-
-### `@alxia/graphql: graphql(app, { ws }) serves GraphQL over WebSocket with the optional peer graphql-ws, which is not installed: bun add graphql-ws`
-
-**When:** a client opens a socket on an endpoint mounted with `ws` on. The
-upgrade is answered with a `500`, and the server logs this error; the
-client sees its socket fail to open (`Expected 101 status code` in Bun).
-
-**Why:** `graphql-ws` is an optional peer, loaded on the first upgrade: an
-app that leaves `ws` off never needs it, so it is not installed with
-`@alxia/graphql`.
+**Why:** `@graxia/core`, `@graxia/graphiql` and `graphql` are peers: the
+package declares no dependency, so the app installs them.
 
 **Fix:**
 
 ```sh
-bun add graphql-ws
+bun add @alxia/graphql @graxia/core @graxia/graphiql graphql
 ```
+
+`@graxia/core` must be 0.9 or later. After a move from Yoga,
+`bun remove graphql-yoga graphql-ws` ([Migrating to graxia](migrating-to-graxia.md)).
 
 ## CSRF
 
@@ -137,7 +121,7 @@ middlewares ([The typed context](guide/context.md)):
 
 ```ts
 const base = alxia().use(bearer({ jwt }));                       // adds user
-const schema = createSchema<GraphQLContext<typeof base>>({ … });
+const schema = createSchema<GraphQLContext<typeof base>>()({ … });
 const app = base.plugin((app) => graphql(app, { schema }));         // not alxia().plugin(…)
 ```
 
@@ -153,9 +137,9 @@ graphql(app, {
 });
 ```
 
-### `Property 'viewer' does not exist on type '{ readonly '~error': "GraphQLContext needs the type of an app: GraphQLContext<typeof app>"; } & YogaInitialContext'`
+### `Property 'viewer' does not exist on type '{ readonly '~error': "GraphQLContext needs the type of an app: GraphQLContext<typeof app>"; } & GraphQLWsContext'`
 
-**When:** a resolver of a schema typed `createSchema<GraphQLContext<X>>`
+**When:** a resolver of a schema typed `createSchema<GraphQLContext<X>>()`
 reads a field, and `X` is not an alxia app: a function returning one, a
 schema, a route. Passed to `graphql(app, { schema })` anyway, the schema is
 refused with `missing ~error`.
@@ -168,32 +152,32 @@ anything else, it is this message, and holds none of the app's fields.
 ```ts
 const makeApp = () => alxia().decorate({ users });
 const base = makeApp();
-createSchema<GraphQLContext<typeof base>>({ … });   // not GraphQLContext<typeof makeApp>
+createSchema<GraphQLContext<typeof base>>()({ … });   // not GraphQLContext<typeof makeApp>
 ```
 
-### `Property 'viewer' does not exist on type 'YogaInitialContext'`
+### `Property 'viewer' does not exist on type 'CoreContext'`
 
-**When:** a resolver of a schema created with `createSchema({ … })`, no type
+**When:** a resolver of a schema created with `createSchema()({ … })`, no type
 argument, reads what the app's middlewares add.
 
-**Why:** an untyped schema's context is Yoga's alone. The field is there at
+**Why:** an untyped schema's context is graxia's alone (`signal`). The field is there at
 runtime; its type is not.
 
 **Fix:**
 
 ```ts
-const schema = createSchema<GraphQLContext<typeof base>>({ … });
+const schema = createSchema<GraphQLContext<typeof base>>()({ … });
 ```
 
-### `Property 'query' does not exist on type 'YogaInitialContext & ServerContext<…>'`
+### `Property 'query' does not exist on type 'CoreContext & ServerContext<…>'`
 
 **When:** a resolver reads `query`, `headers`, `cookies`, `body`, `reply` or
 `redirect` from its context, as a route handler would.
 
 **Why:** those are the route's, and mean nothing to a resolver: the request
 is a GraphQL request, and a resolver answers a field, not the request.
-`params` is there, but it is Yoga's: the GraphQL `query`, `variables` and
-`operationName`.
+`params` is not there either: graxia no longer spreads the request, its
+params, headers or cookies into the context.
 
 **Fix:** read a header or a cookie from `request`, and set them on the
 response with `set`:
@@ -225,14 +209,14 @@ graphql(app, { schema, ide: false });
 
 ### `'graphqlEndpoint' does not exist in type 'GraphQLOptions<…>'`
 
-**When:** passing Yoga's `graphqlEndpoint`.
+**When:** passing `graphqlEndpoint`, Yoga's option.
 
 ```text
 error TS2353: Object literal may only specify known properties, and 'graphqlEndpoint' does not exist in type 'GraphQLOptions<…>'.
 ```
 
 **Why:** the endpoint is a route of the app, and its path is joined to the
-app's prefix; Yoga is told the result.
+app's prefix; graxia is told the result.
 
 **Fix:**
 
@@ -284,7 +268,7 @@ const fakeViewer = defineMiddleware((_ctx, next) => next({ viewer: { id: 'ada' }
 const testApp = base.fork().use(fakeViewer).plugin((app) => graphql(app, { schema }));
 ```
 
-### `TypeError: graphql(app, { ws: { keepAlive: 0 } }): keepAlive is the milliseconds between pings, a positive number, or false for none`
+### `TypeError: graphql(app, { ws: { keepAlive: 0 } }): keepAlive is the milliseconds between pings, a positive number up to 2147483647, or false for none`
 
 **When:** declaring `graphql(app, { ws: { keepAlive } })` with `0`, a
 negative number, `NaN` or `Infinity` — anything but a finite positive number; the message names the value given.
@@ -311,38 +295,6 @@ graxia checks where `graphql()` is declared.
 ```ts
 graphql(app, { schema, bodyLimit: 5 * 1024 * 1024 });
 ```
-
-### `TypeError: graphql(app, { maxTokens }): maxTokens is the most tokens a document may hold, a positive whole number, or false for none; got …`
-
-**When:** declaring `graphql(app, { maxTokens })` with `0`, a negative number,
-a fraction, `NaN` or a string; the message names the value given.
-
-**Why:** `maxTokens` is a count of tokens.
-
-**Fix:** a positive whole number, or `false` for no cap:
-
-```ts
-graphql(app, { schema, maxTokens: 30_000 });
-```
-
-### `TypeError: graphql(app, { parseCache, parserAndValidationCache }): give one: …`, `parseCache.maxBytes`, `parseCache.max` or `parseCache.ttl … a positive whole number`, or `parseCache is an object of cache sizes …`
-
-**When:** declaring `graphql()` with both `parseCache` and Yoga's
-`parserAndValidationCache`, or with a `parseCache.maxBytes`, `max` or `ttl`
-that is not a positive whole number, or with a `parseCache` that is neither
-an object nor `false` (`true`, `null`, a number, a string).
-
-**Why:** `parseCache` sizes alxia's bounded cache and
-`parserAndValidationCache` replaces it with yours, so the two cannot both
-apply.
-
-**Fix:** give one:
-
-```ts
-graphql(app, { schema, parseCache: { maxBytes: 16 * 1024 * 1024 } });
-```
-
-## Responses
 
 ### `graphqlExecutor runs queries and mutations, not a subscription.`
 
@@ -441,9 +393,9 @@ if (errors?.[0]?.extensions?.code === 'OPERATION_ABORTED') return;
 
 **When:** a query is answered with `GRAPHQL_PARSE_FAILED` (400 under
 `application/graphql-response+json`, 200 under `application/json`) and this
-message. graphql 16 words it `more that`, 17 `more than`.
+message.
 
-**Why:** a document may hold 15 000 tokens by default (`maxTokens`),
+**Why:** a document may hold 15 000 tokens by default (`limits.tokens`),
 so that no request makes the server parse and keep an unbounded one. A
 generated query or a screen with many inlined fragments can pass it; a
 client that worked before is refused.
@@ -453,7 +405,7 @@ off. Persisted operations keep clients from sending large documents at all
 ([Persisted operations](guide/production.md#persisted-operations-briefly)):
 
 ```ts
-graphql(app, { schema, maxTokens: 30_000 }); // or false
+graphql(app, { schema, limits: { tokens: 30_000 } }); // or false
 ```
 
 ### `Syntax Error: Document is nested more than 1000 levels deep. Parsing aborted.`
@@ -464,8 +416,8 @@ message. A document that overflowed the stack anyway has
 [its own entry](#syntax-error-document-is-nested-too-deeply-to-parse).
 
 **Why:** a document may nest 1 000 levels of `{`, `(` and `[` by default
-(`maxNesting`). graphql-js parses by recursion and overflows the stack a few
-thousand levels down, under `maxTokens`; without the limit that was a 500
+(`limits.nesting`). graphql-js parses by recursion and overflows the stack a few
+thousand levels down, under `limits.tokens`; without the limit that was a 500
 `Unexpected error.`, logged. A real query nests a dozen levels, so this is
 a hostile or generated document.
 
@@ -474,7 +426,7 @@ what your runtime's stack parses (several thousand levels: about 10 000 on
 Bun's main thread, fewer in a Worker), or turn it off:
 
 ```ts
-graphql(app, { schema, maxNesting: 2_000 }); // or false
+graphql(app, { schema, limits: { nesting: 2_000 } }); // or false
 ```
 
 ### `Syntax Error: Document is nested too deeply to parse.`
@@ -482,7 +434,7 @@ graphql(app, { schema, maxNesting: 2_000 }); // or false
 **When:** a query is answered with `GRAPHQL_PARSE_FAILED` and this message.
 
 **Why:** graphql-js parsed the document by recursion and the call stack
-overflowed, either because `maxNesting` is `false` or raised past what the
+overflowed, either because `limits.nesting` is `false` or raised past what the
 runtime parses. The stack is smaller in a Worker or under load than on Bun's
 main thread, so the depth that fails varies. The overflow is refused as any
 unparsable document is, never a 500.
@@ -492,39 +444,29 @@ document. If it is legitimate, keep the limit (the default is 1 000) or set
 one your runtime parses:
 
 ```ts
-graphql(app, { schema, maxNesting: 500 });
+graphql(app, { schema, limits: { nesting: 500 } });
 ```
-
-### `TypeError: graphql(app, { maxNesting }): maxNesting is the most levels of { ( [ a document may nest, a positive whole number, or false for none; got …`
-
-**When:** declaring `graphql(app, { maxNesting })` with `0`, a negative number,
-a fraction, `NaN` or a string.
-
-**Why:** `maxNesting` is a count of nesting levels.
-
-**Fix:** a positive whole number, or `false` for no limit.
 
 ### `200 {"errors":[{"message":"Unexpected error.", … "code":"INTERNAL_SERVER_ERROR"}}]}`
 
 **When:** a resolver throws an `Error`, or rejects.
 
-**Why:** Yoga masks errors by default, so a database message or a stack
-never reaches a client. The original error is logged by Yoga's logger,
-unless `logging` is `false`.
+**Why:** graxia masks errors by default, so a database message or a stack
+never reaches a client. The error carries a correlation id in
+`extensions.reference`; the original goes to `onUnexpected` (`console.error`
+by default, off in production).
 
-**Fix:** throw a `GraphQLError` for what the client should read; it passes
-unmasked, with its code and status
-([Errors](guide/yoga.md#errors)):
+**Fix:** throw `exposedError(code, message)` for what the client should read; it passes
+unmasked, with its code
+([Errors](guide/plugins.md#errors)):
 
 ```ts
-import { createGraphQLError } from 'graphql-yoga';
+import { exposedError } from '@graxia/core';
 
-throw createGraphQLError('Admins only', {
-	extensions: { code: 'FORBIDDEN', http: { status: 403 } },
-});
+throw exposedError('FORBIDDEN', 'Admins only');
 ```
 
-`maskedErrors: false` shows every message, for development only.
+`maskErrors: false` (or the deprecated `maskedErrors`) shows every message, for development only.
 
 ### `413 … "code":"BODY_TOO_LARGE"` on `POST /graphql`
 
@@ -596,11 +538,11 @@ extension other than `persistedQuery.sha256Hash` (its default, which
 **When:** a browser on another origin calls the endpoint; its preflight
 fails and the console reports a CORS error.
 
-**Why:** Yoga's CORS is off, and the app answers no `OPTIONS` without a
+**Why:** graxia has no CORS, and the app answers no `OPTIONS` without a
 CORS middleware.
 
 **Fix:** `@alxia/cors`, given to `use` first, for the whole app: it answers a
-preflight itself, before the router's 404 or 405 ([CORS](guide/yoga.md#cors)):
+preflight itself, before the router's 404 or 405 ([CORS](guide/plugins.md#cors)):
 
 ```ts
 import { cors } from '@alxia/cors';
@@ -613,9 +555,9 @@ const app = alxia()
 ### `405 {"errors":[{"message":"Can only perform a mutation operation from a POST request."}]}`
 
 **When:** a mutation sent as `GET /graphql?query=mutation …`. The body also
-carries `"extensions":{"code":"BAD_REQUEST"}`.
+carries `"extensions":{"code":"METHOD_NOT_ALLOWED"}`.
 
-**Why:** Yoga refuses mutations over `GET`, which a link or a cache could
+**Why:** graxia refuses mutations over `GET` (`METHOD_NOT_ALLOWED`), which a link or a cache could
 replay.
 
 **Fix:** send it as a `POST`:
@@ -636,7 +578,7 @@ request whose `Accept` allows only `text/html` (no `*/*`, no
 page is served — `ide: false`, or `ide: 'apollo-sandbox'` with a `?query=`
 in the URL. A browser sends `*/*` too, and gets JSON there.
 
-**Why:** a subscription is a stream of results: Yoga sends it only to a
+**Why:** a subscription is a stream of results: graxia sends it only to a
 client that accepts `text/event-stream`, and has no other representation
 to offer. Likewise, a result has no HTML representation: a client asking
 only for HTML, with no IDE page to serve it, gets nothing it accepts.
@@ -655,14 +597,14 @@ For a client that asks only for HTML, accept `application/json` (or
 `*/*`) where no IDE is served, or keep an IDE where one is wanted — see
 [GraphiQL and Apollo Sandbox](guide/ide.md).
 
-### `{"errors":[{"message":"Must provide query string."}]}`
+### `{"errors":[{"message":"Must provide a query string."}]}`
 
 **When:** a `GET` with no `query` parameter from a client that does not ask
 for HTML — or from a browser when `ide` is `false` — or a `POST` whose JSON
 body has no `query`. The body carries
-`"extensions":{"code":"BAD_REQUEST"}`.
+`"extensions":{"code":"QUERY_REQUIRED"}` (400).
 
-**Why:** the request reached Yoga, with nothing to run. A `GET` from a
+**Why:** the request reached graxia, with nothing to run. A `GET` from a
 browser gets the IDE page instead, unless `ide` is `false`; a client
 asking only for HTML gets a [`406`](#406-with-an-empty-body) where no page is
 served.
@@ -804,21 +746,17 @@ reports the WebSocket connection as failed.
 **Why:** `ws` is off, the default: the endpoint serves subscriptions over
 server-sent events, and never upgrades to a WebSocket. With `ws` on, the
 same message means the upgrade was answered otherwise: a guard's `401`, a
-`500` naming [the missing peer](#alxiagraphql-graphqlapp--ws--serves-graphql-over-websocket-with-the-optional-peer-graphql-ws-which-is-not-installed-bun-add-graphql-ws),
+`500` naming a missing `ws` runtime,
 or a socket `path` other than the one the client opens.
 
 **Fix:** serve WebSocket too ([GraphQL over WebSocket](guide/websockets.md)):
-
-```sh
-bun add graphql-ws
-```
 
 ```ts
 graphql(app, { schema, ws: true });
 ```
 
 Or leave `ws` off, and subscribe over SSE, with `Accept: text/event-stream`
-([Subscriptions](guide/yoga.md#subscriptions)), GraphiQL's protocol left at
+([Subscriptions](guide/plugins.md#subscriptions)), GraphiQL's protocol left at
 SSE:
 
 ```ts
@@ -831,7 +769,7 @@ graphql(app, { schema, graphiql: { subscriptionsProtocol: 'SSE' } });
 for a few seconds, on a real server: the client sees the connection reset at
 8 to 10 seconds, before any event. A spec using `app.request` never shows it.
 
-**Why:** Yoga pings an open stream every 12 seconds, but `Bun.serve` closes a
+**Why:** graxia pings an open stream every 12 seconds, but `Bun.serve` closes a
 connection idle for `idleTimeout` seconds, 10 by default, before the first
 ping. `server.timeout(request, 0)` called from a resolver does not change it
 for the stream.
@@ -855,7 +793,7 @@ reading, or keeps delivering after the viewer's session ended.
 and a check done once at connection is never repeated.
 
 **Fix:** wrap the source in `boundedStream` with `idleMs`, `totalMs` and a
-`check` ([guide](guide/yoga.md#bound-a-subscription)). A stream that ends at
+`check` ([guide](guide/plugins.md#bound-a-subscription)). A stream that ends at
 `idleMs` while pings still flow is expected: pings are not events of the
 source.
 
@@ -895,18 +833,15 @@ app.use(defaultPolicy); // before the endpoint, so it wraps it
 **When:** a server that receives many different large queries, such as
 generated ones or ones built with inline values, holds more and more memory.
 
-**Why:** Yoga's own parse cache keeps up to 1 024 documents, whatever their
-size, for an hour. `graphql()` replaces it with a cache bounded by weight
-(`parseCache`, 64 MiB by default) unless the app gives Yoga's
-`parserAndValidationCache`: then that cache is the app's to bound. Giving
-Yoga's `parserAndValidationCache` in any form, `{ validationCache: false }`
-included, brings back Yoga's unbounded least-recently-used cache.
+**Why:** graxia keeps parsed documents in a cache bounded by the number of
+entries (`caches.parse.max`, 1 024 by default) and their age (`ttlMs`), not by
+their size: a few thousand distinct large documents hold a lot of memory.
 
-**Fix:** lower `parseCache.maxBytes`, send variables instead of inline
-values so the documents repeat, or bound your own cache:
+**Fix:** lower `caches.parse.max`, send variables instead of inline values so
+the documents repeat, or turn the cache off:
 
 ```ts
-graphql(app, { schema, parseCache: { maxBytes: 16 * 1024 * 1024 } });
+graphql(app, { schema, caches: { parse: { max: 256, ttlMs: 10 * 60_000 } } }); // or caches: false
 ```
 
 ### GraphiQL is served in production
@@ -928,7 +863,7 @@ graphql(app, { schema, ide: false });
 ### GraphiQL does not open in development, or in a test
 
 **When:** a browser's `GET` at the endpoint gets a JSON result, or
-`Must provide query string.`, where GraphiQL used to open.
+`Must provide a query string.`, where GraphiQL used to open.
 
 **Why:** without `ide`, GraphiQL is served in the serving app's dev alone:
 `alxia({ dev })`, else `NODE_ENV=development`. An explicit `dev: false`

@@ -929,7 +929,7 @@ describe('persisted operations', () => {
 - [The typed context](../../packages/graphql/docs/guide/context.md):
   `GraphQLContext`, headers and cookies from a resolver, a token with
   `@alxia/jwt`
-- [Plugins and options](../../packages/graphql/docs/guide/yoga.md):
+- [Plugins and options](../../packages/graphql/docs/guide/plugins.md):
   masked errors, batching, subscriptions, depth limits, response caching
 - [Harden it for production](../../packages/graphql/docs/guide/production.md):
   the guide page of [section 7](#7-harden-it-for-production)

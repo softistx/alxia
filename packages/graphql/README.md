@@ -13,7 +13,7 @@ bun add -d typescript
 bun add @graxia/envelop @envelop/depth-limit # optional: Envelop plugins
 ```
 
-`@graxia/core` (`^0.8.0`), `@graxia/graphiql` (`^0.2.2`) and `graphql` (17.1 or later) are peers:
+`@graxia/core` (`^0.9.0`), `@graxia/graphiql` (`^0.2.3`) and `graphql` (17.1 or later) are peers:
 the package declares no dependency. `@graxia/graphiql` serves the IDE and is
 required. CSRF protection is graxia's default (on): a `GET` needs one of the
 `x-graphql-csrf`, `graphql-require-preflight`, `apollo-require-preflight` or
@@ -31,7 +31,7 @@ const base = alxia()
 	.decorate({ db })
 	.use(bearer({ jwt, schema: Claims }));        // every route after it needs a token
 
-const schema = createSchema<GraphQLContext<typeof base>>({
+const schema = createSchema<GraphQLContext<typeof base>>()({
 	typeDefs: /* GraphQL */ `type Query { me: String! }`,
 	resolvers: {
 		Query: { me: (_, __, { user, db }) => db.name(user.sub) }, // user and db typed
@@ -86,7 +86,7 @@ const createLoaders = () => ({
 });
 type Loaders = ReturnType<typeof createLoaders>;
 
-const schema = createSchema<GraphQLContext<typeof base, { loaders: Loaders }>>({
+const schema = createSchema<GraphQLContext<typeof base, { loaders: Loaders }>>()({
 	typeDefs,
 	resolvers: { Note: { author: (note: { authorId: string }, _, { loaders }) => loaders.user.load(note.authorId) } },
 });
@@ -246,7 +246,7 @@ const subscribe = (
 
 The stream ends cleanly when idle or old, throws when `check` throws, and
 releases the source as soon as the client leaves. See
-[the plugins and options guide](https://github.com/softistx/alxia/blob/develop/packages/graphql/docs/guide/yoga.md#bound-a-subscription).
+[the plugins and options guide](https://github.com/softistx/alxia/blob/develop/packages/graphql/docs/guide/plugins.md#bound-a-subscription).
 
 ## Limits
 

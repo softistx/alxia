@@ -1,13 +1,6 @@
 ---
-"@alxia/graphql": minor
+"@alxia/graphql": major
+"@alxia/create": patch
 ---
 
-BREAKING: `graphql()` and `graphqlExecutor()` run on `@graxia/core` instead of graphql-yoga. `@graxia/core` (^0.6.3), `@graxia/graphiql` (^0.2.0) and `graphql` (^17.1) are peers; `graphql-yoga` and `graphql-ws` are no longer used. `maxTokens`, `maxNesting` and `parseCache` still work, deprecated for `limits` and `caches`. `fieldRateLimit` and `limitFromStore` are re-exported from `@graxia/core`.
-
-Migration:
-
-- `logging`, `requestId` and `cors` are removed and throw a `TypeError` that names the fix. Unexpected failures go to graxia's `onUnexpected` (`console.error` by default, off when `NODE_ENV=production`); log requests with `@alxia/logger`; mount `@alxia/cors` before `graphql()`.
-- `renderSandbox`, `SANDBOX_POLICY` and `sameOrigin()` are removed. Use `ide: 'apollo-sandbox'` and graxia's `csrf` option: the header check is on by default (a `GET` needs a header such as `x-graphql-csrf`), and `csrf: { sameOrigin: true }` adds the origin check (off by default).
-- A WebSocket upgrade without a `graphql-transport-ws` subprotocol is answered 400, not closed with 4406. A binary frame closes the socket with 4400.
-- The default IDE is GraphiQL while the app is in dev (`alxia({ dev })`, else `NODE_ENV=development`); `ide: 'graphiql'` serves it everywhere and `graphiql: false` adds none.
-- `ws.keepAlive` must be a finite number from 1 to 2147483647, or `false`.
+`@alxia/graphql` runs on graxia (`@graxia/core` ^0.9.0) instead of graphql-yoga. A breaking release: the peers become `@graxia/core`, `@graxia/graphiql` (required) and, for Envelop plugins, `@graxia/envelop`; `graphql-yoga` and `graphql-ws` are no longer used. `createSchema` comes from `@graxia/core` and is curried (`createSchema<Ctx>()({ … })`), plugins are graxia's (`definePlugin`, or `fromEnvelop`), CSRF checks are on by default, `sameOrigin()`, `renderSandbox`, `logging`, `requestId` and `cors` are removed, and `maxTokens`, `maxNesting`, `parseCache` and `maskedErrors` are deprecated for `limits`, `caches` and `maskErrors`. An inherited `bodyLimit(0)` is now refused before any route is declared. Read [Migrating to graxia](https://github.com/softistx/alxia/blob/develop/packages/graphql/docs/migrating-to-graxia.md); the create template follows the new peers.

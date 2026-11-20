@@ -122,6 +122,7 @@ describe('graphqlExecutor', () => {
 		controller.abort();
 		const result = await pending;
 		expect(result.data).toBeUndefined();
+		expect(result.errors?.[0]?.message).toBe('The operation was aborted.');
 		expect(result.errors?.[0]?.extensions?.['code']).toBe('OPERATION_ABORTED');
 	});
 
@@ -132,6 +133,7 @@ describe('graphqlExecutor', () => {
 			{ signal: AbortSignal.abort() },
 		);
 		expect(result.data).toBeUndefined();
+		expect(result.errors?.[0]?.message).toBe('The operation was aborted.');
 		expect(result.errors?.[0]?.extensions?.['code']).toBe('OPERATION_ABORTED');
 	});
 

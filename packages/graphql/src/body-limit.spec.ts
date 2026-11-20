@@ -256,6 +256,14 @@ describe('graphql(), the bodyLimit option', () => {
 		}
 	});
 
+	test('an inherited bodyLimit(0) throws before any route is declared', () => {
+		const target = alxia().bodyLimit(0);
+		expect(() => graphql(target, { schema })).toThrow(
+			/limits\.bodyBytes must be a positive integer/,
+		);
+		expect(target.routes).toHaveLength(0);
+	});
+
 	test('a middleware declared after bodyLimit() runs for an oversized body, then graxia answers 413', async () => {
 		const seen: string[] = [];
 		const target = graphql(

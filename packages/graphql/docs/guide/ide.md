@@ -8,7 +8,7 @@ import { alxia } from '@alxia/core';
 import { graphql } from '@alxia/graphql';
 import { createSchema } from '@graxia/core';
 
-const schema = createSchema({
+const schema = createSchema()({
 	typeDefs: /* GraphQL */ `type Query { hello: String! }`,
 	resolvers: { Query: { hello: () => 'world' } },
 });

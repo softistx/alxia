@@ -13,9 +13,6 @@ Nothing in progress.
 
 ## Later
 
-- **Weighing validation results.** Yoga keeps the validation errors of a
-  cached document (up to about 100) outside the parse cache's weight, at
-  roughly 70 KB per document; the weight could count them.
 - **A configurable WebSocket message limit.** A `subscribe` message over the
   socket is bounded by Bun's `maxPayloadLength` (16 MiB by default), not by
   `bodyLimit`. A `ws` option would set the limit the way `bodyLimit` does
@@ -25,6 +22,7 @@ Nothing in progress.
 
 ### Unreleased
 
+- **Runs on graxia.** `@alxia/graphql` serves the endpoint with `@graxia/core` (0.9) instead of graphql-yoga: graxia's plugins (and Envelop's through `@graxia/envelop`), limits, caches, refusal codes, CSRF check, server-sent events and WebSocket, and `@graxia/graphiql` for the IDE. A breaking release: see [Migrating to graxia](migrating-to-graxia.md).
 - **Two temporary workarounds dropped.** graxia 0.8.0 ships `telemetry.operationSpans: false` (graxia#137) and hands a plugin the `serverContext` at validation (graxia#135), so `graphql()` sets `telemetry: { operationSpans: false }` and a validation failure over a socket reaches its observers natively; a throwing subscription source is seen by `onResultChunk` too (graxia#136).
 - **Body limit and refusal codes from graxia.** `bodyLimit` is graxia's `limits.bodyBytes`: a body past it is a `413` with `extensions.code: 'BODY_TOO_LARGE'`, a form or `application/graphql` body a `415 UNSUPPORTED_MEDIA_TYPE`, and every refusal graxia builds has a stable code (`GraxiaErrorCode` is re-exported as a type); `@graxia/core` `^0.8.0` is the peer floor ([guide](guide/production.md#cap-what-a-request-costs)).
 - **`sameOrigin`.** A Yoga plugin for a cookie-authenticated endpoint: a foreign `Origin` (`null` included) and a non-JSON `POST` are answered 403 `FORBIDDEN` before anything is parsed; `allow`, `json` and `refuse` tune it ([guide](guide/production.md#csrf-for-a-cookie-authenticated-api)).
