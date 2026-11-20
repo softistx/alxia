@@ -126,13 +126,9 @@ export const plugins = [fromEnvelop([useDepthLimit({ maxDepth: 8 })])];
 ```
 
 **Janus.** `useJanus()` was a Yoga plugin. Use `@softistx/janus-graphql`
-`^0.36.1` (or later) and its `/graxia` entry, `janusGraxia(options)`, in `plugins`.
+`^0.36.2` (or later) and its `/graxia` entry, `janusGraxia(options)`, in `plugins`.
 `fromEnvelop` refuses the old plugin at boot, since it relies on Yoga's
 `onResponse` hook; wrapping it is not a way around.
-
-<!-- Temporary, until nxgt-janus#1005 is released -->
-`@softistx/janus-graphql` 0.36.1 declares `@graxia/core ^0.9.0 || ^0.10.0`; on
-`@graxia/core` 0.11, expect a harmless peer warning until its next release.
 
 ```diff
 -import { useJanus } from '@softistx/janus-graphql';
