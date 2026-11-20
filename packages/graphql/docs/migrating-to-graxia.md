@@ -130,7 +130,7 @@ export const plugins = [fromEnvelop([useDepthLimit({ maxDepth: 8 })])];
 `fromEnvelop` refuses the old plugin at boot, since it relies on Yoga's
 `onResponse` hook; wrapping it is not a way around.
 
-<!-- Temporary, until the janus-graphql release that accepts @graxia/core ^0.10.0 -->
+<!-- Temporary, until nxgt-janus#1003 is released -->
 `@softistx/janus-graphql` 0.36.0 still declares `@graxia/core ^0.9.0`; expect a
 peer warning until its next release.
 
@@ -218,7 +218,7 @@ GraphiQL comes from `@graxia/graphiql`, a required peer; `ide`, `graphiql` and
 - `extensions.http.status` and `extensions.http.headers` on an error set the
   HTTP response again, as under Yoga (`@graxia/core` 0.10, graxia#147), for a
   single operation answered as plain JSON; a subscription that fails before
-  its first event is not covered yet
+  its first event is not covered yet (graxia#150)
   <!-- Temporary, until graxia#150 -->. `errorHttp: false` turns it off:
   the media type decides and `extensions` are untouched. The app's layers still
   answer an auth error before.
