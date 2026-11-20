@@ -655,7 +655,7 @@ without one (a chunked body), in graxia's JSON format whatever the app's
 `Content-Type` `415 UNSUPPORTED_MEDIA_TYPE`, a bad parameter `400
 PARAMS_INVALID`: each a stable `extensions.code` (graxia's
 [refusal codes](https://github.com/softistx/graxia/blob/develop/packages/core/docs/guide/http.md#refusal-codes)),
-and the parser's own error is never sent.
+and the parser's own error is never sent. Under `Accept: application/json` (the default) a 400 refusal is a `200`; `413`, `415`, `404`, `405` and `406` never change.
 
 ### CSRF for a cookie-authenticated API
 

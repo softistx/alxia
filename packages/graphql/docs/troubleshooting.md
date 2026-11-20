@@ -538,7 +538,7 @@ size at once and counts the stream otherwise, and the answer is
 in graxia's JSON format, whatever the app's `errors` option is, with the
 headers the plugins set. Core's own `bodyLimit()` counter does not run on the
 endpoint (it would make a chunked body past the limit an unreadable `400`).
-Nothing is logged, whatever the content type.
+Core's counter being off, the middlewares declared after `bodyLimit()` run for an oversized body before graxia answers the 413. Nothing is logged, whatever the content type.
 
 **Fix:** a client sends less, or the endpoint takes a larger limit, for an
 upload by `multipart` for example:

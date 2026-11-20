@@ -244,12 +244,33 @@ describe('graphql(), the bodyLimit option', () => {
 		expect((await send(target, blank(2 * MIB))).status).toBe(200);
 	});
 
-	test("an invalid option throws at declaration, in core's words", () => {
-		for (const bad of [-1, 1.5, Number.NaN]) {
-			expect(() => graphql(alxia(), { schema, bodyLimit: bad })).toThrow(
+	test("an invalid option throws graxia's GraxiaConfigError and leaves the app clean", async () => {
+		for (const bad of [-1, 0, 1.5, Number.NaN]) {
+			const target = alxia();
+			expect(() => graphql(target, { schema, bodyLimit: bad })).toThrow(
 				/limits\.bodyBytes must be a positive integer/,
 			);
+			expect(target.routes).toHaveLength(0);
+			const good = graphql(target, { schema, bodyLimit: LIMIT });
+			expect((await send(good, blank(2 * LIMIT))).status).toBe(413);
 		}
+	});
+
+	test('a middleware declared after bodyLimit() runs for an oversized body, then graxia answers 413', async () => {
+		const seen: string[] = [];
+		const target = graphql(
+			alxia()
+				.bodyLimit(LIMIT)
+				.use(async (_ctx, next) => {
+					seen.push('middleware');
+					return next();
+				}),
+			{ schema },
+		);
+		const response = await send(target, blank(2 * LIMIT));
+		expect(response.status).toBe(413);
+		expect(await codeOf(response)).toBe(TOO_LARGE);
+		expect(seen).toEqual(['middleware']);
 	});
 
 	test("a plugin app under a prefix keeps its own limit, not the outer app's", async () => {

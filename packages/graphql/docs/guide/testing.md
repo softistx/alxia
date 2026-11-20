@@ -38,7 +38,7 @@ const client = graphqlClient({ fetch: (request) => yoga.fetch(request) });
 
 | field | |
 | --- | --- |
-| `status` | the HTTP status: 200 for a GraphQL answer, errors included; 400 for a request graxia refuses under `application/graphql-response+json` (200 under `application/json`, the client's default), 401 or 403 from a guard or the CSRF check, 413 over a body limit (`BODY_TOO_LARGE`) |
+| `status` | the HTTP status: 200 for a GraphQL answer, errors included; 400 for a request graxia refuses under `application/graphql-response+json` (200 under `application/json`, the client's default), 401 or 403 from a guard or the CSRF check; a 413 over a body limit (`BODY_TOO_LARGE`) and a 415 are the same under either `Accept` |
 | `data`, `errors` | the JSON body's own, each unset when the body has none |
 | `response` | the `Response`, its body unread: `headers`, `ok` |
 

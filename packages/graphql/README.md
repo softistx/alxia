@@ -13,7 +13,7 @@ bun add -d typescript
 bun add @graxia/envelop @envelop/depth-limit # optional: Envelop plugins
 ```
 
-`@graxia/core`, `@graxia/graphiql` and `graphql` (17.1 or later) are peers:
+`@graxia/core` (`^0.7.0`, the first release with stable refusal codes), `@graxia/graphiql` and `graphql` (17.1 or later) are peers:
 the package declares no dependency. `@graxia/graphiql` serves the IDE and is
 required. CSRF protection is graxia's default (on): a `GET` needs one of the
 `x-graphql-csrf`, `graphql-require-preflight`, `apollo-require-preflight` or
@@ -269,7 +269,7 @@ builds before execution has a stable code (`UNSUPPORTED_MEDIA_TYPE` 415,
 `BODY_NOT_JSON` 400, `PARAMS_INVALID` 400, `NOT_ACCEPTABLE` 406…): match
 `errors[0].extensions.code`, never the message
 ([the table](https://github.com/softistx/graxia/blob/develop/packages/core/docs/guide/http.md#refusal-codes);
-`GraxiaErrorCode` is re-exported as a type). `bodyLimit` bounds a `POST`
+`GraxiaErrorCode` is re-exported as a type). Under `Accept: application/json` (the default) a 400 refusal is a `200`; `413`, `415`, `404`, `405` and `406` never change. `bodyLimit` bounds a `POST`
 alone: a WebSocket `subscribe` message is bounded by Bun's `maxPayloadLength`
 (16 MiB by default):
 

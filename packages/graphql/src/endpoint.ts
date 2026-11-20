@@ -1,4 +1,5 @@
 import type { Alxia } from '@alxia/core';
+import { GraxiaConfigError } from '@graxia/core';
 import type { graphqlSocket } from './ws';
 
 /** The body limit of a `POST` when neither the option nor the app gives one: 1 MiB. */
@@ -21,6 +22,8 @@ export interface Mounted {
  * `GET` and `POST` at `path` on `app`, and the WebSocket when `ws` is on.
  * `mount` receives the bytes graxia's `limits.bodyBytes` must hold: the
  * option, else the `bodyLimit()` the app declared before, else 1 MiB.
+ * A bad `bodyLimit` option throws before any route is declared, so the app
+ * stays as it was. The limit of an earlier `bodyLimit()` was checked by core.
  */
 export function declareEndpoint(
 	app: Alxia<never, string>,
@@ -28,6 +31,12 @@ export function declareEndpoint(
 	bodyLimit: number | undefined,
 	mount: (bodyBytes: number) => Mounted,
 ): void {
+	if (
+		bodyLimit !== undefined &&
+		!(Number.isInteger(bodyLimit) && bodyLimit > 0)
+	) {
+		throw new GraxiaConfigError('limits.bodyBytes must be a positive integer');
+	}
 	const route = app as unknown as {
 		get(path: string, handler: unknown): unknown;
 		post(path: string, ...rest: unknown[]): unknown;
@@ -37,7 +46,8 @@ export function declareEndpoint(
 	// The GET just declared has the POST's scope, so the limit an earlier
 	// `bodyLimit()` gave it is read from it: it is the one graxia enforces.
 	route.get(path, function graphql(ctx: never) {
-		return (mounted as Mounted).handler(ctx);
+		if (mounted === undefined) throw new Error('GraphQL endpoint not mounted');
+		return mounted.handler(ctx);
 	});
 	const inherited = app.routes.at(-1)?.bodyLimit;
 	mounted = mount(bodyLimit ?? inherited ?? DEFAULT_BODY_LIMIT);

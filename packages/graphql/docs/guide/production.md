@@ -291,6 +291,7 @@ JSON never costs more than the limit. The limit is graxia's `limits.bodyBytes`:
   read is `400 BODY_UNREADABLE`, and the parser's own error is never sent. The
   whole list is graxia's [refusal codes](https://github.com/softistx/graxia/blob/develop/packages/core/docs/guide/http.md#refusal-codes);
   the type of a code is `GraxiaErrorCode`, re-exported by `@alxia/graphql`.
+  Under `Accept: application/json` (the default) a 400 refusal is a `200`; `413`, `415`, `404`, `405` and `406` never change.
 - **No double counting.** Core's own counter never runs on the endpoint's
   `POST` (it would turn a chunked body past the limit into an unreadable
   `400`), so the middlewares declared after `bodyLimit()` run for an oversized
