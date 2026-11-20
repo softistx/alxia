@@ -134,7 +134,8 @@ export const oidc = oidcClient({
 A failure never blocks the sign-out: a network error, a non-2xx answer or a
 failed discovery is passed to `onRevokeError` (an `OidcError` with the code
 `revoke-failed`, or `discovery-failed`), then the cookie is cleared and the
-redirect sent. Without a `revocation_endpoint`, or without a session cookie,
+redirect sent. A revocation endpoint that does not answer is aborted after
+`revokeTimeoutMs` (3 seconds by default, both calls together) and reported the same way. Without a `revocation_endpoint`, or without a session cookie,
 nothing is called. A refresh token is revoked only when the session has one
 (`offline_access`).
 
@@ -163,6 +164,7 @@ only, never an absolute URL.
 | `par` | `'auto'` | pushed authorization requests, see below |
 | `dpop` | off | `{ alg?: 'ES256' \| 'EdDSA' }` binds the tokens to a key, see below |
 | `revokeOnLogout` | `false` | revoke the refresh and access tokens at `logout`, see above |
+| `revokeTimeoutMs` | `3000` | the most `logout` waits for both revocations together; past it the call is aborted and reported |
 | `onRevokeError` | none | `(error: OidcError) => void`, called for each revocation failure at `logout` |
 | `fetch`, `now` | global `fetch`, `Date.now` | for tests |
 

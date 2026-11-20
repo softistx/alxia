@@ -1692,7 +1692,7 @@ with `Authorization: DPoP` and a proof for it.
 
 `revokeOnLogout: true` makes `logout` also revoke the refresh and access tokens at the issuer's `revocation_endpoint`
 (RFC 7009, same client authentication and DPoP proof as the token endpoint); a failure never blocks the sign-out and goes
-to `onRevokeError(error)`:
+to `onRevokeError(error)`, and a stalled endpoint is aborted after `revokeTimeoutMs` (3000 ms):
 
 ```ts
 const oidc = oidcClient({ /* … */ revokeOnLogout: true, onRevokeError: (e) => console.warn(e.code) });
@@ -1975,7 +1975,7 @@ From `@alxia/react-router/oidc` (`react-router`, `/session`'s cookies and `jose`
 
 | export | |
 | --- | --- |
-| `oidcClient(options)`, `OidcOptions`, `OidcClient`, `OidcUser` | `{ signIn(request), callback(request), oidcUser(request), requireOidcUser(request), logout(request), names }`; `oidcUser` is `{ claims, accessToken, idToken, expiresAt, headers, dpop }`; options `par` (`'auto' \| 'always' \| 'never'`), `dpop` (`{ alg?: 'ES256' \| 'EdDSA' }`), `revokeOnLogout` and `onRevokeError` |
+| `oidcClient(options)`, `OidcOptions`, `OidcClient`, `OidcUser` | `{ signIn(request), callback(request), oidcUser(request), requireOidcUser(request), logout(request), names }`; `oidcUser` is `{ claims, accessToken, idToken, expiresAt, headers, dpop }`; options `par` (`'auto' \| 'always' \| 'never'`), `dpop` (`{ alg?: 'ES256' \| 'EdDSA' }`), `revokeOnLogout`, `revokeTimeoutMs` and `onRevokeError` |
 | `generateDpopKey(alg?)`, `signDpopProof(key, { method, url, accessToken?, nonce? })`, `DpopKey`, `DpopBinding`, `DpopAlgorithm`, `DpopProofInput` | DPoP proofs (RFC 9449) for code that keeps its own key; `OidcUser.dpop` is a `DpopBinding` (`thumbprint`, `proof`, `headers`, `fetch`) or `null` |
 | `OidcError`, `OidcErrorCode` | what `callback` throws: a `code` and the `headers` that clear the spent challenge |
 

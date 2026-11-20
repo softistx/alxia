@@ -17,10 +17,10 @@ import {
 	type Fetcher,
 	issuerClient,
 	pushRequest,
-	revokeRequest,
 	type TokenResponse,
 	tokenRequest,
 } from './flow';
+import { revokeTokens } from './revoke';
 import { randomToken, s256, sameText, sealer } from './seal';
 
 /** What `oidcClient` takes. */
@@ -85,6 +85,8 @@ export interface OidcOptions {
 	 * sent, and the failure goes to `onRevokeError`.
 	 */
 	readonly revokeOnLogout?: boolean | undefined;
+	/** The most `logout` waits for the revocations, in ms, both together. 3000 by default. A stalled endpoint is aborted and reported as `revoke-failed`; the sign-out goes on. */
+	readonly revokeTimeoutMs?: number | undefined;
 	/** Called with each revocation failure at `logout` (an `OidcError` with code `revoke-failed`, or `discovery-failed`). Nothing by default. */
 	readonly onRevokeError?: ((error: OidcError) => void) | undefined;
 	/** The `fetch` used for discovery, the keys and the token endpoint; global `fetch` by default. */
@@ -344,43 +346,6 @@ export function oidcClient(options: OidcOptions): OidcClient {
 		setCookie(headers, cookie);
 	}
 
-	const report = (error: OidcError): void => {
-		try {
-			options.onRevokeError?.(error);
-		} catch {
-			// A failing hook never blocks the logout.
-		}
-	};
-
-	/** Revoke the refresh token, then the access token; each failure is reported, none thrown. */
-	async function revoke(endpoint: string, stored: Stored): Promise<void> {
-		const tokens = [
-			...(stored.refreshToken
-				? ([[stored.refreshToken, 'refresh_token']] as const)
-				: []),
-			[stored.accessToken, 'access_token'] as const,
-		];
-		for (const [token, hint] of tokens) {
-			try {
-				await revokeRequest(
-					fetcher,
-					endpoint,
-					client,
-					{ token, token_type_hint: hint },
-					signing(stored.dpop),
-				);
-			} catch (error) {
-				report(
-					error instanceof OidcError
-						? error
-						: new OidcError('revoke-failed', 'Revocation failed.', undefined, {
-								cause: error,
-							}),
-				);
-			}
-		}
-	}
-
 	const toSignIn = (request: Request, headers: Headers): never => {
 		const url = new URL(request.url);
 		const next = safeNext(`${url.pathname}${url.search}`);
@@ -607,6 +572,13 @@ export function oidcClient(options: OidcOptions): OidcClient {
 			}
 		},
 		async logout(request) {
+			const report = (error: OidcError): void => {
+				try {
+					options.onRevokeError?.(error);
+				} catch {
+					// A failing hook never blocks the logout.
+				}
+			};
 			const headers = new Headers({ 'Cache-Control': 'no-store' });
 			setCookie(headers, cookies.destroy());
 			const sealed = cookies.token(request);
@@ -629,7 +601,15 @@ export function oidcClient(options: OidcOptions): OidcClient {
 				document?.revocation_endpoint &&
 				isStored(opened)
 			) {
-				await revoke(document.revocation_endpoint, opened);
+				await revokeTokens({
+					fetcher,
+					client,
+					endpoint: document.revocation_endpoint,
+					stored: opened,
+					signing,
+					timeoutMs: options.revokeTimeoutMs ?? 3000,
+					report,
+				});
 			}
 			const endpoint = document?.end_session_endpoint;
 			if (!endpoint) {

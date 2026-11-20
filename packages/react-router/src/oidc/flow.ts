@@ -231,6 +231,7 @@ async function postForm(
 	code: OidcErrorCode,
 	what: string,
 	dpop?: DpopSigning,
+	signal?: AbortSignal,
 ): Promise<{ response: Response; answer: unknown }> {
 	const body = new URLSearchParams(params);
 	const headers: Record<string, string> = {
@@ -261,6 +262,7 @@ async function postForm(
 				method: 'POST',
 				headers: sent,
 				body,
+				...(signal && { signal }),
 			});
 			const given = response.headers.get('dpop-nonce');
 			if (dpop && given) dpop.nonces.set(endpoint, given);
@@ -334,6 +336,7 @@ export async function revokeRequest(
 	client: Client,
 	params: { readonly token: string; readonly token_type_hint: string },
 	dpop?: DpopSigning,
+	signal?: AbortSignal,
 ): Promise<void> {
 	const { response, answer } = await postForm(
 		fetcher,
@@ -343,6 +346,7 @@ export async function revokeRequest(
 		'revoke-failed',
 		'revocation endpoint',
 		dpop,
+		signal,
 	);
 	if (!response.ok) {
 		const detail = detailOf(answer);

@@ -2334,7 +2334,7 @@ refused.
   `onRevokeError`, never thrown, and the user is signed out locally.
 - `revoke-failed`: reported to `onRevokeError` only, never thrown: `logout`
   with `revokeOnLogout: true` could not reach the issuer's
-  `revocation_endpoint` or got a non-2xx answer (`invalid_client`: the secret
+  `revocation_endpoint` got a non-2xx answer, or did not answer within `revokeTimeoutMs` (3000 ms by default) (`invalid_client`: the secret
   or authentication method; a 5xx: the issuer). The user is signed out locally
   all the same, but the refresh token may still be valid at the issuer until
   it expires: retry on the issuer's side, or check its revocation settings.
