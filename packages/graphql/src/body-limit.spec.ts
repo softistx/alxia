@@ -264,6 +264,40 @@ describe('graphql(), the bodyLimit option', () => {
 		expect(target.routes).toHaveLength(0);
 	});
 
+	test('in a group, a bad option throws before any route is declared', () => {
+		for (const bad of [-1, 0, 1.5, Number.NaN]) {
+			const parent = alxia();
+			const seen: (readonly unknown[])[] = [];
+			expect(() =>
+				parent.group('/api', (g) => {
+					try {
+						return graphql(g, { schema, bodyLimit: bad });
+					} finally {
+						seen.push(g.routes);
+					}
+				}),
+			).toThrow(/limits\.bodyBytes must be a positive integer/);
+			expect(seen[0]).toHaveLength(0);
+			expect(parent.routes).toHaveLength(0);
+		}
+	});
+
+	test('in a group, an inherited bodyLimit(0) throws before any route is declared', () => {
+		const parent = alxia().bodyLimit(0);
+		const seen: (readonly unknown[])[] = [];
+		expect(() =>
+			parent.group('/api', (g) => {
+				try {
+					return graphql(g, { schema });
+				} finally {
+					seen.push(g.routes);
+				}
+			}),
+		).toThrow(/limits\.bodyBytes must be a positive integer/);
+		expect(seen[0]).toHaveLength(0);
+		expect(parent.routes).toHaveLength(0);
+	});
+
 	test('a middleware declared after bodyLimit() runs for an oversized body, then graxia answers 413', async () => {
 		const seen: string[] = [];
 		const target = graphql(

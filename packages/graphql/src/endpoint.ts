@@ -32,31 +32,9 @@ export function declareEndpoint(
 	bodyLimit: number | undefined,
 	mount: (bodyBytes: number) => Mounted,
 ): void {
-	// The limit in force where the endpoint is declared is read from a route
-	// of a fork, so that nothing is declared on the app before it is checked.
-	// A group's app cannot be forked (it shares its parent's chain): its limit
-	// is read from the route declared on it, and the check comes after.
-	type Probe = {
-		get(path: string, handler: unknown): unknown;
-		routes: readonly { bodyLimit?: number }[];
-	};
-	let mounted: Mounted | undefined;
-	const handler = function graphql(ctx: never) {
-		if (mounted === undefined) throw new Error('GraphQL endpoint not mounted');
-		return mounted.handler(ctx);
-	};
-	let probe: Probe;
-	let declared = false;
-	try {
-		probe = app.fork() as unknown as Probe;
-	} catch (error) {
-		if (!(error instanceof TypeError)) throw error;
-		probe = app as unknown as Probe;
-		declared = true;
-	}
-	probe.get(path, declared ? handler : () => undefined);
-	const bodyBytes =
-		bodyLimit ?? probe.routes.at(-1)?.bodyLimit ?? DEFAULT_BODY_LIMIT;
+	// The explicit option first, then the limit the app already holds, both
+	// read before anything is declared on the app (a group's app included).
+	const bodyBytes = bodyLimit ?? app.bodyLimitInForce ?? DEFAULT_BODY_LIMIT;
 	if (!(Number.isInteger(bodyBytes) && bodyBytes > 0)) {
 		throw new GraxiaConfigError('limits.bodyBytes must be a positive integer');
 	}
@@ -65,7 +43,11 @@ export function declareEndpoint(
 		post(path: string, ...rest: unknown[]): unknown;
 		ws(path: string, ...rest: unknown[]): unknown;
 	};
-	if (!declared) route.get(path, handler);
+	let mounted: Mounted | undefined;
+	route.get(path, function graphql(ctx: never) {
+		if (mounted === undefined) throw new Error('GraphQL endpoint not mounted');
+		return mounted.handler(ctx);
+	});
 	mounted = mount(bodyBytes);
 	route.post(path, { bodyLimit: HOST_LIMIT_OFF }, mounted.handler);
 	if (mounted.socket !== undefined) {

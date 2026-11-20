@@ -27,9 +27,9 @@ const ALXIA_PACKAGES: readonly AlxiaPackage[] = [
  * must stay within, by the package they constrain: `typescript` is every
  * package's, `zod` is `@alxia/zod`'s, `react-router` and `vite` are
  * `@alxia/react-router`'s, `graphql`, `@graxia/core` and `@graxia/graphiql` are
- * `@alxia/graphql`'s (graxia's own `graphql` peer is the same range). `versions.spec.ts` checks each against the
- * package that declares it, so a widened peer fails there until it is
- * widened here too.
+ * `@alxia/graphql`'s (graxia's own `graphql` peer is the same range).
+ * `versions.spec.ts` checks each against the package that declares it, so a
+ * widened peer fails there until it is widened here too.
  */
 export const PEER_RANGES = {
 	typescript: '^6.0.3 || ^7.0.0',

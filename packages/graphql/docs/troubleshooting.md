@@ -10,6 +10,12 @@ symptom. Coming from the Yoga-based releases, read
 
 - [`Cannot find package '@graxia/core' from '…/@alxia/graphql/dist/index.js'`](#cannot-find-package-graxiacore-from-alxiagraphqldistindexjs)
 
+**CSRF**
+
+- [`CSRF_HEADER_REQUIRED`](#csrf_header_required)
+- [`sameOrigin` or `renderSandbox` is not exported](#sameorigin-or-rendersandbox-is-not-exported)
+- [`graphql(app, { logging })`, `requestId` or `cors` throws a `TypeError`](#graphqlapp--logging--requestid-or-cors-throws-a-typeerror)
+
 **Types**
 
 - [`the schema's resolvers read a context the app does not build: missing …`](#the-schemas-resolvers-read-a-context-the-app-does-not-build-missing-)
@@ -42,6 +48,7 @@ symptom. Coming from the Yoga-based releases, read
 - [`Syntax Error: Document is nested more than 1000 levels deep. Parsing aborted.`](#syntax-error-document-is-nested-more-than-1000-levels-deep-parsing-aborted)
 - [`Syntax Error: Document is nested too deeply to parse.`](#syntax-error-document-is-nested-too-deeply-to-parse)
 - [`{"errors":[{"message":"Must provide a query string."}]}`](#errorsmessagemust-provide-a-query-string)
+- [A WebSocket closes with 4400 after the first message](#a-websocket-closes-with-4400-after-the-first-message)
 - [`4406 Subprotocol not acceptable`](#4406-subprotocol-not-acceptable)
 
 **Traps**
@@ -616,6 +623,17 @@ await app.request(`/graphql?query=${encodeURIComponent('{ me }')}`, {
 	headers: { accept: 'application/json' },
 });
 ```
+
+### A WebSocket closes with 4400 after the first message
+
+**When:** a client sends `connection_init` or any message as a **binary** frame
+(a `Uint8Array`, a `Blob`); the socket closes at once with code `4400`.
+
+**Why:** graxia refuses binary frames: `graphql-transport-ws` messages are JSON
+text. Yoga's `graphql-ws` decoded a binary frame; graxia does not.
+
+**Fix:** send the message as a text frame: `socket.send(JSON.stringify(message))`.
+`graphql-ws`'s `createClient` already does.
 
 ### `4406 Subprotocol not acceptable`
 

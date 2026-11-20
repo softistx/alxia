@@ -5,12 +5,12 @@ GraphQL for [alxia](https://www.npmjs.com/package/@alxia/core), served by
 route like any other: behind the app's middlewares, guarded by its guards, its
 resolvers reading the context those middlewares built — typed, and checked.
 Graxia's plugin system is yours whole: `plugins` takes its hooks, and
-`@graxia/envelop` adapts an Envelop plugin.
+`@graxia/envelop` (install it yourself) adapts an Envelop plugin.
 
 ```sh
 bun add @alxia/graphql @graxia/core @graxia/graphiql graphql @alxia/core
 bun add -d typescript
-bun add @graxia/envelop @envelop/depth-limit # optional: Envelop plugins
+bun add @graxia/envelop @envelop/depth-limit # install yourself to use Envelop plugins
 ```
 
 `@graxia/core` (`^0.9.0`), `@graxia/graphiql` (`^0.2.3`) and `graphql` (17.1 or later) are peers:
@@ -406,7 +406,7 @@ See
 
 | export | |
 | --- | --- |
-| `graphql(app, options)` | the endpoint: `schema`, `path`, `ide`, `sandbox`, `ws`, `maxTokens`, `maxNesting`, `parseCache`, `bodyLimit`, and every `createGraxia` option |
+| `graphql(app, options)` | the endpoint: `schema`, `path`, `ide`, `sandbox`, `ws`, `limits`, `caches`, `csrf`, `maskErrors`, `bodyLimit`, and every `createGraxia` option (the older `maxTokens`, `maxNesting`, `parseCache` and `maskedErrors` still map, deprecated) |
 | `graphqlExecutor(options)` | `(request: { query, operationName?, variables? }, context, { signal? }?) => Promise<{ data?, errors? }>`: a query or mutation in process, through the options of `graphql()` without the route's (`path`, `ide`, `ws`, `bodyLimit`) |
 | `ExecutorRequest`, `ExecutorResult`, `ExecutorError`, `ExecutorCall`, `GraphQLExecutor`, `GraphQLExecutorOptions` | its types |
 | `GraphQLWsOptions` | `ws`'s options: `path`, `keepAlive` |

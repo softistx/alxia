@@ -29,7 +29,7 @@ bun add graphql@^17.1.0
 | `graphql-yoga` | `@graxia/core` `^0.9.0` |
 | `graphql-ws` (for `ws`) | nothing: graxia speaks `graphql-transport-ws` |
 | bundled GraphiQL of Yoga | `@graxia/graphiql` `^0.2.3` (required) |
-| Envelop plugins | `@graxia/envelop` `^0.1.3`, only if you use one |
+| Envelop plugins | not a peer: install `@graxia/envelop` yourself to use Envelop plugins |
 
 ```sh
 bun remove graphql-yoga graphql-ws
@@ -144,7 +144,12 @@ needs `x-graphql-csrf: 1`. `csrf: { sameOrigin: true }` adds a check of the
 dependencies (clients keep theirs). Subscriptions are also served over
 server-sent events by default, with a keep-alive every 12 seconds. A client
 that offers no subprotocol now gets an HTTP 400 at the upgrade. See
-[GraphQL over WebSocket](guide/websockets.md).
+[GraphQL over WebSocket](guide/websockets.md). Two more differences:
+
+- `ws: { keepAlive: 0 }` now throws a `TypeError`: write `keepAlive: false` for
+  no pings ([troubleshooting](troubleshooting.md#typeerror-graphqlapp--ws--keepalive-0---keepalive-is-the-milliseconds-between-pings-a-positive-number-up-to-2147483647-or-false-for-none)).
+- A binary frame is refused: the socket closes with `4400`, so send text
+  frames ([troubleshooting](troubleshooting.md#a-websocket-closes-with-4400-after-the-first-message)).
 
 ## IDE
 
@@ -171,7 +176,9 @@ See [Troubleshooting](troubleshooting.md).
 `graphqlExecutor(options)` and `graphqlClient(app)` keep their signatures. The
 executor runs the same graxia as the route, with the CSRF check off (there is
 no browser request to forge); a subscription is still answered
-`SUBSCRIPTION_NOT_SUPPORTED`. See [Running operations in process](guide/executor.md)
+`SUBSCRIPTION_NOT_SUPPORTED`. A call whose `signal` is aborted does not reject:
+it resolves to `{ errors: [{ message: 'The operation was aborted.', extensions: { code: 'OPERATION_ABORTED' } }] }`
+with no `data` ([troubleshooting](troubleshooting.md#the-operation-was-aborted-from-graphqlexecutor)). See [Running operations in process](guide/executor.md)
 and [Testing the endpoint](guide/testing.md).
 
 ## What stays the same
@@ -186,7 +193,7 @@ prefix, `GraphQLContext<typeof app>`, `oncePerRequest`, `freshPerMutation`,
 
 1. Move to `graphql@^17.1.0`.
 2. Swap the peers: remove `graphql-yoga` and `graphql-ws`, add `@graxia/core`,
-   `@graxia/graphiql` and, if needed, `@graxia/envelop`.
+   `@graxia/graphiql`; add `@graxia/envelop` only to use Envelop plugins.
 3. Import `createSchema` from `@graxia/core` and curry it: `createSchema<Ctx>()({ … })`.
 4. Annotate the `context` option's argument with `ServerContext`, and read the
    app's values from `serverContext`.
@@ -196,5 +203,7 @@ prefix, `GraphQLContext<typeof app>`, `oncePerRequest`, `freshPerMutation`,
 7. Replace `sameOrigin()`, `renderSandbox`, `logging`, `requestId` and `cors`.
 8. Send a CSRF header from every client that uses `GET` or a non-JSON `POST`.
 9. Match refusals by their code, not by Yoga's messages.
-10. Run the app's specs, then `graphqlClient` against a few refusals (an
+10. Write `ws: { keepAlive: false }` instead of `keepAlive: 0`, send text frames
+    over WebSocket, and read `OPERATION_ABORTED` from an aborted executor call.
+11. Run the app's specs, then `graphqlClient` against a few refusals (an
     oversized body, a mutation over `GET`, a missing header).

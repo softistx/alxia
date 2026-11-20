@@ -588,6 +588,7 @@ cap its own body below that limit:
 | `bodyLimit` in a route's options | that route, whatever `bodyLimit()` was called before it |
 | `app.bodyLimit(bytes)` | every route declared after it on the app, a group's included |
 | `group.bodyLimit(bytes)` inside a group | the group's routes declared after it, never the app's |
+| `app.bodyLimitInForce` | read-only: the `bodyLimit()` a route declared next would get, `undefined` when none; a group's app reports the one it inherits. It declares nothing |
 | a plugin's routes, given to `plugin` | their own limit only: the app's `bodyLimit()` never reaches them. A `bodyLimit()` the plugin calls applies to the app's routes declared after `plugin`, as its middlewares do |
 
 ```ts

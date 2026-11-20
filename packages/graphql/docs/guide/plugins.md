@@ -50,7 +50,7 @@ declared, with the fix in the message: `logging`, `requestId`, `cors` and
 
 `plugins` takes graxia's plugins, in the order they run
 ([graxia's plugin guide](https://github.com/softistx/graxia/blob/develop/packages/core/docs/guide/plugins.md)).
-An Envelop plugin goes through `fromEnvelop` from `@graxia/envelop`:
+An Envelop plugin goes through `fromEnvelop` from `@graxia/envelop`, which is not a peer: install `@graxia/envelop` yourself to use Envelop plugins.
 
 ```sh
 bun add @graxia/envelop @envelop/depth-limit

@@ -58,6 +58,11 @@ export class Scope {
 		this.#derive.push({ hook: this.#limitHook });
 	}
 
+	/** The `bodyLimit` in force for the routes declared next, none when no `bodyLimit()` was declared. */
+	get bodyLimitInForce(): number | undefined {
+		return this.#bodyLimit;
+	}
+
 	/** A group's scope: every hook of this one, which the group adds to apart. */
 	copy(): Scope {
 		const copy = new Scope();
