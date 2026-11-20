@@ -92,7 +92,7 @@ describe('graphql', () => {
 		});
 	});
 
-	test('a GET query, and Yoga plugins run', async () => {
+	test('a GET query, and graxia plugins run', async () => {
 		const before = executions;
 		const response = await app.request(
 			`/graphql?query=${encodeURIComponent('{ me }')}`,

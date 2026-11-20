@@ -3,7 +3,7 @@
 `graphqlExecutor(options)` runs a query or a mutation inside the process,
 without a route or a socket. Use it when the caller is not a browser: an MCP
 tool that serves GraphQL to a model, a background job, a script. It builds the
-same Yoga as `graphql()` from the same options, so the plugins, the token and
+same graxia as `graphql()` from the same options, so the plugins, the token and
 nesting limits, the parse cache and the masking of errors apply as they do on
 the route. The server context is the one you pass.
 
@@ -53,10 +53,11 @@ if (result.errors?.[0]?.extensions?.code === 'OPERATION_ABORTED') retryLater();
 
 ## Its options
 
-`schema`, `plugins`, `maskedErrors` (on by default), `maxTokens` (15 000),
-`maxNesting` (1 000), `parseCache` (64 MiB, 1 024 documents, one hour; `false`
-for none), `logging` and Yoga's other options. Not `path`, `ide`, `ws`, `bodyLimit` or
-`cors`: they belong to a route.
+`schema`, `plugins`, `maskErrors` (on by default), `limits` (`tokens` 15 000,
+`nesting` 1 000), `caches` (`parse`: 1 024 documents; `false` for none) and
+graxia's other options. Not `path`, `ide`, `ws`, `bodyLimit`, `csrf` or `cors`:
+they belong to a route. CSRF is off for the executor, since there is no
+browser request to forge, while the route has it on by default.
 
 ## What it does not do
 
@@ -69,4 +70,4 @@ for none), `logging` and Yoga's other options. Not `path`, `ide`, `ws`, `bodyLim
   whose code is `SUBSCRIPTION_NOT_SUPPORTED`.
 - Its parse cache is its own, apart from the route's.
 
-See also: [Yoga's plugins and options](yoga.md), [the typed context](context.md).
+See also: [Plugins and options](plugins.md), [the typed context](context.md).

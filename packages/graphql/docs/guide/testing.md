@@ -2,7 +2,7 @@
 
 `graphqlClient` sends an operation to an app's GraphQL endpoint in process,
 through `app.fetch`: no port, no server, and the whole chain in play (the
-app's middlewares, its body limit, Yoga's plugins). It is a helper for
+app's middlewares, its body limit, graxia's plugins). It is a helper for
 specs, so it lives in its own subpath, `@alxia/graphql/testing`: the main
 entry stays what an app ships, and a production bundle never carries it.
 
@@ -25,11 +25,11 @@ test('hello', async () => {
 ## What `app` can be
 
 `graphqlClient` calls `app.fetch(request)`, so `app` is an alxia app or anything
-with a `fetch(Request)` that answers a `Response`: a Yoga instance, a
+with a `fetch(Request)` that answers a `Response`: a graxia instance (`createGraxia`), a
 handler of your own, a stub.
 
 ```ts
-const client = graphqlClient({ fetch: (request) => yoga.fetch(request) });
+const client = graphqlClient({ fetch: (request) => graxia.fetch(request) });
 ```
 
 ## The result
@@ -118,7 +118,7 @@ A `GET` has no `Content-Type`.
 
 `persisted` is the hash of an operation the app registered. It is sent as
 Apollo's `extensions.persistedQuery: { version: 1, sha256Hash }`, the shape
-`@graphql-yoga/plugin-persisted-operations` reads by default. With no
+graxia's persisted-operations plugin reads by default. With no
 document, only the hash is sent, so an app that allows nothing else
 (`allowArbitraryOperations: false`) can be tested; `TData` is yours to name,
 since nothing types it:

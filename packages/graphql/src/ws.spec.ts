@@ -3,7 +3,7 @@
  * client: a query, a mutation and a subscription's stream; the upgrade
  * behind the app's middlewares — a guard's 401 refusing the socket, what
  * it adds in each resolver's context — the client's `connectionParams`
- * there too, Yoga's plugins applied, errors kept in `errors[]`, and
+ * there too, graxia's plugins applied, errors kept in `errors[]`, and
  * server-sent events served beside it.
  */
 import { afterEach, describe, expect, test } from 'bun:test';
@@ -48,7 +48,7 @@ const schema = createSchema<GraphQLContext<ReturnType<typeof base>>>()({
 	},
 });
 
-/** A plugin of Yoga's, run on the socket's operations as on the endpoint's. */
+/** A graxia plugin, run on the socket's operations as on the endpoint's. */
 const tagging: GraxiaPlugin = {
 	name: 'tagging',
 	onContext: () => ({ tag: 'plugin' }),

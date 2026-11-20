@@ -13,9 +13,9 @@ bun add graphql-ws
 ```ts
 import { alxia } from '@alxia/core';
 import { graphql } from '@alxia/graphql';
-import { createSchema } from 'graphql-yoga';
+import { createSchema } from '@graxia/core';
 
-const schema = createSchema({
+const schema = createSchema()({
 	typeDefs: /* GraphQL */ `
 		type Query { hello: String! }
 		type Subscription { countdown(from: Int!): Int! }
@@ -73,7 +73,7 @@ the middlewares add is in every resolver's context, typed as over HTTP:
 ```ts
 import { alxia, defineMiddleware } from '@alxia/core';
 import { type GraphQLContext, graphql } from '@alxia/graphql';
-import { createSchema } from 'graphql-yoga';
+import { createSchema } from '@graxia/core';
 
 // A browser cannot set a header on a WebSocket: the token comes in the URL
 // or a cookie there. A server-side client can send `authorization`.
@@ -84,7 +84,7 @@ const viewer = defineMiddleware(({ url, reply }, next) => {
 
 const base = alxia().use(viewer);
 
-const schema = createSchema<GraphQLContext<typeof base>>({
+const schema = createSchema<GraphQLContext<typeof base>>()({
 	typeDefs: /* GraphQL */ `
 		type Query { me: String! }
 		type Subscription { countdown(from: Int!): Int! }
@@ -124,10 +124,10 @@ apply — masked errors, depth limits — and its
 
 ```ts
 import type { GraphQLContext } from '@alxia/graphql';
-import { createSchema } from 'graphql-yoga';
+import { createSchema } from '@graxia/core';
 import type { app } from './app';
 
-const schema = createSchema<GraphQLContext<typeof app>>({
+const schema = createSchema<GraphQLContext<typeof app>>()({
 	typeDefs: /* GraphQL */ 'type Query { device: String }',
 	resolvers: {
 		Query: {
@@ -310,7 +310,7 @@ test('a subscription over the socket', async () => {
 
 ## See also
 
-- [Yoga's plugins and options](yoga.md#subscriptions): subscriptions over
+- [Plugins and options](plugins.md#subscriptions): subscriptions over
   server-sent events, `createPubSub`.
 - [Mounting the endpoint](endpoint.md#errors-health-and-shutdown): the
   drain, health probes.

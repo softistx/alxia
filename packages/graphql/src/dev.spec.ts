@@ -1,6 +1,6 @@
 /**
  * A GraphQL app in dev: the route table names the endpoint, the 404 hint
- * points at it, and the dev error page leaves Yoga's own error handling
+ * points at it, and the dev error page leaves graxia's own error handling
  * alone — a resolver's error stays in `errors[]`, to a browser too.
  */
 import { describe, expect, spyOn, test } from 'bun:test';

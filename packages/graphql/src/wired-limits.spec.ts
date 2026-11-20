@@ -1,5 +1,5 @@
 /**
- * `maxTokens` and `maxNesting`, the options this package took from Yoga,
+ * `maxTokens` and `maxNesting`, the options this package took from the earlier releases,
  * reach graxia's `limits.tokens` and `limits.nesting`: a document past each
  * is answered with `GRAPHQL_PARSE_FAILED` before it runs, one inside it runs.
  */

@@ -1,7 +1,7 @@
 /**
  * The endpoint behind the app's middlewares: what one given to `use` adds
  * is in each resolver's context, typed; one that answers — a 401 — answers
- * before Yoga runs; and one that catches an error around `next()` answers
+ * before graxia runs; and one that catches an error around `next()` answers
  * for the endpoint too.
  */
 import { describe, expect, expectTypeOf, test } from 'bun:test';

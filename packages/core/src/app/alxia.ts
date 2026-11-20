@@ -117,6 +117,15 @@ export class Alxia<Ctx extends object = Empty, Prefix extends string = ''> {
 		return this.#state.routes;
 	}
 
+	/**
+	 * The `bodyLimit()` in force where the next route is declared (a group's
+	 * app sees the one it inherits), or `undefined` when none was declared.
+	 * Reads it without declaring a route.
+	 */
+	get bodyLimitInForce(): number | undefined {
+		return this.#state.scope.bodyLimitInForce;
+	}
+
 	/** Every socket route, in the order declared. */
 	get sockets(): readonly SocketDefinition[] {
 		return this.#state.sockets;

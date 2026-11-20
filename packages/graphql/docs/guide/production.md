@@ -8,7 +8,7 @@ attacker. Seven points, each a few lines, from the
 whose files they are (`src/context.ts` holds the base, which each app builds on with `base.fork()`). Add the packages the snippets use:
 
 ```sh
-bun add @alxia/rate-limit @envelop/depth-limit
+bun add @alxia/rate-limit
 ```
 
 ## Rate limit the endpoint
@@ -132,60 +132,47 @@ What to know when you pick a limit:
 
 ## Limit depth and complexity
 
-`useDepthLimit` from `@envelop/depth-limit` refuses a document nested deeper
-than `maxDepth` before it executes
-([Yoga's plugins](yoga.md#plugins) shows
-it beside the others). Depth is one dimension: aliases, list sizes and
-fragments multiply the work at a depth that is allowed, so give every list
-argument a maximum in the schema, and add a cost plugin when a client
-may write its own documents.
+graxia refuses a document before it executes when it nests deeper than
+`limits.depth` (12 by default), uses more than `limits.aliases` aliases (30),
+`limits.directives` directives (50) or `limits.rootFields` root fields (20), or
+costs more than `limits.cost.max` (5 000). All are on by default; size them
+from your own clients' largest legitimate operation. Depth is one dimension:
+aliases, list sizes and fragments multiply the work at a depth that is
+allowed, so give every list argument a maximum in the schema.
 
 ```ts
 // file: src/depth.ts
-import { useDepthLimit } from '@envelop/depth-limit';
-
-// A document nested deeper than `maxDepth` is refused at validation, before
-// a resolver runs: a 200 with `errors`, GraphQL's own format.
-export const depthLimit = (maxDepth: number) => useDepthLimit({ maxDepth });
+// A document past a limit is refused at validation, before a resolver runs:
+// a 400 whose error carries `extensions.limit` and `extensions.fix`.
+export const operationLimits = { depth: 8, aliases: 10, rootFields: 10 };
 ```
 
-## Introspection off in production
+## Introspection and suggestions off in production
 
 Introspection hands anyone the whole schema, the fields you meant to keep
-quiet included. GraphiQL needs it, so it follows the same switch: on in
-development, off everywhere else. `isDev(context)` is the `ide`'s own test
-(`alxia({ dev })`, else `NODE_ENV=development`), and the plugin adds
-graphql-js's rule that refuses `__schema` and `__type` otherwise.
-
-```ts
-// file: src/introspection.ts
-import { isDev } from '@alxia/core';
-import { NoSchemaIntrospectionCustomRule } from 'graphql';
-import type { Plugin } from 'graphql-yoga';
-
-export const introspectionOnlyInDev: Plugin = {
-	onValidate({ addValidationRule, context }) {
-		if (!isDev(context)) addValidationRule(NoSchemaIntrospectionCustomRule);
-	},
-};
-```
+quiet included, and "Did you mean…" hints leak field names from a typo. Both
+are on for development, where GraphiQL needs them, and off when
+`NODE_ENV=production`. Say so in the app, so it holds whatever the
+environment says: `introspection: false` and `suggestions: false` on
+`graphql()`.
 
 This hides the schema from a client that asks, not from one that guesses
-field names: it is not authorisation. Yoga's error suggestions ("Did you
-mean…") also leak names; the plugin `@escape.tech/graphql-armor-block-field-suggestions`
-removes them.
+field names: it is not authorisation.
 
 ## Masked errors
 
-Yoga masks errors by default (`maskedErrors: true`): an `Error` a resolver
-throws reaches the client as `Unexpected error.`, with its message and stack
-kept on the server. Leave it on. To tell the client something, throw a
-`GraphQLError`, whose message is shown, with an `extensions.code` the client
-can switch on; `extensions.http.status` puts the same refusal on the HTTP
-status too (the [layers of an auth error](https://github.com/softistx/alxia/blob/develop/docs/recipes/graphql-api.md#auth-errors-in-three-layers)).
+graxia always masks errors: an `Error` a resolver throws reaches the client
+as `Unexpected error.` with a correlation id (`extensions.reference`), and the
+original goes to `onUnexpected` on the server. Leave it so. To tell the client
+something, throw `exposedError(code, message)` from `@graxia/core`, or a
+`GraphQLError` (shown as it is, so never put a secret in its message), with an
+`extensions.code` the client can switch on. A status for the refusal is not
+read from an `http.status` extension: graxia answers by its own rules (the
+[layers of an auth error](https://github.com/softistx/alxia/blob/develop/docs/recipes/graphql-api.md#auth-errors-in-three-layers)).
 
 ```ts
 // file: src/errors.ts
+import { exposedError } from '@graxia/core';
 import { GraphQLError } from 'graphql';
 
 // What a client may read: a stable `code`, and a message meant for people.
@@ -193,14 +180,14 @@ export function invalid(message: string, field: string): GraphQLError {
 	return new GraphQLError(message, { extensions: { code: 'BAD_USER_INPUT', field } });
 }
 
-export function notFound(what: string): GraphQLError {
-	return new GraphQLError(`No ${what}`, { extensions: { code: 'NOT_FOUND', http: { status: 404 } } });
+export function notFound(what: string): Error {
+	return exposedError('NOT_FOUND', `No ${what}`);
 }
 ```
 
 ## Cap what a request costs
 
-Yoga parses a document before any resolver guard runs, and a parsed
+graxia parses a document before any resolver guard runs, and a parsed
 document stays in a cache. Both are bounded by default, by the document's
 **tokens**: the words, names and punctuation the parser reads. Measured on
 graphql 16 and 17, a parsed token costs between 178 and 509 bytes of heap
@@ -210,62 +197,48 @@ count of tokens is the weight, and 512 bytes per token the upper estimate: a
 document of 15 000 tokens parses to 7.7 MB at most (15 000 × 512 B); a
 measured heavy document of about 12 000 tokens weighs about 6 MB.
 
-The cache weighs a document as its tokens (comments included) × 512 B, plus
-4 B per source character, plus 32 B per source character of string literals
-with escapes (`\n`, `\u00e9`), whose value graphql 16 builds as a rope; or
-36 B per character in all when the document has no locations (`noLocation`),
-since nothing then tells where the strings are. A location-less document of
-1 MB weighs over 8 MiB and is not cached. The weight is an estimate by
-design, not an exact measure.
+The parse cache counts entries and age, not bytes: it keeps up to
+`caches.parse.max` documents (1 024) for `ttlMs` (one hour). A few thousand
+distinct large documents can therefore hold a lot of memory; lower `max`, or
+send variables so documents repeat.
 
-Yoga's validation results for a cached document (up to about 100 errors
-each) sit outside the weight, bounded at roughly 70 KB per document.
+`limits.tokens` does not count comments, yet a parsed document keeps all of
+them alive: a 750 KB body of `#` lines holds about 19.6 MB, which the body
+limit, not the token limit, bounds.
 
-`maxTokens` does not count comments, yet a
-parsed document keeps all of them alive: a 750 KB body of `#` lines holds
-about 19.6 MB (one `#` per line, `#\n`: each comment becomes a token the
-document keeps), so it weighs more than the cache keeps and is parsed again
-each time instead of cached.
-
-- **`maxTokens`, 15 000 by default** (Apollo Router's own limit). The
+- **`limits.tokens`, 15 000 by default** (Apollo Router's own limit; the
+  deprecated `maxTokens` still maps to it). The
   introspection query is 163 tokens and a large screen query with its
   fragments a few thousand, so a client written for a federated graph passes.
-  A longer one is
-  refused before it runs, as any document the parser cannot read is:
-  `GRAPHQL_PARSE_FAILED`, `Syntax Error: Document contains more than 15000
-  tokens. Parsing aborted.` (graphql 16 words it `more that`), HTTP 400 under
+  A longer one is refused before it runs, as any document the parser cannot
+  read is: `GRAPHQL_PARSE_FAILED`, `Syntax Error: Document contains more than
+  15000 tokens. Parsing aborted.`, HTTP 400 under
   `application/graphql-response+json` and 200 under `application/json`,
   never logged. It applies to `POST`, `GET`, each operation of a batch and
-  each operation over WebSocket. `maxTokens: false` turns it off; a plugin of
-  yours that sets its own parse function replaces it.
-- **`maxNesting`, 1 000 by default.** graphql-js parses by recursion, so a
-  document nested a few thousand levels deep (`{ a { a { …`, `[[[…`) overflows
-  the stack while it is still well under `maxTokens`, and would answer a 500
-  `Unexpected error.` and log it. alxia scans the source for the nesting of
-  `{`, `(` and `[` first, linearly and ignoring strings, block strings and
-  comments, and refuses a deeper document as `GRAPHQL_PARSE_FAILED`,
-  `Syntax Error: Document is nested more than 1000 levels deep. Parsing
-  aborted.`, with the same status and no log as `maxTokens`. A document that
-  overflows the stack anyway (`maxNesting: false`, or a limit raised too far)
-  is refused as `Syntax Error: Document is nested too deeply to parse.`
-  `maxNesting: false` turns the scan off; a real query nests a dozen levels.
-  It counts `{`, `(` and `[` together, arguments and lists included, so it
-  is not a selection-depth rule; use a validation rule for that
+  each operation over WebSocket. `limits: { tokens: false }` turns it off.
+- **`limits.nesting`, 1 000 by default** (the deprecated `maxNesting`). graphql-js
+  parses by recursion, so a document nested a few thousand levels deep
+  (`{ a { a { …`, `[[[…`) overflows the stack while it is still well under
+  the token limit. graxia scans the source for the nesting of `{`, `(` and `[`
+  first, linearly and ignoring strings, block strings and comments, and
+  refuses a deeper document as `GRAPHQL_PARSE_FAILED`, `Syntax Error:
+  Document is nested more than 1000 levels deep. Parsing aborted.`, with the
+  same status and no log as the token limit. A document that overflows the
+  stack anyway (nesting `false`, or a limit raised too far) is refused as
+  `Syntax Error: Document is nested too deeply to parse.` A real query nests a
+  dozen levels. It counts `{`, `(` and `[` together, arguments and lists
+  included, so it is not a selection-depth rule; use `limits.depth` for that
   ([Limit depth and complexity](#limit-depth-and-complexity)).
-- **`parseCache`**, a least-recently-used cache per endpoint, weighed in
-  bytes: `maxBytes` (64 MiB), `max` documents (1 024) and `ttl` (one hour).
-  A document heavier than an eighth of `maxBytes` is not kept and is parsed
-  again each time. Yoga's own cache holds up to 1 024 documents whatever their
-  size, which is gigabytes for distinct large queries. `parseCache: false`
-  keeps nothing. An app with its own cache store gives Yoga's
-  `parserAndValidationCache`, which replaces this one, and must bound it
-  too; giving both throws where `graphql()` is declared.
+- **`caches.parse`**, a least-recently-used cache per endpoint: `max`
+  documents (1 024) and `ttlMs` (one hour). `caches: false` keeps nothing.
+  A bad value of these options is not rejected where `graphql()` is declared
+  (only `bodyLimit` is); check them in review.
 
 ```ts
 graphql(app, {
 	schema,
 	limits: { tokens: 20_000 },
-	parseCache: { maxBytes: 32 * 1024 * 1024 },
+	caches: { parse: { max: 256 } },
 });
 ```
 
@@ -362,7 +335,7 @@ graphql(alxia(), { schema, trustedDocuments: { manifest, mode: 'strict' } });
 
 ## Together
 
-`maxTokens`, `maxNesting` and `parseCache` need no line here: their defaults apply. The
+`limits` and `caches` need no line here: their defaults apply. The
 `bodyLimit()` below is the app's own and is kept; without it the `POST` takes
 1 MiB.
 
@@ -371,8 +344,7 @@ graphql(alxia(), { schema, trustedDocuments: { manifest, mode: 'strict' } });
 import { logger } from '@alxia/logger';
 import { base } from './context';
 import { jsonOnly } from './csrf';
-import { depthLimit } from './depth';
-import { introspectionOnlyInDev } from './introspection';
+import { operationLimits } from './depth';
 import { limitTo } from './limits';
 import { createLoaders } from './loaders';
 import { schema } from './schema';
@@ -387,15 +359,16 @@ export const production = base.fork()
 		graphql(app, {
 			schema,
 			context: () => ({ loaders: createLoaders() }),
-			plugins: [depthLimit(8), introspectionOnlyInDev],
+			limits: operationLimits,
+			introspection: false,
+			suggestions: false,
 		}),
 	);
 ```
 
 The recipe's spec runs each point against this app and a small schema, in
 process: the 429 for a viewer and for an address (a batch of three counts
-once), a document too deep, introspection refused outside development and
-answering in it, a masked `Error` beside a `GraphQLError` with its
+once), a document too deep, introspection refused, a masked `Error` beside a `GraphQLError` with its
 extensions, the body limit, the CSRF header, the `415`, and a persisted
 hash running while an arbitrary document is refused
 ([the recipe](https://github.com/softistx/alxia/blob/develop/docs/recipes/graphql-api.md#7-harden-it-for-production)).
