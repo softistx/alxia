@@ -13,11 +13,11 @@ describe('linksOf', () => {
 	test('a name installed at two copies links the one of the package that takes it as a peer, whatever the order', () => {
 		// `@alxia/graphql` resolves `graphql` from its own node_modules: a doc that
 		// imported another copy would build its errors with a second `GraphQLError`
-		// class, which Yoga masks as INTERNAL_SERVER_ERROR.
+		// class, which graxia takes for an unexpected error and masks.
 		const installs = [
 			graphql('react-router', '17.0.2', false),
-			graphql('graphql', '16.14.2', true),
-			graphql('create', '16.14.2', false),
+			graphql('graphql', '17.1.0', true),
+			graphql('create', '17.1.0', false),
 		];
 		for (const order of [installs, [...installs].reverse()]) {
 			expect(linksOf(order).get('graphql')).toBe(
@@ -29,7 +29,7 @@ describe('linksOf', () => {
 	test('two peers on different copies are refused: no one app holds both', () => {
 		expect(() =>
 			linksOf([
-				graphql('graphql', '16.14.2', true),
+				graphql('graphql', '17.1.0', true),
 				graphql('i18n', '17.0.2', true),
 			]),
 		).toThrow(/graphql.*graphql, i18n/);
@@ -38,7 +38,7 @@ describe('linksOf', () => {
 	test('with no peer among them, the first package in name order wins', () => {
 		const installs = [
 			graphql('react-router', '17.0.2', false),
-			graphql('create', '16.14.2', false),
+			graphql('create', '17.1.0', false),
 		];
 		expect(linksOf(installs).get('graphql')).toBe(
 			'packages/create/node_modules/graphql',
@@ -50,8 +50,8 @@ describe('linksOf', () => {
 
 	test('one copy shared by several packages links once, the peer one', () => {
 		const links = linksOf([
-			graphql('graphql', '16.14.2', true),
-			graphql('create', '16.14.2', false),
+			graphql('graphql', '17.1.0', true),
+			graphql('create', '17.1.0', false),
 		]);
 		expect([...links]).toEqual([
 			['graphql', 'packages/graphql/node_modules/graphql'],

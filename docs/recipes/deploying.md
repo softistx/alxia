@@ -81,7 +81,7 @@ import it instead, and Bun bundles it:
 
 ```ts no-check
 import spec from '../openapi.yaml'; // an object: apiDocs({ spec })
-import typeDefs from '../schema.graphql' with { type: 'text' }; // a string, for Yoga
+import typeDefs from '../schema.graphql' with { type: 'text' }; // a string, for graxia's createSchema
 ```
 
 A dependency that cannot be bundled, a native addon, is named
