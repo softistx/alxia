@@ -17,6 +17,7 @@ import {
 	type Fetcher,
 	issuerClient,
 	pushRequest,
+	revokeRequest,
 	type TokenResponse,
 	tokenRequest,
 } from './flow';
@@ -75,6 +76,17 @@ export interface OidcOptions {
 	 * retried once with the nonce sent, and `OidcUser.dpop` signs the proofs of calls to a resource.
 	 */
 	readonly dpop?: { readonly alg?: DpopAlgorithm | undefined } | undefined;
+	/**
+	 * Revoke the refresh token and the access token at `logout` (RFC 7009). Off by default.
+	 * When on and discovery has a `revocation_endpoint`, `logout` POSTs the refresh token
+	 * (`token_type_hint=refresh_token`) then the access token (`token_type_hint=access_token`),
+	 * with the client's authentication and the DPoP proof of the token endpoint. A failure
+	 * (network error, non-2xx) never blocks the logout: the cookie is cleared and the redirect
+	 * sent, and the failure goes to `onRevokeError`.
+	 */
+	readonly revokeOnLogout?: boolean | undefined;
+	/** Called with each revocation failure at `logout` (an `OidcError` with code `revoke-failed`, or `discovery-failed`). Nothing by default. */
+	readonly onRevokeError?: ((error: OidcError) => void) | undefined;
 	/** The `fetch` used for discovery, the keys and the token endpoint; global `fetch` by default. */
 	readonly fetch?: Fetcher | undefined;
 	/** The clock, in ms; `Date.now` by default. */
@@ -105,7 +117,7 @@ export interface OidcClient {
 	oidcUser(request: Request): Promise<OidcUser | null>;
 	/** Like `oidcUser`, but throws a redirect to the sign-in route (with a safe `next`) when there is none. */
 	requireOidcUser(request: Request): Promise<OidcUser>;
-	/** Clears the token cookie and redirects to the issuer's `end_session_endpoint` (with `id_token_hint`), else to `postLogoutRedirectUri` or `/`. Call it from an action. */
+	/** Clears the token cookie (after revoking the tokens with `revokeOnLogout`) and redirects to the issuer's `end_session_endpoint` (with `id_token_hint`), else to `postLogoutRedirectUri` or `/`. Call it from an action. */
 	logout(request: Request): Promise<Response>;
 	/** The cookie names as sent, prefixes included. */
 	readonly names: { readonly session: string; readonly challenge: string };
@@ -330,6 +342,43 @@ export function oidcClient(options: OidcOptions): OidcClient {
 			);
 		}
 		setCookie(headers, cookie);
+	}
+
+	const report = (error: OidcError): void => {
+		try {
+			options.onRevokeError?.(error);
+		} catch {
+			// A failing hook never blocks the logout.
+		}
+	};
+
+	/** Revoke the refresh token, then the access token; each failure is reported, none thrown. */
+	async function revoke(endpoint: string, stored: Stored): Promise<void> {
+		const tokens = [
+			...(stored.refreshToken
+				? ([[stored.refreshToken, 'refresh_token']] as const)
+				: []),
+			[stored.accessToken, 'access_token'] as const,
+		];
+		for (const [token, hint] of tokens) {
+			try {
+				await revokeRequest(
+					fetcher,
+					endpoint,
+					client,
+					{ token, token_type_hint: hint },
+					signing(stored.dpop),
+				);
+			} catch (error) {
+				report(
+					error instanceof OidcError
+						? error
+						: new OidcError('revoke-failed', 'Revocation failed.', undefined, {
+								cause: error,
+							}),
+				);
+			}
+		}
 	}
 
 	const toSignIn = (request: Request, headers: Headers): never => {
@@ -562,7 +611,26 @@ export function oidcClient(options: OidcOptions): OidcClient {
 			setCookie(headers, cookies.destroy());
 			const sealed = cookies.token(request);
 			const opened = sealed ? await tokenSeal.open(sealed) : null;
-			const document = await issuerApi.discover().catch(() => null);
+			const document = await issuerApi.discover().catch((cause) => {
+				if (options.revokeOnLogout) {
+					report(
+						new OidcError(
+							'discovery-failed',
+							'Discovery failed at logout, so the tokens were not revoked.',
+							undefined,
+							{ cause },
+						),
+					);
+				}
+				return null;
+			});
+			if (
+				options.revokeOnLogout &&
+				document?.revocation_endpoint &&
+				isStored(opened)
+			) {
+				await revoke(document.revocation_endpoint, opened);
+			}
 			const endpoint = document?.end_session_endpoint;
 			if (!endpoint) {
 				headers.set('Location', options.postLogoutRedirectUri ?? '/');

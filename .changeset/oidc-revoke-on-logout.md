@@ -1,0 +1,5 @@
+---
+'@alxia/react-router': minor
+---
+
+`@alxia/react-router/oidc`: `oidcClient({ revokeOnLogout: true })` makes `logout` revoke the refresh token and the access token at the issuer's `revocation_endpoint` (RFC 7009), with the token endpoint's client authentication and DPoP proof. A failure never blocks the sign-out and goes to the new `onRevokeError` hook (`OidcError` code `revoke-failed`). Off by default.

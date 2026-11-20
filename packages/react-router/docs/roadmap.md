@@ -54,7 +54,8 @@ number on it. Every release, with each change it made, is in
   `logout`: authorization code with PKCE, state and nonce in a `__Host-`
   challenge cookie, discovery, the id token validated against the issuer's keys
   (`jose`, an optional peer), a sealed token cookie, a single-flight refresh
-  and RP-initiated logout. It also pushes the authorization request (`par`,
+  and RP-initiated logout, optionally revoking the refresh and access tokens
+  at logout (`revokeOnLogout`, RFC 7009). It also pushes the authorization request (`par`,
   RFC 9126) and binds tokens with DPoP (`dpop`, RFC 9449, with the
   `use_dpop_nonce` retry and `user.dpop` for calls to a resource). See the
   [OIDC guide](guide/oidc.md).
