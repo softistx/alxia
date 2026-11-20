@@ -14,7 +14,6 @@
  * client leaves.
  */
 import {
-	isOperationObserved,
 	type OperationOutcome,
 	reportOperation,
 	startOperation,
@@ -155,11 +154,7 @@ export function reportsOperations() {
 			reportOperation(contextValue as object, report);
 			const end = startOperation(contextValue as object, report);
 			return ({ result, setResult }) => {
-				if (
-					!isIncremental(result) ||
-					!isOperationObserved(contextValue as object)
-				)
-					return end(failed(result));
+				if (!isIncremental(result)) return end(failed(result));
 				// `@defer`/`@stream`: the operation lasts until its last payload, or
 				// until its client leaves.
 				const progress = {

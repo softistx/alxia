@@ -25,16 +25,6 @@ const OBSERVERS: unique symbol = Symbol.for('alxia.operation-observers');
 
 type Observed = { [OBSERVERS]?: OperationObserver[] };
 
-/**
- * Whether an observer has subscribed to the operations of the socket `ctx`
- * (`onOperation`): a plugin that would keep an operation open longer, such as
- * for an incremental response, does so only when someone is told. `false`
- * for a context that is not a socket's.
- */
-export function isOperationObserved(ctx: object): boolean {
-	return (socketRun(ctx)?.[OBSERVERS]?.length ?? 0) > 0;
-}
-
 /** The run of `ctx` when it is a socket's: an upgrade, then its socket's context. */
 function socketRun(ctx: object): Observed | undefined {
 	const run = runOf(ctx);

@@ -14,12 +14,32 @@ const events: string[] = [];
 
 const schema = createSchema()({
 	typeDefs: /* GraphQL */ `
-		type Query { user: User, letters: [String!]! }
+		type Query { user: User, letters: [String!]!, stuck: [String!]! }
 		type User { name: String!, slow: String, broken: String, hang: String }
 	`,
 	resolvers: {
 		Query: {
 			user: () => ({}),
+			stuck: () => {
+				let first = true;
+				return {
+					[Symbol.asyncIterator]() {
+						return this;
+					},
+					next() {
+						if (first) {
+							first = false;
+							return Promise.resolve({ done: false, value: 'a' });
+						}
+						// The second item never comes.
+						return new Promise<IteratorResult<string>>(() => {});
+					},
+					return() {
+						events.push('stuck-returned');
+						return Promise.resolve({ done: true, value: undefined });
+					},
+				};
+			},
 			letters: () => ({
 				async *[Symbol.asyncIterator]() {
 					for (const letter of ['a', 'b', 'c']) {
@@ -212,6 +232,21 @@ describe('an operation under @defer and @stream', () => {
 		await finished(client, '{ user { name ... @defer { slow } } }');
 		await Bun.sleep(30);
 		expect(ends).toEqual(['errors']);
+		await client.dispose();
+	});
+
+	test('a client that leaves while a streamed item is pending releases its source at once', async () => {
+		const { client, ends } = serve();
+		const stopStream = client.subscribe(
+			{ query: '{ stuck @stream(initialCount: 1) }' },
+			{ next: () => {}, error: () => {}, complete: () => {} },
+		);
+		await Bun.sleep(50);
+		expect(events).not.toContain('stuck-returned');
+		stopStream();
+		await Bun.sleep(100);
+		expect(events).toContain('stuck-returned');
+		expect(ends).toEqual(['ok']);
 		await client.dispose();
 	});
 });

@@ -384,9 +384,7 @@ app.ws('/rpc', {
   function told how it ended; `startOperation`'s end tells every one of
   them once, whatever calls it after.
 - With no observer, `startOperation` tells no one: a plugin calls it
-  whether or not a logger is there. `isOperationObserved(socket.data)` says
-  whether an observer subscribed, for a plugin that would hold an operation
-  open for longer (an incremental response) only when someone is told.
+  whether or not a logger is there.
 - An observer that throws is logged with `console.error` and skipped: the
   operation runs all the same.
 
