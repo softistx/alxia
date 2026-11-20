@@ -1,5 +1,11 @@
 # @alxia/env
 
+## 0.5.1
+
+### Patch Changes
+
+- [#888](https://github.com/softistx/alxia/pull/888) [`8df9e9f`](https://github.com/softistx/alxia/commit/8df9e9f978d118244b40bb9ada63d52fe7248a08) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Docs: the GraphQL mentions follow @alxia/graphql's move onto graxia.
+
 ## 0.5.0
 
 ### Minor Changes

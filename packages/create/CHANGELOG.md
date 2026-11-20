@@ -1,5 +1,11 @@
 # @alxia/create
 
+## 0.8.0
+
+### Minor Changes
+
+- [#888](https://github.com/softistx/alxia/pull/888) [`8df9e9f`](https://github.com/softistx/alxia/commit/8df9e9f978d118244b40bb9ada63d52fe7248a08) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The `graphql` template runs on `@graxia/core` `^0.9.0` and graphql `^17.1.0` in place of GraphQL Yoga, and lists `@graxia/graphiql` `^0.2.3`, the required peer of `@alxia/graphql` that serves the IDE: `createSchema<Context, Resolvers>()({ typeDefs, resolvers })` and `createPubSub` come from `@graxia/core`, and `graphql-yoga` is gone. `PEER_RANGES` moves `graphql` to `^17.1.0`, adds `@graxia/core` and `@graxia/graphiql` and drops `graphql-yoga`, so a new project is written within them.
+
 ## 0.7.3
 
 ### Patch Changes
