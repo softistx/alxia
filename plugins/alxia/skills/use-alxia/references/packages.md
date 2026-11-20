@@ -176,7 +176,7 @@ An event bus for an application on @softistx/mongo and @softistx/redis: events w
 GraphQL for alxia served by @graxia/core: its plugins, subscriptions over SSE or WebSocket and GraphiQL, behind the app's hooks, its resolvers reading the app's typed context
 
 - Entry points: `@alxia/graphql`, `@alxia/graphql/testing`
-- Peers: `@alxia/core` `^`, `graphql` `^17.1.0`, `typescript` `^6.0.3 || ^7.0.0`, `@graxia/core` `^0.10.0 || ^0.11.0 || ^0.12.0`, `@graxia/graphiql` `^0.2.4`
+- Peers: `@alxia/core` `^`, `graphql` `^17.1.0`, `typescript` `^6.0.3 || ^7.0.0`, `@graxia/core` `^0.10.0 || ^0.11.0 || ^0.12.0 || ^0.13.0`, `@graxia/graphiql` `^0.2.4`
 - Read first: `node_modules/@alxia/graphql/README.md` (its API section)
 - Shipped docs:
   - `node_modules/@alxia/graphql/docs/README.md`: @alxia/graphql documentation
