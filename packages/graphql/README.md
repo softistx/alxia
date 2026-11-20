@@ -260,8 +260,14 @@ arguments and lists included, so it is not a selection-depth rule; use a
 validation rule for that. The
 documents graxia parses are kept in a cache (`caches.parse`, or the
 deprecated `parseCache`; `caches: false` for none). A `POST` body may hold **1 MiB** (`bodyLimit`, graxia's `limits.bodyBytes`) unless the
-app declared its own `bodyLimit()` before `graphql()`, which is kept; a body
-past it is core's 413 and never reaches graxia. `bodyLimit` bounds a `POST`
+app declared its own `bodyLimit()` before `graphql()`, which graxia then
+enforces; a body past it is a `413` with `extensions.code: 'BODY_TOO_LARGE'`,
+declared by `Content-Length` or counted as it arrives. Every refusal graxia
+builds before execution has a stable code (`UNSUPPORTED_MEDIA_TYPE` 415,
+`BODY_NOT_JSON` 400, `PARAMS_INVALID` 400, `NOT_ACCEPTABLE` 406…): match
+`errors[0].extensions.code`, never the message
+([the table](https://github.com/softistx/graxia/blob/develop/packages/core/docs/guide/http.md#refusal-codes);
+`GraxiaErrorCode` is re-exported as a type). `bodyLimit` bounds a `POST`
 alone: a WebSocket `subscribe` message is bounded by Bun's `maxPayloadLength`
 (16 MiB by default):
 

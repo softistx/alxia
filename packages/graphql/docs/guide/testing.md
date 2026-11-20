@@ -38,12 +38,12 @@ const client = graphqlClient({ fetch: (request) => yoga.fetch(request) });
 
 | field | |
 | --- | --- |
-| `status` | the HTTP status: 200 for a GraphQL answer, errors included; 400 for a request Yoga refuses, 401 or 403 from a guard, 413 over a body limit |
+| `status` | the HTTP status: 200 for a GraphQL answer, errors included; 400 for a request graxia refuses under `application/graphql-response+json` (200 under `application/json`, the client's default), 401 or 403 from a guard or the CSRF check, 413 over a body limit (`BODY_TOO_LARGE`) |
 | `data`, `errors` | the JSON body's own, each unset when the body has none |
 | `response` | the `Response`, its body unread: `headers`, `ok` |
 
 A GraphQL error is an entry of `errors`, never a rejection. A body that is
-not JSON (a 413, a 404) leaves `data` and `errors` unset: read `status`.
+not JSON (a 404) leaves `data` and `errors` unset: read `status`. A graxia refusal such as a 413 is JSON: read `errors[0].extensions.code`.
 
 ## Headers
 

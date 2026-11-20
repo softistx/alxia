@@ -24,39 +24,37 @@ const serve = (errors?: 'problem') =>
 	});
 const app = serve();
 
+/** The `extensions.code` of graxia's refusal. */
+const codeOf = async (response: Response) =>
+	((await response.json()) as { errors: { extensions: { code: string } }[] })
+		.errors[0]?.extensions.code;
+const TOO_LARGE = 'BODY_TOO_LARGE';
+
 const query = (text: string) =>
 	JSON.stringify({ query: `{ echo(text: "${text}") }` });
-describe("graphql(), a body past core's bodyLimit", () => {
-	test("a Content-Length past the limit is core's 413", async () => {
+describe("graphql(), a body past graxia's limits.bodyBytes", () => {
+	test('a Content-Length past the limit is a 413 BODY_TOO_LARGE', async () => {
 		const response = await send(app, query('x'.repeat(2 * LIMIT)));
 		expect(response.status).toBe(413);
-		expect(await response.json()).toEqual({
-			error: 'content_too_large',
-			limit: LIMIT,
-		});
+		expect(await codeOf(response)).toBe(TOO_LARGE);
 	});
 
-	test.todo('a chunked body, with no Content-Length, is a 413 too (#868)', async () => {
+	test('a chunked body, with no Content-Length, is a 413 too', async () => {
 		const response = await send(
 			app,
 			chunked('{"query":"{ ping }"}', 8 * LIMIT),
 		);
 		expect(response.status).toBe(413);
-		expect(await response.text()).not.toContain('originalError');
+		const text = await response.text();
+		expect(text).toContain(TOO_LARGE);
+		expect(text).not.toContain('originalError');
 	});
 
-	test('errors: problem answers application/problem+json', async () => {
+	test("errors: 'problem' does not change graxia's refusal", async () => {
 		const response = await send(serve('problem'), query('x'.repeat(2 * LIMIT)));
 		expect(response.status).toBe(413);
-		expect(response.headers.get('content-type')).toContain(
-			'application/problem+json',
-		);
-		const problem = (await response.json()) as {
-			status: number;
-			limit: number;
-		};
-		expect(problem.status).toBe(413);
-		expect(problem.limit).toBe(LIMIT);
+		expect(response.headers.get('content-type')).toContain('application/json');
+		expect(await codeOf(response)).toBe(TOO_LARGE);
 	});
 
 	test('a batch past the limit is a 413', async () => {
@@ -137,39 +135,36 @@ describe('graphql(), the headers of a 413', () => {
 			plugins: [noStore],
 		});
 
-	test("a Content-Length past the limit is refused by core before the engine: none of the plugins' headers", async () => {
+	test("a Content-Length past the limit carries the plugins' headers", async () => {
 		const response = await send(marked(), query('x'.repeat(2 * LIMIT)));
 		expect(response.status).toBe(413);
-		expect(response.headers.get('cache-control')).toBeNull();
-		expect(await response.json()).toEqual({
-			error: 'content_too_large',
-			limit: LIMIT,
-		});
+		expect(response.headers.get('cache-control')).toBe('no-store');
+		expect(await codeOf(response)).toBe(TOO_LARGE);
 	});
 
-	test.todo('keep it on a chunked body too (#868)', async () => {
+	test('keep it on a chunked body too', async () => {
 		const response = await send(
 			marked(),
 			chunked('{"query":"{ ping }"}', 8 * LIMIT),
 		);
 		expect(response.status).toBe(413);
 		expect(response.headers.get('cache-control')).toBe('no-store');
+		expect(await codeOf(response)).toBe(TOO_LARGE);
 	});
 
-	test.todo("the body and content-type stay core's, problem+json included, on a chunked body (#868)", async () => {
+	test("a chunked body answers graxia's JSON refusal, under errors: 'problem' too", async () => {
 		const response = await send(
 			marked('problem'),
 			chunked('{"query":"{ ping }"}', 8 * LIMIT),
 		);
 		expect(response.status).toBe(413);
 		expect(response.headers.get('cache-control')).toBe('no-store');
-		expect(response.headers.get('content-type')).toContain(
-			'application/problem+json',
-		);
+		expect(response.headers.get('content-type')).toContain('application/json');
+		expect(await codeOf(response)).toBe(TOO_LARGE);
 	});
 
-	test.todo.each(['application/x-www-form-urlencoded', 'application/graphql'])(
-		"%s past the limit is core's 413 (#868)",
+	test.each(['application/x-www-form-urlencoded', 'application/graphql'])(
+		'%s is a 415 UNSUPPORTED_MEDIA_TYPE, whatever its size',
 		async (type) => {
 			const target = graphql(alxia().bodyLimit(LIMIT), {
 				schema,
@@ -177,30 +172,31 @@ describe('graphql(), the headers of a 413', () => {
 			});
 			const response = await target.request('/graphql', {
 				method: 'POST',
-				headers: { 'content-type': type },
+				headers: { 'content-type': type, 'x-graphql-csrf': '1' },
 				body: `query=${'x'.repeat(4 * LIMIT)}`,
 				duplex: 'half',
 			} as RequestInit);
-			expect(response.status).toBe(413);
+			expect(response.status).toBe(415);
 			expect(response.headers.get('cache-control')).toBe('no-store');
-			expect(await response.json()).toEqual({
-				error: 'content_too_large',
-				limit: LIMIT,
-			});
+			expect(await codeOf(response)).toBe('UNSUPPORTED_MEDIA_TYPE');
 		},
 	);
 
-	test.todo("a chunked form body is core's 413 too (#868)", async () => {
+	test('a chunked form body is a 415 UNSUPPORTED_MEDIA_TYPE too', async () => {
 		const target = graphql(alxia().bodyLimit(LIMIT), {
 			schema,
 		});
 		const response = await target.request('/graphql', {
 			method: 'POST',
-			headers: { 'content-type': 'application/x-www-form-urlencoded' },
+			headers: {
+				'content-type': 'application/x-www-form-urlencoded',
+				'x-graphql-csrf': '1',
+			},
 			body: chunked('query=', 8 * LIMIT),
 			duplex: 'half',
 		} as RequestInit);
-		expect(response.status).toBe(413);
+		expect(response.status).toBe(415);
+		expect(await codeOf(response)).toBe('UNSUPPORTED_MEDIA_TYPE');
 	});
 });
 
@@ -215,14 +211,11 @@ describe('graphql(), the bodyLimit option', () => {
 		expect(new TextEncoder().encode(over).length).toBeGreaterThan(MIB);
 		const refused = await send(target, over);
 		expect(refused.status).toBe(413);
-		expect(await refused.json()).toEqual({
-			error: 'content_too_large',
-			limit: MIB,
-		});
+		expect(await codeOf(refused)).toBe(TOO_LARGE);
 		expect((await send(target, blank(1024))).status).toBe(200);
 	});
 
-	test.todo('a bodyLimit() declared before graphql() is kept, not overridden (#868)', async () => {
+	test('a bodyLimit() declared before graphql() is kept, not overridden', async () => {
 		const small = graphql(alxia().bodyLimit(LIMIT), {
 			schema,
 		});
@@ -240,10 +233,7 @@ describe('graphql(), the bodyLimit option', () => {
 		});
 		const refused = await send(target, blank(2 * LIMIT));
 		expect(refused.status).toBe(413);
-		expect(await refused.json()).toEqual({
-			error: 'content_too_large',
-			limit: LIMIT,
-		});
+		expect(await codeOf(refused)).toBe(TOO_LARGE);
 	});
 
 	test('the option raises the default for uploads', async () => {
@@ -262,7 +252,7 @@ describe('graphql(), the bodyLimit option', () => {
 		}
 	});
 
-	test.todo("a plugin app under a prefix keeps its own limit, not the outer app's (#868)", async () => {
+	test("a plugin app under a prefix keeps its own limit, not the outer app's", async () => {
 		const post = (target: { request: typeof app.request }, body: string) =>
 			target.request('/api/graphql', {
 				method: 'POST',
@@ -288,7 +278,7 @@ describe('graphql(), the bodyLimit option', () => {
 });
 
 describe('graphql(), Vary and cookies on a counted 413 (a chunked body)', () => {
-	test.todo('a Vary the app set and one a plugin set are both kept (#868)', async () => {
+	test('a Vary the app set and one a plugin set are both kept', async () => {
 		const target = graphql(
 			alxia()
 				.bodyLimit(LIMIT)
@@ -320,7 +310,7 @@ describe('graphql(), Vary and cookies on a counted 413 (a chunked body)', () => 
 		expect(names).toContain('Origin');
 	});
 
-	test.todo("a plugin's set-cookie is appended, not lost (#868)", async () => {
+	test("a plugin's set-cookie is appended, not lost", async () => {
 		const target = graphql(
 			alxia()
 				.bodyLimit(LIMIT)

@@ -393,7 +393,7 @@ const app = base.fork().use(tracing).use(logger()).plugin((app) => graphql(app, 
 GraphQL's errors stay GraphQL's: they travel in `errors[]`, inside a 200, as
 the GraphQL over HTTP specification has it, and clients such as Apollo read
 the `code`. `errors: 'problem'` changes the HTTP layer around the endpoint
-alone: a 413, a 500 from a middleware, a 405.
+alone: a 500 from a middleware, a 405. A refusal graxia builds (a 413, a 415, a 400 for a bad body) keeps graxia's JSON format and its stable `extensions.code`.
 
 ### WebSocket clients
 
@@ -641,20 +641,21 @@ export function notFound(what: string): Error {
 ### Cap the body
 
 A `POST` of a megabyte of JSON costs a megabyte of memory. Core's
-`bodyLimit(bytes)` caps every route declared after it. A declared
-`Content-Length` over the limit is refused right where `bodyLimit()` stands,
-so the middlewares after it (an auth, a logger) never run for it; any other
-body is counted as it arrives, and reading stops at the limit. A query is a
-few kilobytes: 100 KiB is generous. A mutation that takes a file by
-`multipart` needs a larger limit on a route of its own.
+`bodyLimit(bytes)` before `graphql(...)` sets the limit, and graxia enforces it
+as its `limits.bodyBytes` (1 MiB without one; the endpoint's `bodyLimit` option
+wins). A declared `Content-Length` over it is refused before the read; any
+other body is counted as it arrives, and reading stops at the limit. A query is
+a few kilobytes: 100 KiB is generous. A mutation that takes a file by
+`multipart` needs a larger limit.
 
-Put the call before `graphql(...)`, as in [Together](#together). A client
-gets the 413 a plain route answers, in the app's error format
-(`application/problem+json` under `errors: 'problem'`), with a
-`Content-Length` or without one (a chunked body). A middleware that formats
-the 413 itself must stand before `bodyLimit()`. A body graxia cannot parse is
-its own 400, with a stable `extensions.code` (`BODY_NOT_JSON`, `PARAMS_INVALID`),
-and its parser's own error is never sent.
+Put the call before `graphql(...)`, as in [Together](#together). A client gets
+`413` with `extensions.code: 'BODY_TOO_LARGE'`, with a `Content-Length` or
+without one (a chunked body), in graxia's JSON format whatever the app's
+`errors` option says. A body that is not JSON is `400 BODY_NOT_JSON`, a wrong
+`Content-Type` `415 UNSUPPORTED_MEDIA_TYPE`, a bad parameter `400
+PARAMS_INVALID`: each a stable `extensions.code` (graxia's
+[refusal codes](https://github.com/softistx/graxia/blob/develop/packages/core/docs/guide/http.md#refusal-codes)),
+and the parser's own error is never sent.
 
 ### CSRF for a cookie-authenticated API
 
@@ -864,9 +865,10 @@ describe('errors', () => {
 });
 
 describe('the body, and CSRF', () => {
-	test.todo('a body past the limit is refused, and no operation runs (#868)', async () => {
-		const { status, data } = await client(production).query(`{ me { name } } # ${'x'.repeat(200 * 1024)}`);
-		expect(status).toBe(413); // core's answer, as on any route
+	test('a body past the limit is refused, and no operation runs', async () => {
+		const { status, data, errors } = await client(production).query(`{ me { name } } # ${'x'.repeat(200 * 1024)}`);
+		expect(status).toBe(413);
+		expect(errors?.[0]?.extensions?.code).toBe('BODY_TOO_LARGE');
 		expect(data).toBeUndefined();
 	});
 

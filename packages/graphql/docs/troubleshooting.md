@@ -23,7 +23,7 @@ symptom.
 **Startup**
 
 - [`TypeError: GET /graphql is declared twice`](#typeerror-get-graphql-is-declared-twice)
-- [`TypeError: POST /graphql: bodyLimit must be a whole number of bytes, 0 or more; got -1`](#typeerror-post-graphql-bodylimit-must-be-a-whole-number-of-bytes-0-or-more-got--1)
+- [`GraxiaConfigError: limits.bodyBytes must be a positive integer`](#graxiaconfigerror-limitsbodybytes-must-be-a-positive-integer)
 - [`TypeError: graphql(app, { ws: { keepAlive: 0 } }): keepAlive is the milliseconds between pings, a positive number, or false for none`](#typeerror-graphqlapp--ws--keepalive-0---keepalive-is-the-milliseconds-between-pings-a-positive-number-or-false-for-none)
 
 **Responses**
@@ -34,7 +34,8 @@ symptom.
 - [`405 {"error":"method_not_allowed"}` on `OPTIONS /graphql`](#405-errormethod_not_allowed-on-options-graphql)
 - [`405 {"errors":[{"message":"Can only perform a mutation operation from a POST request."}]}`](#405-errorsmessagecan-only-perform-a-mutation-operation-from-a-post-request)
 - [`406` with an empty body](#406-with-an-empty-body)
-- [`413 {"error":"content_too_large", …}`](#413-errorcontent_too_large--on-post-graphql)
+- [`413 … "code":"BODY_TOO_LARGE"` on `POST /graphql`](#413--codebody_too_large-on-post-graphql)
+- [`415 … "code":"UNSUPPORTED_MEDIA_TYPE"`](#415--codeunsupported_media_type)
 - [`graphqlExecutor runs queries and mutations, not a subscription.`](#graphqlexecutor-runs-queries-and-mutations-not-a-subscription)
 - [`Syntax Error: Document contains more than 15000 tokens. Parsing aborted.`](#syntax-error-document-contains-more-than-15000-tokens-parsing-aborted)
 - [`Syntax Error: Document is nested more than 1000 levels deep. Parsing aborted.`](#syntax-error-document-is-nested-more-than-1000-levels-deep-parsing-aborted)
@@ -296,16 +297,15 @@ ping in a loop.
 graphql(app, { schema, ws: { keepAlive: 30_000 } });
 ```
 
-### `TypeError: POST /graphql: bodyLimit must be a whole number of bytes, 0 or more; got -1`
+### `GraxiaConfigError: limits.bodyBytes must be a positive integer`
 
-**When:** declaring `graphql(app, { bodyLimit })` with a negative number, a
-fraction, `NaN`, `Infinity` or a string; the message names the route (the
-endpoint's `path`) and the value given.
+**When:** declaring `graphql(app, { bodyLimit })` (or `limits: { bodyBytes }`)
+with `0`, a negative number, a fraction, `NaN`, `Infinity` or a string.
 
-**Why:** `bodyLimit` is a count of bytes, checked by core where the `POST`
-is declared.
+**Why:** `bodyLimit` is graxia's `limits.bodyBytes`, a count of bytes that
+graxia checks where `graphql()` is declared.
 
-**Fix:** a whole number of bytes, 0 or more:
+**Fix:** a positive whole number of bytes:
 
 ```ts
 graphql(app, { schema, bodyLimit: 5 * 1024 * 1024 });
@@ -510,21 +510,19 @@ throw createGraphQLError('Admins only', {
 
 `maskedErrors: false` shows every message, for development only.
 
-### `413 {"error":"content_too_large", …}` on `POST /graphql`
+### `413 … "code":"BODY_TOO_LARGE"` on `POST /graphql`
 
 **When:** the body of a `POST` is larger than its limit, with a
 `Content-Length` or chunked. The limit is **1 MiB** unless the `bodyLimit`
 option or a `bodyLimit()` declared before `graphql(...)` gives another.
 
-**Why:** a declared `Content-Length` over the limit is refused by core where
-`bodyLimit()` stands, before Yoga runs: the middlewares declared before it
-run, the ones after it do not, and the 413 carries no header Yoga's plugins
-set. A chunked body is counted as it arrives and the read fails past the
-limit; the endpoint answers it as any route does, in the app's error format
-(`application/problem+json` under `errors: 'problem'`), with the headers
-Yoga's plugins set (`Cache-Control: no-store`…). Nothing is logged, whatever
-the content type (JSON, form-urlencoded, `application/graphql`). Put the
-costly middlewares (a session lookup, a database call) after `bodyLimit()`.
+**Why:** the limit is graxia's `limits.bodyBytes`: graxia refuses a declared
+size at once and counts the stream otherwise, and the answer is
+`{"errors":[{"message":"The request body is too large.","extensions":{"code":"BODY_TOO_LARGE","fix":"…"}}]}`
+in graxia's JSON format, whatever the app's `errors` option is, with the
+headers the plugins set. Core's own `bodyLimit()` counter does not run on the
+endpoint (it would make a chunked body past the limit an unreadable `400`).
+Nothing is logged, whatever the content type.
 
 **Fix:** a client sends less, or the endpoint takes a larger limit, for an
 upload by `multipart` for example:
@@ -532,6 +530,20 @@ upload by `multipart` for example:
 ```ts
 graphql(app, { schema, bodyLimit: 5 * 1024 * 1024 });
 ```
+
+A client matches `errors[0].extensions.code`, never the message.
+
+### `415 … "code":"UNSUPPORTED_MEDIA_TYPE"`
+
+**When:** a `POST` whose `Content-Type` is not `application/json` (UTF-8): a
+form (`application/x-www-form-urlencoded`), `application/graphql`, none at all.
+
+**Why:** graxia reads JSON bodies only and refuses the other types before it
+reads the body, whatever its size, so such a body past the limit is a 415, not
+a 413.
+
+**Fix:** send `Content-Type: application/json` with `{"query": …}`. For a file
+upload, enable graxia's `uploads` and send `multipart/form-data`.
 
 ### `403 Required CSRF header(s) not present` from the test client
 

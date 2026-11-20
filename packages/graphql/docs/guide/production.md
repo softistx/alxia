@@ -264,56 +264,44 @@ each time instead of cached.
 ```ts
 graphql(app, {
 	schema,
-	maxTokens: 20_000,
+	limits: { tokens: 20_000 },
 	parseCache: { maxBytes: 32 * 1024 * 1024 },
 });
 ```
 
 ### The body
 
-Yoga reads the whole body of a `POST` before it parses it, so a megabyte of
-JSON costs a megabyte of memory. The `POST` route has a body limit, counted
-as the bytes arrive:
+graxia reads the body of a `POST` as a stream and counts it, so a megabyte of
+JSON never costs more than the limit. The limit is graxia's `limits.bodyBytes`:
 
 - **`bodyLimit`, 1 MiB by default.** Give the option to `graphql()`, or
-  declare core's `bodyLimit(bytes)` before it: that limit is kept as it is,
-  and the option wins over it. A query is a few kilobytes, so for an API that
-  takes no uploads, 100 KiB is generous. A mutation that takes a file by
-  `multipart` needs a larger limit, in the option. A plugin app mounted
+  declare core's `bodyLimit(bytes)` before it: that limit is the one graxia
+  enforces, and the option wins over it. A query is a few kilobytes, so for an
+  API that takes no uploads, 100 KiB is generous. A mutation that takes a file
+  by `multipart` needs a larger limit, in the option. A plugin app mounted
   under a prefix keeps the limit of its own scope; the outer app's
   `bodyLimit()` does not reach it.
-- **The 413.** Yoga would report a body it could not read as `400`, `POST
-  body sent invalid JSON.`; `@alxia/graphql` throws core's
-  `ContentTooLargeError` again instead, so a client gets the 413 a plain
-  route answers, in the app's error format (`application/problem+json` under
-  `errors: 'problem'`), with a `Content-Length` or without one (a chunked
-  body). A declared `Content-Length` over the limit is refused by core
-  where `bodyLimit()` stands, before Yoga runs: that 413 carries no header
-  Yoga's plugins set. A chunked body is refused at the read, by the
-  endpoint, and that 413 carries the headers Yoga's plugins set, such as a
-  `Cache-Control: no-store` from an `onResponse` hook. Headers merge by
-  name: `Vary` is merged with the app's own, `Set-Cookie` is appended, and any
-  other header Yoga sets overwrites the app's header of the same name (Yoga's
-  `Content-Type`, `Content-Length`, `Content-Encoding` and `Transfer-Encoding`
-  are never carried). A form-urlencoded or
-  `application/graphql` body past the limit is refused the same way and logs
-  nothing. Whatever else Yoga cannot parse is still its 400, and its
-  parser's own error is never sent (`extensions.originalError` is removed).
-- **Order.** A declared `Content-Length` over the limit is refused where
-  `bodyLimit()` stands: the middlewares declared before it run, the ones
-  after it do not. When the endpoint's own `bodyLimit` option sets the limit,
-  the check stands at the head of the endpoint's steps, after every
-  middleware declared before it. A chunked body is read by the endpoint, after
-  every middleware, `bodyLimit()` included. Declare the cheap observers
-  first and the costly middlewares (a session lookup, a database call) as
-  late as you can. A refusal answered before Yoga runs cannot carry Yoga's
-  headers: set the ones every response needs in a middleware.
+- **The 413.** A body past the limit, with a `Content-Length` or without one
+  (a chunked body), is `413` with `extensions.code: 'BODY_TOO_LARGE'`, in
+  graxia's JSON format whatever the app's `errors` option says, and with the
+  headers the plugins set. Match the code, never the message.
+- **Other refusals.** A `Content-Type` that is not JSON is `415
+  UNSUPPORTED_MEDIA_TYPE` (a form or `application/graphql` body too, whatever
+  its size), a body that is not JSON is `400 BODY_NOT_JSON`, one that cannot be
+  read is `400 BODY_UNREADABLE`, and the parser's own error is never sent. The
+  whole list is graxia's [refusal codes](https://github.com/softistx/graxia/blob/develop/packages/core/docs/guide/http.md#refusal-codes);
+  the type of a code is `GraxiaErrorCode`, re-exported by `@alxia/graphql`.
+- **No double counting.** Core's own counter never runs on the endpoint's
+  `POST` (it would turn a chunked body past the limit into an unreadable
+  `400`), so the middlewares declared after `bodyLimit()` run for an oversized
+  body before graxia refuses it: declare the costly ones (a session lookup, a
+  database call) after the cheap guards, or let a gateway cap the size.
 
 ```ts
 graphql(app, {
 	schema,
-	maxTokens: 20_000,
-	parseCache: { maxBytes: 32 * 1024 * 1024 },
+	limits: { tokens: 20_000 },
+	caches: { parse: { max: 512 } },
 	bodyLimit: 100 * 1024,
 });
 ```

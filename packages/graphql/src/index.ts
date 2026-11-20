@@ -5,6 +5,7 @@ export {
 	type FieldLimit,
 	type FieldRateLimitOptions,
 	type FieldRule,
+	type GraxiaErrorCode,
 	fieldRateLimit,
 	limitFromStore,
 } from '@graxia/core';
