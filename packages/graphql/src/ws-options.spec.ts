@@ -1,6 +1,6 @@
 /**
  * `ws`'s options on a real server: a socket at a path of its own, run by
- * the endpoint's one Yoga — its plugins set up once — under a group's
+ * the endpoint's one graxia — its plugins set up once — under a group's
  * prefix too; `keepAlive`'s pings, none with `false`, and a value that
  * would ping in a loop refused; and a binary frame refused.
  */
@@ -64,7 +64,7 @@ async function opened(url: URL) {
 }
 
 describe('graphql({ ws: { path } })', () => {
-	test("a socket at a path of its own, under the group's prefix, run by the endpoint's Yoga", async () => {
+	test("a socket at a path of its own, under the group's prefix, run by the endpoint's graxia", async () => {
 		const at = serve({ path: '/graphql/ws' }, [{ name: 'init' }]);
 		const http = new URL(at('/api/graphql'));
 		http.protocol = 'http:';
@@ -75,7 +75,7 @@ describe('graphql({ ws: { path } })', () => {
 		expect(await ok(at('/api/graphql/ws'))).toEqual([{ data: { ok: true } }]);
 	});
 
-	test("a socket at '/' under the group's prefix, run by the endpoint's Yoga", async () => {
+	test("a socket at '/' under the group's prefix, run by the endpoint's graxia", async () => {
 		const at = serve({ path: '/' }, [{ name: 'init' }]);
 		expect(await ok(at('/api'))).toEqual([{ data: { ok: true } }]);
 		const http = new URL(at('/api/graphql'));

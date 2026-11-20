@@ -64,7 +64,7 @@ export interface QueryOptions<TVars = Record<string, unknown>> {
 	/**
 	 * The hash of a persisted operation, sent as Apollo's
 	 * `extensions.persistedQuery: { version: 1, sha256Hash }`, the shape of
-	 * `@graphql-yoga/plugin-persisted-operations` by default. With a
+	 * graxia's persisted operations by default. With a
 	 * document it is sent too; alone, only it is.
 	 */
 	readonly persisted?: string;
@@ -102,7 +102,7 @@ export interface Servable {
 /**
  * Sends operations to an app's GraphQL endpoint in process, through
  * `app.fetch`: no port, no server, the whole chain (middlewares, body limit,
- * Yoga's plugins) in play. Meant for specs; import it from
+ * graxia's plugins) in play. Meant for specs; import it from
  * `@alxia/graphql/testing`, never from the app.
  *
  * It POSTs JSON, or with `method: 'GET'` (sending the CSRF header) puts `query`, `variables`,
