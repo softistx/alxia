@@ -4,7 +4,7 @@
  */
 
 export interface SandboxOptions {
-	/** The page's title. `Sandbox Explorer` by default. */
+	/** The page's title. `Apollo Sandbox` by default. */
 	readonly title?: string;
 	/** The operation the Sandbox opens with. */
 	readonly initialDocument?: string;

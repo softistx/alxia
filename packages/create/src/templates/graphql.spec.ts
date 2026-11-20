@@ -47,6 +47,7 @@ describe('the graphql template', () => {
 			'@alxia/env',
 			'@alxia/graphql',
 			'@graxia/core',
+			'@graxia/graphiql',
 			'dataloader',
 			'graphql',
 			'zod',

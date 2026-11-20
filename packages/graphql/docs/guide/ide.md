@@ -1,13 +1,12 @@
 # GraphiQL and Apollo Sandbox
 
-This page covers what a browser gets when it opens the endpoint — Yoga's
-GraphiQL, Apollo Sandbox, or nothing — their options, the
+This page covers what a browser gets when it opens the endpoint — GraphiQL, Apollo Sandbox, or nothing — their options, the
 `Content-Security-Policy` each loads under.
 
 ```ts
 import { alxia } from '@alxia/core';
 import { graphql } from '@alxia/graphql';
-import { createSchema } from 'graphql-yoga';
+import { createSchema } from '@graxia/core';
 
 const schema = createSchema({
 	typeDefs: /* GraphQL */ `type Query { hello: String! }`,
@@ -28,8 +27,8 @@ const app = alxia().plugin((app) =>
 
 | `ide` | A browser's `GET` at the endpoint gets | Options |
 | --- | --- | --- |
-| not given (default) | Yoga's GraphiQL in the serving app's dev — `alxia({ dev })`, else `NODE_ENV=development` — and no page elsewhere | `graphiql` |
-| `'graphiql'` | Yoga's GraphiQL, in every mode | `graphiql` |
+| not given (default) | GraphiQL in the serving app's dev — `alxia({ dev })`, else `NODE_ENV=development` — and no page elsewhere | `graphiql` |
+| `'graphiql'` | GraphiQL, in every mode | `graphiql` |
 | `'apollo-sandbox'` | [Apollo Sandbox](https://www.apollographql.com/docs/graphos/platform/sandbox), embedded | `sandbox` |
 | `false` | no page: the request is answered as a GraphQL request | — |
 
@@ -59,7 +58,7 @@ your own to keep it out of production.
 
 ## GraphiQL
 
-The default, in dev. `graphiql` takes Yoga's `GraphiQLOptions` — not `true` or
+The default, in dev. `graphiql` takes `@graxia/graphiql`'s `GraphiQLOptions` — not `true` or
 `false`, which `ide` decides:
 
 ```ts
@@ -73,31 +72,24 @@ graphql(app, {
 });
 ```
 
-Its other options — `subscriptionsProtocol`, `credentials`,
-`additionalHeaders`… — are listed in
-[Yoga's GraphiQL documentation](https://the-guild.dev/graphql/yoga-server/docs/features/graphiql).
+Its other options are listed in the `@graxia/graphiql` documentation.
 
-The page loads GraphiQL from one pinned folder on `unpkg.com`,
-`https://unpkg.com/@graphql-yoga/graphiql@<version>/`, the version the
-installed Yoga names. Yoga's response has no `Content-Security-Policy`, so
-the package adds one that lets that folder alone load — its scripts,
-styles and fonts, and the Monaco workers the page fetches — and no one
-frame the page:
+The page serves GraphiQL's script and stylesheet itself, from the endpoint
+(`?graphiql-asset=<file>`): nothing loads from a third-party host. The
+response carries a strict `Content-Security-Policy` that lets those files
+alone load, runs no worker and lets no one frame the page:
 
 ```text
-default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com/@graphql-yoga/graphiql@<version>/; style-src 'self' 'unsafe-inline' https://unpkg.com/@graphql-yoga/graphiql@<version>/; img-src 'self' data: https:; font-src 'self' data: https://unpkg.com/@graphql-yoga/graphiql@<version>/; worker-src 'self' blob:; connect-src 'self' https://unpkg.com/@graphql-yoga/graphiql@<version>/; frame-ancestors 'none'
+default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; worker-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
 ```
-
-A page of your own (`renderGraphiQL`) that names no such folder gets
-`'self'` alone.
 
 ## Apollo Sandbox
 
 `ide: 'apollo-sandbox'` serves a page embedding Apollo Sandbox, pointed at
-the endpoint: the route as served, prefixes included, resolved in the
-browser against the address the page was opened at. Behind a proxy that
-terminates TLS, the Sandbox asks over `https` as the browser did, with no
-option and no `X-Forwarded-Proto`. `sandbox` takes `SandboxOptions`:
+the endpoint: the page's own address without its query, read by the
+browser, prefixes included. Behind a proxy that terminates TLS, the Sandbox
+asks over `https` as the browser did, with no option and no
+`X-Forwarded-Proto`. `sandbox` takes `SandboxOptions`:
 
 ```ts
 interface SandboxOptions {
@@ -111,7 +103,7 @@ interface SandboxOptions {
 
 | Option | Type | Default | Effect |
 | --- | --- | --- | --- |
-| `title` | `string` | `'Sandbox Explorer'` | The page's `<title>`. |
+| `title` | `string` | `'Apollo Sandbox'` | The page's `<title>`. |
 | `initialDocument` | `string` | none | The operation the Sandbox opens with. |
 | `initialHeaders` | `Record<string, string>` | none | Headers every operation sends, shown and editable in the Sandbox. |
 | `pollForSchemaUpdates` | `boolean` | `true` | Whether the Sandbox polls the schema as it changes. |

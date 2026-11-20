@@ -162,7 +162,7 @@ describe('graphql', () => {
 });
 
 describe('ide', () => {
-	test('apollo-sandbox: a browser gets the Sandbox, at the address the browser used', async () => {
+	test('apollo-sandbox: a browser gets the Sandbox, its options escaped', async () => {
 		const sandboxed = alxia({ prefix: '/api' })
 			.decorate({ users })
 			.derive(() => ({ viewer: null as string | null }))
@@ -183,13 +183,10 @@ describe('ide', () => {
 		expect(page.headers.get('content-security-policy')).toContain(
 			'sandbox.embed.apollographql.com',
 		);
-		// The path, resolved by the page against the address the browser
-		// used: behind a proxy that ends TLS, the server sees http.
-		expect(text).toContain('"initialEndpoint":"/api/graphql"');
-		expect(text).toContain(
-			'config.initialEndpoint = new URL(config.initialEndpoint, location.href).href;',
-		);
-		expect(text).toContain('Users &#60;/title&#62;');
+		// The endpoint is the page's own address without its query, read
+		// by the browser: behind a TLS-ending proxy it is the one it used.
+		expect(text).not.toContain('initialEndpoint');
+		expect(text).toContain('Users &lt;/title&gt;');
 		expect(text).not.toContain('graphiql');
 		const query = await post(sandboxed, '/api/graphql', '{ me }');
 		expect(await query.json()).toEqual({ data: { me: null } });
@@ -206,7 +203,7 @@ describe('ide', () => {
 		expect(page.headers.get('content-security-policy')).toBe(
 			sandboxContentSecurityPolicy(),
 		);
-		expect(await page.text()).toContain('<title>Sandbox Explorer</title>');
+		expect(await page.text()).toContain('<title>Apollo Sandbox</title>');
 	});
 
 	test('false: no IDE at all', async () => {
