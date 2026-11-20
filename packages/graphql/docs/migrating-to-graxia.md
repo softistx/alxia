@@ -180,8 +180,8 @@ export const refuse = (headers?: Headers): Response =>
   [troubleshooting](https://github.com/softistx/graxia/blob/develop/packages/envelop/docs/troubleshooting.md)
   ("calls setResult in the after-hook of onValidate…") and the hook table of
   its [Envelop guide](https://github.com/softistx/graxia/blob/develop/packages/envelop/docs/guide/envelop.md).
-- **Variable-coercion errors now carry `extensions.code: 'BAD_USER_INPUT'`**
-  (`@graxia/core` 0.11). Errors graphql raises before any field runs (a bad
+- **Variable-coercion errors carry `extensions.code: 'BAD_USER_INPUT'`**
+  (unlike Yoga). Errors graphql raises before any field runs (a bad
   variable, an unknown operation name) are stamped with it when they have no
   code of their own. App code or specs that reshape those errors into a code of
   their own, or assert the old absence of a code, must accept `BAD_USER_INPUT`.
