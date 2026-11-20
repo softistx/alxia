@@ -176,10 +176,10 @@ See [Troubleshooting](troubleshooting.md).
 `graphqlExecutor(options)` and `graphqlClient(app)` keep their signatures. The
 executor runs the same graxia as the route, with the CSRF check off (there is
 no browser request to forge); a subscription is still answered
-`SUBSCRIPTION_NOT_SUPPORTED`. A call whose `signal` is aborted does not reject:
+`SUBSCRIPTION_NOT_SUPPORTED` ([troubleshooting](troubleshooting.md#subscriptions-are-not-supported-over-this-transport-subscriptionssse-is-false)). A call whose `signal` is aborted does not reject:
 it resolves to `{ errors: [{ message: 'The operation was aborted.', extensions: { code: 'OPERATION_ABORTED' } }] }`
 with no `data` ([troubleshooting](troubleshooting.md#the-operation-was-aborted-from-graphqlexecutor)). See [Running operations in process](guide/executor.md)
-and [Testing the endpoint](guide/testing.md).
+and [Testing the endpoint](guide/testing.md). The executor holds a graxia instance: `await executor.dispose()` when done.
 
 ## What stays the same
 
@@ -205,5 +205,7 @@ prefix, `GraphQLContext<typeof app>`, `oncePerRequest`, `freshPerMutation`,
 9. Match refusals by their code, not by Yoga's messages.
 10. Write `ws: { keepAlive: false }` instead of `keepAlive: 0`, send text frames
     over WebSocket, and read `OPERATION_ABORTED` from an aborted executor call.
-11. Run the app's specs, then `graphqlClient` against a few refusals (an
+11. Call `await executor.dispose()` when a `graphqlExecutor` is done (a spec's
+    `afterAll`, a job's shutdown).
+12. Run the app's specs, then `graphqlClient` against a few refusals (an
     oversized body, a mutation over `GET`, a missing header).

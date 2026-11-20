@@ -120,6 +120,9 @@ describe('graphqlExecutor', () => {
 		expect(result.errors?.[0]?.extensions?.['code']).toBe(
 			'SUBSCRIPTION_NOT_SUPPORTED',
 		);
+		expect(result.errors?.[0]?.message).toBe(
+			'Subscriptions are not supported over this transport (subscriptions.sse is false).',
+		);
 		expect(result.data).toBeUndefined();
 	});
 

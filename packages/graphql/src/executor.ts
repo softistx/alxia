@@ -72,6 +72,7 @@ export function graphqlExecutor<
 			{ ws: false, caller: 'graphqlExecutor(' },
 		),
 		csrf: false,
+		subscriptions: { sse: false, ws: false },
 	} as never);
 	const run = async (
 		request: ExecutorRequest,

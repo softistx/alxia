@@ -96,7 +96,7 @@ function subscriptionsOf(ws: Wiring['ws']): Subscriptions {
  * @alxia/telemetry spans the operations; graxia's own operation span would
  * double it, so only its step spans (parse, validate, execute) stay, as
  * children of the active host span. The default is merged under a given
- * `telemetry` object, so one that sets only `resolvers` keeps it; `false`
+ * `telemetry` object, so one that sets only `resolverSpans` keeps it; `false`
  * turns every span off.
  */
 function telemetryOf(telemetry: GraxiaOptions['telemetry']) {

@@ -42,7 +42,7 @@ symptom. Coming from the Yoga-based releases, read
 - [`406` with an empty body](#406-with-an-empty-body)
 - [`413 … "code":"BODY_TOO_LARGE"` on `POST /graphql`](#413--codebody_too_large-on-post-graphql)
 - [`415 … "code":"UNSUPPORTED_MEDIA_TYPE"`](#415--codeunsupported_media_type)
-- [`Subscriptions are served over server-sent events …` from `graphqlExecutor`](#subscriptions-are-served-over-server-sent-events-send-accept-textevent-stream-or-websocket-graphql-transport-ws)
+- [`Subscriptions are not supported over this transport (subscriptions.sse is false).`](#subscriptions-are-not-supported-over-this-transport-subscriptionssse-is-false)
 - [`The operation was aborted.` from `graphqlExecutor`](#the-operation-was-aborted-from-graphqlexecutor)
 - [`Syntax Error: Document contains more than 15000 tokens. Parsing aborted.`](#syntax-error-document-contains-more-than-15000-tokens-parsing-aborted)
 - [`Syntax Error: Document is nested more than 1000 levels deep. Parsing aborted.`](#syntax-error-document-is-nested-more-than-1000-levels-deep-parsing-aborted)
@@ -303,7 +303,7 @@ graxia checks where `graphql()` is declared.
 graphql(app, { schema, bodyLimit: 5 * 1024 * 1024 });
 ```
 
-### `Subscriptions are served over server-sent events (send "Accept: text/event-stream") or WebSocket (graphql-transport-ws).`
+### `Subscriptions are not supported over this transport (subscriptions.sse is false).`
 
 **When:** `graphqlExecutor(...)` is given a document whose operation is a
 subscription; the answer is `{ errors: [{ extensions: { code:
