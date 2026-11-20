@@ -1056,6 +1056,23 @@ use(cors())`) — mark your own with `markFactory(fn)` — and `compose(...)`
 joins middlewares past the 8 a call types:
 [Development](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/development.md).
 
+## Calendar days in a time zone
+
+`dayIn(timeZone, now?)` is the `YYYY-MM-DD` an instant falls on in an IANA zone, and
+`startOfDayIn(timeZone, now?)` the instant that day began there, so "today" means the
+tenant's day, not the server's. Both read the zone's offset from `Intl`, so a day with a
+clock change is handled.
+
+```ts
+import { dayIn, startOfDayIn } from '@alxia/core';
+
+const now = new Date('2026-03-08T20:00:00Z');
+dayIn('Pacific/Auckland', now); // '2026-03-09'
+startOfDayIn('America/New_York', now); // 2026-03-08T05:00:00.000Z, midnight before the clocks jump
+```
+
+An unknown zone throws a `RangeError`. More in the [guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/time.md).
+
 ## API
 
 | export | |
@@ -1065,6 +1082,7 @@ joins middlewares past the 8 a call types:
 | `MCP_RELAY_PATHS`, `McpRelayPath`, `OAUTH_LIMITED_PATHS`, `OAuthLimitedPath` | the paths a UI host relays to its API for an MCP client (`/mcp`, four OAuth endpoints, two well-known documents), and the four OAuth endpoints a reverse proxy rate-limits (`/oauth/consent` is not one) |
 | `trustProxy({ trusted, secret?, header?, untrusted?, allow?, refusal?, canonical? })`, `proxySecretHeader(ctx)`, `ProxySecret`, `TrustProxyOptions`, `StrictProxyOptions`, `SecretStrictProxyOptions`, `ProxyAllow`, `ProxyTrust`, `Forwarded`, `ProxyRefusal`, `ProxyRefusalAnswer`, `RefusedRequest`, `Origin` | the `proxy` option: the proxies in front of the app, declared once, for `ctx.ip` and the scheme, host and port (`X-Forwarded-Port`) the client asked for, read from a trusted connection alone and checked (`http`/`https`, a bare `host[:port]`); `untrusted: 'refuse'` answers 403 to forwarding headers from any other connection, `'refuse-all'` (`StrictProxyOptions`) to every request from one but what `allow` (CIDR ranges or a `(request, peer) => boolean`) lets through; `refusal` (`ProxyRefusalAnswer`, given a `RefusedRequest`) answers that 403 as the app says, a `Response` that stays a 403 |
 | `describeDevice(ua, { separator?, fallback? }?)`, `deviceKind(ua)`, `parseDevice(ua)`, `DeviceKind`, `ParsedDevice`, `DescribeDeviceOptions` | a User-Agent as words a person reads, `'Chrome on macOS'`: browser (Edge, Opera, Firefox, Chrome, Safari, checked in that order) and system (Windows, iOS, Android, macOS, ChromeOS, Linux); the one known when only one is; `null` for an empty or `null` agent; the first 40 characters of an unknown one, or `fallback` when given; `separator` replaces the English ` on ` (`' sur '`); `deviceKind` is `'phone'`, `'tablet'` or `'computer'` (`null` when the agent names no system), `parseDevice` gives `{ browser, system, kind }`. All of them are also exported from `@alxia/core/device`, which imports no Node module and is safe in a browser bundle |
+| `dayIn(timeZone, now?)`, `startOfDayIn(timeZone, now?)` | the `YYYY-MM-DD` an instant falls on in an IANA time zone, and the instant that day began there (local midnight, DST-safe) |
 | `canonicalIp(address)` | an address's one text, as `ctx.ip` gives it: brackets and port dropped, IPv4-mapped as IPv4, IPv6 as RFC 5952 writes it, a zone id kept; what is no address as given |
 | `originalUrl(ctx)` | a copy of `ctx.url` with the scheme and host the trusted proxy said, under `proxy`; `ctx.url`'s own otherwise |
 | `alxia(options?)`, `AlxiaOptions` | a new app: `prefix`, `validateResponses`, `ip`, `proxy`, `errors`, `dev` (on only when `NODE_ENV` is `development`: the route table, the 404 hint, the dev error page) |
@@ -1145,7 +1163,7 @@ joins middlewares past the 8 a call types:
 
 ## Documentation
 
-- [Guide](https://github.com/softistx/alxia/tree/develop/packages/core/docs): a page per area — routes and validation, replies, errors and problem details, middleware, lifecycle hooks, groups and plugins, writing a plugin, static files, server-sent events, WebSockets, serving, health and shutdown, development, and the app's type.
+- [Guide](https://github.com/softistx/alxia/tree/develop/packages/core/docs): a page per area — routes and validation, replies, errors and problem details, middleware, lifecycle hooks, groups and plugins, writing a plugin, static files, server-sent events, WebSockets, serving, health and shutdown, calendar days in a time zone, development, and the app's type.
 - [Development](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/development.md): the dev switch, the route table and `onListen`, the 404 hint, the dev error page, a factory given uncalled, and `compose` past 8 middlewares.
 - [Middleware: which way to use](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/middleware.md): a route's middlewares, `use`, `derive`, groups and plugins side by side, and the order a request runs them in.
 - [Upgrading](https://github.com/softistx/alxia/blob/develop/packages/core/docs/upgrading.md): what each release changes, the newest first, and what can break.

@@ -3786,3 +3786,19 @@ try {
 A server of your own passes its server to the app as
 `app.fetch(request, server)`: Bun gives it to `fetch` as the second
 argument, so `fetch: app.fetch` passes it.
+
+## Time zones
+
+### `RangeError: Invalid time zone specified: …`
+
+`dayIn` and `startOfDayIn` throw it for a name that is not an IANA time zone
+(`Europe/Pariss`, an empty string, an offset such as `+02:00`). Validate the
+zone where it is stored, for example with `new Intl.DateTimeFormat('en', { timeZone })`
+in a `try`, and pass the stored name as is.
+
+```ts
+// file: src/zone.ts
+import { dayIn } from '@alxia/core';
+
+export const today = (timeZone: string) => dayIn(timeZone, new Date());
+```
