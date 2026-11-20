@@ -1,13 +1,11 @@
 import { describe, expect, expectTypeOf, test } from 'bun:test';
 import { alxia } from '@alxia/core';
-import { useCSRFPrevention } from '@graphql-yoga/plugin-csrf-prevention';
-import { usePersistedOperations } from '@graphql-yoga/plugin-persisted-operations';
+import { createSchema } from '@graxia/core';
 import { parse, type TypedQueryDocumentNode } from 'graphql';
-import { createSchema } from 'graphql-yoga';
 import { graphql } from '../graphql';
 import { graphqlClient } from './client';
 
-const schema = createSchema({
+const schema = createSchema()({
 	typeDefs: /* GraphQL */ `
 		type Query {
 			hello(name: String = "world"): String!
@@ -19,41 +17,26 @@ const schema = createSchema({
 });
 
 const HELLO = 'query Hello($name: String) { hello(name: $name) }';
-const operations = new Map([
-	['hash-hello', HELLO],
-	['id-hello', HELLO],
-]);
+const manifest = { 'hash-hello': HELLO, 'id-hello': HELLO };
 
-const open = alxia().plugin((app) => graphql(app, { schema, logging: false }));
-/** Only what is registered runs; an operation's id is Yoga's default. */
+const open = alxia().plugin((app) => graphql(app, { schema, csrf: false }));
+/** Only what is registered runs, by the hash of an Apollo persisted query. */
 const registered = alxia().plugin((app) =>
-	graphql(app, {
-		schema,
-		logging: false,
-		plugins: [
-			useCSRFPrevention({ requestHeaders: ['x-csrf'] }),
-			usePersistedOperations({
-				allowArbitraryOperations: false,
-				getPersistedOperation: (hash) => operations.get(hash) ?? null,
-			}),
-		],
-	}),
+	graphql(app, { schema, trustedDocuments: { manifest, mode: 'strict' } }),
 );
 /** An app that reads the id from its own extension. */
 const byId = alxia().plugin((app) =>
 	graphql(app, {
 		schema,
-		logging: false,
-		plugins: [
-			usePersistedOperations({
-				allowArbitraryOperations: false,
-				extractPersistedOperationId: ({ extensions }) =>
-					typeof extensions?.['documentId'] === 'string'
-						? extensions['documentId']
-						: null,
-				getPersistedOperation: (id) => operations.get(id) ?? null,
-			}),
-		],
+		csrf: false,
+		trustedDocuments: {
+			manifest,
+			mode: 'strict',
+			extractKey: ({ extensions }) =>
+				typeof extensions?.['documentId'] === 'string'
+					? extensions['documentId']
+					: undefined,
+		},
 	}),
 );
 
@@ -112,10 +95,8 @@ describe('graphqlClient, GET', () => {
 });
 
 describe('graphqlClient, persisted operations', () => {
-	const csrf = { headers: { 'x-csrf': '1' } };
-
 	test('a hash alone, over POST and over GET', async () => {
-		const client = graphqlClient(registered, csrf);
+		const client = graphqlClient(registered);
 		for (const method of ['POST', 'GET'] as const) {
 			const result = await client.query<{ hello: string }>({
 				persisted: 'hash-hello',
@@ -136,7 +117,7 @@ describe('graphqlClient, persisted operations', () => {
 				return registered.fetch(request);
 			},
 		};
-		const client = graphqlClient(spy, csrf);
+		const client = graphqlClient(spy);
 		await client.query({ persisted: 'hash-hello' });
 		await client.query({ persisted: 'hash-hello', method: 'GET' });
 		const sent = JSON.stringify({
@@ -156,15 +137,17 @@ describe('graphqlClient, persisted operations', () => {
 	});
 
 	test('an unknown hash is the server error, a document is refused', async () => {
-		const client = graphqlClient(registered, csrf);
+		const client = graphqlClient(registered);
 		const unknown = await client.query({ persisted: 'nope' });
 		expect(unknown.data).toBeUndefined();
-		expect(unknown.errors?.[0]?.message).toBe('PersistedQueryNotFound');
+		expect(unknown.errors?.[0]?.message).toBe('PersistedQueryNotSupported');
 		expect(unknown.errors?.[0]?.extensions?.code).toBe(
-			'PERSISTED_QUERY_NOT_IN_LIST',
+			'PERSISTED_QUERY_NOT_SUPPORTED',
 		);
 		const arbitrary = await client.query('{ hello }');
-		expect(arbitrary.errors?.[0]?.message).toBe('PersistedQueryOnly');
+		expect(arbitrary.errors?.[0]?.message).toBe(
+			'Only persisted documents are allowed.',
+		);
 	});
 
 	test('a document and a hash are both sent', async () => {
@@ -177,26 +160,59 @@ describe('graphqlClient, persisted operations', () => {
 });
 
 describe('graphqlClient, CSRF', () => {
-	test('it sends no CSRF header of its own: a GET is refused until the call adds it', async () => {
-		const refused = await graphqlClient(registered).query({
-			persisted: 'hash-hello',
-			method: 'GET',
-		});
-		expect(refused.status).toBe(403);
-		expect(refused.errors?.[0]?.message).toContain('CSRF');
-		const allowed = await graphqlClient(registered).query({
-			persisted: 'hash-hello',
-			method: 'GET',
-			headers: { 'x-csrf': '1' },
-		});
-		expect(allowed.status).toBe(200);
-	});
-
-	test('a JSON POST passes the plugin with no header, as a browser needs a preflight for it', async () => {
+	test("a GET carries graxia's CSRF header by default, so CSRF stays on", async () => {
 		const result = await graphqlClient(registered).query({
 			persisted: 'hash-hello',
+			method: 'GET',
 		});
 		expect(result.status).toBe(200);
+	});
+
+	test('csrfHeader: false sends none, and the app refuses the GET', async () => {
+		const refused = await graphqlClient(registered, {
+			csrfHeader: false,
+		}).query({ persisted: 'hash-hello', method: 'GET' });
+		expect(refused.status).toBe(403);
+		expect(refused.errors?.[0]?.extensions?.code).toBe('CSRF_HEADER_REQUIRED');
+	});
+
+	test('csrfHeader names the header of an app that lists its own', async () => {
+		const own = alxia().plugin((app) =>
+			graphql(app, { schema, csrf: { requireHeader: ['x-my-app'] } }),
+		);
+		const send = (csrfHeader?: string) =>
+			graphqlClient(own, csrfHeader ? { csrfHeader } : {}).query('{ hello }', {
+				method: 'GET',
+			});
+		expect((await send()).status).toBe(403);
+		expect((await send('x-my-app')).status).toBe(200);
+	});
+
+	test('a header the caller sets is kept', async () => {
+		const seen: string[] = [];
+		const spy = {
+			fetch: (request: Request) => {
+				seen.push(request.headers.get('x-graphql-csrf') ?? '');
+				return registered.fetch(request);
+			},
+		};
+		await graphqlClient(spy, { headers: { 'x-graphql-csrf': 'mine' } }).query({
+			persisted: 'hash-hello',
+			method: 'GET',
+		});
+		expect(seen).toEqual(['mine']);
+	});
+
+	test('a JSON POST sends no CSRF header', async () => {
+		const seen: (string | null)[] = [];
+		const spy = {
+			fetch: (request: Request) => {
+				seen.push(request.headers.get('x-graphql-csrf'));
+				return registered.fetch(request);
+			},
+		};
+		await graphqlClient(spy).query({ persisted: 'hash-hello' });
+		expect(seen).toEqual([null]);
 	});
 });
 

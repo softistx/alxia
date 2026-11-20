@@ -2,7 +2,7 @@
 
 `graphqlClient` sends an operation to an app's GraphQL endpoint in process,
 through `app.fetch`: no port, no server, and the whole chain in play (the
-app's middlewares, its body limit, Yoga's plugins). It is a helper for
+app's middlewares, its body limit, graxia's plugins). It is a helper for
 specs, so it lives in its own subpath, `@alxia/graphql/testing`: the main
 entry stays what an app ships, and a production bundle never carries it.
 
@@ -25,11 +25,11 @@ test('hello', async () => {
 ## What `app` can be
 
 `graphqlClient` calls `app.fetch(request)`, so `app` is an alxia app or anything
-with a `fetch(Request)` that answers a `Response`: a Yoga instance, a
+with a `fetch(Request)` that answers a `Response`: a graxia instance (`createGraxia`), a
 handler of your own, a stub.
 
 ```ts
-const client = graphqlClient({ fetch: (request) => yoga.fetch(request) });
+const client = graphqlClient({ fetch: (request) => graxia.fetch(request) });
 ```
 
 ## The result
@@ -38,12 +38,12 @@ const client = graphqlClient({ fetch: (request) => yoga.fetch(request) });
 
 | field | |
 | --- | --- |
-| `status` | the HTTP status: 200 for a GraphQL answer, errors included; 400 for a request Yoga refuses, 401 or 403 from a guard, 413 over a body limit |
+| `status` | the HTTP status: 200 for a GraphQL answer, errors included; 400 for a request graxia refuses under `application/graphql-response+json` (200 under `application/json`, the client's default), 401 or 403 from a guard or the CSRF check; a 413 over a body limit (`BODY_TOO_LARGE`) and a 415 are the same under either `Accept` |
 | `data`, `errors` | the JSON body's own, each unset when the body has none |
 | `response` | the `Response`, its body unread: `headers`, `ok` |
 
 A GraphQL error is an entry of `errors`, never a rejection. A body that is
-not JSON (a 413, a 404) leaves `data` and `errors` unset: read `status`.
+not JSON (a 404) leaves `data` and `errors` unset: read `status`. A graxia refusal such as a 413 is JSON: read `errors[0].extensions.code`.
 
 ## Headers
 
@@ -118,9 +118,8 @@ A `GET` has no `Content-Type`.
 
 `persisted` is the hash of an operation the app registered. It is sent as
 Apollo's `extensions.persistedQuery: { version: 1, sha256Hash }`, the shape
-`@graphql-yoga/plugin-persisted-operations` reads by default. With no
-document, only the hash is sent, so an app that allows nothing else
-(`allowArbitraryOperations: false`) can be tested; `TData` is yours to name,
+graxia's `trustedDocuments` reads. With no document, only the hash is
+sent, so an app in `strict` mode can be tested; `TData` is yours to name,
 since nothing types it:
 
 ```ts
@@ -132,11 +131,12 @@ const result = await client.query<{ notes: { text: string }[] }>({
 ```
 
 With a document too, both are sent (Apollo's automatic persisted queries
-register one that way). An unknown hash is the server's own answer, not a
-client error: with the plugin's defaults, `errors[0].message` is
-`PersistedQueryNotFound`, with code `PERSISTED_QUERY_NOT_IN_LIST`; a
-document sent to an app that allows only persisted ones is
-`PersistedQueryOnly`.
+register one that way, when `trustedDocuments.apq` is on). An unknown hash is
+the server's own answer, not a client error: `errors[0].message` is
+`PersistedQueryNotFound` (code `PERSISTED_QUERY_NOT_FOUND`), or
+`PersistedQueryNotSupported` with `apq` off; a document sent to an app in
+`strict` mode is `Only persisted documents are allowed.`
+(`PERSISTED_QUERY_ONLY`).
 
 An app that names an operation by an **id** in an extension of its own
 (a custom `extractPersistedOperationId`) is sent that extension: `extensions`
@@ -148,19 +148,19 @@ await client.query({ extensions: { documentId: 'abc123' } });
 
 ## CSRF
 
-The client sends **no CSRF header of its own**: its name belongs to the app
-(`x-graphql-yoga-csrf` by default in Yoga's `useCSRFPrevention`, `x-csrf` in
-the [recipe](https://github.com/softistx/alxia/blob/develop/docs/recipes/graphql-api.md)),
-and a spec that never sends it could not see the plugin refuse. Put it in the
-client's `headers`, as a browser app does in its own client. Yoga's plugin lets
-a JSON `POST` through with no header, since a browser needs a preflight for
-that content type, but refuses a `GET` (no content type) with a 403
-(`Required CSRF header(s) not present`): test that with a `GET` without the
-header, and the app's real traffic with it.
+A `GET` carries graxia's CSRF header, `x-graphql-csrf: 1`, by default, so a
+spec passes on an app that keeps `csrf` on (graxia's default). A JSON `POST`
+needs none (a browser preflights that content type) and is sent without.
+
+An app that lists its own header (`csrf: { requireHeader: ['x-my-app'] }`)
+names it in `csrfHeader`; `false` sends none, to test the refusal. A header
+you set in `headers` or in a call is kept.
 
 ```ts
-const production = graphqlClient(app, { headers: { 'x-csrf': '1' } });
-expect((await graphqlClient(app).query('{ me { name } }', { method: 'GET' })).status).toBe(403);
+graphqlClient(app); // GET sends x-graphql-csrf
+graphqlClient(app, { csrfHeader: 'x-my-app' });
+const refused = await graphqlClient(app, { csrfHeader: false }).query('{ me { name } }', { method: 'GET' });
+expect(refused.status).toBe(403); // CSRF_HEADER_REQUIRED
 ```
 
 ## Not covered

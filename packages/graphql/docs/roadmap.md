@@ -11,13 +11,8 @@ Nothing in progress.
 
 ## Next
 
-Nothing scheduled yet.
-
 ## Later
 
-- **Weighing validation results.** Yoga keeps the validation errors of a
-  cached document (up to about 100) outside the parse cache's weight, at
-  roughly 70 KB per document; the weight could count them.
 - **A configurable WebSocket message limit.** A `subscribe` message over the
   socket is bounded by Bun's `maxPayloadLength` (16 MiB by default), not by
   `bodyLimit`. A `ws` option would set the limit the way `bodyLimit` does
@@ -27,11 +22,12 @@ Nothing scheduled yet.
 
 ### Unreleased
 
-- **`sameOrigin`.** A Yoga plugin for a cookie-authenticated endpoint: a foreign `Origin` (`null` included) and a non-JSON `POST` are answered 403 `FORBIDDEN` before anything is parsed; `allow`, `json` and `refuse` tune it ([guide](guide/production.md#csrf-for-a-cookie-authenticated-api)).
-- **`fieldRateLimit`.** A Yoga plugin that counts every selection of chosen fields (aliases and fragments expanded) and consumes that cost on a limit keyed by the client, answering a 429 `RATE_LIMITED` (or the `code` you pass) with `retryAfter`, the client grouped by its IPv6 network under `ipv6Prefix`; `limitFromStore` adapts an `@alxia/rate-limit` store, `single` refuses a field written twice ([guide](guide/production.md#count-a-field-not-a-request)).
-- **`graphqlExecutor(options)`.** A query or a mutation run in process through the same Yoga setup as `graphql()` (plugins, token and nesting limits, parse cache, error masking), with a server context the caller gives, for an MCP tool or a job ([guide](guide/executor.md)).
-- **A client's `x-request-id` is never believed on Yoga 6.** The endpoint turns Yoga's request id off (`requestId: false`), so the header is neither echoed nor logged; an app that turns it on keeps `trustHeader: false`. Yoga 6's per-request "Request processed" INFO line is off by default too: `logging` defaults to `'warn'` ([troubleshooting](troubleshooting.md#x-request-id-echoed-or-request-processed-logged-on-yoga-6)).
-- **`graphql-yoga` 6 accepted as a peer.** The range is `^5.16.0 || ^6.0.0`; CI runs the specs on both majors. A custom `logging` on Yoga 6 must be a `@graphql-hive/logger` `Logger` ([troubleshooting](troubleshooting.md#logchild-is-not-a-function)).
+- **Runs on graxia.** `@alxia/graphql` serves the endpoint with `@graxia/core` (0.9) instead of graphql-yoga: graxia's plugins (and Envelop's through `@graxia/envelop`), limits, caches, refusal codes, CSRF check, server-sent events and WebSocket, and `@graxia/graphiql` for the IDE. A breaking release: see [Migrating to graxia](migrating-to-graxia.md).
+- **Two temporary workarounds dropped.** graxia 0.8.0 ships `telemetry.operationSpans: false` (graxia#137) and hands a plugin the `serverContext` at validation (graxia#135), so `graphql()` sets `telemetry: { operationSpans: false }` and a validation failure over a socket reaches its observers natively; a throwing subscription source is seen by `onResultChunk` too (graxia#136).
+- **Body limit and refusal codes from graxia.** `bodyLimit` is graxia's `limits.bodyBytes`: a body past it is a `413` with `extensions.code: 'BODY_TOO_LARGE'`, a form or `application/graphql` body a `415 UNSUPPORTED_MEDIA_TYPE`, and every refusal graxia builds has a stable code (`GraxiaErrorCode` is re-exported as a type); `@graxia/core` `^0.9.0` is the peer floor ([guide](guide/production.md#cap-what-a-request-costs)).
+- **`sameOrigin()` removed.** The Yoga-era plugin is gone with no shim: a cookie-authenticated endpoint uses graxia's `csrf: { sameOrigin: true }` (a foreign `Origin` is refused), beside the CSRF header check that is on by default ([guide](guide/production.md#csrf-for-a-cookie-authenticated-api)).
+- **`fieldRateLimit`.** A graxia plugin that counts every selection of chosen fields (aliases and fragments expanded) and consumes that cost on a limit keyed by the client, answering a 429 `RATE_LIMITED` (or the `code` you pass) with `retryAfter`, the client grouped by its IPv6 network under `ipv6Prefix`; `limitFromStore` adapts an `@alxia/rate-limit` store, `single` refuses a field written twice ([guide](guide/production.md#count-a-field-not-a-request)).
+- **`graphqlExecutor(options)`.** A query or a mutation run in process through the same graxia setup as `graphql()` (plugins, token and nesting limits, parse cache, error masking), with a server context the caller gives, for an MCP tool or a job ([guide](guide/executor.md)).
 
 ### 0.9.2
 
@@ -121,6 +117,5 @@ Nothing scheduled yet.
   default, or Apollo Sandbox pointed at the address it was opened at —
   `https` behind a proxy that terminates TLS — each with
   a `Content-Security-Policy` that lets it load; `ide: false` turns it off.
-  `renderSandbox` and `SANDBOX_POLICY` serve the Sandbox page anywhere else.
 - **CORS left to the app.** Yoga's own CORS is off, so `@alxia/cors`
   answers for the whole app, the endpoint included.

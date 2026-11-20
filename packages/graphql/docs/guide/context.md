@@ -1,13 +1,13 @@
 # The typed context
 
-This page covers what a resolver reads as its context — Yoga's, the app's,
+This page covers what a resolver reads as its context — graxia's, the app's,
 and what the `context` option adds — how to type a schema with it, and the
 compile error when the schema reads what the app does not build.
 
 ```ts
 import { alxia } from '@alxia/core';
 import { graphql, type GraphQLContext } from '@alxia/graphql';
-import { createSchema } from 'graphql-yoga';
+import { createSchema } from '@graxia/core';
 
 const users = new Map([['1', { id: '1', name: 'Ada' }]]);
 
@@ -15,7 +15,7 @@ const base = alxia()
 	.decorate({ users })
 	.derive(({ request }) => ({ viewer: request.headers.get('x-user') }));
 
-const schema = createSchema<GraphQLContext<typeof base>>({
+const schema = createSchema<GraphQLContext<typeof base>>()({
 	typeDefs: /* GraphQL */ `
 		type User { id: ID!, name: String! }
 		type Query { me: String, user(id: ID!): User }
@@ -39,7 +39,7 @@ cannot be typed from `app` itself: `app` is built from the schema.
 
 ```ts
 type GraphQLContext<App, UserContext = Empty> =
-	YogaInitialContext & ServerContext<ContextOf<App>> & UserContext;
+	CoreContext & ServerContext<ContextOf<App>> & GraphQLWsContext & UserContext;
 	// when App is not an alxia app — a function returning one, a schema, a route:
 	// { readonly '~error': 'GraphQLContext needs the type of an app: GraphQLContext<typeof app>' }
 
@@ -53,30 +53,31 @@ Given anything but an app's type, the context holds only that message, so
 the first resolver that reads a field is a compile error naming it:
 
 ```text
-error TS2339: Property 'viewer' does not exist on type '{ readonly '~error': "GraphQLContext needs the type of an app: GraphQLContext<typeof app>"; } & YogaInitialContext'.
+error TS2339: Property 'viewer' does not exist on type '{ readonly '~error': "GraphQLContext needs the type of an app: GraphQLContext<typeof app>"; } & GraphQLWsContext'.
 ```
 
 Give it the app's type, `typeof base` — not that of a function that builds
 the app, nor of a schema
-([Troubleshooting](../troubleshooting.md#property-viewer-does-not-exist-on-type--readonly-error-graphqlcontext-needs-the-type-of-an-app-graphqlcontexttypeof-app---yogainitialcontext)).
+([Troubleshooting](../troubleshooting.md#property-viewer-does-not-exist-on-type--readonly-error-graphqlcontext-needs-the-type-of-an-app-graphqlcontexttypeof-app---graphqlwscontext)).
 
 A resolver's context holds:
 
 | From | Fields |
 | --- | --- |
-| Yoga (`YogaInitialContext`) | `request`, and `params`: the GraphQL request's `query`, `variables`, `operationName`, `extensions` |
+| graxia (`CoreContext`) | `signal`: the operation's `AbortSignal`, aborted when the client leaves, the stream ends or the server shuts down |
 | the app's middlewares | everything `decorate` and `derive` added before the endpoint, and what middlewares such as `@alxia/jwt`'s `bearer` add (`user`) |
-| the route (`BaseContext`) | `url`, `ip`, `server`, `route`, `pathParams`, `error`, and `set` |
+| the route (`BaseContext`) | `request`, `url`, `ip`, `server`, `route`, `pathParams`, `error`, and `set` |
+| a WebSocket operation (`GraphQLWsContext`) | `connectionParams`, the client's, when the operation came over `ws` |
 | the `context` option | what it returns, as `UserContext` ([below](#the-context-option)) |
 
-What a route handler reads but a resolver does not: `query`, `headers`,
-`cookies` and `body` are the GraphQL request's, read through `request` and
-`params`; `reply` and `redirect` answer a route, not a field. `params` is
-Yoga's, not the route's path parameters. A resolver that reads one is a
-compile error:
+What a route handler reads but a resolver does not: `params`, `query`,
+`headers`, `cookies` and `body` are the route's, read through `request`;
+`reply` and `redirect` answer a route, not a field. The request, params,
+headers and cookies are not spread into the context any more. A resolver
+that reads one is a compile error:
 
 ```text
-error TS2339: Property 'query' does not exist on type 'YogaInitialContext & ServerContext<…> & Empty'.
+error TS2339: Property 'query' does not exist on type 'CoreContext & ServerContext<…> & GraphQLWsContext & Empty'.
 ```
 
 Read a header or a cookie from `request`:
@@ -89,10 +90,12 @@ const locale = (_: unknown, __: unknown, { request }: GraphQLContext<typeof base
 ## Setting a header or a cookie
 
 `set` is the route's: what a resolver sets on it is on the response, beside
-Yoga's own headers.
+graxia's own headers. A header a resolver sets is lost on a server-sent
+events or multipart response, whose headers left before the resolver ran, and
+`set` is ignored over a WebSocket.
 
 ```ts
-const schema = createSchema<GraphQLContext<typeof base>>({
+const schema = createSchema<GraphQLContext<typeof base>>()({
 	typeDefs: /* GraphQL */ `type Query { ok: Boolean } type Mutation { login(name: String!): Boolean! }`,
 	resolvers: {
 		Mutation: {
@@ -111,7 +114,7 @@ const schema = createSchema<GraphQLContext<typeof base>>({
 
 ## The compile check
 
-Yoga's types alone accept any schema. `graphql` also checks that the
+graxia's types alone accept any schema. `graphql` also checks that the
 context the app builds holds what the schema's resolvers read. A schema
 typed with a context the app does not build is refused, and the error names
 the missing field:
@@ -132,7 +135,7 @@ app the schema was typed from, after its middlewares:
 [Troubleshooting](../troubleshooting.md#the-schemas-resolvers-read-a-context-the-app-does-not-build-missing-).
 
 An untyped schema — `createSchema({ … })` with no type argument — passes
-on any app, but its resolvers see Yoga's context only: reading `viewer`
+on any app, but its resolvers see graxia's context only: reading `viewer`
 there is `Property 'viewer' does not exist`. Type the schema to read the
 app's context.
 
@@ -144,9 +147,9 @@ schema you give it:
 
 ```ts
 import { alxia } from '@alxia/core';
-import { graphql, type GraphQLContext } from '@alxia/graphql';
+import { graphql, type GraphQLContext, type GraphQLContextInit } from '@alxia/graphql';
 import { bearer, createJwt } from '@alxia/jwt';
-import { createSchema } from 'graphql-yoga';
+import { createSchema } from '@graxia/core';
 import { z } from 'zod';
 
 const jwt = createJwt({ secret: Bun.env['JWT_SECRET']! });
@@ -154,7 +157,7 @@ const Claims = z.object({ sub: z.string(), role: z.enum(['admin', 'user']) });
 
 const base = alxia().use(bearer({ jwt, schema: Claims })); // 401 without a valid token
 
-const schema = createSchema<GraphQLContext<typeof base>>({
+const schema = createSchema<GraphQLContext<typeof base>>()({
 	typeDefs: /* GraphQL */ `type Query { me: String!, isAdmin: Boolean! }`,
 	resolvers: {
 		Query: {
@@ -172,14 +175,16 @@ The guard's `401` and its body are `@alxia/jwt`'s, described in its
 
 ## The `context` option
 
-Yoga's `context` option adds to the context per request. Its argument is
-the context so far — Yoga's and the app's — and what it returns is merged
-in. Give its type to `GraphQLContext` as the second argument:
+The `context` option adds to the context per request. Its argument is
+graxia's `ContextInit`: the `request`, the `signal` and the `serverContext`,
+which is what the app's middlewares built. What it returns is merged in
+(graxia's `onContext` hook, which a plugin implements, does the same).
+Give the type of what it returns to `GraphQLContext` as the second argument:
 
 ```ts
 type Loaders = { loaders: { user: (id: string) => Promise<User | null> } };
 
-const schema = createSchema<GraphQLContext<typeof base, Loaders>>({
+const schema = createSchema<GraphQLContext<typeof base, Loaders>>()({
 	typeDefs: /* GraphQL */ `type User { id: ID!, name: String! } type Query { user(id: ID!): User }`,
 	resolvers: {
 		Query: { user: (_, { id }: { id: string }, { loaders }) => loaders.user(id) },
@@ -190,8 +195,8 @@ const app = base.plugin((app) =>
 	graphql(app, {
 		schema,
 		// annotate the argument: see below
-		context: ({ users }: GraphQLContext<typeof base>) => ({
-			loaders: { user: async (id: string) => users.get(id) ?? null },
+		context: ({ serverContext }: GraphQLContextInit<typeof base>) => ({
+			loaders: { user: async (id: string) => serverContext.users.get(id) ?? null },
 		}),
 	}),
 );
@@ -200,17 +205,17 @@ const app = base.plugin((app) =>
 Without the `context` option, the same schema is refused: the error ends in
 `missing loaders`.
 
-**Annotate the argument when the function reads it.** TypeScript infers
+**Annotate the argument when the function reads it** with `GraphQLContextInit<typeof base>` (the `ContextInit` of the app's `serverContext`, no `['~context']` to write). TypeScript infers
 `UserContext` from what the function returns only when the function does
-not depend on its parameter's contextual type. `({ users }) => …`
+not depend on its parameter's contextual type. `({ serverContext }) => …`
 unannotated leaves `UserContext` as `Empty`, and the schema is refused
 with `missing loaders` although the function returns them. A function that
 takes no argument, or annotates it, is inferred:
 
 ```ts
 context: () => ({ loaders: createLoaders() }),                                  // inferred
-context: ({ users }: GraphQLContext<typeof base>) => ({ loaders: …(users) }),   // inferred
-context: ({ users }) => ({ loaders: …(users) }),                                // `missing loaders`
+context: ({ serverContext }: GraphQLContextInit<typeof base>) => ({ loaders: …(serverContext.users) }), // inferred
+context: ({ serverContext }) => ({ loaders: …(serverContext.users) }),                                                          // `missing loaders`
 ```
 
 Prefer a `derive` on the app for what every route needs — the user, a
@@ -241,7 +246,7 @@ const createLoaders = () => ({
 type Loaders = ReturnType<typeof createLoaders>;
 type Context = GraphQLContext<typeof base, { loaders: Loaders }>;
 
-const schema = createSchema<Context>({
+const schema = createSchema<Context>()({
 	typeDefs: /* GraphQL */ `type User { id: ID!, name: String! } type Note { author: User! } type Query { notes: [Note!]! }`,
 	resolvers: { Note: { author: (note: { authorId: string }, _, { loaders }) => loaders.user.load(note.authorId) } },
 });

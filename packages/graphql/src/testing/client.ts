@@ -36,12 +36,14 @@ export type HttpMethod = 'GET' | 'POST';
 export interface GraphQLClientOptions {
 	/** The endpoint's path. Default `/graphql`. */
 	readonly path?: string;
-	/**
-	 * Sent with every query: an `authorization` header, and the CSRF one the
-	 * app's `useCSRFPrevention` asks of a `GET` (the client sends none of its
-	 * own: its name is the app's).
-	 */
+	/** Sent with every query: an `authorization` header, say. */
 	readonly headers?: HeadersInit;
+	/**
+	 * The CSRF header a `GET` carries, graxia's `x-graphql-csrf` by default.
+	 * Name the one the app's `csrf.requireHeader` lists instead, or `false` to
+	 * send none (to test the refusal). A `POST` never needs it.
+	 */
+	readonly csrfHeader?: string | false;
 	/** How a call is sent unless it says. Default `'POST'`. */
 	readonly method?: HttpMethod;
 }
@@ -62,7 +64,7 @@ export interface QueryOptions<TVars = Record<string, unknown>> {
 	/**
 	 * The hash of a persisted operation, sent as Apollo's
 	 * `extensions.persistedQuery: { version: 1, sha256Hash }`, the shape of
-	 * `@graphql-yoga/plugin-persisted-operations` by default. With a
+	 * graxia's persisted operations by default. With a
 	 * document it is sent too; alone, only it is.
 	 */
 	readonly persisted?: string;
@@ -90,6 +92,8 @@ export interface GraphQLClient {
 	): Promise<GraphQLResult<TData>>;
 }
 
+const DEFAULT_CSRF_HEADER = 'x-graphql-csrf';
+
 /** What it calls: an alxia app, or anything with a `fetch(Request)`. */
 export interface Servable {
 	fetch(request: Request): Response | Promise<Response>;
@@ -98,10 +102,10 @@ export interface Servable {
 /**
  * Sends operations to an app's GraphQL endpoint in process, through
  * `app.fetch`: no port, no server, the whole chain (middlewares, body limit,
- * Yoga's plugins) in play. Meant for specs; import it from
+ * graxia's plugins) in play. Meant for specs; import it from
  * `@alxia/graphql/testing`, never from the app.
  *
- * It POSTs JSON, or with `method: 'GET'` puts `query`, `variables`,
+ * It POSTs JSON, or with `method: 'GET'` (sending the CSRF header) puts `query`, `variables`,
  * `operationName` and `extensions` in the URL. A body that is not JSON (a 413
  * from a body limit, a 404) leaves `data` and `errors` unset: read `status`,
  * or `response`'s headers.
@@ -169,9 +173,11 @@ function buildRequest(
 		headers.set(name, value);
 	}
 	const url = new URL(path, 'http://localhost');
+	const csrf = client.csrfHeader ?? DEFAULT_CSRF_HEADER;
 	const parts = payload(document, call);
 	if ((call.method ?? client.method ?? 'POST') === 'GET') {
-		// `variables` and `extensions` are JSON in the URL, as Yoga reads them.
+		if (csrf !== false && !headers.has(csrf)) headers.set(csrf, '1');
+		// `variables` and `extensions` are JSON in the URL.
 		for (const [name, value] of Object.entries(parts)) {
 			url.searchParams.set(
 				name,

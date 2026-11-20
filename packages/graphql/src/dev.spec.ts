@@ -1,14 +1,14 @@
 /**
  * A GraphQL app in dev: the route table names the endpoint, the 404 hint
- * points at it, and the dev error page leaves Yoga's own error handling
+ * points at it, and the dev error page leaves graxia's own error handling
  * alone — a resolver's error stays in `errors[]`, to a browser too.
  */
 import { describe, expect, spyOn, test } from 'bun:test';
 import { alxia } from '@alxia/core';
-import { createSchema } from 'graphql-yoga';
+import { createSchema } from '@graxia/core';
 import { graphql } from './graphql';
 
-const schema = createSchema({
+const schema = createSchema()({
 	typeDefs: /* GraphQL */ `
 		type Query {
 			hello: String!
@@ -86,10 +86,17 @@ describe('a GraphQL app in dev', () => {
 	});
 
 	test('the IDE is still served to a browser at the endpoint', async () => {
-		const response = await app().request('/graphql', {
-			headers: { accept: BROWSER },
-		});
-		expect(response.status).toBe(200);
-		expect(await response.text()).toContain('GraphiQL');
+		const env = Bun.env.NODE_ENV;
+		Bun.env.NODE_ENV = 'development';
+		try {
+			const response = await app().request('/graphql', {
+				headers: { accept: BROWSER },
+			});
+			expect(response.status).toBe(200);
+			expect(await response.text()).toContain('GraphiQL');
+		} finally {
+			if (env === undefined) delete Bun.env.NODE_ENV;
+			else Bun.env.NODE_ENV = env;
+		}
 	});
 });

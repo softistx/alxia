@@ -7,10 +7,10 @@
  */
 import { describe, expect, test } from 'bun:test';
 import { alxia, HttpError, health } from '@alxia/core';
-import { createSchema } from 'graphql-yoga';
+import { createSchema } from '@graxia/core';
 import { graphql } from './graphql';
 
-const schema = createSchema({
+const schema = createSchema()({
 	typeDefs: /* GraphQL */ `
 		type Query { slow: String!, boom: String }
 		type Subscription { ticks: Int! }
@@ -104,7 +104,7 @@ describe('graphql(), errors: problem', () => {
 				}
 				return next();
 			})
-			.plugin((app) => graphql(app, { schema, ide: false, logging: false }));
+			.plugin((app) => graphql(app, { schema, ide: false }));
 		const failed = await app.request('/graphql', post('{ boom }'));
 		expect(failed.status).toBe(200);
 		expect(failed.headers.get('content-type')).toContain('application/json');

@@ -1,12 +1,12 @@
 import { describe, expect, expectTypeOf, test } from 'bun:test';
-import { createSchema, type Plugin } from 'graphql-yoga';
+import { createSchema, type GraxiaPlugin } from '@graxia/core';
 import { graphqlExecutor } from './executor';
 
 interface Guard {
 	readonly viewer: string | null;
 }
 
-const schema = createSchema<Guard>({
+const schema = createSchema<Guard & { signal: AbortSignal }>()({
 	typeDefs: /* GraphQL */ `
 		type Query {
 			me: String
@@ -22,9 +22,9 @@ const schema = createSchema<Guard>({
 			boom: () => {
 				throw new Error('database password is hunter2');
 			},
-			slow: (_, __, context: { request: Request }) =>
+			slow: (_, __, context) =>
 				new Promise<string>((_resolve, reject) => {
-					context.request.signal.addEventListener('abort', () =>
+					context.signal.addEventListener('abort', () =>
 						reject(new Error('aborted')),
 					);
 				}),
@@ -41,7 +41,8 @@ const schema = createSchema<Guard>({
 });
 
 let seen = 0;
-const counting: Plugin = {
+const counting: GraxiaPlugin = {
+	name: 'counting',
 	onExecute: () => {
 		seen++;
 	},
@@ -51,7 +52,6 @@ describe('graphqlExecutor', () => {
 	const execute = graphqlExecutor({
 		schema,
 		plugins: [counting],
-		logging: false,
 	});
 
 	test('runs a query with the server context the caller gives', async () => {
@@ -92,15 +92,24 @@ describe('graphqlExecutor', () => {
 	});
 
 	test('applies maxTokens as the route does', async () => {
-		const small = graphqlExecutor({ schema, maxTokens: 3, logging: false });
+		const small = graphqlExecutor({ schema, maxTokens: 3 });
 		const result = await small({ query: '{ me me me }' }, { viewer: null });
 		expect(result.errors?.[0]?.message).toContain('tokens');
 	});
 
 	test('applies maxNesting as the route does', async () => {
-		const flat = graphqlExecutor({ schema, maxNesting: 1, logging: false });
+		const flat = graphqlExecutor({ schema, maxNesting: 1 });
 		const result = await flat({ query: '{ me { id } }' }, { viewer: null });
 		expect(result.errors?.[0]?.message).toContain('nested');
+	});
+
+	test('dispose releases the instance: a later call rejects', async () => {
+		const own = graphqlExecutor({ schema });
+		expect(
+			(await own({ query: '{ me }' }, { viewer: 'a' })).data,
+		).toBeDefined();
+		await own.dispose();
+		await expect(own({ query: '{ me }' }, { viewer: 'a' })).rejects.toThrow();
 	});
 
 	test('refuses a subscription', async () => {
@@ -108,11 +117,16 @@ describe('graphqlExecutor', () => {
 			{ query: 'subscription { tick }' },
 			{ viewer: null },
 		);
-		expect(result.errors?.[0]?.message).toContain('subscription');
+		expect(result.errors?.[0]?.extensions?.['code']).toBe(
+			'SUBSCRIPTION_NOT_SUPPORTED',
+		);
+		expect(result.errors?.[0]?.message).toBe(
+			'Subscriptions are not supported over this transport (subscriptions.sse is false).',
+		);
 		expect(result.data).toBeUndefined();
 	});
 
-	test('stops on the signal it is given', async () => {
+	test('resolves OPERATION_ABORTED when the signal aborts while it runs', async () => {
 		const controller = new AbortController();
 		const pending = execute(
 			{ query: '{ slow }' },
@@ -120,7 +134,27 @@ describe('graphqlExecutor', () => {
 			{ signal: controller.signal },
 		);
 		controller.abort();
-		await expect(pending).rejects.toThrow();
+		const result = await pending;
+		expect(result.data).toBeUndefined();
+		expect(result.errors?.[0]?.message).toBe('The operation was aborted.');
+		expect(result.errors?.[0]?.extensions?.['code']).toBe('OPERATION_ABORTED');
+	});
+
+	test('resolves OPERATION_ABORTED for a signal aborted before the call', async () => {
+		const result = await execute(
+			{ query: '{ me }' },
+			{ viewer: 'ada' },
+			{ signal: AbortSignal.abort() },
+		);
+		expect(result.data).toBeUndefined();
+		expect(result.errors?.[0]?.message).toBe('The operation was aborted.');
+		expect(result.errors?.[0]?.extensions?.['code']).toBe('OPERATION_ABORTED');
+	});
+
+	test('answers errors as plain objects, not GraphQLError instances', async () => {
+		const result = await execute({ query: '{ boom }' }, { viewer: null });
+		const error = result.errors?.[0];
+		expect(Object.getPrototypeOf(error)).toBe(Object.prototype);
 	});
 
 	test('types the context from the schema', () => {

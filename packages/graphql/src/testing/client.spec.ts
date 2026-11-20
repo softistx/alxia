@@ -1,11 +1,11 @@
 import { describe, expect, expectTypeOf, test } from 'bun:test';
 import { alxia } from '@alxia/core';
+import { createSchema } from '@graxia/core';
 import { parse, type TypedQueryDocumentNode } from 'graphql';
-import { createSchema } from 'graphql-yoga';
 import { graphql } from '../graphql';
 import { graphqlClient, type QueryDocument } from './client';
 
-const schema = createSchema<{ who: string | null }>({
+const schema = createSchema<{ who: string | null }>()({
 	typeDefs: /* GraphQL */ `
 		type Query {
 			hello(name: String!): String!
@@ -34,7 +34,6 @@ const serve = (path: `/${string}` = '/graphql') =>
 	base().plugin((app) =>
 		graphql(app, {
 			schema,
-			logging: false,
 			path,
 		}),
 	);
@@ -118,15 +117,19 @@ describe('graphqlClient', () => {
 		client.query(typed, { variables: { name: 1 } });
 	});
 
-	test('the HTTP status: 400 for an operation name the document lacks', async () => {
-		const result = await graphqlClient(app).query(HELLO, {
+	test('the HTTP status: 200 under application/json, 400 under graphql-response+json, for an operation name the document lacks', async () => {
+		const asked = {
 			operationName: 'Nope',
 			variables: { name: 'Ada' },
+		};
+		const plain = await graphqlClient(app).query(HELLO, asked);
+		expect(plain.status).toBe(200);
+		const result = await graphqlClient(app).query(HELLO, {
+			...asked,
+			headers: { accept: 'application/graphql-response+json' },
 		});
 		expect(result.status).toBe(400);
-		expect(result.errors?.[0]?.extensions?.['code']).toBe(
-			'OPERATION_RESOLUTION_FAILURE',
-		);
+		expect(result.errors?.[0]?.extensions?.['code']).toBe('BAD_USER_INPUT');
 	});
 
 	test('the HTTP status: 413 over the body limit, with no JSON to read', async () => {

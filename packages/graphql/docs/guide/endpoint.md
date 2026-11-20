@@ -6,9 +6,9 @@ it answers, which middlewares run before it, and how to test it.
 ```ts
 import { alxia } from '@alxia/core';
 import { graphql } from '@alxia/graphql';
-import { createSchema } from 'graphql-yoga';
+import { createSchema } from '@graxia/core';
 
-const schema = createSchema({
+const schema = createSchema()({
 	typeDefs: /* GraphQL */ `type Query { hello: String! }`,
 	resolvers: { Query: { hello: () => 'world' } },
 });
@@ -49,20 +49,18 @@ routes on `base` and returns it.
 
 | Option | Type | Default | Effect |
 | --- | --- | --- | --- |
-| `schema` | `GraphQLSchemaWithContext<SchemaCtx>` | — | The schema, from Yoga's `createSchema` or any tool that types its context. Its context is checked against the app's: see [The typed context](context.md). |
+| `schema` | `GraphQLSchemaWithContext<SchemaCtx>` | — | The schema, from graxia's `createSchema` (`@graxia/core`) or any tool that types its context. Its context is checked against the app's: see [The typed context](context.md). |
 | `path` | `` `/${string}` `` | `'/graphql'` | Where the endpoint is, under the app's prefix. |
 | `ide` | `'graphiql' \| 'apollo-sandbox' \| false` | GraphiQL in dev (`isDev`), none otherwise | What a browser gets at the endpoint: see [GraphiQL and Apollo Sandbox](ide.md). |
-| `graphiql` | Yoga's `GraphiQLOptions` | Yoga's | GraphiQL's options, when `ide` is `'graphiql'`. |
+| `graphiql` | `GraphiQLOptions` of `@graxia/graphiql` | graxia's | GraphiQL's options, when `ide` is `'graphiql'`. |
 | `sandbox` | `SandboxOptions` | — | Apollo Sandbox's options, when `ide` is `'apollo-sandbox'`. |
-| `ws` | `boolean \| { path?, keepAlive? }` | `false` | GraphQL over WebSocket too, with the optional peer `graphql-ws`: see [GraphQL over WebSocket](websockets.md). |
-| `maxTokens` | `number \| false` | `15_000` | The most tokens a document may hold; a longer one is refused as `GRAPHQL_PARSE_FAILED`. `false` for no cap. Anything but a positive whole number throws where `graphql()` is declared: see [Cap what a request costs](production.md#cap-what-a-request-costs). |
-| `maxNesting` | `number \| false` | `1_000` | The most levels of `{`, `(` and `[` a document may nest; a deeper one is refused as `GRAPHQL_PARSE_FAILED` before the parser recurses into it, instead of overflowing the stack as a 500. `false` for no limit. Anything but a positive whole number throws where `graphql()` is declared: see [Cap what a request costs](production.md#cap-what-a-request-costs). |
-| `parseCache` | `false \| { maxBytes?, max?, ttl? }` | 64 MiB, 1 024 documents, 3 600 000 ms | The cache of parsed documents, one per endpoint, bounded by estimated bytes. `false` parses every request. Cannot be given with Yoga's `parserAndValidationCache`, which replaces it. |
-| `bodyLimit` | `number` | the app's earlier `bodyLimit()`, else `1_048_576` (1 MiB) | The most bytes a `POST` body may hold; past it core answers a 413, in the app's error format. A whole number of bytes, else core's `TypeError` where `graphql()` is declared. A `multipart` upload needs a larger one: see [Cap what a request costs](production.md#cap-what-a-request-costs). |
-| `cors` | Yoga's `cors` | `false` | Yoga's own CORS. Off: use `@alxia/cors` for the whole app instead ([Yoga's plugins and options](yoga.md#cors)). |
-| `logging` | Yoga's `logging` | `'warn'` | Yoga's info lines (on Yoga 6, one "Request processed" per request) are off unless you pass `true` or `'info'`: see [troubleshooting](../troubleshooting.md#x-request-id-echoed-or-request-processed-logged-on-yoga-6). |
-| `requestId` | Yoga 6's `requestId` | `false` | Off, so a client's `x-request-id` is never echoed or logged; `true` or an object keeps `trustHeader: false` unless you set it. Yoga 5 ignores it: see [troubleshooting](../troubleshooting.md#x-request-id-echoed-or-request-processed-logged-on-yoga-6). |
-| every other Yoga option | | Yoga's | `plugins`, `context`, `maskedErrors`, `batching`… passed to `createYoga` as they are: see [Yoga's plugins and options](yoga.md). On Yoga 6 a custom `logging` must be a `@graphql-hive/logger` `Logger`: see [`log.child is not a function`](../troubleshooting.md#logchild-is-not-a-function). |
+| `ws` | `boolean \| { path?, keepAlive? }` | `false` | GraphQL over WebSocket too, served by graxia, no extra install: see [GraphQL over WebSocket](websockets.md). |
+| `limits` | `{ tokens?, nesting?, bodyBytes? }` | `tokens: 15_000`, `nesting: 1_000` | `tokens` is the most tokens a document may hold and `nesting` the most levels of `{`, `(` and `[`; a longer or deeper one is refused as `GRAPHQL_PARSE_FAILED` before the parser recurses into it. `false` for no cap. Replaces `maxTokens` and `maxNesting`, which still work but are deprecated; a bad value is not rejected where `graphql()` is declared: see [Cap what a request costs](production.md#cap-what-a-request-costs). |
+| `caches` | `false \| { parse?: { maxBytes?, max?, ttlMs? } \| false }` | `parse: { maxBytes: 64 MiB, max: 1_024 }` | The cache of parsed documents, bounded by the estimated bytes of its sources (`maxBytes`), its entries and their age. `false` parses every request. Replaces `parseCache`, which still maps (`maxBytes`, `max`, `ttl`). |
+| `bodyLimit` | `number` | the app's earlier `bodyLimit()`, else `1_048_576` (1 MiB) | The most bytes a `POST` body may hold: graxia's `limits.bodyBytes`. Past it graxia answers `413` with `extensions.code: 'BODY_TOO_LARGE'`, whether the size is declared or counted. A positive whole number of bytes, else a `GraxiaConfigError` (it extends `Error`) with the message `limits.bodyBytes must be a positive integer`, thrown where `graphql()` is declared, before any route. A `multipart` upload needs a larger one: see [Cap what a request costs](production.md#cap-what-a-request-costs). |
+| `cors`, `logging`, `requestId` | removed | — | Throw a `TypeError` naming the fix: `@alxia/cors` for CORS, graxia's `onUnexpected` and `@alxia/logger` for logs, graxia's `x-request-id` for the id: see [troubleshooting](../troubleshooting.md#graphqlapp--logging--requestid-or-cors-throws-a-typeerror). |
+| `telemetry` | graxia's `telemetry` option | `{ operationSpans: false }` | graxia makes no operation span of its own, so `@alxia/telemetry`'s is the operation's only one; graxia's parse, validate and execute spans nest under it. `false` turns graxia's telemetry off altogether: see [graxia's own spans](#graxias-own-spans). |
+| every other option | | graxia's | `plugins`, `context`, `maskErrors`, `batching`… given to graxia's `createGraxia`, which this package wraps: see [Plugins and options](plugins.md). |
 
 `graphqlEndpoint` is not an option: `path` sets it.
 
@@ -141,7 +139,7 @@ What the middlewares added is in each resolver's context: that is the next page,
 
 ## What it answers
 
-Yoga answers the request; the package passes its status, headers and body
+graxia answers the request; the package passes its status, headers and body
 through as the route's reply, and adds a `Content-Security-Policy` to an
 IDE page ([GraphiQL and Apollo Sandbox](ide.md)).
 
@@ -149,9 +147,9 @@ IDE page ([GraphiQL and Apollo Sandbox](ide.md)).
 | --- | --- |
 | `POST` with `{"query": …}` | `200` and `{"data": …}`, with `errors` beside it when a resolver failed |
 | `GET ?query=…` | the same, for a query; a mutation is a `405` |
-| `POST` a subscription with `Accept: text/event-stream` | `200`, a `text/event-stream` of results ([subscriptions](yoga.md#subscriptions)) |
+| `POST` a subscription with `Accept: text/event-stream` | `200`, a `text/event-stream` of results ([subscriptions](plugins.md#subscriptions)) |
 | a WebSocket upgrade offering `graphql-transport-ws`, `ws` on | `101`, then queries, mutations and subscriptions over the socket ([GraphQL over WebSocket](websockets.md)); with `ws` off, no `101` |
-| `GET` from a browser (`Accept: text/html`), no `query` | the IDE page; with `ide: false`, a GraphQL answer (`Must provide query string.`) |
+| `GET` from a browser (`Accept: text/html`), no `query` | the IDE page; with `ide: false`, a GraphQL answer (`Must provide a query string.`) |
 | a middleware replied first | that middleware's reply, such as a `401` |
 
 ```text
@@ -166,9 +164,9 @@ the replies of the middlewares before them — a guard's `401`, say.
 ## The operation in the log and the trace
 
 Every call is a `POST /graphql`, so the route alone cannot tell `GetNotes`
-from `AddNote`. For each operation Yoga executes or subscribes to,
+from `AddNote`. For each operation graxia executes or subscribes to,
 `graphql()` reports its type and name to the middlewares around it
-(`reportOperation` of `@alxia/core`, a Yoga plugin it adds after yours),
+(`reportOperation` of `@alxia/core`, a graxia plugin it adds after yours),
 and no package imports another: `@alxia/logger` adds `operationName` and
 `operationType` to the request's line, and `@alxia/telemetry` names its
 span `query GetNotes` with `graphql.operation.name` and
@@ -196,15 +194,32 @@ const app = alxia()
   own, told to the observers around the upgrade
   ([WebSocket guide](websockets.md#logging-and-tracing)).
 
+### graxia's own spans
+
+`graphql()` sets graxia's `telemetry` to `{ operationSpans: false }`, over
+HTTP and over a WebSocket alike. graxia then makes no request or operation
+span of its own, so `@alxia/telemetry`'s span is the operation's only one,
+and its step spans (`graphql.parse`, `graphql.validate`, `graphql.execute`)
+are children of that span, which is active when the request arrives. With
+no span active (no `@alxia/telemetry` in front), graxia spans the request
+and the operation itself, as usual. Pass `telemetry: { resolverSpans: true }`
+(or any other graxia telemetry option) to add resolver spans: the
+`operationSpans: false` default stays under the object you pass, and
+`operationSpans: true` brings graxia's operation span back (and doubles
+`@alxia/telemetry`'s). `telemetry: false` turns graxia's telemetry off
+altogether, step spans included. See graxia's telemetry guide for the options.
+
 ## Errors, health and shutdown
 
 **GraphQL errors stay GraphQL's.** A resolver that throws, a query that
-does not validate, is an entry of `errors[]` in Yoga's answer — inside a
+does not validate, is an entry of `errors[]` in graxia's answer — inside a
 `200`, as the GraphQL over HTTP specification has it — whatever
 `@alxia/core`'s `errors` option says. `alxia({ errors: 'problem' })`
 applies to the HTTP layer around the endpoint: `@alxia/jwt`'s 401 before
-it, a body past its `bodyLimit` (413), a middleware's 500, a `PUT` at its
-path (405) — each an `application/problem+json` problem
+it, a middleware's 500, a `PUT` at its
+path (405) — each an `application/problem+json` problem. A refusal graxia
+builds (a body past `bodyLimit` is `413 BODY_TOO_LARGE`) keeps graxia's JSON
+format and its `extensions.code`
 ([core's errors guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/errors.md#graphql)).
 
 ```text
@@ -236,22 +251,22 @@ app.listen({ port: 4000 }); // SIGTERM: /ready 503, queries answered, subscripti
 
 The endpoint runs in process through `app.fetch`, like every alxia route:
 no server, no port. `graphqlClient` from `@alxia/graphql/testing` sends the
-operation and reads the answer; `logging: false` keeps Yoga's logger quiet
-in the test output.
+operation and reads the answer; graxia writes nothing to the console for a request, and
+reports unexpected failures through `onUnexpected`.
 
 ```ts
 import { describe, expect, test } from 'bun:test';
 import { alxia } from '@alxia/core';
 import { graphql } from '@alxia/graphql';
 import { graphqlClient } from '@alxia/graphql/testing';
-import { createSchema } from 'graphql-yoga';
+import { createSchema } from '@graxia/core';
 
-const schema = createSchema({
+const schema = createSchema()({
 	typeDefs: /* GraphQL */ `type Query { hello(name: String!): String! }`,
 	resolvers: { Query: { hello: (_, { name }: { name: string }) => `hello ${name}` } },
 });
 
-const app = alxia().plugin((app) => graphql(app, { schema, logging: false }));
+const app = alxia().plugin((app) => graphql(app, { schema }));
 
 describe('graphql', () => {
 	test('hello', async () => {
@@ -271,7 +286,7 @@ Headers, a custom path, typed documents and the HTTP status are in
 
 - [The typed context](context.md): what a resolver reads, and the compile
   error when the app does not build it.
-- [Yoga's plugins and options](yoga.md): plugins, errors, subscriptions,
+- [Plugins and options](plugins.md): plugins, errors, subscriptions,
   CORS.
 - [GraphiQL and Apollo Sandbox](ide.md): the page a browser gets.
 - [GraphQL over WebSocket](websockets.md): `ws`, for `graphql-ws`

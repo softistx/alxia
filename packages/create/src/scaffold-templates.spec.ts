@@ -30,7 +30,7 @@ describe('create-alxia: the minimal and graphql projects written', () => {
 		expect(out.at(-1)).toContain('holds the minimal template');
 	});
 
-	test('graphql: alxia at its versions, Yoga and graphql at the newest they accept, the generator kept', async () => {
+	test('graphql: alxia at its versions, graxia and graphql at the newest they accept, the generator kept', async () => {
 		const { io } = ask();
 		expect(
 			await main(
@@ -45,9 +45,10 @@ describe('create-alxia: the minimal and graphql projects written', () => {
 			'@alxia/core': ALXIA['@alxia/core'],
 			'@alxia/env': ALXIA['@alxia/env'],
 			'@alxia/graphql': ALXIA['@alxia/graphql'],
+			'@graxia/core': '^0.9.0',
+			'@graxia/graphiql': '^0.2.3',
 			dataloader: '^2.2.3',
-			graphql: '^17.0.2',
-			'graphql-yoga': '^5.24.1',
+			graphql: '^17.1.0',
 			zod: '^4.6.5',
 		});
 		// Committed output, so the generator stays as the template ships it.

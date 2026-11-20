@@ -688,8 +688,9 @@ none.
 
 ## The `graphql` template
 
-A GraphQL API with [GraphQL Yoga](https://the-guild.dev/graphql/yoga-server),
+A GraphQL API on [graxia](https://github.com/softistx/graxia) and graphql 17,
 served by `@alxia/graphql` as a route of the app, behind its middlewares.
+Its dependencies are `@alxia/core`, `@alxia/env`, `@alxia/graphql`, `@graxia/core`, `@graxia/graphiql` (the IDE, a required peer of `@alxia/graphql`), `dataloader`, `graphql` and `zod`.
 It is schema first, as the `api` project is spec first: `schema.graphql` is
 written first, the resolvers are typed from it.
 
@@ -874,9 +875,9 @@ export const app = base
 
 `health()` answers `GET /health` and `GET /ready`. GraphiQL follows the
 app's dev switch, `graphql()`'s default: on under `bun dev`, which sets
-`NODE_ENV=development`, off under `bun start` and in the image. `noteAdded` is served over server-sent events, Yoga's default,
+`NODE_ENV=development`, off under `bun start` and in the image. `noteAdded` is served over server-sent events,
 so no WebSockets: a request with `Accept: text/event-stream` gets a result
-each time `addNote` publishes to the `createPubSub` of `src/store.ts`:
+each time `addNote` publishes to the `createPubSub` of `src/store.ts` (`@graxia/core`'s):
 
 ```sh
 curl -N localhost:3000/graphql -H 'content-type: application/json' \
@@ -936,7 +937,7 @@ src/generated`, then `bun run verify`
 
 The scripts are those of the [`api`](#the-rest) project, with `generate` as
 `graphql-codegen --config codegen.ts` and `start` as `NODE_ENV=production bun dist/server.js`.
-For Yoga's plugins, the IDE and the typed context, see
+For graxia's plugins, the IDE and the typed context, see
 [`@alxia/graphql`'s guide](https://github.com/softistx/alxia/tree/develop/packages/graphql/docs).
 
 ## The `react-router` template
@@ -1346,8 +1347,9 @@ template pins exactly:
 | `vite` | `^7.0.0 \|\| ^8.0.0`, `@alxia/react-router`'s |
 | `react-router`, `@react-router/*` | `^8.0.0`, `@alxia/react-router`'s; the `@react-router/*` packages take `react-router`'s version, which `@react-router/node` pins exactly |
 | `@biomejs/biome` | its own minor, from the exact version the template pins (`~2.5.15`): written exactly, `2.5.16`, never `^`. A minor of Biome may add a recommended rule |
-| `graphql` | `^16.11.0 \|\| ^17.0.0`, `@alxia/graphql`'s; so a new project may declare `^17` where the template ships `^16.11.0` |
-| `graphql-yoga` | `^5.16.0`, `@alxia/graphql`'s |
+| `graphql` | `^17.1.0`, `@alxia/graphql`'s and `@graxia/core`'s |
+| `@graxia/core` | `^0.7.0`, `@alxia/graphql`'s |
+| `@graxia/graphiql` | `^0.2.0`, `@alxia/graphql`'s: it serves the IDE |
 | `@graphql-codegen/cli`, `@graphql-codegen/typescript`, `@graphql-codegen/typescript-resolvers` | none: the template's exact versions, 7.4.3, 6.1.0 and 6.1.0, are kept, for the reason `@nxgt/openapi-codegen`'s are: `generate --check` |
 | `@nxgt/openapi-codegen` | none: the template's exact version, `0.11.0`, is kept. Any release may write `src/generated/` differently, and `bun run verify` checks it with `generate --check` |
 | anything else: `react`, `isbot`, Tailwind, `@types/*` | no alxia range: npm's `latest` |

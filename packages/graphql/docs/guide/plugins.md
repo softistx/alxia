@@ -1,16 +1,16 @@
-# Yoga's plugins and options
+# Graxia's plugins and options
 
-This page covers what passes through to GraphQL Yoga: its plugins and
-Envelop's, error masking, batching, subscriptions over server-sent events
-(and over WebSocket with [`ws`](websockets.md)),
-and how CORS and compression meet the endpoint.
+This page covers what passes through to graxia (`@graxia/core`): its plugins
+and Envelop's, error masking, batching, subscriptions over server-sent events
+(and over WebSocket with [`ws`](websockets.md)), and how CORS and
+compression meet the endpoint.
 
 ```ts
 import { alxia } from '@alxia/core';
 import { graphql } from '@alxia/graphql';
-import { createSchema, useExecutionCancellation } from 'graphql-yoga';
+import { createSchema } from '@graxia/core';
 
-const schema = createSchema({
+const schema = createSchema()({
 	typeDefs: /* GraphQL */ `type Query { hello: String! }`,
 	resolvers: { Query: { hello: () => 'world' } },
 });
@@ -18,100 +18,107 @@ const schema = createSchema({
 const app = alxia().plugin((app) =>
 	graphql(app, {
 		schema,
-		plugins: [useExecutionCancellation()], // stop resolvers when the client goes away
 		batching: { limit: 5 },
-		logging: Bun.env['NODE_ENV'] === 'production' ? 'warn' : 'debug',
 	}),
 );
 ```
 
 ## What passes through
 
-`GraphQLOptions` is Yoga's `YogaServerOptions`, minus four keys the package
-owns:
+`GraphQLOptions` is graxia's `GraxiaOptions`, minus the keys the package owns
+or maps:
 
-| Yoga's option | Here |
+| graxia's option | Here |
 | --- | --- |
-| `graphqlEndpoint` | set from `path` and the app's prefix ([Mounting the endpoint](endpoint.md#where-it-is-served)) |
-| `graphiql` | set from `ide`; `graphiql` takes GraphiQL's options only, not `true`/`false` ([GraphiQL and Apollo Sandbox](ide.md)) |
-| `cors` | `false` unless given ([CORS](#cors)) |
+| `path` | set from `path` and the app's prefix ([Mounting the endpoint](endpoint.md#where-it-is-served)) |
+| `plugins` | yours, plus the package's own: the IDE ([GraphiQL and Apollo Sandbox](ide.md)) and the reporter that names the operation for `@alxia/logger` and `@alxia/telemetry` |
+| `limits` | `bodyBytes` is set from `bodyLimit`; `tokens` and `nesting` may also come from the deprecated `maxTokens` and `maxNesting` ([Cap what a request costs](production.md#cap-what-a-request-costs)) |
+| `caches` | `parse` may also come from the deprecated `parseCache` |
+| `subscriptions` | set from `ws`: server-sent events always, WebSocket when `ws` is on ([GraphQL over WebSocket](websockets.md)) |
 | `schema` | required, and checked against the app's context ([The typed context](context.md)) |
+| `telemetry` | `operationSpans: false`, so an operation is one span, the one `@alxia/telemetry` makes |
 
-Everything else — `plugins`, `context`, `maskedErrors`, `batching`,
-`logging`, `landingPage`, `healthCheckEndpoint`, `parserAndValidationCache`,
-`multipart`… — goes to `createYoga` as it is, with Yoga's defaults. Its
-reference is [Yoga's documentation](https://the-guild.dev/graphql/yoga-server/docs).
+Everything else (`context`, `maskErrors`, `batching`, `csrf`, `trustedDocuments`,
+`uploads`…) goes to `createGraxia` as it is, with graxia's defaults. Its
+reference is [graxia's documentation](https://github.com/softistx/graxia/tree/develop/packages/core/docs).
+
+Some of Yoga's options no longer exist and are refused where `graphql()` is
+declared, with the fix in the message: `logging`, `requestId`, `cors` and
+`sameOrigin`. See [Migrating to graxia](../migrating-to-graxia.md).
 
 ## Plugins
 
-`plugins` takes Yoga's plugins and Envelop's, in the order they run. Those
-Yoga ships are imported from `graphql-yoga`; the others are packages of their
-own, installed beside it:
+`plugins` takes graxia's plugins, in the order they run
+([graxia's plugin guide](https://github.com/softistx/graxia/blob/develop/packages/core/docs/guide/plugins.md)).
+An Envelop plugin goes through `fromEnvelop` from `@graxia/envelop`, which is not a peer: install `@graxia/envelop` yourself to use Envelop plugins.
 
 ```sh
-bun add @envelop/depth-limit @graphql-yoga/plugin-response-cache
+bun add @graxia/envelop @envelop/depth-limit
 ```
 
 ```ts
 import { useDepthLimit } from '@envelop/depth-limit';
-import { useResponseCache } from '@graphql-yoga/plugin-response-cache';
+import { fromEnvelop } from '@graxia/envelop';
 
 graphql(app, {
 	schema,
-	plugins: [
-		useDepthLimit({ maxDepth: 8 }),
-		useResponseCache({ session: ({ request }) => request.headers.get('authorization') }),
-	],
+	plugins: [fromEnvelop([useDepthLimit({ maxDepth: 8 })])],
 });
 ```
 
-A plugin of your own is an object of hooks, typed `Plugin`:
+A plugin of your own is an object with a `name` and the hooks it needs,
+typed by `definePlugin`:
 
 ```ts
-import { type Plugin } from 'graphql-yoga';
+import { definePlugin } from '@graxia/core';
 
-const slowOperations: Plugin = {
+const slowOperations = definePlugin({
+	name: 'slow-operations',
 	onExecute: ({ args }) => {
 		const started = performance.now();
-		return {
-			onExecuteDone: () => {
-				const ms = performance.now() - started;
-				if (ms > 500) console.warn(`slow operation ${args.operationName ?? 'anonymous'}: ${ms}ms`);
-			},
+		return () => {
+			const ms = performance.now() - started;
+			if (ms > 500) console.warn(`slow operation ${args.operationName ?? 'anonymous'}: ${ms}ms`);
 		};
 	},
-};
+});
 
 graphql(app, { schema, plugins: [slowOperations] });
 ```
 
-Yoga's plugins run inside the route, after the app's middlewares: a plugin
-sees only requests the middlewares let through, and its context holds what
-they added.
+Two plugins with the same `name` throw a `GraxiaConfigError` where
+`graphql()` is declared. A plugin that adds to the context (`onContext`
+returns the added fields) is the way to give a resolver a value, and what it adds is part of the context the schema is checked against (a `plugins` array literal is read as a tuple, so each plugin's added fields count); for one that
+depends on the request alone, the `context` option does the same
+([The typed context](context.md#the-context-option)).
+
+Graxia's plugins run inside the route, after the app's middlewares: a plugin
+sees only requests the middlewares let through, and its `serverContext` holds
+what they added.
 
 ## Errors
 
-Yoga masks errors by default (`maskedErrors: true`): an `Error` thrown by a
-resolver reaches the client as `Unexpected error.`, and its message — a
-connection string, a stack — stays on the server.
+graxia masks errors by default (`maskErrors: true`; the deprecated
+`maskedErrors: false` is the same as `maskErrors: false`): an `Error` thrown
+by a resolver reaches the client as `Unexpected error.`, with a correlation
+id in `extensions.reference`, and its message — a connection string, a
+stack — stays on the server.
 
 ```text
-200 {"errors":[{"message":"Unexpected error.","path":["crash"],"extensions":{"code":"INTERNAL_SERVER_ERROR"}}],"data":{"crash":null}}
+200 {"errors":[{"message":"Unexpected error.","path":["crash"],"extensions":{"code":"INTERNAL_SERVER_ERROR","reference":"…"}}],"data":{"crash":null}}
 ```
 
-An error meant for the client is a `GraphQLError`; `createGraphQLError`
-makes one, with a code and an HTTP status in its extensions:
+An error meant for the client is made with `exposedError(code, message)`
+from `@graxia/core`, which carries a stable `code` and an optional `fix`:
 
 ```ts
-import { createGraphQLError } from 'graphql-yoga';
+import { exposedError } from '@graxia/core';
 
 const resolvers = {
 	Query: {
 		admin: (_: unknown, __: unknown, { viewer }: GraphQLContext<typeof base>) => {
 			if (viewer !== 'admin')
-				throw createGraphQLError('Admins only', {
-					extensions: { code: 'FORBIDDEN', http: { status: 403 } },
-				});
+				throw exposedError('FORBIDDEN', 'Admins only', { fix: 'Sign in as an admin.' });
 			return 'welcome';
 		},
 	},
@@ -119,11 +126,14 @@ const resolvers = {
 ```
 
 ```text
-403 {"errors":[{"message":"Admins only","path":["admin"],"extensions":{"code":"FORBIDDEN"}}],"data":{"admin":null}}
+200 {"errors":[{"message":"Admins only","path":["admin"],"extensions":{"code":"FORBIDDEN","fix":"Sign in as an admin."}}],"data":{"admin":null}}
 ```
 
-`maskedErrors: false` sends every message as it is: for development only.
-A resolver's error is Yoga's to answer; it never reaches a try/catch
+A `GraphQLError` of your own with no `originalError` is exposed as it is.
+Yoga's `http: { status }` extension is not read: a resolver's error is
+answered with the operation's status (200 under `application/json`).
+`maskErrors: false` sends every message as it is: for development only.
+A resolver's error is graxia's to answer; it never reaches a try/catch
 middleware before the endpoint, which sees only what fails around it — a
 middleware that throws, say.
 
@@ -141,24 +151,26 @@ POST [{"query":"{ admin }"},{"query":"{ __typename }"}]
 200  [{"data":{"admin":"welcome"}},{"data":{"__typename":"Query"}}]
 ```
 
-A batch is one request, so one log line and one span: `@alxia/logger` writes
+`batching: true` allows 10 operations. Without it, a batch is refused with
+`400 BATCHING_DISABLED`; one over the limit is `BATCH_TOO_LARGE`. A batch is
+one request, so one log line and one span: `@alxia/logger` writes
 `operationType: 'batch'` and every name, `operationName: 'GetNotes,AddNote'`,
 and `@alxia/telemetry` names the span `batch GetNotes,AddNote`
 ([endpoint guide](endpoint.md#the-operation-in-the-log-and-the-trace)).
 
 ## Subscriptions
 
-Subscriptions are served over server-sent events, Yoga's default: a
+Subscriptions are served over server-sent events: a
 `POST` (or `GET`) with `Accept: text/event-stream` gets a stream of results.
 A resolver's `subscribe` is an async iterable — an `async *` generator, or
-Yoga's `createPubSub`:
+graxia's `createPubSub`:
 
 ```ts
-import { createPubSub, createSchema } from 'graphql-yoga';
+import { createPubSub, createSchema } from '@graxia/core';
 
-const pubsub = createPubSub<{ message: [{ text: string }] }>();
+const pubsub = createPubSub<{ message: [payload: { text: string }] }>();
 
-const schema = createSchema({
+const schema = createSchema()({
 	typeDefs: /* GraphQL */ `
 		type Query { ok: Boolean }
 		type Mutation { send(text: String!): Boolean! }
@@ -188,19 +200,21 @@ const schema = createSchema({
 
 ```sh
 curl -N localhost:3000/graphql -H 'content-type: application/json' -H 'accept: text/event-stream' \
+  -H 'x-graphql-csrf: 1' \
   -d '{"query":"subscription { countdown(from: 2) }"}'
 # event: next
 # data: {"data":{"countdown":2}}
 # …
 ```
 
-A subscription asked for with `Accept: application/json` is refused with
-`406`. A client that speaks WebSocket — `graphql-ws`, Apollo Client's
-`GraphQLWsLink`, urql's `subscriptionExchange` — needs `ws: true`
-([GraphQL over WebSocket](websockets.md)); server-sent events stay served
-beside it. `createPubSub` lives in one
-process; across several, give it an event target backed by a broker, as
-[Yoga's subscriptions guide](https://the-guild.dev/graphql/yoga-server/docs/features/subscriptions)
+A subscription asked for with `Accept: application/json` is refused with an
+error (400 under `application/graphql-response+json`, 200 under
+`application/json`): there is no stream to send it on. A client that speaks WebSocket —
+`graphql-ws`, Apollo Client's `GraphQLWsLink`, urql's `subscriptionExchange` —
+needs `ws: true` ([GraphQL over WebSocket](websockets.md)); server-sent events
+stay served beside it. `createPubSub` lives in one process; across several,
+give it an event target backed by a broker, as
+[graxia's PubSub guide](https://github.com/softistx/graxia/blob/develop/packages/core/docs/guide/pubsub.md)
 describes.
 
 `@alxia/compress` leaves a `text/event-stream` alone by default, so results
@@ -251,12 +265,13 @@ const resolvers = {
 - `source` is any `AsyncIterable` or `AsyncIterator`. No timer is left behind
   once the stream has ended.
 
-Yoga's keep-alive pings are not events of the source, so they do not reset
+graxia's keep-alive comments are not events of the source, so they do not reset
 `idleMs`.
 
 ### Keep an idle subscription open
 
-Yoga sends a keep-alive ping on an open stream every 12 seconds. `Bun.serve`
+graxia sends a keep-alive comment on an open stream every 12 seconds
+(`subscriptions.sse.keepAliveMs`). `Bun.serve`
 closes a connection that has been idle for `idleTimeout` seconds, 10 by
 default, so on a real server a subscription that has nothing to send is reset
 at about 8 to 10 seconds, before the first ping. `app.request(…)` in a spec
@@ -274,7 +289,7 @@ than 12 seconds too. See
 
 ## CORS
 
-Yoga's own CORS is off (`cors: false`): the endpoint is a route of the app,
+graxia has no CORS of its own: the endpoint is a route of the app,
 and `@alxia/cors` answers for the whole app, preflights included.
 
 ```ts
@@ -290,12 +305,12 @@ const app = alxia()
 
 Without it, a browser's preflight `OPTIONS /graphql` is a
 `405 {"error":"method_not_allowed"}`, and the browser blocks the call.
-Passing Yoga's `cors` turns Yoga's on for this endpoint; do not use both.
+A `cors` option is refused where `graphql()` is declared.
 
 ## See also
 
 - [Mounting the endpoint](endpoint.md): what the endpoint answers.
 - [The typed context](context.md): the `context` option.
 - [Harden it for production](production.md): depth limits, introspection off, a body limit, CSRF and persisted operations, run.
-- [Troubleshooting](../troubleshooting.md): `Unexpected error.`, the `406`
-  and the `405`.
+- [Migrating to graxia](../migrating-to-graxia.md): what changed from Yoga.
+- [Troubleshooting](../troubleshooting.md): `Unexpected error.`, the `405`.

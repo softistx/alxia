@@ -69,7 +69,7 @@ Nothing scheduled yet.
 
 - **Two templates: `minimal` and `graphql`.** `minimal` is one file, one
   dependency and a test, the template to try alxia with, and what the
-  prompt offers first. `graphql` is a GraphQL Yoga API served by
+  prompt offers first. `graphql` is a GraphQL API served by
   `@alxia/graphql`, schema first: `schema.graphql` is the contract, GraphQL
   Code Generator types the resolvers (committed, checked by
   `generate --check`), `viewer` is typed in every resolver, and

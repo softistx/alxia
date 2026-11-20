@@ -96,6 +96,7 @@ A zero-dependency, type-safe HTTP framework for Bun: routes validated with any S
   - `node_modules/@alxia/core/docs/guide/server-sent-events.md`: Server-sent events
   - `node_modules/@alxia/core/docs/guide/serving.md`: Serving
   - `node_modules/@alxia/core/docs/guide/static-files.md`: Static files
+  - `node_modules/@alxia/core/docs/guide/time.md`: Calendar days in a time zone
   - `node_modules/@alxia/core/docs/guide/types.md`: The app's type
   - `node_modules/@alxia/core/docs/guide/websockets.md`: WebSockets
   - `node_modules/@alxia/core/docs/guide/writing-a-plugin.md`: Writing a plugin
@@ -172,10 +173,10 @@ An event bus for an application on @softistx/mongo and @softistx/redis: events w
 
 ## @alxia/graphql
 
-GraphQL for alxia with GraphQL Yoga: its plugins, subscriptions over SSE or WebSocket (graphql-ws) and GraphiQL, behind the app's hooks, its resolvers reading the app's typed context
+GraphQL for alxia served by @graxia/core: its plugins, subscriptions over SSE or WebSocket and GraphiQL, behind the app's hooks, its resolvers reading the app's typed context
 
 - Entry points: `@alxia/graphql`, `@alxia/graphql/testing`
-- Peers: `@alxia/core` `^`, `graphql` `^16.11.0 || ^17.0.0`, `graphql-ws` `^6.1.0` (optional), `graphql-yoga` `^5.16.0 || ^6.0.0`, `typescript` `^6.0.3 || ^7.0.0`
+- Peers: `@alxia/core` `^`, `graphql` `^17.1.0`, `typescript` `^6.0.3 || ^7.0.0`, `@graxia/core` `^0.9.0`, `@graxia/graphiql` `^0.2.3`
 - Read first: `node_modules/@alxia/graphql/README.md` (its API section)
 - Shipped docs:
   - `node_modules/@alxia/graphql/docs/README.md`: @alxia/graphql documentation
@@ -183,10 +184,11 @@ GraphQL for alxia with GraphQL Yoga: its plugins, subscriptions over SSE or WebS
   - `node_modules/@alxia/graphql/docs/guide/endpoint.md`: Mounting the endpoint
   - `node_modules/@alxia/graphql/docs/guide/executor.md`: Running operations in process
   - `node_modules/@alxia/graphql/docs/guide/ide.md`: GraphiQL and Apollo Sandbox
+  - `node_modules/@alxia/graphql/docs/guide/plugins.md`: Graxia's plugins and options
   - `node_modules/@alxia/graphql/docs/guide/production.md`: Harden a GraphQL API for production
   - `node_modules/@alxia/graphql/docs/guide/testing.md`: Testing the endpoint
   - `node_modules/@alxia/graphql/docs/guide/websockets.md`: GraphQL over WebSocket
-  - `node_modules/@alxia/graphql/docs/guide/yoga.md`: Yoga's plugins and options
+  - `node_modules/@alxia/graphql/docs/migrating-to-graxia.md`: Migrating to graxia
   - `node_modules/@alxia/graphql/docs/roadmap.md`: Roadmap
   - `node_modules/@alxia/graphql/docs/troubleshooting.md`: Troubleshooting
 
@@ -422,7 +424,7 @@ Secure HTTP headers for alxia: HSTS, CSP, nosniff and the rest, each one adjusta
 Traces and logs for alxia on @softistx/telemetry: one server span per request around everything it runs, the traceparent continued, the route as its name
 
 - Entry points: `@alxia/telemetry`
-- Peers: `@alxia/core` `^`, `@softistx/telemetry` `^0.3.0 || ^0.4.0`, `typescript` `^6.0.3 || ^7.0.0`
+- Peers: `@alxia/core` `^`, `@softistx/telemetry` `^0.3.0 || ^0.4.0 || ^0.5.0`, `typescript` `^6.0.3 || ^7.0.0`
 - Read first: `node_modules/@alxia/telemetry/README.md` (its API section)
 - Shipped docs:
   - `node_modules/@alxia/telemetry/docs/README.md`: @alxia/telemetry documentation

@@ -220,8 +220,8 @@ Under `errors: 'problem'`, the problem carries `stack` as an extension
 member. The error is still printed with `console.error`. An `HttpError`,
 a refusal's 400 or 413 and a client that left (499) keep their answers.
 
-GraphQL errors stay GraphQL's: Yoga answers a resolver's error itself, in
-`errors[]` inside a 200 — masked, as its `maskedErrors` says — and the
+GraphQL errors stay GraphQL's: the GraphQL endpoint answers a resolver's error itself, in
+`errors[]` inside a 200 — masked, as graxia always does — and the
 page never replaces it, a browser's request included.
 
 ## A factory given uncalled

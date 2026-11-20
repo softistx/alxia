@@ -1,0 +1,211 @@
+# Migrating to graxia
+
+`@alxia/graphql` used to mount GraphQL Yoga. It now runs on
+[graxia](https://github.com/softistx/graxia) (`@graxia/core`): the same
+`graphql(app, options)` call and the same typed context, on a different
+engine. This is a **breaking** release (a `0.x` minor, so `^0.16` does not take it). Plan it as a migration, not a bump: the
+checklist at the end is the order to follow.
+
+## Why
+
+graxia is built for graphql 17 and for a host that owns `Bun.serve`: it ships
+the limits, the caches, the refusal codes, the CSRF check, server-sent events
+and WebSocket itself, so the endpoint no longer depends on Yoga, on the Envelop
+core or on `graphql-ws`. Plugins, errors and the context's shape are graxia's.
+
+## graphql 17 first
+
+graphql 16 is no longer supported: move to `graphql@^17.1.0` (and any tool that
+pins 16: codegen, a validation-rule package) before anything else.
+
+```sh
+bun add graphql@^17.1.0
+```
+
+## Peers
+
+| Before | After |
+| --- | --- |
+| `graphql-yoga` | `@graxia/core` `^0.9.0` |
+| `graphql-ws` (for `ws`) | nothing: graxia speaks `graphql-transport-ws` |
+| bundled GraphiQL of Yoga | `@graxia/graphiql` `^0.2.3` (required) |
+| Envelop plugins | not a peer: install `@graxia/envelop` yourself to use Envelop plugins |
+
+```sh
+bun remove graphql-yoga graphql-ws
+bun add @graxia/core @graxia/graphiql graphql
+```
+
+## Schema and context
+
+`createSchema` comes from `@graxia/core` and is **curried**: the type argument
+goes on the first call, the schema on the second.
+
+```ts
+// file: src/schema.ts
+import { alxia } from '@alxia/core';
+import type { GraphQLContext } from '@alxia/graphql';
+import { createSchema } from '@graxia/core';
+
+const base = alxia().decorate({ greeting: 'hello' });
+
+// Before: createSchema<GraphQLContext<typeof base>>({ typeDefs, resolvers })
+export const schema = createSchema<GraphQLContext<typeof base>>()({
+	typeDefs: /* GraphQL */ `type Query { hello: String! }`,
+	resolvers: { Query: { hello: (_, __, { greeting }) => greeting } },
+});
+```
+
+What a resolver reads changes:
+
+- `GraphQLContext` is graxia's `CoreContext` (`signal`, the request's abort
+  signal), the app's context, the WebSocket's `connectionParams`, and the
+  `context` option's values. Yoga's `request`, `params` and the headers it
+  spread into the context are gone: read what the app needs from a middleware
+  and the app's context.
+- The `context` option now receives graxia's `{ request, serverContext, signal }`,
+  and the app's own values live in `serverContext`. Annotate it, since an
+  unannotated argument does not infer:
+
+```ts
+// file: src/schema-context.ts
+import { alxia } from '@alxia/core';
+import type { ServerContext } from '@alxia/graphql';
+import { graphql } from '@alxia/graphql';
+import { createSchema } from '@graxia/core';
+
+const base = alxia().decorate({ name: 'ada' });
+const schema = createSchema()({
+	typeDefs: /* GraphQL */ `type Query { hello: String! }`,
+	resolvers: { Query: { hello: () => 'world' } },
+});
+
+export const app = base.plugin((app) =>
+	graphql(app, {
+		schema,
+		// Before: context: ({ name }) => ({ shout: name.toUpperCase() })
+		context: ({ serverContext }: { serverContext: ServerContext<(typeof base)['~context']> }) => ({
+			shout: serverContext.name.toUpperCase(),
+		}),
+	}),
+);
+```
+
+See [The typed context](guide/context.md).
+
+## Plugins
+
+Yoga plugins no longer run. Write a graxia plugin with `definePlugin`
+(`onContext`, `onParse`, `onValidate` with `addRule`, `onExecute`,
+`onResultChunk`…), and wrap an Envelop plugin with `fromEnvelop`:
+
+```ts
+// file: src/plugins.ts
+import { fromEnvelop } from '@graxia/envelop';
+import { useDepthLimit } from '@envelop/depth-limit';
+
+// Before: plugins: [useDepthLimit({ maxDepth: 8 })]
+export const plugins = [fromEnvelop([useDepthLimit({ maxDepth: 8 })])];
+```
+
+Many Yoga plugins have a graxia option now: depth, aliases and cost limits
+(`limits`), persisted operations (`trustedDocuments`), response masking
+(`maskErrors`), CORS stays in `@alxia/cors`. See
+[Plugins and options](guide/plugins.md).
+
+## Options
+
+| Option | Now |
+| --- | --- |
+| `maxTokens`, `maxNesting` | `limits: { tokens, nesting }`; the old names still work, marked `@deprecated`, and are removed in the next minor. A bad value is no longer rejected at declaration. |
+| `parseCache` | `caches: { parse: { maxBytes, max, ttlMs } }` or `caches: false`; the old name still maps (`maxBytes`, `max`, `ttl`). |
+| `maskedErrors` | `maskErrors` (the old name still maps, deprecated). Masking is on by default. |
+| `bodyLimit` | still `bodyLimit`, graxia's `limits.bodyBytes`; `0` or a fraction is a `GraxiaConfigError`, also when it comes from an earlier `bodyLimit()` of the app. |
+| `batching` | `batching: true` is 10 operations, or `{ limit }`. |
+| `graphqlEndpoint` | `path`, as before. |
+| `logging`, `requestId`, `cors` | removed, they throw a `TypeError` naming the fix: `onUnexpected` and `@alxia/logger`, graxia's own `x-request-id`, `@alxia/cors`. |
+| `sameOrigin()`, `renderSandbox` | removed with no shim: `csrf: { sameOrigin: true }` and `ide: 'apollo-sandbox'`. |
+| `fieldRateLimit`, `limitFromStore` | unchanged names, now graxia plugins. |
+
+## CSRF and client headers
+
+graxia's CSRF check is **on by default**. A `GET`, or a `POST` that is not
+`application/json`, is answered `403 CSRF_HEADER_REQUIRED` unless it carries one
+of `x-graphql-csrf`, `graphql-require-preflight`, `apollo-require-preflight` or
+`x-apollo-operation-name`. A JSON `POST` passes. Apollo Client and urql send
+`x-apollo-operation-name` or can be given a header; a hand-written `GET` client
+needs `x-graphql-csrf: 1`. `csrf: { sameOrigin: true }` adds a check of the
+`Origin`; `csrf: false` turns it all off.
+
+## WebSocket
+
+`ws: true` (or `{ path?, keepAlive? }`) is unchanged, and graxia serves
+`graphql-transport-ws` itself: remove `graphql-ws` from the server's
+dependencies (clients keep theirs). Subscriptions are also served over
+server-sent events by default, with a keep-alive every 12 seconds. A client
+that offers no subprotocol now gets an HTTP 400 at the upgrade. See
+[GraphQL over WebSocket](guide/websockets.md). Two more differences:
+
+- `ws: { keepAlive: 0 }` now throws a `TypeError`: write `keepAlive: false` for
+  no pings ([troubleshooting](troubleshooting.md#typeerror-graphqlapp--ws--keepalive-0---keepalive-is-the-milliseconds-between-pings-a-positive-number-up-to-2147483647-or-false-for-none)).
+- A binary frame is refused: the socket closes with `4400`, so send text
+  frames ([troubleshooting](troubleshooting.md#a-websocket-closes-with-4400-after-the-first-message)).
+
+## IDE
+
+GraphiQL comes from `@graxia/graphiql`, a required peer; `ide`, `graphiql` and
+`sandbox` keep their names, and `ide: 'apollo-sandbox'` replaces
+`renderSandbox`. See [GraphiQL and Apollo Sandbox](guide/ide.md).
+
+## Errors and refusal codes
+
+- Errors are always masked. Throw `exposedError(code, message)` from
+  `@graxia/core` (or a `GraphQLError`) for what a client may read.
+- Yoga's `extensions.http.status` is no longer read: the status comes from
+  graxia's rules, and the app's layers still answer an auth error before.
+- A refusal has a code: `BODY_TOO_LARGE` (413), `UNSUPPORTED_MEDIA_TYPE` (415),
+  `QUERY_REQUIRED` (400), `METHOD_NOT_ALLOWED` (405, a mutation over `GET`),
+  `NOT_ACCEPTABLE` (406), `CSRF_HEADER_REQUIRED` (403). Yoga's `BAD_REQUEST`
+  and its messages are gone: match the code, never the message. The type is
+  `GraxiaErrorCode`.
+
+See [Troubleshooting](troubleshooting.md).
+
+## Executor and the test client
+
+`graphqlExecutor(options)` and `graphqlClient(app)` keep their signatures. The
+executor runs the same graxia as the route, with the CSRF check off (there is
+no browser request to forge); a subscription is still answered
+`SUBSCRIPTION_NOT_SUPPORTED` ([troubleshooting](troubleshooting.md#subscriptions-are-not-supported-over-this-transport-subscriptionssse-is-false)). A call whose `signal` is aborted does not reject:
+it resolves to `{ errors: [{ message: 'The operation was aborted.', extensions: { code: 'OPERATION_ABORTED' } }] }`
+with no `data` ([troubleshooting](troubleshooting.md#the-operation-was-aborted-from-graphqlexecutor)). See [Running operations in process](guide/executor.md)
+and [Testing the endpoint](guide/testing.md). The executor holds a graxia instance: `await executor.dispose()` when done.
+
+## What stays the same
+
+`graphql(app, options)` and its place in the chain, `path` under the app's
+prefix, `GraphQLContext<typeof app>`, `oncePerRequest`, `freshPerMutation`,
+`boundedStream`, `fieldRateLimit`, `health()` probes and the graceful shutdown,
+`bodyLimit` and its 1 MiB default, and the telemetry through
+`@alxia/telemetry`.
+
+## Checklist
+
+1. Move to `graphql@^17.1.0`.
+2. Swap the peers: remove `graphql-yoga` and `graphql-ws`, add `@graxia/core`,
+   `@graxia/graphiql`; add `@graxia/envelop` only to use Envelop plugins.
+3. Import `createSchema` from `@graxia/core` and curry it: `createSchema<Ctx>()({ … })`.
+4. Annotate the `context` option's argument with `ServerContext`, and read the
+   app's values from `serverContext`.
+5. Rewrite each Yoga plugin (`definePlugin`) or wrap it (`fromEnvelop`).
+6. Rename `maxTokens`, `maxNesting`, `parseCache` and `maskedErrors` to
+   `limits`, `caches` and `maskErrors`.
+7. Replace `sameOrigin()`, `renderSandbox`, `logging`, `requestId` and `cors`.
+8. Send a CSRF header from every client that uses `GET` or a non-JSON `POST`.
+9. Match refusals by their code, not by Yoga's messages.
+10. Write `ws: { keepAlive: false }` instead of `keepAlive: 0`, send text frames
+    over WebSocket, and read `OPERATION_ABORTED` from an aborted executor call.
+11. Call `await executor.dispose()` when a `graphqlExecutor` is done (a spec's
+    `afterAll`, a job's shutdown).
+12. Run the app's specs, then `graphqlClient` against a few refusals (an
+    oversized body, a mutation over `GET`, a missing header).

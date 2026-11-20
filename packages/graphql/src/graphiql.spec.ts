@@ -1,14 +1,13 @@
 /**
  * GraphiQL: by default in the serving app's dev alone, under a policy
- * that lets its pinned files and Monaco's workers load, and nothing else.
+ * that lets its own files load, and nothing else.
  */
 import { describe, expect, test } from 'bun:test';
 import { alxia } from '@alxia/core';
-import { createSchema } from 'graphql-yoga';
+import { createSchema } from '@graxia/core';
 import { type GraphQLOptions, graphql } from './graphql';
-import { graphiqlPolicy } from './handler';
 
-const schema = createSchema({
+const schema = createSchema()({
 	typeDefs: 'type Query { hello: String }',
 	resolvers: { Query: { hello: () => 'world' } },
 });
@@ -16,7 +15,7 @@ const html = { headers: { accept: 'text/html' } };
 
 const served = (
 	dev: boolean,
-	ide?: GraphQLOptions<object, object, '/graphql'>['ide'],
+	ide?: GraphQLOptions<object, '/graphql'>['ide'],
 ) =>
 	alxia({ dev }).plugin((app) =>
 		graphql(app, { schema, ...(ide === undefined ? {} : { ide }) }),
@@ -42,28 +41,21 @@ describe("graphql()'s ide", () => {
 });
 
 describe("GraphiQL's policy", () => {
-	test('its pinned files alone, for scripts, styles, fonts and the workers it fetches; framed by no one', async () => {
+	test('its own files alone, no third-party host, no worker, framed by no one', async () => {
 		const page = await served(true).request('/graphql', html);
 		const body = await page.text();
-		const files = body.match(
-			/https:\/\/unpkg\.com\/@graphql-yoga\/graphiql@[\w.-]+\//,
-		)?.[0];
-		expect(files).toBeDefined();
+		expect(body).toMatch(/src="\?graphiql-asset=[\w.-]+\.js"/);
+		expect(body).not.toContain('unpkg.com');
 		const policy = page.headers.get('content-security-policy') ?? '';
 		const directive = (name: string) =>
 			policy.split('; ').find((part) => part.startsWith(`${name} `));
-		expect(directive('script-src')).toBe(
-			`script-src 'self' 'unsafe-inline' ${files}`,
-		);
-		expect(directive('connect-src')).toBe(`connect-src 'self' ${files}`);
-		expect(directive('worker-src')).toBe("worker-src 'self' blob:");
+		expect(directive('script-src')).toBe("script-src 'self'");
+		expect(directive('connect-src')).toBe("connect-src 'self'");
+		expect(directive('worker-src')).toBe("worker-src 'none'");
 		expect(directive('frame-ancestors')).toBe("frame-ancestors 'none'");
-		expect(policy).not.toMatch(/https:\/\/unpkg\.com[ ;]/);
-	});
-
-	test('a page that names no file of unpkg gets this server alone', () => {
-		expect(graphiqlPolicy('<html></html>')).toBe(
-			"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'",
-		);
+		expect(policy).not.toMatch(/https?:\/\//);
+		const asset = body.match(/src="(\?graphiql-asset=[\w.-]+\.js)"/)?.[1];
+		const file = await served(true).request(`/graphql${asset}`, html);
+		expect(file.headers.get('content-type')).toContain('javascript');
 	});
 });

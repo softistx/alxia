@@ -21,7 +21,7 @@ const CODEGEN = [
 ];
 
 describe('the graphql template', () => {
-	test("its manifest: alxia's versions, Yoga as a dependency, and the scripts its README names", async () => {
+	test("its manifest: alxia's versions, graxia and graphql 17 as dependencies, and the scripts its README names", async () => {
 		const { manifest } = await copyTemplate(
 			'graphql',
 			'my-graphql-api',
@@ -46,9 +46,10 @@ describe('the graphql template', () => {
 			'@alxia/core',
 			'@alxia/env',
 			'@alxia/graphql',
+			'@graxia/core',
+			'@graxia/graphiql',
 			'dataloader',
 			'graphql',
-			'graphql-yoga',
 			'zod',
 		]);
 	});

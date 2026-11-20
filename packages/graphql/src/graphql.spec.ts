@@ -1,8 +1,8 @@
 import { describe, expect, expectTypeOf, test } from 'bun:test';
 import { alxia } from '@alxia/core';
-import { createSchema, type Plugin } from 'graphql-yoga';
+import { createSchema, type GraxiaPlugin } from '@graxia/core';
+import { sandboxContentSecurityPolicy } from '@graxia/graphiql';
 import { type GraphQLContext, graphql } from './graphql';
-import { SANDBOX_POLICY } from './sandbox';
 
 const users = new Map([['1', { id: '1', name: 'Ada' }]]);
 
@@ -14,7 +14,7 @@ const base = alxia()
 
 type Context = GraphQLContext<typeof base>;
 
-const schema = createSchema<Context>({
+const schema = createSchema<Context>()({
 	typeDefs: /* GraphQL */ `
 		type User { id: ID!, name: String! }
 		type Query {
@@ -54,15 +54,14 @@ const schema = createSchema<Context>({
 });
 
 let executions = 0;
-const counting: Plugin = {
+const counting: GraxiaPlugin = {
+	name: 'counting',
 	onExecute: () => {
 		executions++;
 	},
 };
 
-const app = base.plugin((app) =>
-	graphql(app, { schema, plugins: [counting], logging: false }),
-);
+const app = base.plugin((app) => graphql(app, { schema, plugins: [counting] }));
 
 const post = (
 	target: { fetch: (request: Request) => Promise<Response> },
@@ -93,12 +92,12 @@ describe('graphql', () => {
 		});
 	});
 
-	test('a GET query, and Yoga plugins run', async () => {
+	test('a GET query, and graxia plugins run', async () => {
 		const before = executions;
 		const response = await app.request(
 			`/graphql?query=${encodeURIComponent('{ me }')}`,
 			{
-				headers: { accept: 'application/json' },
+				headers: { accept: 'application/json', 'x-graphql-csrf': '1' },
 			},
 		);
 		expect(await response.json()).toEqual({ data: { me: null } });
@@ -157,13 +156,13 @@ describe('graphql', () => {
 		const custom = alxia()
 			.decorate({ users })
 			.derive(() => ({ viewer: null as string | null }))
-			.plugin((app) => graphql(app, { schema, path: '/gql', logging: false }));
+			.plugin((app) => graphql(app, { schema, path: '/gql' }));
 		expect((await post(custom, '/gql', '{ __typename }')).status).toBe(200);
 	});
 });
 
 describe('ide', () => {
-	test('apollo-sandbox: a browser gets the Sandbox, at the address the browser used', async () => {
+	test('apollo-sandbox: a browser gets the Sandbox, its options escaped', async () => {
 		const sandboxed = alxia({ prefix: '/api' })
 			.decorate({ users })
 			.derive(() => ({ viewer: null as string | null }))
@@ -172,7 +171,6 @@ describe('ide', () => {
 					schema,
 					ide: 'apollo-sandbox',
 					sandbox: { title: 'Users </title>', initialDocument: '{ me }' },
-					logging: false,
 				}),
 			);
 		const page = await sandboxed.fetch(
@@ -185,13 +183,10 @@ describe('ide', () => {
 		expect(page.headers.get('content-security-policy')).toContain(
 			'sandbox.embed.apollographql.com',
 		);
-		// The path, resolved by the page against the address the browser
-		// used: behind a proxy that ends TLS, the server sees http.
-		expect(text).toContain('"initialEndpoint":"/api/graphql"');
-		expect(text).toContain(
-			'config.initialEndpoint = new URL(config.initialEndpoint, location.href).href;',
-		);
-		expect(text).toContain('Users &#60;/title&#62;');
+		// The endpoint is the page's own address without its query, read
+		// by the browser: behind a TLS-ending proxy it is the one it used.
+		expect(text).not.toContain('initialEndpoint');
+		expect(text).toContain('Users &lt;/title&gt;');
 		expect(text).not.toContain('graphiql');
 		const query = await post(sandboxed, '/api/graphql', '{ me }');
 		expect(await query.json()).toEqual({ data: { me: null } });
@@ -201,21 +196,33 @@ describe('ide', () => {
 		const sandboxed = alxia()
 			.decorate({ users })
 			.derive(() => ({ viewer: null as string | null }))
-			.plugin((app) =>
-				graphql(app, { schema, ide: 'apollo-sandbox', logging: false }),
-			);
+			.plugin((app) => graphql(app, { schema, ide: 'apollo-sandbox' }));
 		const page = await sandboxed.request('/graphql', {
 			headers: { accept: 'text/html' },
 		});
-		expect(page.headers.get('content-security-policy')).toBe(SANDBOX_POLICY);
-		expect(await page.text()).toContain('<title>Sandbox Explorer</title>');
+		expect(page.headers.get('content-security-policy')).toBe(
+			sandboxContentSecurityPolicy(),
+		);
+		expect(await page.text()).toContain('<title>Apollo Sandbox</title>');
+	});
+
+	test('apollo-sandbox is served outside dev too', async () => {
+		const deployed = alxia({ dev: false })
+			.decorate({ users })
+			.derive(() => ({ viewer: null as string | null }))
+			.plugin((app) => graphql(app, { schema, ide: 'apollo-sandbox' }));
+		const page = await deployed.request('/graphql', {
+			headers: { accept: 'text/html' },
+		});
+		expect(page.headers.get('content-type')).toContain('text/html');
+		expect(await page.text()).toContain('<title>Apollo Sandbox</title>');
 	});
 
 	test('false: no IDE at all', async () => {
 		const bare = alxia()
 			.decorate({ users })
 			.derive(() => ({ viewer: null as string | null }))
-			.plugin((app) => graphql(app, { schema, ide: false, logging: false }));
+			.plugin((app) => graphql(app, { schema, ide: false }));
 		const page = await bare.request('/graphql', {
 			headers: { accept: 'text/html' },
 		});

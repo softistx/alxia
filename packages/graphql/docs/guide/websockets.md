@@ -13,9 +13,9 @@ bun add graphql-ws
 ```ts
 import { alxia } from '@alxia/core';
 import { graphql } from '@alxia/graphql';
-import { createSchema } from 'graphql-yoga';
+import { createSchema } from '@graxia/core';
 
-const schema = createSchema({
+const schema = createSchema()({
 	typeDefs: /* GraphQL */ `
 		type Query { hello: String! }
 		type Subscription { countdown(from: Int!): Int! }
@@ -57,7 +57,7 @@ of each kind works against one deployment.
 graphql(app, { schema, ws: { path: '/graphql/ws', keepAlive: 30_000 } });
 ```
 
-A socket at a path of its own runs the endpoint's Yoga: its plugins are
+A socket at a path of its own runs the endpoint's graxia instance: its plugins are
 set up once, for both. Queries, mutations and subscriptions all run over a
 socket. The socket
 route shows in the route table `listen` prints in dev, as `WS /graphql`.
@@ -73,7 +73,7 @@ the middlewares add is in every resolver's context, typed as over HTTP:
 ```ts
 import { alxia, defineMiddleware } from '@alxia/core';
 import { type GraphQLContext, graphql } from '@alxia/graphql';
-import { createSchema } from 'graphql-yoga';
+import { createSchema } from '@graxia/core';
 
 // A browser cannot set a header on a WebSocket: the token comes in the URL
 // or a cookie there. A server-side client can send `authorization`.
@@ -84,7 +84,7 @@ const viewer = defineMiddleware(({ url, reply }, next) => {
 
 const base = alxia().use(viewer);
 
-const schema = createSchema<GraphQLContext<typeof base>>({
+const schema = createSchema<GraphQLContext<typeof base>>()({
 	typeDefs: /* GraphQL */ `
 		type Query { me: String! }
 		type Subscription { countdown(from: Int!): Int! }
@@ -105,18 +105,19 @@ export const app = base.plugin((app) => graphql(app, { schema, ws: true }));
 ```
 
 The upgrade names `graphql-transport-ws` in its `101` when the client
-offers it; a client that offers only another subprotocol is closed with
-`4406 Subprotocol not acceptable` ([Troubleshooting](../troubleshooting.md#4406-subprotocol-not-acceptable)).
+offers it; a client that offers only another subprotocol is refused before
+the upgrade with an HTTP `400` and `SUBPROTOCOL_REQUIRED`
+([Troubleshooting](../troubleshooting.md#the-sec-websocket-protocol-header-must-offer-graphql-transport-ws-400-subprotocol_required)).
 
 ## The context of an operation over the socket
 
-Each operation runs through Yoga's envelop, as over HTTP: its plugins
-apply — Envelop's and Yoga's, masked errors, depth limits — and its
+Each operation runs through graxia, as over HTTP: its plugins
+apply — masked errors, depth limits — and its
 `context` option is called. The context holds:
 
 - what the upgrade's middlewares added, `set` and `ip` included;
 - `params`: the operation's `query`, `variables`, `operationName`;
-- `request`: the upgrade's URL and headers, as a `POST` — to Yoga an
+- `request`: the upgrade's URL and headers, as a `POST` — to graxia an
   operation over the socket is one, so a mutation runs — its `signal`
   aborted when the socket closes;
 - `connectionParams`: what the client sent when it connected
@@ -124,10 +125,10 @@ apply — Envelop's and Yoga's, masked errors, depth limits — and its
 
 ```ts
 import type { GraphQLContext } from '@alxia/graphql';
-import { createSchema } from 'graphql-yoga';
+import { createSchema } from '@graxia/core';
 import type { app } from './app';
 
-const schema = createSchema<GraphQLContext<typeof app>>({
+const schema = createSchema<GraphQLContext<typeof app>>()({
 	typeDefs: /* GraphQL */ 'type Query { device: String }',
 	resolvers: {
 		Query: {
@@ -177,10 +178,16 @@ const app = alxia()
   (in `errors[]`), a document that does not validate, a subscription that
   failed. A message that does not parse names no operation, and is not
   told.
+- graxia makes no operation span of its own (`telemetry: { operationSpans:
+  false }`), so an operation is one span, `@alxia/telemetry`'s, with graxia's
+  parse, validate and execute spans under the upgrade's span; pass `telemetry`
+  to `graphql()` to change that.
 - Without either observer, nothing is told, and the operations run as
   they do.
 
-`graphql()` tells them with core's `startOperation`, and they subscribe
+`graphql()` tells them with core's `startOperation`, from a graxia plugin on
+`onExecute` and `onSubscribe` (a query or mutation ends with its result, a
+subscription when its `signal` aborts), and they subscribe
 during the upgrade with `onOperation`: no package imports another
 ([core's plugin guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/writing-a-plugin.md)).
 
@@ -304,7 +311,7 @@ test('a subscription over the socket', async () => {
 
 ## See also
 
-- [Yoga's plugins and options](yoga.md#subscriptions): subscriptions over
+- [Plugins and options](plugins.md#subscriptions): subscriptions over
   server-sent events, `createPubSub`.
 - [Mounting the endpoint](endpoint.md#errors-health-and-shutdown): the
   drain, health probes.

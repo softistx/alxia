@@ -30,7 +30,7 @@ for what is not given.
 Options:
   -t, --template <name>  minimal       one route and its test: try alxia in 30 seconds
                          api           spec first: openapi.yaml, generated operations, Zod
-                         graphql       a GraphQL API, schema first, on GraphQL Yoga
+                         graphql       a GraphQL API, schema first, on @graxia/core
                          react-router  React Router's official template, served by alxia
   --no-install           write the files, skip bun install
   -h, --help             show this help`;

@@ -1,16 +1,16 @@
 // An app serving GraphQL, behind exported functions whose return types are
 // inferred: a declaration build must be able to name each one through
-// `@alxia/graphql`, `@alxia/core` and `graphql-yoga` alone (TS2883
+// `@alxia/graphql`, `@alxia/core` and `@graxia/core` alone (TS2883
 // otherwise).
 import { alxia, problem, refusalOf } from '@alxia/core';
 import { type GraphQLContext, graphql } from '@alxia/graphql';
-import { createSchema } from 'graphql-yoga';
+import { createSchema } from '@graxia/core';
 
 const base = alxia()
 	.decorate({ users: new Map([['1', 'Ada']]) })
 	.derive(({ request }) => ({ viewer: request.headers.get('x-user') }));
 
-const schema = createSchema<GraphQLContext<typeof base>>({
+const schema = createSchema<GraphQLContext<typeof base>>()({
 	typeDefs: 'type Query { me: String, client: String, user(id: ID!): String }',
 	resolvers: {
 		Query: {

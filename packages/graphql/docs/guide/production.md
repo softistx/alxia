@@ -8,7 +8,7 @@ attacker. Seven points, each a few lines, from the
 whose files they are (`src/context.ts` holds the base, which each app builds on with `base.fork()`). Add the packages the snippets use:
 
 ```sh
-bun add @alxia/rate-limit @envelop/depth-limit @graphql-yoga/plugin-csrf-prevention @graphql-yoga/plugin-persisted-operations
+bun add @alxia/rate-limit
 ```
 
 ## Rate limit the endpoint
@@ -132,60 +132,47 @@ What to know when you pick a limit:
 
 ## Limit depth and complexity
 
-`useDepthLimit` from `@envelop/depth-limit` refuses a document nested deeper
-than `maxDepth` before it executes
-([Yoga's plugins](yoga.md#plugins) shows
-it beside the others). Depth is one dimension: aliases, list sizes and
-fragments multiply the work at a depth that is allowed, so give every list
-argument a maximum in the schema, and add a cost plugin when a client
-may write its own documents.
+graxia refuses a document before it executes when it nests deeper than
+`limits.depth` (12 by default), uses more than `limits.aliases` aliases (30),
+`limits.directives` directives (50) or `limits.rootFields` root fields (20), or
+costs more than `limits.cost.max` (5 000). All are on by default; size them
+from your own clients' largest legitimate operation. Depth is one dimension:
+aliases, list sizes and fragments multiply the work at a depth that is
+allowed, so give every list argument a maximum in the schema.
 
 ```ts
 // file: src/depth.ts
-import { useDepthLimit } from '@envelop/depth-limit';
-
-// A document nested deeper than `maxDepth` is refused at validation, before
-// a resolver runs: a 200 with `errors`, GraphQL's own format.
-export const depthLimit = (maxDepth: number) => useDepthLimit({ maxDepth });
+// A document past a limit is refused at validation, before a resolver runs:
+// a 400 whose error carries `extensions.limit` and `extensions.fix`.
+export const operationLimits = { depth: 8, aliases: 10, rootFields: 10 };
 ```
 
-## Introspection off in production
+## Introspection and suggestions off in production
 
 Introspection hands anyone the whole schema, the fields you meant to keep
-quiet included. GraphiQL needs it, so it follows the same switch: on in
-development, off everywhere else. `isDev(context)` is the `ide`'s own test
-(`alxia({ dev })`, else `NODE_ENV=development`), and the plugin adds
-graphql-js's rule that refuses `__schema` and `__type` otherwise.
-
-```ts
-// file: src/introspection.ts
-import { isDev } from '@alxia/core';
-import { NoSchemaIntrospectionCustomRule } from 'graphql';
-import type { Plugin } from 'graphql-yoga';
-
-export const introspectionOnlyInDev: Plugin = {
-	onValidate({ addValidationRule, context }) {
-		if (!isDev(context)) addValidationRule(NoSchemaIntrospectionCustomRule);
-	},
-};
-```
+quiet included, and "Did you mean…" hints leak field names from a typo. Both
+are on for development, where GraphiQL needs them, and off when
+`NODE_ENV=production`. Say so in the app, so it holds whatever the
+environment says: `introspection: false` and `suggestions: false` on
+`graphql()`.
 
 This hides the schema from a client that asks, not from one that guesses
-field names: it is not authorisation. Yoga's error suggestions ("Did you
-mean…") also leak names; the plugin `@escape.tech/graphql-armor-block-field-suggestions`
-removes them.
+field names: it is not authorisation.
 
 ## Masked errors
 
-Yoga masks errors by default (`maskedErrors: true`): an `Error` a resolver
-throws reaches the client as `Unexpected error.`, with its message and stack
-kept on the server. Leave it on. To tell the client something, throw a
-`GraphQLError`, whose message is shown, with an `extensions.code` the client
-can switch on; `extensions.http.status` puts the same refusal on the HTTP
-status too (the [layers of an auth error](https://github.com/softistx/alxia/blob/develop/docs/recipes/graphql-api.md#auth-errors-in-three-layers)).
+graxia always masks errors: an `Error` a resolver throws reaches the client
+as `Unexpected error.` with a correlation id (`extensions.reference`), and the
+original goes to `onUnexpected` on the server. Leave it so. To tell the client
+something, throw `exposedError(code, message)` from `@graxia/core`, or a
+`GraphQLError` (shown as it is, so never put a secret in its message), with an
+`extensions.code` the client can switch on. A status for the refusal is not
+read from an `http.status` extension: graxia answers by its own rules (the
+[layers of an auth error](https://github.com/softistx/alxia/blob/develop/docs/recipes/graphql-api.md#auth-errors-in-three-layers)).
 
 ```ts
 // file: src/errors.ts
+import { exposedError } from '@graxia/core';
 import { GraphQLError } from 'graphql';
 
 // What a client may read: a stable `code`, and a message meant for people.
@@ -193,14 +180,14 @@ export function invalid(message: string, field: string): GraphQLError {
 	return new GraphQLError(message, { extensions: { code: 'BAD_USER_INPUT', field } });
 }
 
-export function notFound(what: string): GraphQLError {
-	return new GraphQLError(`No ${what}`, { extensions: { code: 'NOT_FOUND', http: { status: 404 } } });
+export function notFound(what: string): Error {
+	return exposedError('NOT_FOUND', `No ${what}`);
 }
 ```
 
 ## Cap what a request costs
 
-Yoga parses a document before any resolver guard runs, and a parsed
+graxia parses a document before any resolver guard runs, and a parsed
 document stays in a cache. Both are bounded by default, by the document's
 **tokens**: the words, names and punctuation the parser reads. Measured on
 graphql 16 and 17, a parsed token costs between 178 and 509 bytes of heap
@@ -210,110 +197,85 @@ count of tokens is the weight, and 512 bytes per token the upper estimate: a
 document of 15 000 tokens parses to 7.7 MB at most (15 000 × 512 B); a
 measured heavy document of about 12 000 tokens weighs about 6 MB.
 
-The cache weighs a document as its tokens (comments included) × 512 B, plus
-4 B per source character, plus 32 B per source character of string literals
-with escapes (`\n`, `\u00e9`), whose value graphql 16 builds as a rope; or
-36 B per character in all when the document has no locations (`noLocation`),
-since nothing then tells where the strings are. A location-less document of
-1 MB weighs over 8 MiB and is not cached. The weight is an estimate by
-design, not an exact measure.
+The parse cache counts entries and age, not bytes: it keeps up to
+`caches.parse.max` documents (1 024) for `ttlMs` (one hour). A few thousand
+distinct large documents can therefore hold a lot of memory; lower `max`, or
+send variables so documents repeat.
 
-Yoga's validation results for a cached document (up to about 100 errors
-each) sit outside the weight, bounded at roughly 70 KB per document.
+`limits.tokens` does not count comments, yet a parsed document keeps all of
+them alive: a 750 KB body of `#` lines holds about 19.6 MB, which the body
+limit, not the token limit, bounds.
 
-`maxTokens` does not count comments, yet a
-parsed document keeps all of them alive: a 750 KB body of `#` lines holds
-about 19.6 MB (one `#` per line, `#\n`: each comment becomes a token the
-document keeps), so it weighs more than the cache keeps and is parsed again
-each time instead of cached.
-
-- **`maxTokens`, 15 000 by default** (Apollo Router's own limit). The
+- **`limits.tokens`, 15 000 by default** (Apollo Router's own limit; the
+  deprecated `maxTokens` still maps to it). The
   introspection query is 163 tokens and a large screen query with its
   fragments a few thousand, so a client written for a federated graph passes.
-  A longer one is
-  refused before it runs, as any document the parser cannot read is:
-  `GRAPHQL_PARSE_FAILED`, `Syntax Error: Document contains more than 15000
-  tokens. Parsing aborted.` (graphql 16 words it `more that`), HTTP 400 under
+  A longer one is refused before it runs, as any document the parser cannot
+  read is: `GRAPHQL_PARSE_FAILED`, `Syntax Error: Document contains more than
+  15000 tokens. Parsing aborted.`, HTTP 400 under
   `application/graphql-response+json` and 200 under `application/json`,
   never logged. It applies to `POST`, `GET`, each operation of a batch and
-  each operation over WebSocket. `maxTokens: false` turns it off; a plugin of
-  yours that sets its own parse function replaces it.
-- **`maxNesting`, 1 000 by default.** graphql-js parses by recursion, so a
-  document nested a few thousand levels deep (`{ a { a { …`, `[[[…`) overflows
-  the stack while it is still well under `maxTokens`, and would answer a 500
-  `Unexpected error.` and log it. alxia scans the source for the nesting of
-  `{`, `(` and `[` first, linearly and ignoring strings, block strings and
-  comments, and refuses a deeper document as `GRAPHQL_PARSE_FAILED`,
-  `Syntax Error: Document is nested more than 1000 levels deep. Parsing
-  aborted.`, with the same status and no log as `maxTokens`. A document that
-  overflows the stack anyway (`maxNesting: false`, or a limit raised too far)
-  is refused as `Syntax Error: Document is nested too deeply to parse.`
-  `maxNesting: false` turns the scan off; a real query nests a dozen levels.
-  It counts `{`, `(` and `[` together, arguments and lists included, so it
-  is not a selection-depth rule; use a validation rule for that
+  each operation over WebSocket. `limits: { tokens: false }` turns it off.
+- **`limits.nesting`, 1 000 by default** (the deprecated `maxNesting`). graphql-js
+  parses by recursion, so a document nested a few thousand levels deep
+  (`{ a { a { …`, `[[[…`) overflows the stack while it is still well under
+  the token limit. graxia scans the source for the nesting of `{`, `(` and `[`
+  first, linearly and ignoring strings, block strings and comments, and
+  refuses a deeper document as `GRAPHQL_PARSE_FAILED`, `Syntax Error:
+  Document is nested more than 1000 levels deep. Parsing aborted.`, with the
+  same status and no log as the token limit. A document that overflows the
+  stack anyway (nesting `false`, or a limit raised too far) is refused as
+  `Syntax Error: Document is nested too deeply to parse.` A real query nests a
+  dozen levels. It counts `{`, `(` and `[` together, arguments and lists
+  included, so it is not a selection-depth rule; use `limits.depth` for that
   ([Limit depth and complexity](#limit-depth-and-complexity)).
-- **`parseCache`**, a least-recently-used cache per endpoint, weighed in
-  bytes: `maxBytes` (64 MiB), `max` documents (1 024) and `ttl` (one hour).
-  A document heavier than an eighth of `maxBytes` is not kept and is parsed
-  again each time. Yoga's own cache holds up to 1 024 documents whatever their
-  size, which is gigabytes for distinct large queries. `parseCache: false`
-  keeps nothing. An app with its own cache store gives Yoga's
-  `parserAndValidationCache`, which replaces this one, and must bound it
-  too; giving both throws where `graphql()` is declared.
+- **`caches.parse`**, a least-recently-used cache per endpoint: `max`
+  documents (1 024) and `ttlMs` (one hour). `caches: false` keeps nothing.
+  A bad value of these options is not rejected where `graphql()` is declared
+  (only `bodyLimit` is); check them in review.
 
 ```ts
 graphql(app, {
 	schema,
-	maxTokens: 20_000,
-	parseCache: { maxBytes: 32 * 1024 * 1024 },
+	limits: { tokens: 20_000 },
+	caches: { parse: { max: 256 } },
 });
 ```
 
 ### The body
 
-Yoga reads the whole body of a `POST` before it parses it, so a megabyte of
-JSON costs a megabyte of memory. The `POST` route has a body limit, counted
-as the bytes arrive:
+graxia reads the body of a `POST` as a stream and counts it, so a megabyte of
+JSON never costs more than the limit. The limit is graxia's `limits.bodyBytes`:
 
 - **`bodyLimit`, 1 MiB by default.** Give the option to `graphql()`, or
-  declare core's `bodyLimit(bytes)` before it: that limit is kept as it is,
-  and the option wins over it. A query is a few kilobytes, so for an API that
-  takes no uploads, 100 KiB is generous. A mutation that takes a file by
-  `multipart` needs a larger limit, in the option. A plugin app mounted
+  declare core's `bodyLimit(bytes)` before it: that limit is the one graxia
+  enforces, and the option wins over it. A query is a few kilobytes, so for an
+  API that takes no uploads, 100 KiB is generous. A mutation that takes a file
+  by `multipart` needs a larger limit, in the option. A plugin app mounted
   under a prefix keeps the limit of its own scope; the outer app's
   `bodyLimit()` does not reach it.
-- **The 413.** Yoga would report a body it could not read as `400`, `POST
-  body sent invalid JSON.`; `@alxia/graphql` throws core's
-  `ContentTooLargeError` again instead, so a client gets the 413 a plain
-  route answers, in the app's error format (`application/problem+json` under
-  `errors: 'problem'`), with a `Content-Length` or without one (a chunked
-  body). A declared `Content-Length` over the limit is refused by core
-  where `bodyLimit()` stands, before Yoga runs: that 413 carries no header
-  Yoga's plugins set. A chunked body is refused at the read, by the
-  endpoint, and that 413 carries the headers Yoga's plugins set, such as a
-  `Cache-Control: no-store` from an `onResponse` hook. Headers merge by
-  name: `Vary` is merged with the app's own, `Set-Cookie` is appended, and any
-  other header Yoga sets overwrites the app's header of the same name (Yoga's
-  `Content-Type`, `Content-Length`, `Content-Encoding` and `Transfer-Encoding`
-  are never carried). A form-urlencoded or
-  `application/graphql` body past the limit is refused the same way and logs
-  nothing. Whatever else Yoga cannot parse is still its 400, and its
-  parser's own error is never sent (`extensions.originalError` is removed).
-- **Order.** A declared `Content-Length` over the limit is refused where
-  `bodyLimit()` stands: the middlewares declared before it run, the ones
-  after it do not. When the endpoint's own `bodyLimit` option sets the limit,
-  the check stands at the head of the endpoint's steps, after every
-  middleware declared before it. A chunked body is read by the endpoint, after
-  every middleware, `bodyLimit()` included. Declare the cheap observers
-  first and the costly middlewares (a session lookup, a database call) as
-  late as you can. A refusal answered before Yoga runs cannot carry Yoga's
-  headers: set the ones every response needs in a middleware.
+- **The 413.** A body past the limit, with a `Content-Length` or without one
+  (a chunked body), is `413` with `extensions.code: 'BODY_TOO_LARGE'`, in
+  graxia's JSON format whatever the app's `errors` option says, and with the
+  headers the plugins set. Match the code, never the message.
+- **Other refusals.** A `Content-Type` that is not JSON is `415
+  UNSUPPORTED_MEDIA_TYPE` (a form or `application/graphql` body too, whatever
+  its size), a body that is not JSON is `400 BODY_NOT_JSON`, one that cannot be
+  read is `400 BODY_UNREADABLE`, and the parser's own error is never sent. The
+  whole list is graxia's [refusal codes](https://github.com/softistx/graxia/blob/develop/packages/core/docs/guide/http.md#refusal-codes);
+  the type of a code is `GraxiaErrorCode`, re-exported by `@alxia/graphql`.
+  Under `Accept: application/json` (the default) a 400 refusal is a `200`; `413`, `415`, `404`, `405` and `406` never change.
+- **No double counting.** Core's own counter never runs on the endpoint's
+  `POST` (it would turn a chunked body past the limit into an unreadable
+  `400`), so the middlewares declared after `bodyLimit()` run for an oversized
+  body before graxia refuses it: declare the costly ones (a session lookup, a
+  database call) after the cheap guards, or let a gateway cap the size.
 
 ```ts
 graphql(app, {
 	schema,
-	maxTokens: 20_000,
-	parseCache: { maxBytes: 32 * 1024 * 1024 },
+	limits: { tokens: 20_000 },
+	caches: { parse: { max: 512 } },
 	bodyLimit: 100 * 1024,
 });
 ```
@@ -325,22 +287,18 @@ A bearer token in a header cannot be sent by another site's form. A
 cookie to `/graphql`. `SameSite=Lax` on the cookie is the first line (a
 cross-site `POST` does not carry it); two more close the rest.
 
-- Yoga's CSRF prevention plugin refuses a request without a custom header
-  (`x-graphql-yoga-csrf` by default): a browser cannot add one to a request
-  across origins without a CORS preflight, which `@alxia/cors` answers only
-  for the origins you named.
-- Require `application/json` on a `POST`, which an HTML form cannot send. Yoga
-  also accepts a form-encoded `POST` and a `GET` query, the two a form or a
-  link can make, so this is a middleware before the endpoint.
+- Graxia's CSRF prevention (on by default, below) refuses a request without a
+  custom header: a browser cannot add one to a request across origins without
+  a CORS preflight, which `@alxia/cors` answers only for the origins you named.
+- Require `application/json` on a `POST`, which an HTML form cannot send. A
+  form-encoded `POST` and a `GET` query are the two a form or a link can make,
+  so this is a middleware before the endpoint.
 
 ```ts
 // file: src/csrf.ts
 import { defineMiddleware, HttpError } from '@alxia/core';
-import { useCSRFPrevention } from '@graphql-yoga/plugin-csrf-prevention';
 
-export const csrf = useCSRFPrevention({ requestHeaders: ['x-csrf'] });
-
-// A POST that is not JSON is refused with a 415 before Yoga reads it.
+// A POST that is not JSON is refused with a 415 before graxia reads it.
 export const jsonOnly = defineMiddleware(async ({ request }, next) => {
 	if (request.method === 'POST' && !request.headers.get('content-type')?.startsWith('application/json')) {
 		throw new HttpError(415, { error: 'unsupported_media_type' });
@@ -349,73 +307,35 @@ export const jsonOnly = defineMiddleware(async ({ request }, next) => {
 });
 ```
 
-`@alxia/graphql` ships the origin check as a Yoga plugin, `sameOrigin`. It
-answers 403 `FORBIDDEN` (no CORS header, `cache-control: no-store`) before
-anything is parsed when the request has an `Origin` that is not the
-endpoint's own host (`Origin: null` included), or when a `POST` is not
-`application/json`. A request with no `Origin`, which is not a browser, passes.
-List it first:
-
-```ts
-import { alxia } from '@alxia/core';
-import { graphql, sameOrigin } from '@alxia/graphql';
-import { createSchema } from 'graphql-yoga';
-
-const schema = createSchema({
-	typeDefs: 'type Query { ping: String }',
-	resolvers: { Query: { ping: () => 'pong' } },
-});
-
-graphql(alxia(), {
-	schema,
-	plugins: [
-		sameOrigin({
-			// Behind a proxy that rewrites the host, or a trusted sibling:
-			allow: ['https://app.example.com'],
-			// json: false lets form-encoded POSTs through; refuse: (request) => Response
-			// chooses the answer.
-		}),
-	],
-});
-```
-
-It compares hosts, not origins, because behind a TLS-terminating proxy
-`request.url` may say `http` while the browser's `Origin` says `https`. Use it
-beside `SameSite` on the cookie. For a `POST` it replaces the `jsonOnly`
-middleware above (a 403 instead of a 415). A request with no `Origin`, such as
-a cross-site `GET` navigation, passes, which the custom header would block. An
-origin served by Yoga's `cors` option must also be listed in `allow`, or its
-preflight is refused.
+`@alxia/graphql` runs on graxia, whose `csrf` option is on by default: a
+`GET`, or a `POST` that is not JSON, needs one of the headers
+`x-graphql-csrf`, `graphql-require-preflight`, `apollo-require-preflight` or
+`x-apollo-operation-name`, and a WebSocket upgrade from another origin is
+refused. Answer 403 `CSRF_HEADER_REQUIRED` otherwise. Tune it with
+`csrf: { sameOrigin: true }` adds an origin check for a cookie session (off by default), and `csrf: false` turns it all off. Use it beside `SameSite` on
+the cookie.
 
 ## Persisted operations, briefly
 
 A client that sends only the hash of an operation it registered at build
-time cannot send any other: the strongest limit on what it can ask. Yoga's
-[persisted operations plugin](https://the-guild.dev/graphql/yoga-server/docs/features/persisted-operations)
-works as it does elsewhere, since it is a Yoga plugin in the route:
+time cannot send any other: the strongest limit on what it can ask. Graxia's
+`trustedDocuments` takes the manifest, and its `strict` mode refuses any
+document that was not registered:
 
-```ts
+```ts no-check
 // file: src/persisted.ts
-import { usePersistedOperations } from '@graphql-yoga/plugin-persisted-operations';
-import type { Plugin } from 'graphql-yoga';
+import { alxia } from '@alxia/core';
+import { graphql } from '@alxia/graphql';
 
 // Hash to document: from a file the build wrote, here a literal.
-export const operations = new Map([
-	['5f1bb2a0c2a0', '{ notes { text } }'],
-]);
+const manifest = { '5f1bb2a0c2a0': '{ notes { text } }' };
 
-// `allowArbitraryOperations: false` refuses any document that was not
-// registered, the point of it. Apollo's `extensions.persistedQuery.sha256Hash`
-// names the operation.
-export const persisted: Plugin = usePersistedOperations({
-	allowArbitraryOperations: false,
-	getPersistedOperation: (hash) => operations.get(hash) ?? null,
-});
+graphql(alxia(), { schema, trustedDocuments: { manifest, mode: 'strict' } });
 ```
 
 ## Together
 
-`maxTokens`, `maxNesting` and `parseCache` need no line here: their defaults apply. The
+`limits` and `caches` need no line here: their defaults apply. The
 `bodyLimit()` below is the app's own and is kept; without it the `POST` takes
 1 MiB.
 
@@ -423,9 +343,8 @@ export const persisted: Plugin = usePersistedOperations({
 // file: src/production.ts
 import { logger } from '@alxia/logger';
 import { base } from './context';
-import { csrf, jsonOnly } from './csrf';
-import { depthLimit } from './depth';
-import { introspectionOnlyInDev } from './introspection';
+import { jsonOnly } from './csrf';
+import { operationLimits } from './depth';
 import { limitTo } from './limits';
 import { createLoaders } from './loaders';
 import { schema } from './schema';
@@ -440,16 +359,16 @@ export const production = base.fork()
 		graphql(app, {
 			schema,
 			context: () => ({ loaders: createLoaders() }),
-			logging: false,
-			plugins: [depthLimit(8), introspectionOnlyInDev, csrf],
+			limits: operationLimits,
+			introspection: false,
+			suggestions: false,
 		}),
 	);
 ```
 
 The recipe's spec runs each point against this app and a small schema, in
 process: the 429 for a viewer and for an address (a batch of three counts
-once), a document too deep, introspection refused outside development and
-answering in it, a masked `Error` beside a `GraphQLError` with its
+once), a document too deep, introspection refused, a masked `Error` beside a `GraphQLError` with its
 extensions, the body limit, the CSRF header, the `415`, and a persisted
 hash running while an arbitrary document is refused
 ([the recipe](https://github.com/softistx/alxia/blob/develop/docs/recipes/graphql-api.md#7-harden-it-for-production)).

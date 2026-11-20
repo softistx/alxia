@@ -7,11 +7,11 @@
  */
 import { afterEach, describe, expect, test } from 'bun:test';
 import { alxia, type OperationSummary, operationOf } from '@alxia/core';
-import { createClient } from 'graphql-ws';
-import { createSchema } from 'graphql-yoga';
+import { createSchema } from '@graxia/core';
+import { createClient } from '../test/ws-client';
 import { graphql } from './graphql';
 
-const schema = createSchema({
+const schema = createSchema()({
 	typeDefs: /* GraphQL */ `
 		type Query { notes: [String!]! }
 		type Mutation { add(text: String!): String! }
@@ -51,7 +51,7 @@ function observed(
 			seen.push(operationOf(ctx));
 			return response;
 		})
-		.plugin((app) => graphql(app, { schema, logging: false, ...options }));
+		.plugin((app) => graphql(app, { schema, ...options }));
 	return { app, seen };
 }
 
@@ -91,6 +91,7 @@ describe('the operation a request executes', () => {
 		const { app, seen } = observed();
 		await app.request(
 			`/graphql?query=${encodeURIComponent('query Q { notes }')}`,
+			{ headers: { 'x-graphql-csrf': '1' } },
 		);
 		await post(
 			app,
@@ -104,7 +105,7 @@ describe('the operation a request executes', () => {
 	});
 
 	test('an array body is a batch, with every name', async () => {
-		const { app, seen } = observed({ batching: true });
+		const { app, seen } = observed({ batching: { limit: 10 } });
 		const response = await post(app, [
 			{ query: 'query GetNotes { notes }' },
 			{ query: 'mutation AddNote { add(text: "x") }' },

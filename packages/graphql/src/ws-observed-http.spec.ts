@@ -15,7 +15,7 @@ import {
 afterEach(stopServer);
 
 describe('the observers, absent or over HTTP', () => {
-	test('with the logger alone, lines and no span; with neither, the operations run all the same', async () => {
+	test('with the logger alone, lines and no span; with neither, the operations run all the same (#867)', async () => {
 		const logged = serve({ logger: true });
 		expect(await run(logged.client, NOTES)).toBe(false);
 		await logged.client.dispose();
@@ -61,9 +61,23 @@ describe('the observers, absent or over HTTP', () => {
 			operationName: 'GetNotes',
 			operationType: 'query',
 		});
-		// Yoga's body is a stream: the line says it was sent whole, as before.
-		expect(http[0]?.outcome).toBe('completed');
-		const span = spans.find((span) => span.name === 'query GetNotes');
+		// graxia makes no operation span of its own (`operationSpans: false`);
+		// its step spans are children of @alxia/telemetry's, in the same trace.
+		const operation = spans.find((span) => span.name === 'query GetNotes');
+		const steps = spans.filter((span) => span.name.startsWith('graphql.'));
+		expect(steps.map((span) => span.name).sort()).toEqual(
+			expect.arrayContaining(['graphql.parse', 'graphql.validate']),
+		);
+		expect(spans.filter((span) => span.name === 'graphql.request')).toEqual([]);
+		for (const step of steps) {
+			expect(step.parent).toBe(operation?.context.spanId);
+			expect(String(step.context.traceId)).toBe(
+				String(operation?.context.traceId),
+			);
+		}
+		const span = spans.find(
+			(span) => span.name === 'query GetNotes' && span.parent === undefined,
+		);
 		expect(span?.attributes['http.request.method']).toBe('POST');
 		expect(span?.parent).toBeUndefined();
 	});

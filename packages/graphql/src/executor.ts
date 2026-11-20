@@ -1,12 +1,7 @@
 import type { Empty } from '@alxia/core';
-import type {
-	GraphQLSchemaWithContext,
-	YogaInitialContext,
-	YogaServerOptions,
-} from 'graphql-yoga';
-import type { YogaContext } from './handler';
-import type { ParseCacheOptions } from './parse-limits';
-import { yogaFor } from './yoga';
+import { createGraxia, type GraxiaOptions } from '@graxia/core';
+import type { GraphQLSchema } from 'graphql';
+import { graxiaOptions, type LegacyOptions } from './options';
 
 /** What an in-process call asks for: a GraphQL-over-HTTP request's parameters. */
 export interface ExecutorRequest {
@@ -31,115 +26,77 @@ export interface ExecutorResult {
 
 /** Per call: the signal that stops the operation, as a client leaving does. */
 export interface ExecutorCall {
+	/**
+	 * An aborted signal, before the call or while it runs, resolves to
+	 * `{ errors: [{ extensions: { code: 'OPERATION_ABORTED' } }] }`: it never rejects.
+	 */
 	readonly signal?: AbortSignal;
 }
 
-/**
- * The options of `graphqlExecutor()`: those of `graphql()` that mean
- * something without a route. Put an HTTP-only plugin (a client-header
- * check, `cache-control`) in the route's list and not here.
- */
-export interface GraphQLExecutorOptions<
-	ServerCtx extends YogaContext,
-	UserCtx extends YogaContext,
-	SchemaCtx = unknown,
-> extends Omit<
-		YogaServerOptions<ServerCtx, UserCtx>,
-		| 'graphqlEndpoint'
-		| 'cors'
-		| 'schema'
-		| 'graphiql'
-		| 'landingPage'
-		| 'parserAndValidationCache'
-	> {
-	/** The schema, as for `graphql()`. */
-	readonly schema: GraphQLSchemaWithContext<SchemaCtx>;
-	/** At most this many tokens in a document, 15 000 by default, or `false`. */
-	readonly maxTokens?: number | false;
-	/** At most this many levels of `{`, `(` and `[`, 1 000 by default, or `false`. */
-	readonly maxNesting?: number | false;
-	/** The cache of parsed documents, this executor's own. `false` parses every call. */
-	readonly parseCache?: false | ParseCacheOptions;
+export interface GraphQLExecutorOptions<SchemaCtx = unknown>
+	extends Omit<
+			GraxiaOptions<any, GraphQLSchema, any, any>,
+			'path' | 'schema' | 'subscriptions' | 'context' | 'plugins'
+		>,
+		LegacyOptions {
+	readonly schema: GraphQLSchema & { readonly '~context'?: SchemaCtx };
+	readonly context?: GraxiaOptions['context'];
+	readonly plugins?: GraxiaOptions['plugins'];
 }
 
 /** Runs one operation in process. */
-export type GraphQLExecutor<ServerCtx> = (
+export type GraphQLExecutor<ServerCtx> = ((
 	request: ExecutorRequest,
 	context: ServerCtx,
 	call?: ExecutorCall,
-) => Promise<ExecutorResult>;
-
-const SUBSCRIPTION_REFUSED: ExecutorResult = {
-	errors: [
-		{
-			message:
-				'graphqlExecutor runs queries and mutations, not a subscription.',
-			extensions: { code: 'SUBSCRIPTION_NOT_SUPPORTED' },
-		},
-	],
+) => Promise<ExecutorResult>) & {
+	/** Releases what the instance holds (plugins' `onDispose`, in-flight operations). A call after it rejects. */
+	dispose(): Promise<void>;
 };
 
-/**
- * Runs a GraphQL operation in the process, through the same Yoga setup as
- * `graphql()` — its plugins, `maxTokens`, `maxNesting`, the parse cache, the
- * masking of errors — with a server context the caller gives, and no HTTP
- * route in between. For a caller that is not a browser: an MCP tool, a job.
- * Queries and mutations only.
- *
- * ```ts
- * const execute = graphqlExecutor({ schema, plugins: [useJanus(...)] });
- * const { data, errors } = await execute(
- *   { query: '{ me { id } }' },
- *   { viewer, services },
- * );
- * ```
- *
- * It does not run `graphql()`'s middlewares: the context is whatever is
- * passed. It keeps its own parse cache, apart from the route's.
- */
+/** A `GraphQLError` as its plain shape; an error that is already plain stays. */
+function plain(error: { toJSON?: () => ExecutorError }): ExecutorError {
+	return typeof error.toJSON === 'function'
+		? error.toJSON()
+		: (error as ExecutorError);
+}
+
+/** Runs a GraphQL operation in the process, through `graxia.execute`. Queries and mutations only (graxia refuses a subscription). */
 export function graphqlExecutor<
 	SchemaCtx,
-	UserCtx extends YogaContext = Empty,
-	ServerCtx = Omit<SchemaCtx, keyof YogaInitialContext>,
->(
-	options: GraphQLExecutorOptions<YogaContext, UserCtx, SchemaCtx>,
-): GraphQLExecutor<ServerCtx> {
-	const yoga = yogaFor<UserCtx>(options, { cors: false, ide: false })(
-		'/graphql',
-	);
-	return async (request, context, call) => {
-		const response = await yoga.fetch(
-			new Request('http://in-process/graphql', {
-				method: 'POST',
-				headers: {
-					'content-type': 'application/json',
-					accept: 'application/json, text/event-stream',
-				},
-				body: JSON.stringify({
-					query: request.query,
-					...(request.operationName !== undefined && {
-						operationName: request.operationName,
-					}),
-					...(request.variables !== undefined && {
-						variables: request.variables,
-					}),
-				}),
-				...(call?.signal !== undefined && { signal: call.signal }),
+	ServerCtx = Omit<SchemaCtx, 'signal'>,
+>(options: GraphQLExecutorOptions<SchemaCtx>): GraphQLExecutor<ServerCtx> {
+	const graxia = createGraxia({
+		...graxiaOptions(
+			{ ...options, ide: false },
+			{ ws: false, caller: 'graphqlExecutor(' },
+		),
+		csrf: false,
+		subscriptions: { sse: false, ws: false },
+	} as never);
+	const run = async (
+		request: ExecutorRequest,
+		context: ServerCtx,
+		call?: ExecutorCall,
+	): Promise<ExecutorResult> => {
+		const body = await (graxia.execute as any)({
+			document: request.query,
+			...(request.operationName !== undefined && {
+				operationName: request.operationName,
 			}),
-			context as never,
-		);
-		if (
-			/text\/event-stream|multipart\/mixed/.test(
-				response.headers.get('content-type') ?? '',
-			)
-		) {
-			void response.body?.cancel();
-			return SUBSCRIPTION_REFUSED;
-		}
-		const body = (await response.json()) as ExecutorResult;
+			...(request.variables !== undefined && {
+				variables: request.variables,
+			}),
+			...(call?.signal !== undefined && { signal: call.signal }),
+			serverContext: context,
+		});
 		return {
 			...(body.data !== undefined && { data: body.data }),
-			...(body.errors !== undefined && { errors: body.errors }),
+			...(body.errors !== undefined && {
+				errors: body.errors.map(plain),
+			}),
 		};
 	};
+	return Object.assign(run, { dispose: () => graxia.dispose() });
 }
+export type { Empty };

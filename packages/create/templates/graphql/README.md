@@ -1,7 +1,7 @@
 # An alxia GraphQL API
 
 An [alxia](https://github.com/softistx/alxia) app serving GraphQL with
-[GraphQL Yoga](https://the-guild.dev/graphql/yoga-server), made with
+[graxia](https://github.com/softistx/graxia) on graphql 17, made with
 `bun create @alxia`. It is schema first: `schema.graphql` is the contract,
 the resolvers are typed from it, and the endpoint is a route of the app,
 behind its middlewares.
@@ -88,7 +88,7 @@ another. Add a loader for each field that loads a record by id.
 
 ## Subscriptions
 
-`noteAdded` is served over server-sent events, Yoga's default: a request
+`noteAdded` is served over server-sent events: a request
 with `Accept: text/event-stream` gets a result each time `addNote` publishes.
 WebSockets are not served.
 
@@ -99,7 +99,7 @@ curl -N localhost:3000/graphql -H 'content-type: application/json' \
 ```
 
 The pub/sub lives in one process: across several, back it with a broker, as
-[Yoga's guide](https://the-guild.dev/graphql/yoga-server/docs/features/subscriptions)
+[graxia's pub/sub guide](https://github.com/softistx/graxia/blob/develop/packages/core/docs/guide/pubsub.md)
 describes.
 
 ## Environment
@@ -209,5 +209,5 @@ docker run --rm -p 3000:3000 my-graphql-api
 ```
 
 Next: [`@alxia/graphql`'s guide](https://github.com/softistx/alxia/tree/develop/packages/graphql/docs):
-Yoga's plugins, the IDE, the typed context. And
+graxia's plugins, the IDE, the typed context. And
 [`@alxia/core`'s](https://github.com/softistx/alxia/tree/develop/packages/core/docs).
