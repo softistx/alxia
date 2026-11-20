@@ -26,7 +26,7 @@ bun add graphql@^17.1.0
 
 | Before | After |
 | --- | --- |
-| `graphql-yoga` | `@graxia/core` `^0.10.0` (0.10 sets the HTTP status from errors again) |
+| `graphql-yoga` | `@graxia/core` `^0.10.0 \|\| ^0.11.0` (0.10 sets the HTTP status from errors again) |
 | `graphql-ws` (for `ws`) | nothing: graxia speaks `graphql-transport-ws` |
 | bundled GraphiQL of Yoga | `@graxia/graphiql` `^0.2.4` (required) |
 | Envelop plugins | not a peer: install `@graxia/envelop` yourself to use Envelop plugins |
@@ -129,6 +129,10 @@ export const plugins = [fromEnvelop([useDepthLimit({ maxDepth: 8 })])];
 `^0.36.1` (or later) and its `/graxia` entry, `janusGraxia(options)`, in `plugins`.
 `fromEnvelop` refuses the old plugin at boot, since it relies on Yoga's
 `onResponse` hook; wrapping it is not a way around.
+
+<!-- Temporary, until nxgt-janus#1005 is released -->
+`@softistx/janus-graphql` 0.36.1 declares `@graxia/core ^0.9.0 || ^0.10.0`; on
+`@graxia/core` 0.11, expect a harmless peer warning until its next release.
 
 ```diff
 -import { useJanus } from '@softistx/janus-graphql';
