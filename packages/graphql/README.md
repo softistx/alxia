@@ -1,29 +1,23 @@
 # @alxia/graphql
 
 GraphQL for [alxia](https://www.npmjs.com/package/@alxia/core), served by
-[GraphQL Yoga](https://the-guild.dev/graphql/yoga-server). The endpoint is a
+[`@graxia/core`](https://www.npmjs.com/package/@graxia/core). The endpoint is a
 route like any other: behind the app's middlewares, guarded by its guards, its
 resolvers reading the context those middlewares built — typed, and checked.
-Yoga's plugin system is yours whole: Envelop's plugins and Yoga's own.
+Graxia's plugin system is yours whole: `plugins` takes its hooks, and
+`@graxia/envelop` adapts an Envelop plugin.
 
 ```sh
-bun add @alxia/graphql graphql-yoga graphql @alxia/core
+bun add @alxia/graphql @graxia/core @graxia/graphiql graphql @alxia/core
 bun add -d typescript
+bun add @graxia/envelop @envelop/depth-limit # optional: Envelop plugins
 ```
 
-`graphql-yoga` and `graphql` are peers: the package declares no dependency.
-`graphql-ws` is an optional one, for [`ws`](#websocket) alone.
-`graphql` 16 and 17 both work; with 17, `graphql-yoga` must be 5.22 or
-later, the first to accept it. `graphql-yoga` 5 (from 5.16) and 6 both work;
-the specs run on 6. Yoga 6 takes a `@graphql-hive/logger` `Logger` as a custom
-`logging` value, and its `@graphql-yoga/plugin-*` 4.x need Yoga 6.
-
-Yoga's own request id is off (`requestId: false`): a client-sent `x-request-id`
-is never echoed or logged, so the app's own id is the only one. Passing
-`requestId: true` or an object keeps `trustHeader: false` unless you set it.
-Yoga 5 ignores `requestId`. `logging` defaults to `'warn'` on both majors, so
-Yoga 6's per-request INFO line is off and an app that never set `logging` no
-longer sees Yoga's info lines; pass `logging: true` or `'info'` to get them.
+`@graxia/core`, `@graxia/graphiql` and `graphql` (17.1 or later) are peers:
+the package declares no dependency. `@graxia/graphiql` serves the IDE and is
+required. CSRF protection is graxia's default (on): a `GET` needs one of the
+`x-graphql-csrf`, `graphql-require-preflight`, `apollo-require-preflight` or
+`x-apollo-operation-name` headers.
 
 ## Usage
 
@@ -31,7 +25,7 @@ longer sees Yoga's info lines; pass `logging: true` or `'info'` to get them.
 import { alxia } from '@alxia/core';
 import { graphql, type GraphQLContext } from '@alxia/graphql';
 import { bearer } from '@alxia/jwt';
-import { createSchema } from 'graphql-yoga';
+import { createSchema } from '@graxia/core';
 
 const base = alxia()
 	.decorate({ db })
@@ -54,7 +48,7 @@ to `app.plugin` as a function, it stays in the chain and sees the app's type.
 
 ## The context
 
-A resolver's context is Yoga's (`request`, `params`), the app's — every
+A resolver's context is graxia's (`request`, `params`), the app's — every
 `decorate`, every `derive`, every middleware's: `user`, `db`, `log`,
 `requestId` — and `set`, through which it sets a header or a cookie:
 
@@ -77,7 +71,7 @@ the schema's resolvers read a context the app does not build: missing user
 A field that loads a record per parent — `Note.author` over 50 notes — is
 51 queries. Build [DataLoaders](https://github.com/graphql/dataloader) in
 the `context` option and type them through `GraphQLContext`'s second
-argument. (Yoga's `batching` option, below, is another thing: several
+argument. (The `batching` option, below, is another thing: several
 operations in one HTTP request.)
 
 ```sh
@@ -138,25 +132,25 @@ const resolvers = freshPerMutation({ Query, Mutation, Ward });
 It takes no dependency: `dataloader` stays yours. See
 [One value per request](https://github.com/softistx/alxia/blob/develop/packages/graphql/docs/guide/context.md#one-value-per-request).
 
-## Yoga's plugins
+## Graxia's plugins
 
-Every Yoga option passes through, but `graphqlEndpoint`, which `path`
-sets, and `graphiql`, which `ide` decides:
+Every `createGraxia` option passes through, but the endpoint path, which `path`
+sets, and the IDE, which `ide` decides:
 
 ```ts
 import { useDepthLimit } from '@envelop/depth-limit';
-import { useResponseCache } from '@graphql-yoga/plugin-response-cache';
+import { fromEnvelop } from '@graxia/envelop';
 
 graphql(app, {
 	schema,
-	plugins: [useDepthLimit({ maxDepth: 8 }), useResponseCache({ session: ({ request }) => ... })],
-	maskedErrors: true,            // Yoga's default: an error's message never leaks
+	plugins: [fromEnvelop(useDepthLimit({ maxDepth: 8 }))],
+	maskedErrors: true,            // the default: an error's message never leaks
 	ide: Bun.env.NODE_ENV === 'development' && 'apollo-sandbox', // at runtime, never process.env: bun build inlines it
 	batching: true,
 });
 ```
 
-- **Subscriptions** are served over server-sent events, Yoga's default:
+- **Subscriptions** are served over server-sent events:
   `async *subscribe` in a resolver, `Accept: text/event-stream` on the
   request; over WebSocket too with [`ws: true`](#websocket). `@alxia/compress` leaves an event stream alone by default.
 - **An IDE** answers a `GET` from a browser at the endpoint, with a
@@ -172,12 +166,12 @@ graphql(app, {
 
   | `ide` | |
   | --- | --- |
-  | none (default) | Yoga's GraphiQL in dev (`isDev`), nothing otherwise |
-  | `'graphiql'` | Yoga's GraphiQL, everywhere; `graphiql` takes its options |
+  | none (default) | GraphiQL in dev (`isDev`), nothing otherwise |
+  | `'graphiql'` | GraphiQL (`@graxia/graphiql`), everywhere; `graphiql` takes its options |
   | `'apollo-sandbox'` | [Apollo Sandbox](https://www.apollographql.com/docs/graphos/platform/sandbox), embedded, pointed at the address the page was opened at, prefix included — `https` behind a proxy that terminates TLS ([IDE guide](https://github.com/softistx/alxia/blob/develop/packages/graphql/docs/guide/ide.md#apollo-sandbox)). `sandbox` takes `title`, `initialDocument`, `initialHeaders`, `pollForSchemaUpdates`, `includeCookies` |
   | `false` | none |
-- **CORS** is `@alxia/cors`'s for the whole app: Yoga's own is off unless
-  `cors` is given.
+- **CORS** is `@alxia/cors`'s for the whole app; `cors` is not an option of
+  `graphql()`.
 
 ## Which operation ran
 
@@ -205,10 +199,9 @@ and [the WebSocket guide](https://github.com/softistx/alxia/blob/develop/package
 ## WebSocket
 
 `ws: true` serves the endpoint over WebSocket too, with the
-`graphql-transport-ws` protocol of [`graphql-ws`](https://the-guild.dev/graphql/ws),
-the default of Apollo Client's `GraphQLWsLink` and urql's
-`subscriptionExchange`. `graphql-ws` is an optional peer; server-sent
-events stay served at the same path. Install it with `bun add graphql-ws`.
+`graphql-transport-ws` protocol, spoken by graxia itself (no extra
+install), the default of Apollo Client's `GraphQLWsLink` and urql's
+`subscriptionExchange`. Server-sent events stay served at the same path.
 
 ```ts
 const app = base.plugin((app) => graphql(app, { schema, ws: true })); // ws://…/graphql too
@@ -223,7 +216,7 @@ const client = createClient({ url: 'wss://api.example.com/graphql', connectionPa
 The upgrade runs the app's middlewares — a guard's `401` refuses the
 socket, what they add is in the context, beside the `connectionParams`
 the client sent — each operation runs through
-Yoga's plugins, and a shutdown closes the sockets with `1001`, completing
+graxia's plugins, and a shutdown closes the sockets with `1001`, completing
 their subscriptions. `ws: { path, keepAlive }` moves the socket or spaces
 its pings. See [the WebSocket guide](https://github.com/softistx/alxia/blob/develop/packages/graphql/docs/guide/websockets.md),
 Apollo Client's and urql's setup included.
@@ -251,34 +244,32 @@ const subscribe = (
 
 The stream ends cleanly when idle or old, throws when `check` throws, and
 releases the source as soon as the client leaves. See
-[Yoga's plugins and options](https://github.com/softistx/alxia/blob/develop/packages/graphql/docs/guide/yoga.md#bound-a-subscription).
+[the plugins and options guide](https://github.com/softistx/alxia/blob/develop/packages/graphql/docs/guide/yoga.md#bound-a-subscription).
 
 ## Limits
 
 Four limits bound what a request costs before any resolver runs. A document
-may hold at most **15 000 tokens** (`maxTokens`, `false` for no cap): a longer
+may hold at most **15 000 tokens** (`limits.tokens`, or the deprecated `maxTokens`; `false` for no cap): a longer
 one is refused by the parser as `GRAPHQL_PARSE_FAILED`, 400 under
 `application/graphql-response+json`, and never reaches the schema. It may
-nest at most **1 000 levels** of `{`, `(` and `[` (`maxNesting`, `false` for
-no limit): graphql-js parses by recursion and overflows the stack a few
+nest at most **1 000 levels** of `{`, `(` and `[` (`limits.nesting`, or the deprecated
+`maxNesting`; `false` for no limit): graphql-js parses by recursion and overflows the stack a few
 thousand levels down, so a deeper document is refused the same way before the
 parser recurses into it, never a 500. It counts `{`, `(` and `[` together,
 arguments and lists included, so it is not a selection-depth rule; use a
 validation rule for that. The
-documents Yoga parses are kept in a cache bounded by weight, **64 MiB** per
-endpoint, **1 024** documents, **one hour** (`parseCache`), where Yoga's own
-has no size bound. A `POST` body may hold **1 MiB** (`bodyLimit`) unless the
+documents graxia parses are kept in a cache (`caches.parse`, or the
+deprecated `parseCache`; `caches: false` for none). A `POST` body may hold **1 MiB** (`bodyLimit`, graxia's `limits.bodyBytes`) unless the
 app declared its own `bodyLimit()` before `graphql()`, which is kept; a body
-past it is core's 413 and never reaches Yoga. `bodyLimit` bounds a `POST`
+past it is core's 413 and never reaches graxia. `bodyLimit` bounds a `POST`
 alone: a WebSocket `subscribe` message is bounded by Bun's `maxPayloadLength`
 (16 MiB by default):
 
 ```ts
 graphql(app, {
 	schema,
-	maxTokens: 20_000, // false: no cap
-	maxNesting: 2_000, // 1 000 by default; false: no cap
-	parseCache: { maxBytes: 32 * 1024 * 1024, max: 512, ttl: 30 * 60_000 }, // false: no cache
+	limits: { tokens: 20_000, nesting: 2_000 }, // false: no cap
+	caches: { parse: { max: 512, ttlMs: 30 * 60_000 } }, // false: no cache
 	bodyLimit: 5 * 1024 * 1024, // 1 MiB by default; a multipart upload needs more
 });
 ```
@@ -294,7 +285,7 @@ A client query is a few thousand tokens; the introspection query is 163. See
 
 A limit on HTTP requests counts one request however many times it selects
 `signIn` under aliases (`a: signIn(...) b: signIn(...) …`). `fieldRateLimit`
-is a Yoga plugin that walks the operation about to run, aliases, inline
+is a graxia plugin that walks the operation about to run, aliases, inline
 fragments and fragment spreads expanded, and consumes the number of
 selections of each chosen field on a limit keyed by the client. Past the
 limit nothing executes: a 429 `RATE_LIMITED` (the `code` option names it
@@ -407,20 +398,17 @@ See
 
 | export | |
 | --- | --- |
-| `graphql(app, options)` | the endpoint: `schema`, `path`, `ide`, `sandbox`, `ws`, `maxTokens`, `maxNesting`, `parseCache`, `bodyLimit`, and every Yoga option |
-| `graphqlExecutor(options)` | `(request: { query, operationName?, variables? }, context, { signal? }?) => Promise<{ data?, errors? }>`: a query or mutation in process, through the options of `graphql()` without the route's (`path`, `ide`, `ws`, `bodyLimit`, `cors`) |
+| `graphql(app, options)` | the endpoint: `schema`, `path`, `ide`, `sandbox`, `ws`, `maxTokens`, `maxNesting`, `parseCache`, `bodyLimit`, and every `createGraxia` option |
+| `graphqlExecutor(options)` | `(request: { query, operationName?, variables? }, context, { signal? }?) => Promise<{ data?, errors? }>`: a query or mutation in process, through the options of `graphql()` without the route's (`path`, `ide`, `ws`, `bodyLimit`) |
 | `ExecutorRequest`, `ExecutorResult`, `ExecutorError`, `ExecutorCall`, `GraphQLExecutor`, `GraphQLExecutorOptions` | its types |
 | `GraphQLWsOptions` | `ws`'s options: `path`, `keepAlive` |
 | `GraphQLWsContext` | what an operation over WebSocket adds to the context: `connectionParams` |
-| `renderSandbox(endpoint, options?)`, `SANDBOX_POLICY` | the Sandbox page, and the policy it loads under |
 | `SandboxOptions` | its options: `title`, `initialDocument`, `initialHeaders`, `pollForSchemaUpdates`, `includeCookies` |
 | `GraphQLContext<App, UserContext?>` | what a resolver reads |
 | `oncePerRequest(request, key, load)` | `load()`'s value, computed at most once per request object and `key` (a `string`); returns `T`, a promise kept as the same promise, a throw or rejection not kept |
 | `clearRequestCache(request)` | empties what `oncePerRequest` kept for that request object; the next call loads again; returns `void` |
 | `freshPerMutation(resolvers)` | the same resolvers (same type) with each function of `Mutation` wrapped to call `clearRequestCache(context)` first: each root mutation field starts empty, its sub-fields share, a query is untouched |
-| `fieldRateLimit({ fields, key?, ipv6Prefix?, code? })` | a Yoga plugin, listed first: consumes the number of selections (aliases and fragments expanded) of each chosen field on its limit, keyed by `key(context)` (the client address by default, its IPv6 network under `ipv6Prefix`); 429 `RATE_LIMITED` (`code`) with `retryAfter`, or 400 `FIELD_SELECTED_ONCE` for a `single` field; units spent before a refusal stay spent |
-| `sameOrigin({ allow?, json?, refuse? })` | a Yoga plugin, listed first, for a cookie-authenticated endpoint: 403 `FORBIDDEN` (no CORS header) for a request whose `Origin` is not the endpoint's host nor in `allow` (`Origin: null` included), and for a `POST` that is not `application/json` unless `json: false`; `refuse(request)` chooses the answer; no `Origin` passes |
-| `SameOriginOptions` | its options |
+| `fieldRateLimit({ fields, key?, ipv6Prefix?, code? })` | re-exported from `@graxia/core`, a plugin, listed first: consumes the number of selections (aliases and fragments expanded) of each chosen field on its limit, keyed by `key(context)` (the client address by default, its IPv6 network under `ipv6Prefix`); 429 `RATE_LIMITED` (`code`) with `retryAfter`, or 400 `FIELD_SELECTED_ONCE` for a `single` field; units spent before a refusal stay spent |
 | `limitFromStore(store, policy?)` | an `@alxia/rate-limit` store as a `FieldLimit`: one consume per unit of cost, stopped at the first refusal (up to `limit + 1` round trips); `policy` may come from `store.policy` and must not differ from it |
 | `FieldLimit`, `FieldDecision`, `FieldRule`, `FieldRateLimitOptions`, `CostlessStore` | their types |
 | `boundedStream(source, options)` | `source` (an `AsyncIterable` or `AsyncIterator`) as an `AsyncIterableIterator<T>` for a subscription's `subscribe`: ends cleanly after `idleMs` without an event and `totalMs` in all, runs `check` every `checkEveryMs` and before an event when the last check is `checkDebounceMs` old, throws `mapError(error)` when `check` fails or the source itself throws, and calls the source's `return()` on disconnect or any end |
@@ -431,7 +419,7 @@ See
 
 ## Documentation
 
-- [Guide](https://github.com/softistx/alxia/tree/develop/packages/graphql/docs): a page per area — mounting the endpoint, the typed context, Yoga's plugins and options, GraphQL over WebSocket, running operations in process, GraphiQL and Apollo Sandbox, and [hardening an API for production](https://github.com/softistx/alxia/blob/develop/packages/graphql/docs/guide/production.md) (rate limits, depth limits, introspection, errors, body size, CSRF, persisted operations).
+- [Guide](https://github.com/softistx/alxia/tree/develop/packages/graphql/docs): a page per area — mounting the endpoint, the typed context, graxia's plugins and options, GraphQL over WebSocket, running operations in process, GraphiQL and Apollo Sandbox, and [hardening an API for production](https://github.com/softistx/alxia/blob/develop/packages/graphql/docs/guide/production.md) (rate limits, depth limits, introspection, errors, body size, CSRF, persisted operations).
 - [Troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/graphql/docs/troubleshooting.md): an error message, and what to do about it.
 - [Roadmap](https://github.com/softistx/alxia/blob/develop/packages/graphql/docs/roadmap.md): what is coming, and what is not planned.
 - [Recipes](https://github.com/softistx/alxia/blob/develop/docs/recipes/README.md): [A GraphQL API](https://github.com/softistx/alxia/blob/develop/docs/recipes/graphql-api.md), [Authenticate requests](https://github.com/softistx/alxia/blob/develop/docs/recipes/authentication.md), [Test an alxia app](https://github.com/softistx/alxia/blob/develop/docs/recipes/testing.md), [Health checks and graceful shutdown](https://github.com/softistx/alxia/blob/develop/docs/recipes/health-and-shutdown.md), and more.

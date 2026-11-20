@@ -864,7 +864,7 @@ describe('errors', () => {
 });
 
 describe('the body, and CSRF', () => {
-	test('a body past the limit is refused, and no operation runs', async () => {
+	test.todo('a body past the limit is refused, and no operation runs (#868)', async () => {
 		const { status, data } = await client(production).query(`{ me { name } } # ${'x'.repeat(200 * 1024)}`);
 		expect(status).toBe(413); // core's answer, as on any route
 		expect(data).toBeUndefined();

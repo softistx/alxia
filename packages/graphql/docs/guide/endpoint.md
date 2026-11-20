@@ -54,15 +54,13 @@ routes on `base` and returns it.
 | `ide` | `'graphiql' \| 'apollo-sandbox' \| false` | GraphiQL in dev (`isDev`), none otherwise | What a browser gets at the endpoint: see [GraphiQL and Apollo Sandbox](ide.md). |
 | `graphiql` | Yoga's `GraphiQLOptions` | Yoga's | GraphiQL's options, when `ide` is `'graphiql'`. |
 | `sandbox` | `SandboxOptions` | — | Apollo Sandbox's options, when `ide` is `'apollo-sandbox'`. |
-| `ws` | `boolean \| { path?, keepAlive? }` | `false` | GraphQL over WebSocket too, with the optional peer `graphql-ws`: see [GraphQL over WebSocket](websockets.md). |
+| `ws` | `boolean \| { path?, keepAlive? }` | `false` | GraphQL over WebSocket too, served by graxia, no extra install: see [GraphQL over WebSocket](websockets.md). |
 | `maxTokens` | `number \| false` | `15_000` | The most tokens a document may hold; a longer one is refused as `GRAPHQL_PARSE_FAILED`. `false` for no cap. Anything but a positive whole number throws where `graphql()` is declared: see [Cap what a request costs](production.md#cap-what-a-request-costs). |
 | `maxNesting` | `number \| false` | `1_000` | The most levels of `{`, `(` and `[` a document may nest; a deeper one is refused as `GRAPHQL_PARSE_FAILED` before the parser recurses into it, instead of overflowing the stack as a 500. `false` for no limit. Anything but a positive whole number throws where `graphql()` is declared: see [Cap what a request costs](production.md#cap-what-a-request-costs). |
 | `parseCache` | `false \| { maxBytes?, max?, ttl? }` | 64 MiB, 1 024 documents, 3 600 000 ms | The cache of parsed documents, one per endpoint, bounded by estimated bytes. `false` parses every request. Cannot be given with Yoga's `parserAndValidationCache`, which replaces it. |
 | `bodyLimit` | `number` | the app's earlier `bodyLimit()`, else `1_048_576` (1 MiB) | The most bytes a `POST` body may hold; past it core answers a 413, in the app's error format. A whole number of bytes, else core's `TypeError` where `graphql()` is declared. A `multipart` upload needs a larger one: see [Cap what a request costs](production.md#cap-what-a-request-costs). |
-| `cors` | Yoga's `cors` | `false` | Yoga's own CORS. Off: use `@alxia/cors` for the whole app instead ([Yoga's plugins and options](yoga.md#cors)). |
-| `logging` | Yoga's `logging` | `'warn'` | Yoga's info lines (on Yoga 6, one "Request processed" per request) are off unless you pass `true` or `'info'`: see [troubleshooting](../troubleshooting.md#x-request-id-echoed-or-request-processed-logged-on-yoga-6). |
-| `requestId` | Yoga 6's `requestId` | `false` | Off, so a client's `x-request-id` is never echoed or logged; `true` or an object keeps `trustHeader: false` unless you set it. Yoga 5 ignores it: see [troubleshooting](../troubleshooting.md#x-request-id-echoed-or-request-processed-logged-on-yoga-6). |
-| every other Yoga option | | Yoga's | `plugins`, `context`, `maskedErrors`, `batching`… passed to `createYoga` as they are: see [Yoga's plugins and options](yoga.md). On Yoga 6 a custom `logging` must be a `@graphql-hive/logger` `Logger`: see [`log.child is not a function`](../troubleshooting.md#logchild-is-not-a-function). |
+| `cors`, `logging`, `requestId` | removed | — | Throw a `TypeError` naming the fix: `@alxia/cors` for CORS, graxia's `onUnexpected` and `@alxia/logger` for logs, graxia's `x-request-id` for the id: see [troubleshooting](../troubleshooting.md#graphqlapp--logging--requestid-or-cors-throws-a-typeerror). |
+| every other Yoga option | | Yoga's | `plugins`, `context`, `maskedErrors`, `batching`… passed to `createYoga` as they are: see [Yoga's plugins and options](yoga.md). |
 
 `graphqlEndpoint` is not an option: `path` sets it.
 
@@ -251,7 +249,7 @@ const schema = createSchema({
 	resolvers: { Query: { hello: (_, { name }: { name: string }) => `hello ${name}` } },
 });
 
-const app = alxia().plugin((app) => graphql(app, { schema, logging: false }));
+const app = alxia().plugin((app) => graphql(app, { schema }));
 
 describe('graphql', () => {
 	test('hello', async () => {

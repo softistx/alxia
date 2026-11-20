@@ -1,7 +1,7 @@
 {
 	"name": "@alxia/graphql",
 	"version": "0.16.4",
-	"description": "GraphQL for alxia with GraphQL Yoga: its plugins, subscriptions over SSE or WebSocket (graphql-ws) and GraphiQL, behind the app's hooks, its resolvers reading the app's typed context",
+	"description": "GraphQL for alxia served by @graxia/core: its plugins, subscriptions over SSE or WebSocket and GraphiQL, behind the app's hooks, its resolvers reading the app's typed context",
 	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -49,29 +49,22 @@
 	"devDependencies": {
 		"@alxia/core": "workspace:^",
 		"@alxia/logger": "workspace:^",
-		"@alxia/rate-limit": "workspace:^",
 		"@alxia/telemetry": "workspace:^",
+		"@envelop/core": "^6.0.1",
 		"@envelop/depth-limit": "^7.2.1",
-		"@graphql-hive/logger": "^1.1.1",
-		"@graphql-yoga/plugin-csrf-prevention": "^4.0.1",
-		"@graphql-yoga/plugin-persisted-operations": "^4.0.1",
+		"@graxia/core": "^0.6.3",
+		"@graxia/envelop": "0.1.0",
+		"@graxia/graphiql": "^0.2.0",
 		"@softistx/telemetry": "^0.4.0",
 		"@types/bun": "^1.4.4",
 		"dataloader": "^2.2.3",
-		"graphql": "^16.11.0",
-		"graphql-ws": "^6.3.0",
-		"graphql-yoga": "^6.0.1"
+		"graphql": "^17.1.0"
 	},
 	"peerDependencies": {
 		"@alxia/core": "workspace:^",
-		"graphql": "^16.11.0 || ^17.0.0",
-		"graphql-ws": "^6.1.0",
-		"graphql-yoga": "^5.16.0 || ^6.0.0",
-		"typescript": "^6.0.3 || ^7.0.0"
-	},
-	"peerDependenciesMeta": {
-		"graphql-ws": {
-			"optional": true
-		}
+		"graphql": "^17.1.0",
+		"typescript": "^6.0.3 || ^7.0.0",
+		"@graxia/core": "^0.6.3",
+		"@graxia/graphiql": "^0.2.0"
 	}
 }

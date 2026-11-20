@@ -6,10 +6,10 @@
  */
 import { afterEach, describe, expect, test } from 'bun:test';
 import { alxia, shutdownSignal } from '@alxia/core';
-import { createSchema } from 'graphql-yoga';
+import { createSchema } from '@graxia/core';
 import { graphql } from './graphql';
 
-const schema = createSchema({
+const schema = createSchema()({
 	typeDefs: /* GraphQL */ `
 		type Query { serverTime: String! }
 		type Subscription { ticks: Int! }
@@ -104,6 +104,7 @@ describe('a streamed response and the shutdown signal', () => {
 		const failing = app({
 			plugins: [
 				{
+					name: 'failing',
 					onResponse({ setResponse }) {
 						setResponse(
 							new Response(

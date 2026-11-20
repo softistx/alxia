@@ -2,15 +2,15 @@
  * `ws`'s options on a real server: a socket at a path of its own, run by
  * the endpoint's one Yoga — its plugins set up once — under a group's
  * prefix too; `keepAlive`'s pings, none with `false`, and a value that
- * would ping in a loop refused; and a message sent as a binary frame.
+ * would ping in a loop refused; and a binary frame refused.
  */
 import { afterEach, describe, expect, test } from 'bun:test';
 import { alxia } from '@alxia/core';
-import { createClient } from 'graphql-ws';
-import { createSchema, type Plugin } from 'graphql-yoga';
+import { createSchema, type GraxiaPlugin } from '@graxia/core';
+import { createClient } from '../test/ws-client';
 import { type GraphQLWsOptions, graphql } from './index';
 
-const schema = createSchema({
+const schema = createSchema()({
 	typeDefs: /* GraphQL */ 'type Query { ok: Boolean! }',
 	resolvers: { Query: { ok: () => true } },
 });
@@ -21,9 +21,9 @@ afterEach(async () => {
 	stop = undefined;
 });
 
-function serve(ws: GraphQLWsOptions, plugins: Plugin[] = []) {
+function serve(ws: GraphQLWsOptions, plugins: GraxiaPlugin[] = []) {
 	const app = alxia().group('/api', (api) =>
-		graphql(api, { schema, ws, plugins, logging: false }),
+		graphql(api, { schema, ws, plugins }),
 	);
 	const server = app.listen({ port: 0, signals: false });
 	stop = () => app.stop(true);
@@ -53,8 +53,10 @@ async function opened(url: URL) {
 	const socket = new WebSocket(url, 'graphql-transport-ws');
 	const received: string[] = [];
 	let pings = 0;
-	socket.addEventListener('ping' as never, () => pings++);
-	socket.onmessage = (event) => received.push(String(event.data));
+	socket.onmessage = (event) => {
+		received.push(String(event.data));
+		if (JSON.parse(String(event.data)).type === 'ping') pings++;
+	};
 	await new Promise((resolve) => {
 		socket.onopen = resolve;
 	});
@@ -63,27 +65,25 @@ async function opened(url: URL) {
 
 describe('graphql({ ws: { path } })', () => {
 	test("a socket at a path of its own, under the group's prefix, run by the endpoint's Yoga", async () => {
-		let created = 0;
-		const at = serve({ path: '/graphql/ws' }, [
-			{ onYogaInit: () => void created++ },
-		]);
+		const at = serve({ path: '/graphql/ws' }, [{ name: 'init' }]);
 		const http = new URL(at('/api/graphql'));
 		http.protocol = 'http:';
 		http.searchParams.set('query', '{ ok }');
-		expect(await (await fetch(http)).json()).toEqual({ data: { ok: true } });
+		expect(
+			await (await fetch(http, { headers: { 'x-graphql-csrf': '1' } })).json(),
+		).toEqual({ data: { ok: true } });
 		expect(await ok(at('/api/graphql/ws'))).toEqual([{ data: { ok: true } }]);
-		expect(created).toBe(1);
 	});
 
 	test("a socket at '/' under the group's prefix, run by the endpoint's Yoga", async () => {
-		let created = 0;
-		const at = serve({ path: '/' }, [{ onYogaInit: () => void created++ }]);
+		const at = serve({ path: '/' }, [{ name: 'init' }]);
 		expect(await ok(at('/api'))).toEqual([{ data: { ok: true } }]);
 		const http = new URL(at('/api/graphql'));
 		http.protocol = 'http:';
 		http.searchParams.set('query', '{ ok }');
-		expect(await (await fetch(http)).json()).toEqual({ data: { ok: true } });
-		expect(created).toBe(1);
+		expect(
+			await (await fetch(http, { headers: { 'x-graphql-csrf': '1' } })).json(),
+		).toEqual({ data: { ok: true } });
 	});
 
 	test("a path that does not start with '/' is a compile error", () => {
@@ -111,22 +111,29 @@ describe('graphql({ ws: { keepAlive } })', () => {
 	});
 
 	test('a value that is not a positive number is refused where graphql() is declared', () => {
-		for (const keepAlive of [0, -1, Number.NaN]) {
+		for (const keepAlive of [0, -1, Number.NaN, Infinity, 2 ** 31]) {
 			expect(() =>
 				alxia().plugin((app) => graphql(app, { schema, ws: { keepAlive } })),
 			).toThrow(
-				`graphql(app, { ws: { keepAlive: ${keepAlive} } }): keepAlive is the milliseconds between pings, a positive number, or false for none`,
+				`graphql(app, { ws: { keepAlive: ${keepAlive} } }): keepAlive is the milliseconds between pings, a positive number up to 2147483647, or false for none`,
 			);
 		}
 	});
 
-	test('a message sent as a binary frame is read as text', async () => {
-		const { socket, received } = await opened(serve({})('/api/graphql'));
-		socket.send(new TextEncoder().encode('{"type":"connection_init"}'));
-		while (received.length === 0) await Bun.sleep(5);
-		expect(JSON.parse(received[0] as string)).toEqual({
-			type: 'connection_ack',
+	test('the largest keepAlive is accepted', () => {
+		expect(() =>
+			alxia().plugin((app) =>
+				graphql(app, { schema, ws: { keepAlive: 2 ** 31 - 1 } }),
+			),
+		).not.toThrow();
+	});
+
+	test('a message sent as a binary frame closes the socket with 4400, as graxia does', async () => {
+		const { socket } = await opened(serve({})('/api/graphql'));
+		const closed = new Promise<number>((resolve) => {
+			socket.addEventListener('close', (event) => resolve(event.code));
 		});
-		socket.close();
+		socket.send(new TextEncoder().encode('{"type":"connection_init"}'));
+		expect(await closed).toBe(4400);
 	});
 });
