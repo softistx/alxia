@@ -13,6 +13,7 @@ import {
 	migrationsOf,
 	permissionsOf,
 	resolveModules,
+	resolversOf,
 	textsOf,
 	typeDefsOf,
 } from './registry';
@@ -118,6 +119,18 @@ describe('the readers', () => {
 	test('gather type definitions and codes in dependency order', () => {
 		expect(typeDefsOf(list)).toEqual(['type A', 'type B']);
 		expect(codesOf(list)).toEqual(['a.errors.x', 'b.errors.y']);
+	});
+
+	test('resolver maps are listed in order, modules without any left out', () => {
+		const a = { Query: { a: () => 1 } };
+		const b = { Query: { b: () => 2 } };
+		expect(
+			resolversOf([
+				defineModule({ name: 'a', resolvers: a }),
+				defineModule({ name: 'none' }),
+				defineModule({ name: 'b', resolvers: b }),
+			]),
+		).toEqual([a, b]);
 	});
 
 	test('permissions are listed in order, grants merged by role', () => {

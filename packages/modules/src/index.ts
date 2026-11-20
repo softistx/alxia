@@ -30,6 +30,7 @@ export {
 	type NamedJob,
 	permissionsOf,
 	resolveModules,
+	resolversOf,
 	textsOf,
 	typeDefsOf,
 } from './registry';

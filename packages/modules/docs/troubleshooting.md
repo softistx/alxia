@@ -114,6 +114,23 @@ slot on `Register`, and the manifest value does not have that shape. Fix the
 value, or the registered type if it is too narrow. Removing the key from
 `Register` restores the open type.
 
+## `Type 'Readonly<Record<string, unknown>>[]' is not assignable to type 'Resolvers<Ctx> | readonly Resolvers<Ctx>[]'`
+
+`TS2322` on `resolvers: resolversOf(modules)` passed to graxia's
+`createSchema()`. No `resolvers` slot is registered, so the maps keep their open
+type, which graxia's resolver map does not accept. Register it once (`Ctx` stands
+for your app's own context type):
+
+```ts
+import type { Resolvers } from '@graxia/core';
+
+declare module '@alxia/modules' {
+	interface Register {
+		resolvers: Resolvers<Ctx>;
+	}
+}
+```
+
 ## A job's `scope` is `never`
 
 `Argument of type 'X' is not assignable to parameter of type 'never'` when

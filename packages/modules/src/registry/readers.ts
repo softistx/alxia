@@ -1,81 +1,8 @@
-import type { Module, ModuleJob } from './module';
-import type { SlotOf } from './types';
+import type { Module } from '../module';
+import type { SlotOf } from '../types';
+import { ModuleGraphError } from './graph';
 
-export type ModuleGraphErrorCode =
-	| 'modules.duplicate-module'
-	| 'modules.unknown-dependency'
-	| 'modules.dependency-cycle'
-	| 'modules.duplicate-declaration'
-	| 'modules.job-without-queue';
-
-// A registry that cannot be loaded or read: a module named twice, a
-// dependency that is not registered, a cycle, a name two modules declare
-// (a collection, a text, a permission, an emitted event type), a job whose
-// module has no queue. `code` is
-// stable and namespaced `modules.`, like every boot error of the kernel.
-export class ModuleGraphError extends Error {
-	constructor(
-		readonly code: ModuleGraphErrorCode,
-		message: string,
-	) {
-		super(message);
-		this.name = 'ModuleGraphError';
-	}
-}
-
-// Checks the list and returns it in dependency order (a module after
-// everything it depends on, ties in list order).
-export function resolveModules(list: readonly Module[]): readonly Module[] {
-	const byName = new Map<string, Module>();
-	for (const module of list) {
-		if (byName.has(module.name)) {
-			throw new ModuleGraphError(
-				'modules.duplicate-module',
-				`module "${module.name}" is registered twice`,
-			);
-		}
-		byName.set(module.name, module);
-	}
-	for (const module of list) {
-		for (const dependency of module.dependsOn ?? []) {
-			if (!byName.has(dependency)) {
-				throw new ModuleGraphError(
-					'modules.unknown-dependency',
-					`module "${module.name}" depends on "${dependency}", which is not registered`,
-				);
-			}
-		}
-	}
-	const ordered: Module[] = [];
-	const state = new Map<string, 'visiting' | 'done'>();
-	const visit = (module: Module, path: readonly string[]) => {
-		const seen = state.get(module.name);
-		if (seen === 'done') return;
-		if (seen === 'visiting') {
-			const cycle = [...path.slice(path.indexOf(module.name)), module.name];
-			throw new ModuleGraphError(
-				'modules.dependency-cycle',
-				`dependency cycle: ${cycle.join(' -> ')}`,
-			);
-		}
-		state.set(module.name, 'visiting');
-		for (const dependency of module.dependsOn ?? []) {
-			visit(byName.get(dependency) as Module, [...path, module.name]);
-		}
-		state.set(module.name, 'done');
-		ordered.push(module);
-	};
-	for (const module of list) visit(module, []);
-	// Fails here rather than at the first reader that merges them.
-	collectionsOf(ordered);
-	coreCollectionsOf(ordered);
-	permissionsOf(ordered);
-	emitsOf(ordered);
-	jobsOf(ordered);
-	return ordered;
-}
-
-function mergeRecords<T>(
+export function mergeRecords<T>(
 	modules: readonly Module[],
 	pick: (module: Module) => Readonly<Record<string, T>> | undefined,
 	what: string,
@@ -100,11 +27,22 @@ function mergeRecords<T>(
 export const typeDefsOf = (modules: readonly Module[]): string[] =>
 	modules.flatMap((module) => module.typeDefs ?? []);
 
+// The modules' resolver maps, in order, those without resolvers left out.
+// Typed by the registered `resolvers` slot, so a graxia `createSchema()`
+// takes the array as is: `resolvers: resolversOf(modules)`.
+export const resolversOf = (
+	modules: readonly Module[],
+): SlotOf<'resolvers', Readonly<Record<string, unknown>>>[] =>
+	modules.flatMap(
+		(module): SlotOf<'resolvers', Readonly<Record<string, unknown>>>[] =>
+			module.resolvers ? [module.resolvers] : [],
+	);
+
 export const codesOf = (modules: readonly Module[]): string[] =>
 	modules.flatMap((module) => module.codes ?? []);
 
 // Declares `what` once per name: a second module naming it is refused.
-function uniqueNames(
+export function uniqueNames(
 	modules: readonly Module[],
 	pick: (module: Module) => readonly string[] | undefined,
 	what: string,
@@ -178,56 +116,6 @@ export const migrationsOf = (
 	modules: readonly Module[],
 ): SlotOf<'migration', unknown>[] =>
 	modules.flatMap((module) => module.migrations ?? []);
-
-export interface NamedJob {
-	// `<module>.<job>`, the queue's name.
-	name: string;
-	module: string;
-	job: ModuleJob;
-}
-
-// A qualified name two modules produce (`a.b` + `c`, `a` + `b.c`) is a
-// `ModuleGraphError`: a host keys its queue on it.
-export const jobsOf = (modules: readonly Module[]): NamedJob[] => {
-	uniqueNames(
-		modules,
-		(module) =>
-			Object.keys(module.jobs ?? {}).map((key) => `${module.name}.${key}`),
-		'job',
-	);
-	return modules.flatMap((module) =>
-		Object.entries(module.jobs ?? {}).map(([key, job]) => ({
-			name: `${module.name}.${key}`,
-			module: module.name,
-			job,
-		})),
-	);
-};
-
-// Fails early when a module declares jobs the host has no queue for: throws
-// a `ModuleGraphError` `modules.job-without-queue` naming each such module
-// and its jobs, so the host matches on `code` instead of throwing a plain
-// `Error`. `hasQueue` is the host's own lookup, by module name.
-export const assertJobQueues = (
-	jobs: readonly NamedJob[],
-	hasQueue: (module: string) => boolean,
-): void => {
-	const missing = new Map<string, string[]>();
-	for (const { module, name } of jobs) {
-		if (hasQueue(module)) continue;
-		missing.set(module, [...(missing.get(module) ?? []), name]);
-	}
-	if (missing.size === 0) return;
-	throw new ModuleGraphError(
-		'modules.job-without-queue',
-		[...missing]
-			.map(
-				([module, names]) =>
-					`module "${module}" has no queue for its jobs ${names.map((name) => `"${name}"`).join(', ')}`,
-			)
-			.join('; '),
-	);
-};
 
 // Texts merged by locale. A key two modules give for one locale is refused.
 export function textsOf(

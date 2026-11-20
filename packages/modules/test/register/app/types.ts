@@ -8,6 +8,7 @@ import type {
 	ModuleMongo,
 	ModuleName,
 	migrationsOf,
+	resolversOf,
 	SlotOf,
 	ViewOf,
 } from '@alxia/modules';
@@ -96,6 +97,9 @@ wide.clients;
 
 // No slot is registered here: the readers and slots keep their open types.
 expectTypeOf<ReturnType<typeof migrationsOf>>().toEqualTypeOf<unknown[]>();
+expectTypeOf<ReturnType<typeof resolversOf>>().toEqualTypeOf<
+	Readonly<Record<string, unknown>>[]
+>();
 expectTypeOf<JobScope>().toEqualTypeOf<never>();
 expectTypeOf<SlotOf<'scope', never>>().toEqualTypeOf<never>();
 expectTypeOf<SlotOf<'duration', string>>().toEqualTypeOf<string>();
