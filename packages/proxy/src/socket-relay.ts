@@ -3,7 +3,7 @@
  * upstream sends meanwhile is queued, within a count and `maxBuffered`
  * bytes, and the upstream is closed if the client never comes.
  */
-import type { Socket } from '@alxia/core';
+import type { Socket } from '@softistx/alxia';
 import type { Plan, ProxyContext } from './options';
 import { OVERLOADED_CLOSE, sendable } from './socket-close';
 import { type Frame, sizeOf, toClient } from './socket-flow';

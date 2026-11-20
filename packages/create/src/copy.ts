@@ -84,7 +84,7 @@ export async function copyTemplate(
 	const left = JSON.stringify(manifest).match(/"([^"]+)":"workspace:/);
 	if (left) {
 		throw new Error(
-			`the ${template} template names ${left[1]} at workspace:, which this @alxia/create has no version for`,
+			`the ${template} template names ${left[1]} at workspace:, which this @softistx/alxia-create has no version for`,
 		);
 	}
 	const files: Record<string, Blob> = {};

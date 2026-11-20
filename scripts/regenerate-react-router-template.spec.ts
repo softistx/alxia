@@ -54,9 +54,9 @@ describe('addAlxia', () => {
 			'NODE_ENV=production bun build/server/index.js',
 		);
 		expect(Object.keys(manifest.dependencies)).toEqual([
-			'@alxia/core',
-			'@alxia/react-router',
 			'@react-router/node',
+			'@softistx/alxia',
+			'@softistx/alxia-react-router',
 			'react',
 			'react-router',
 		]);

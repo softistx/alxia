@@ -2,7 +2,12 @@
  * The key under which `reactRouter()` hands every loader, action and
  * middleware the request's alxia context, and the typed way to read it.
  */
-import type { Alxia, AnyAlxia, ContextOf, RegisteredBase } from '@alxia/core';
+import type {
+	Alxia,
+	AnyAlxia,
+	ContextOf,
+	RegisteredBase,
+} from '@softistx/alxia';
 import { createContext, RouterContextProvider } from 'react-router';
 import type { ReactRouterServer } from './server';
 
@@ -17,7 +22,7 @@ import type { ReactRouterServer } from './server';
  */
 function singleton<T>(name: string, make: () => T): T {
 	const registry = globalThis as Record<symbol, unknown>;
-	const key = Symbol.for(`@alxia/react-router:${name}@1`);
+	const key = Symbol.for(`@softistx/alxia-react-router:${name}@1`);
 	registry[key] ??= make();
 	return registry[key] as T;
 }
@@ -50,14 +55,14 @@ export const alxiaContext = shared.context;
  * const server = createServer({ configure: (app) => app.use(session) });
  * export default server;
  *
- * declare module '@alxia/react-router' {
+ * declare module '@softistx/alxia-react-router' {
  *   interface Register {
  *     server: typeof server;
  *   }
  * }
  * ```
  *
- * Unregistered here, `alxiaOf(context)` reads the app `@alxia/core`'s own
+ * Unregistered here, `alxiaOf(context)` reads the app `@softistx/alxia`'s own
  * `Register` names as its `context`, and `BaseContext` when neither is
  * declared. When both are, this one wins: the server's app is the whole
  * app the pages run behind, the base's context and all `configure` adds.
@@ -83,7 +88,7 @@ export type InvalidRegister = Alxia<
 
 /**
  * The app `alxiaOf` reads for a `Register` interface: its server's, or
- * `InvalidRegister`; with no server, `Core`, the app `@alxia/core`'s
+ * `InvalidRegister`; with no server, `Core`, the app `@softistx/alxia`'s
  * `Register` names (a fresh one when it names none).
  */
 export type RegisteredOf<
@@ -104,7 +109,7 @@ export type RegisteredApp = RegisteredOf<Register>;
  * What alxia's middlewares built for this request, read in a loader, an action or
  * a middleware, typed by the app: the server `Register` names, or the one
  * given as the type argument — `typeof server`, or an app *before* the
- * catch-all. With neither, the app `@alxia/core`'s `Register` names, and
+ * catch-all. With neither, the app `@softistx/alxia`'s `Register` names, and
  * `BaseContext` when nothing is registered.
  *
  * ```ts
@@ -123,7 +128,7 @@ export function alxiaOf<
 	const value = context.get(alxiaContext);
 	if (value === MISSING) {
 		throw new Error(
-			"alxiaOf(): this request has no alxia context. Serve the React Router app through alxia: add alxia() from @alxia/react-router/vite to vite.config.ts's plugins, or, with a server of your own, serve the build through reactRouter() from @alxia/react-router.",
+			"alxiaOf(): this request has no alxia context. Serve the React Router app through alxia: add alxia() from @softistx/alxia-react-router/vite to vite.config.ts's plugins, or, with a server of your own, serve the build through reactRouter() from @softistx/alxia-react-router.",
 		);
 	}
 	return value as AlxiaContextOf<App>;

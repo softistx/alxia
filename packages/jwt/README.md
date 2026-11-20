@@ -1,19 +1,21 @@
-# @alxia/jwt
+# @softistx/alxia-jwt
 
-JSON Web Tokens for [alxia](https://www.npmjs.com/package/@alxia/core), on
+> Moved from `@alxia/jwt`: see the [migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md).
+
+JSON Web Tokens for [alxia](https://www.npmjs.com/package/@softistx/alxia), on
 Web Crypto, with no dependency: HS256/384/512 with a secret, ES256/384/512,
 RS256/384/512 and EdDSA with a key pair, tokens from an identity provider's
 JWKS (Keycloak, Auth0, Ory, Cognito), and a typed bearer guard, a middleware.
 
 ```sh
-bun add @alxia/jwt @alxia/core
+bun add @softistx/alxia-jwt @softistx/alxia
 bun add -d typescript
 ```
 
 ## Tokens
 
 ```ts
-import { createJwt } from '@alxia/jwt';
+import { createJwt } from '@softistx/alxia-jwt';
 
 const jwt = createJwt({ secret: Bun.env.JWT_SECRET!, issuer: 'api', audience: 'web', expiresIn: 3600 });
 const token = await jwt.sign({ sub: user.id, role: 'admin' });
@@ -42,7 +44,7 @@ for `ES256`, `ES384`, `ES512` — and a DER one is refused as `signature`.
 ## An identity provider's tokens
 
 ```ts
-import { createJwt } from '@alxia/jwt';
+import { createJwt } from '@softistx/alxia-jwt';
 
 const jwt = createJwt({ discovery: 'https://idp.example.com/realms/acme', audience: 'my-api' });
 // or the keys' URL: createJwt({ jwks: 'https://idp.example.com/jwks.json', issuer: 'https://idp.example.com', audience: 'my-api' })
@@ -60,7 +62,7 @@ a secret. `profile: 'rfc9068'` accepts RFC 9068 access tokens alone: header `typ
 ## A guard
 
 ```ts
-import { bearer } from '@alxia/jwt';
+import { bearer } from '@softistx/alxia-jwt';
 import { z } from 'zod';
 
 const app = alxia()
@@ -80,7 +82,7 @@ missing path gets the 401. Put the guard in a `group` to guard only some routes.
 ### Step-up authentication (RFC 9470)
 
 ```ts
-import { bearer, requireAuthentication } from '@alxia/jwt';
+import { bearer, requireAuthentication } from '@softistx/alxia-jwt';
 
 app.use(bearer({ jwt }))
 	.post('/pay', (ctx) =>
@@ -103,7 +105,7 @@ route behind the guard. `user` types `acr`, `amr` and `auth_time`.
 | `requireAuthentication(ctx, claims, requirement)` | `undefined` when the caller's `acr` and `auth_time` meet `requirement` (`AuthenticationRequirement`: `acr`, `maxAge`, `acrOrder`), else the RFC 9470 401 to return |
 | `checkAuthentication(claims, requirement)` | the same test as a boolean |
 | `base64url(bytes)` | bytes as base64url |
-| `Bearer`, `Jwt`, `JwksJwt`, `Verifier`, `Jwk`, `JwksAlgorithm`, `JwtClaims`, `VerifyResult`, `UnauthorizedBody`, `UnauthorizedProblem`, `StepUpBody`, `StepUpProblem`, `AuthenticationRequirement`, `Algorithm`, `HmacAlgorithm`, `KeyAlgorithm` | its types; `UnauthorizedProblem` is the 401 under `@alxia/core`'s `alxia({ errors: 'problem' })`, an RFC 9457 problem with `reason` and `issues` |
+| `Bearer`, `Jwt`, `JwksJwt`, `Verifier`, `Jwk`, `JwksAlgorithm`, `JwtClaims`, `VerifyResult`, `UnauthorizedBody`, `UnauthorizedProblem`, `StepUpBody`, `StepUpProblem`, `AuthenticationRequirement`, `Algorithm`, `HmacAlgorithm`, `KeyAlgorithm` | its types; `UnauthorizedProblem` is the 401 under `@softistx/alxia`'s `alxia({ errors: 'problem' })`, an RFC 9457 problem with `reason` and `issues` |
 
 ## Documentation
 

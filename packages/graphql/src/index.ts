@@ -8,7 +8,7 @@ export {
 	fieldRateLimit,
 	type GraxiaErrorCode,
 	limitFromStore,
-} from '@graxia/core';
+} from '@softistx/graxia';
 export { type BoundedStreamOptions, boundedStream } from './bounded-stream';
 export {
 	type ExecutorCall,

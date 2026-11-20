@@ -4,8 +4,8 @@
  * `sameOrigin()` was.
  */
 import { describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
-import { createSchema } from '@graxia/core';
+import { alxia } from '@softistx/alxia';
+import { createSchema } from '@softistx/graxia';
 import { graphql } from './graphql';
 
 const schema = createSchema()({

@@ -40,7 +40,7 @@ runs:
         restore-keys: |
           bun-${{ runner.os }}-
     - name: Install dependencies
-      # @alxia/* are public on npmjs and need no authentication to install;
+      # @softistx/alxia* are public on npmjs and need no authentication to install;
       # only the release job authenticates for them, through bunfig.toml
       # reading NPM_TOKEN. @softistx/* are public on npmjs too.
       #

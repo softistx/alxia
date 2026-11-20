@@ -4,7 +4,7 @@ export type Outcome = 'completed' | 'aborted' | 'errored';
 
 /**
  * Whether `response` is sent as it is, with nothing left to time: no body,
- * or a `Content-Length` header, which `@alxia/core` sets on every reply of
+ * or a `Content-Length` header, which `@softistx/alxia` sets on every reply of
  * a string, JSON, a buffer or a file. Bun sends those without JavaScript,
  * so they are not wrapped. A raw `Response` has no such header, even of a
  * string, and is watched. The header is read first: it does not make Bun

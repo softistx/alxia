@@ -13,7 +13,7 @@ import {
  * singleton are written here. The `@1` suffix is the shape of what is stored
  * under the key: a version that changes it bumps the suffix, never the name.
  */
-const KEY = Symbol.for('@alxia/react-router:document-nonce@1');
+const KEY = Symbol.for('@softistx/alxia-react-router:document-nonce@1');
 const registry = globalThis as Record<symbol, unknown>;
 registry[KEY] ??= createContext<string | undefined>(undefined);
 const NonceContext = registry[KEY] as ReturnType<

@@ -9,7 +9,7 @@ An operation is served by a route of the same method and path:
 - **The path's shape.** A parameter's name does not count:
   `app.get('/pets/:id', …)` serves the operation `GET /pets/:petId`, since
   the router sends them the same requests. Both are compared by
-  `shapeOf` from `@alxia/core`, the function the router uses itself. As in the router, a parameter
+  `shapeOf` from `@softistx/alxia`, the function the router uses itself. As in the router, a parameter
   is a whole `:name` segment, and an operation path with a `:` anywhere
   else, such as `/at/10:45`, throws the core's `TypeError`, as declaring a
   route there would. The route's handler still reads

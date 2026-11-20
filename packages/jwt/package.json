@@ -1,5 +1,5 @@
 {
-	"name": "@alxia/jwt",
+	"name": "@softistx/alxia-jwt",
 	"version": "0.8.2",
 	"description": "JSON Web Tokens for alxia, on Web Crypto: HS256, ES256, RS256, EdDSA, an identity provider's JWKS (Keycloak, Auth0, Ory), and a typed bearer guard",
 	"license": "MIT",
@@ -41,12 +41,12 @@
 		]
 	},
 	"devDependencies": {
-		"@alxia/core": "workspace:^",
+		"@softistx/alxia": "workspace:^",
 		"@types/bun": "^1.4.4",
 		"zod": "^4.2.0"
 	},
 	"peerDependencies": {
-		"@alxia/core": "workspace:^",
+		"@softistx/alxia": "workspace:^",
 		"typescript": "^6.0.3 || ^7.0.0"
 	}
 }

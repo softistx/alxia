@@ -1,9 +1,9 @@
 // An app behind telemetry, behind exported functions whose return types are
 // inferred: a declaration build must be able to name each one through
-// `@alxia/telemetry`, `@alxia/core` and `@softistx/telemetry` alone (TS2883
+// `@softistx/alxia-telemetry`, `@softistx/alxia` and `@softistx/telemetry` alone (TS2883
 // otherwise).
-import { alxia } from '@alxia/core';
-import { telemetry } from '@alxia/telemetry';
+import { alxia } from '@softistx/alxia';
+import { telemetry } from '@softistx/alxia-telemetry';
 import { createTelemetry } from '@softistx/telemetry';
 
 const tracing = telemetry({

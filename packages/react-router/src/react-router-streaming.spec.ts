@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { compress } from '@alxia/compress';
-import { reactRouter } from '@alxia/react-router';
+import { compress } from '@softistx/alxia-compress';
+import { reactRouter } from '@softistx/alxia-react-router';
 import { makeBase } from '../fixture/base';
 import { BROWSER } from '../test/fixture';
 import { build, loadBuild, served } from '../test/react-router-helpers';
@@ -59,7 +59,7 @@ describe('streaming', () => {
 	});
 
 	test.each(['gzip', 'br', 'zstd'])(
-		'and still does behind @alxia/compress, in %s',
+		'and still does behind @softistx/alxia-compress, in %s',
 		async (encoding) => {
 			const app = makeBase()
 				.use(compress())

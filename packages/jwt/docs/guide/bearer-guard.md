@@ -5,8 +5,8 @@ require a valid token, reads the token's claims as a typed `user`, and
 answers a 401 otherwise.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { bearer, createJwt } from '@alxia/jwt';
+import { alxia } from '@softistx/alxia';
+import { bearer, createJwt } from '@softistx/alxia-jwt';
 
 const jwt = createJwt({ secret: Bun.env['JWT_SECRET']!, expiresIn: 3600 });
 
@@ -179,7 +179,7 @@ to ask the user again. `user` types the claims an issuer uses for it: `acr`
 authenticated, in seconds).
 
 ```ts
-import { bearer, requireAuthentication } from '@alxia/jwt';
+import { bearer, requireAuthentication } from '@softistx/alxia-jwt';
 
 const app = alxia()
 	.use(bearer({ jwt }))
@@ -246,8 +246,8 @@ The realistic case for a browser: the login route signs a token into an
 header, for a script.
 
 ```ts
-import { alxia, validate } from '@alxia/core';
-import { bearer, createJwt } from '@alxia/jwt';
+import { alxia, validate } from '@softistx/alxia';
+import { bearer, createJwt } from '@softistx/alxia-jwt';
 import { z } from 'zod';
 
 export const jwt = createJwt({ secret: Bun.env['JWT_SECRET']!, issuer: 'api', expiresIn: 3600 });

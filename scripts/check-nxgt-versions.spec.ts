@@ -23,15 +23,15 @@ describe('tracked', () => {
 	test('skips a workspace: devDependency and anything outside @nxgt/', () => {
 		const names = tracked(manifests, lock).map((one) => one.name);
 		expect(names).not.toContain('@nxgt/local');
-		expect(names).not.toContain('@alxia/core');
+		expect(names).not.toContain('@softistx/alxia');
 		expect(names).not.toContain('zod');
 	});
 
 	test('holds every version the lock resolves, oldest first, and no other kind of source', () => {
 		const [i18n] = tracked(manifests, {
 			'@nxgt/i18n': ['@nxgt/i18n@2.0.0'],
-			'@alxia/i18n/@nxgt/i18n': ['@nxgt/i18n@1.10.0'],
-			'@alxia/x/@nxgt/i18n': ['@nxgt/i18n@github:softistx/nxgt-core'],
+			'@softistx/alxia-i18n/@nxgt/i18n': ['@nxgt/i18n@1.10.0'],
+			'@softistx/alxia-x/@nxgt/i18n': ['@nxgt/i18n@github:softistx/nxgt-core'],
 		});
 		expect(i18n?.locked).toEqual(['1.10.0', '2.0.0']);
 	});
@@ -85,7 +85,7 @@ describe('read', () => {
 		expect(packages.map(({ name, dirs }) => [name, dirs])).toEqual([
 			// di, i18n, mongo, redis and telemetry moved to @softistx: only the
 			// @nxgt/* packages still on npm are tracked.
-			// @alxia/react-router's is a devDependency (its /errors spec checks
+			// @softistx/alxia-react-router's is a devDependency (its /errors spec checks
 			// that the client's ApiError fits ApiErrorLike) and an optional peer
 			// (useLiveSubscription takes the client's subscription transport).
 			['@nxgt/graphql-client', ['packages/react-router']],
@@ -95,7 +95,7 @@ describe('read', () => {
 		]);
 		for (const one of packages) {
 			expect(one.locked.length).toBeGreaterThan(0);
-			// The api template's generator and test client are @alxia/create's
+			// The api template's generator and test client are @softistx/alxia-create's
 			// tools, not peers; the GraphQL client is react-router's optional peer.
 			const peerless = one.dirs.includes('packages/create');
 			expect(one.peers.length).toBe(peerless ? 0 : 1);

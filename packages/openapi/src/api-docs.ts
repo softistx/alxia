@@ -3,7 +3,7 @@ import {
 	type BaseContext,
 	markFactory,
 	type RouteDefinition,
-} from '@alxia/core';
+} from '@softistx/alxia';
 import { type DocsServer, loadSpec } from './api-docs-spec';
 import { type DocsUi, freshNonce, page, policy } from './api-docs-ui';
 

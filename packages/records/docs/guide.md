@@ -6,7 +6,7 @@ One registry per application, filled once at startup, each pair beside the
 model that holds the pointer:
 
 ```ts
-import { createReferences } from '@alxia/records';
+import { createReferences } from '@softistx/alxia-records';
 
 export const references = createReferences();
 references.referencedBy(users, posts, 'authorId');

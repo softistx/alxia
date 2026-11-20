@@ -77,7 +77,7 @@ export type Middleware<Requires = Empty, Result = MiddlewareReturn> = (
  * What `validate` and `responds` mark their middleware with: a step the
  * chain runs itself, which `use` refuses. Never set as such: at runtime
  * the mark is `Symbol.for('alxia.builtin')` on the function, shared by
- * every copy of `@alxia/core`.
+ * every copy of `@softistx/alxia`.
  */
 export interface BuiltinMark<Kind extends 'validate' | 'responds'> {
 	readonly '~builtin': Kind;

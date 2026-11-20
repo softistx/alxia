@@ -1,11 +1,11 @@
 # Calendar days in a time zone
 
 A server's "today" is its own. An app whose tenants each have a `timeZone` (an IANA name such as
-`Europe/Paris`) needs the day as the tenant lives it. `@alxia/core` exports two helpers for it.
+`Europe/Paris`) needs the day as the tenant lives it. `@softistx/alxia` exports two helpers for it.
 
 ```ts
 // file: src/days.ts
-import { dayIn, startOfDayIn } from '@alxia/core';
+import { dayIn, startOfDayIn } from '@softistx/alxia';
 
 const now = new Date('2026-03-01T12:00:00Z');
 
@@ -33,7 +33,7 @@ The offset at `now` can differ from the one at midnight (a clock change happened
 
 ```ts
 // file: src/dst.ts
-import { startOfDayIn } from '@alxia/core';
+import { startOfDayIn } from '@softistx/alxia';
 
 export const springForward = startOfDayIn('America/New_York', new Date('2026-03-08T20:00:00Z'));
 ```

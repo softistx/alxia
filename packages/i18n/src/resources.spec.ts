@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { createI18n } from './i18n';
 
 type Key = 'hello' | 'bye';

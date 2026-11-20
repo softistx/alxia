@@ -1,5 +1,5 @@
 /**
- * `@alxia/react-router/lists`: the hooks of a list screen whose state is the
+ * `@softistx/alxia-react-router/lists`: the hooks of a list screen whose state is the
  * URL (a search, filters, a cursor), and their loader helpers (`orFailed`,
  * `connectionPage`, `nodesOf`). `react` and `react-router` are its only
  * imports, and every hook renders on the server.

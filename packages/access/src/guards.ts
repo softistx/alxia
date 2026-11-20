@@ -4,7 +4,7 @@ import type { Permission } from './permission';
 
 /**
  * What a guard reads: the request's viewer, the catalogue and the request's
- * scope (a `TenantScope` of `@alxia/tenancy`, resolved once, from
+ * scope (a `TenantScope` of `@softistx/alxia-tenancy`, resolved once, from
  * `lazyScope`). Generic over the scope, so a host keeps its own.
  */
 export interface GuardContext<S extends { member: unknown }> {

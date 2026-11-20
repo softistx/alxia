@@ -1,7 +1,7 @@
 # Troubleshooting
 
 Each entry is headed by what you see: a TypeScript error, a response, or
-what is missing from the log or from a response. `@alxia/logger` throws no
+what is missing from the log or from a response. `@softistx/alxia-logger` throws no
 error of its own, and logging never breaks a request: a `write`, a `skip`
 or a `generateId` that throws, or an `async` `write` that rejects, has its
 error printed with `console.error` while the request is answered as it
@@ -151,9 +151,9 @@ timed to its end.
 **Fix:** mount `logger()` first, so it times every other middleware:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { cors } from '@alxia/cors';
-import { logger } from '@alxia/logger';
+import { alxia } from '@softistx/alxia';
+import { cors } from '@softistx/alxia-cors';
+import { logger } from '@softistx/alxia-logger';
 
 const app = alxia().use(logger()).use(cors());
 ```
@@ -187,10 +187,10 @@ app.use(logger({ skip: (_, url) => url.pathname === '/events' }));
 **When:** a `POST /graphql` is logged without `operationName` or
 `operationType`.
 
-**Why:** the fields come from what `@alxia/graphql` reports when it
+**Why:** the fields come from what `@softistx/alxia-graphql` reports when it
 executes an operation. A request refused before it executes (a syntax
 error, an invalid document), an operation over `ws: true`, an endpoint
-that is not `@alxia/graphql`, or a `@alxia/core` or `@alxia/graphql` older
+that is not `@softistx/alxia-graphql`, or a `@softistx/alxia` or `@softistx/alxia-graphql` older
 than the one that reports it, have none. An anonymous operation has an
 `operationType` and no name.
 
@@ -230,8 +230,8 @@ saw the 500, not its reply. The same holds for `telemetry()` and
 see its reply:
 
 ```ts
-import { alxia, defineMiddleware } from '@alxia/core';
-import { logger } from '@alxia/logger';
+import { alxia, defineMiddleware } from '@softistx/alxia';
+import { logger } from '@softistx/alxia-logger';
 
 const app = alxia()
 	.use(logger())

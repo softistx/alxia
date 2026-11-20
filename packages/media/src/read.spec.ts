@@ -163,7 +163,7 @@ describe('auth and 404s', () => {
 	});
 
 	test('the error format of the app: a problem when it asks for them', async () => {
-		const { alxia } = await import('@alxia/core');
+		const { alxia } = await import('@softistx/alxia');
 		const { defineMediaKind, mediaRoutes } = await import('./index');
 		const kind = defineMediaKind({
 			name: 'files',
@@ -187,7 +187,7 @@ describe('auth and 404s', () => {
 	});
 
 	test("the refusal option answers in the app's format", async () => {
-		const { alxia } = await import('@alxia/core');
+		const { alxia } = await import('@softistx/alxia');
 		const { defineMediaKind, mediaRoutes } = await import('./index');
 		const kind = defineMediaKind({
 			name: 'files',

@@ -14,7 +14,7 @@ export interface CachedResponse {
 
 /**
  * Where responses are kept. The memory store keeps them in one process;
- * `@alxia/redis`'s `redisCacheStore` across every process sharing a Redis.
+ * `@softistx/alxia-redis`'s `redisCacheStore` across every process sharing a Redis.
  */
 export interface CacheStore {
 	get(

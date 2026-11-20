@@ -137,9 +137,9 @@ describe('/fetcher', () => {
 });
 
 describe('/pwa/server', () => {
-	test('imports @alxia/core alone: no react, no node: module, no bun', async () => {
+	test('imports @softistx/alxia alone: no react, no node: module, no bun', async () => {
 		const imports = await importsOf(join(DIST, 'pwa/server/index.js'));
-		expect([...new Set(imports)]).toEqual(['@alxia/core']);
+		expect([...new Set(imports)]).toEqual(['@softistx/alxia']);
 	});
 });
 
@@ -340,9 +340,9 @@ describe('/errors', () => {
 		expect([...errors].filter((file) => main.has(file))).toEqual([]);
 	});
 
-	test('declares no @alxia/core import, not even as a type', async () => {
+	test('declares no @softistx/alxia import, not even as a type', async () => {
 		const dts = await Bun.file(join(DIST, 'errors/index.d.ts')).text();
-		expect(dts).not.toContain('@alxia/core');
+		expect(dts).not.toMatch(/['"]@softistx\/alxia(?:\/[^'"]*)?['"]/);
 	});
 });
 
@@ -360,9 +360,9 @@ describe('/session', () => {
 		expect([...session].filter((file) => main.has(file))).toEqual([]);
 	});
 
-	test('declares no @alxia/core import, not even as a type', async () => {
+	test('declares no @softistx/alxia import, not even as a type', async () => {
 		const dts = await Bun.file(join(DIST, 'session/index.d.ts')).text();
-		expect(dts).not.toContain('@alxia/core');
+		expect(dts).not.toMatch(/['"]@softistx\/alxia(?:\/[^'"]*)?['"]/);
 	});
 
 	test('never imports @softistx/janus, a devDependency used by a spec alone', async () => {

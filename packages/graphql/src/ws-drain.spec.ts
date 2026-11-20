@@ -5,8 +5,8 @@
  * so the drain does not wait for them.
  */
 import { expect, test } from 'bun:test';
-import { alxia, health } from '@alxia/core';
-import { createSchema } from '@graxia/core';
+import { alxia, health } from '@softistx/alxia';
+import { createSchema } from '@softistx/graxia';
 import { createClient } from '../test/ws-client';
 import { graphql } from './graphql';
 

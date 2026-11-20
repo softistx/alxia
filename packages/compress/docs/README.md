@@ -1,4 +1,4 @@
-# @alxia/compress documentation
+# @softistx/alxia-compress documentation
 
 The [package README](../README.md) is the short version. This folder is
 the long one: what is compressed and what is not, how a stream is

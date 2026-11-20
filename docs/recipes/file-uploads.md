@@ -5,7 +5,7 @@ you want the file validated (its size, its type), the whole request capped
 so a client cannot fill the disk or the memory, and the file stored under a
 name you chose.
 
-`@alxia/core` reads a `multipart/form-data` body for you: a route that is
+`@softistx/alxia` reads a `multipart/form-data` body for you: a route that is
 given `validate({ body })` receives an object of the form's fields, a field
 sent once as a value, one sent more than once as an array, and a file as a
 `File`. A `body` schema checks it as it checks JSON. What the core does not
@@ -15,7 +15,7 @@ streaming multipart parser: the form is read whole, so cap it
 `PUT` body, read as a stream ([below](#a-large-file-as-a-raw-body)).
 
 ```sh
-bun add @alxia/core zod
+bun add @softistx/alxia zod
 ```
 
 ## One file and its fields
@@ -25,7 +25,7 @@ bun add @alxia/core zod
 import { mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { alxia, responds, validate } from '@alxia/core';
+import { alxia, responds, validate } from '@softistx/alxia';
 import { z } from 'zod';
 
 const UPLOADS = Bun.env['UPLOAD_DIR'] ?? join(tmpdir(), 'alxia-uploads');
@@ -156,7 +156,7 @@ holds without buffering:
 ```ts
 // file: src/stream.ts
 import { join } from 'node:path';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 
 export const streaming = alxia().put(
 	'/backups/:name',
@@ -194,6 +194,6 @@ test('a raw body is written as it arrives', async () => {
 - [Serving](../../packages/core/docs/guide/serving.md): `maxRequestBodySize`
 - [Errors as problem details](errors.md); a 413 in your own format with
   `refusalOf`
-- [`@alxia/core` troubleshooting](../../packages/core/docs/troubleshooting.md)
+- [`@softistx/alxia` troubleshooting](../../packages/core/docs/troubleshooting.md)
 - A spec-first upload: declare `multipart/form-data` in the document
   ([spec-first CRUD](spec-first-crud.md))

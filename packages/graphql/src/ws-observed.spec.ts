@@ -1,6 +1,6 @@
 /**
- * The operations of a socket, seen by `@alxia/logger` and
- * `@alxia/telemetry` on a real server through `graphql-ws`'s client: a
+ * The operations of a socket, seen by `@softistx/alxia-logger` and
+ * `@softistx/alxia-telemetry` on a real server through `graphql-ws`'s client: a
  * query, a mutation and a subscription each a line and a span, named and
  * timed, a child of the upgrade's; errors marked; many operations on one
  * socket; a subscription stopped or cut ended.

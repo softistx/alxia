@@ -1,6 +1,6 @@
 # Roadmap
 
-What `@alxia/media` gives an app, and what is coming. This page is a
+What `@softistx/alxia-media` gives an app, and what is coming. This page is a
 direction, not a commitment: the version something shipped in is the only
 number on it. Every release, with each change it made, will be in the
 package's `CHANGELOG.md`.
@@ -9,6 +9,8 @@ package's `CHANGELOG.md`.
 
 The opt-in hooks for tenant-scoped, cropped pictures (softistx/alxia#633) are
 merged for the next minor, 0.3.0; see Shipped, Unreleased.
+
+- **Moving to the `@softistx` scope.** The package is now `@softistx/alxia-media` (it was `@alxia/media`). Same code and API; replace the dependency and the imports ([migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md)). The old name is deprecated.
 
 ## Next
 

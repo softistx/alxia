@@ -1,13 +1,13 @@
 # Roadmap
 
-What `@alxia/proxy` gives an app, and what is coming. This page is a
+What `@softistx/alxia-proxy` gives an app, and what is coming. This page is a
 direction, not a commitment: the version something shipped in is the only
 number on it. Every release, with each change it made, is in
 [`CHANGELOG.md`](https://github.com/softistx/alxia/blob/develop/packages/proxy/CHANGELOG.md).
 
 ## Now
 
-Nothing scheduled yet.
+- **Moving to the `@softistx` scope.** The package is now `@softistx/alxia-proxy` (it was `@alxia/proxy`). Same code and API; replace the dependency and the imports ([migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md)). The old name is deprecated.
 
 ## Next
 
@@ -20,8 +20,8 @@ Nothing scheduled yet.
 
 ## Not planned
 
-- **A runtime dependency.** `@alxia/proxy` installs nothing beside itself and
-  its `@alxia/core` and `typescript` peers: it is built on Bun's `fetch` and
+- **A runtime dependency.** `@softistx/alxia-proxy` installs nothing beside itself and
+  its `@softistx/alxia` and `typescript` peers: it is built on Bun's `fetch` and
   the web platform's own APIs, so adding it to an app adds no package to
   audit or update.
 - **Choosing the upstream per request.** A proxy that takes its target from

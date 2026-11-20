@@ -1,4 +1,4 @@
-# @alxia/access documentation
+# @softistx/alxia-access documentation
 
 The [package README](../README.md) is the short version. This folder is the
 long one.

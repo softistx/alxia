@@ -1,6 +1,6 @@
 # Troubleshooting
 
-`@alxia/compress` throws nothing of its own: a mistake is either a
+`@softistx/alxia-compress` throws nothing of its own: a mistake is either a
 TypeScript error, or a response that is not encoded the way you expected.
 Each entry is headed by the text you see — what `tsc` prints, or the
 header you read in the response.
@@ -155,8 +155,8 @@ bytes.
 `Content-Encoding` after `compress()`, and those that log before it:
 
 ```ts
-import { alxia, defineMiddleware, settle, withHeaders } from '@alxia/core';
-import { compress } from '@alxia/compress';
+import { alxia, defineMiddleware, settle, withHeaders } from '@softistx/alxia';
+import { compress } from '@softistx/alxia-compress';
 
 const noTransform = defineMiddleware(async (ctx, next) =>
 	withHeaders(await settle(ctx, next()), (headers) => headers.set('cache-control', 'no-transform')),
@@ -178,7 +178,7 @@ them out, or when the stream ends.
 
 **Why:** not the middleware. A body with no `Content-Length` is flushed after
 the chunks of each turn of the event loop, in every encoding: see
-[Streamed bodies](guide.md#streamed-bodies). An earlier `@alxia/compress`
+[Streamed bodies](guide.md#streamed-bodies). An earlier `@softistx/alxia-compress`
 held a stream in the codec until a block filled, and the default
 `compressible` left event streams out for that reason; it still leaves
 them out, now because events are small. What holds a stream back now is

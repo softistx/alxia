@@ -8,7 +8,7 @@ nesting limits, the parse cache and the masking of errors apply as they do on
 the route. The server context is the one you pass.
 
 ```ts
-import { graphqlExecutor } from '@alxia/graphql';
+import { graphqlExecutor } from '@softistx/alxia-graphql';
 
 const execute = graphqlExecutor({
 	schema,

@@ -1,5 +1,5 @@
 /**
- * `@alxia/react-router/pwa/react`: the hooks of an installable app's page.
+ * `@softistx/alxia-react-router/pwa/react`: the hooks of an installable app's page.
  * `react` is its only import (an optional peer of the package), and what it
  * shares with `/pwa` is a chunk of that entry.
  */

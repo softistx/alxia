@@ -12,7 +12,7 @@
 The boot errors are thrown by `createAccess`; the message names the module.
 Each has a namespaced `code`: `access.invalid-permission`, `access.unknown-role`
 and `access.undeclared-grant` on an `AccessCatalogueError`, and
-`modules.duplicate-declaration` on the `ModuleGraphError` of `@alxia/modules`
+`modules.duplicate-declaration` on the `ModuleGraphError` of `@softistx/alxia-modules`
 for a permission two modules declare.
 
 ## `declares "x", which is not <area>:read or <area>:manage`
@@ -24,7 +24,7 @@ refused. A narrower action (`orders:receive`) is allowed once the host lists
 it in `createAccess`' `actions: ['receive']`. Otherwise rename it:
 
 ```ts
-import { defineModule } from '@alxia/modules';
+import { defineModule } from '@softistx/alxia-modules';
 
 export const sales = defineModule({ name: 'sales', permissions: ['sales:manage'] });
 ```
@@ -63,7 +63,7 @@ must be the role name itself, and `undefined` holds nothing. A role
 ## A guard answers 404 or 400 instead of 403
 
 The scope refuses first: 400 when the request names no tenant (the header
-`@alxia/tenancy` reads), 404 when the tenant is unknown or the viewer is no
+`@softistx/alxia-tenancy` reads), 404 when the tenant is unknown or the viewer is no
 member. Both are the tenancy layer's refusals, passed through.
 
 ## A guard answers 401

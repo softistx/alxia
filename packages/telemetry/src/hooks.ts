@@ -1,4 +1,4 @@
-import type { RequestContext } from '@alxia/core';
+import type { RequestContext } from '@softistx/alxia';
 
 export function defaultName(ctx: RequestContext): string {
 	return `${ctx.request.method} ${ctx.url.pathname}`;

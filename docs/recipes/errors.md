@@ -17,14 +17,14 @@ alxia has three tools, from the broadest to the most local:
    whatever format you want, in one place.
 
 ```sh
-bun add @alxia/core zod
+bun add @softistx/alxia zod
 ```
 
 ## The app
 
 ```ts
 // file: src/app.ts
-import { alxia, defineMiddleware, HttpError, problem, refusalOf, validate } from '@alxia/core';
+import { alxia, defineMiddleware, HttpError, problem, refusalOf, validate } from '@softistx/alxia';
 import { z } from 'zod';
 
 class OutOfStock extends Error {
@@ -173,10 +173,10 @@ If the API is [spec first](spec-first-crud.md), declare the problem bodies in
 `validationErrors: false`, since alxia's 400 becomes a problem too. The
 `Problem` and `ValidationProblem` schemas are in
 [the errors guide](../../packages/core/docs/guide/errors.md#declaring-problems-in-the-openapi-document),
-and as types in `@alxia/core` for a test that reads one:
+and as types in `@softistx/alxia` for a test that reads one:
 
 ```ts no-check
-import type { ValidationProblem } from '@alxia/core';
+import type { ValidationProblem } from '@softistx/alxia';
 
 const body = (await response.json()) as ValidationProblem;
 expect(body.issues[0]?.path).toEqual(['login']);
@@ -184,8 +184,8 @@ expect(body.issues[0]?.path).toEqual(['login']);
 
 ## Other packages' answers
 
-`@alxia/jwt`'s 401, and `@alxia/janus`'s refusals, follow the app's format
-when it is `errors: 'problem'`. `@alxia/rate-limit`'s 429 and the static
+`@softistx/alxia-jwt`'s 401, and `@softistx/alxia-janus`'s refusals, follow the app's format
+when it is `errors: 'problem'`. `@softistx/alxia-rate-limit`'s 429 and the static
 files' 404 keep their own bodies. A GraphQL resolver's error stays GraphQL's:
 an entry of `errors[]` inside a 200 ([GraphQL](graphql-api.md)).
 
@@ -197,5 +197,5 @@ an entry of `errors[]` inside a 200 ([GraphQL](graphql-api.md)).
 - [Answering a refusal or an error](../../packages/core/docs/guide/middleware.md#answering-a-refusal-or-an-error),
   [refusals in your own format](../../packages/core/docs/guide/routes.md#refusals-in-your-own-format)
 - [Replies: `problem()`](../../packages/core/docs/guide/replies.md#problem-details-problem)
-- [`@alxia/core` troubleshooting](../../packages/core/docs/troubleshooting.md#responses):
+- [`@softistx/alxia` troubleshooting](../../packages/core/docs/troubleshooting.md#responses):
   each answer, by its body

@@ -30,13 +30,13 @@ test("comma-separated ranges are trimmed, and an empty list declares no proxy", 
 });
 
 test("the keyword cloudflare expands to Cloudflare's ranges, beside other entries", async () => {
-  const { cloudflareRanges } = await import("@alxia/core");
+  const { cloudflareRanges } = await import("@softistx/alxia");
   const { env } = await load("cloudflare, 172.16.0.0/12");
   expect(env.TRUSTED_PROXIES).toEqual([...cloudflareRanges, "172.16.0.0/12"]);
 });
 
 test("the keyword is case-insensitive, and an empty entry stops the app", async () => {
-  const { cloudflareRanges } = await import("@alxia/core");
+  const { cloudflareRanges } = await import("@softistx/alxia");
   expect((await load("Cloudflare")).env.TRUSTED_PROXIES).toEqual([
     ...cloudflareRanges,
   ]);

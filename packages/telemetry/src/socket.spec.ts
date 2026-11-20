@@ -11,7 +11,7 @@ import {
 	type OperationOutcome,
 	type OperationReport,
 	startOperation,
-} from '@alxia/core';
+} from '@softistx/alxia';
 import {
 	createTelemetry,
 	type SpanRecord,

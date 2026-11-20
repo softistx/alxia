@@ -1,6 +1,6 @@
 # Roadmap
 
-What `@alxia/core` gives an app, and what is coming. This page is a
+What `@softistx/alxia` gives an app, and what is coming. This page is a
 direction, not a commitment: the version something shipped in is the only
 number on it. Every release, with each change it made, is in
 [`CHANGELOG.md`](https://github.com/softistx/alxia/blob/develop/packages/core/CHANGELOG.md).
@@ -9,6 +9,8 @@ number on it. Every release, with each change it made, is in
 
 - **Cloudflare's ranges for `trustProxy`.** `cloudflareRanges`, a nightly
   drift check, and a guide for the Cloudflare, reverse proxy, app chain.
+
+- **Moving to the `@softistx` scope.** The package is now `@softistx/alxia` (it was `@alxia/core`). Same code and API; replace the dependency and the imports ([migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md)). The old name is deprecated.
 
 ## Next
 
@@ -23,18 +25,18 @@ Nothing scheduled yet.
 
 ## Not planned
 
-- **A runtime dependency.** `@alxia/core` installs nothing beside itself and
+- **A runtime dependency.** `@softistx/alxia` installs nothing beside itself and
   stays that way: it is built on Bun's and the web platform's own APIs
   (`Bun.serve`, `Bun.CookieMap`, `Bun.file`), so adding it to an app adds no
   transitive package to audit or update.
 - **A built-in validator.** The core reads any
   [Standard Schema](https://standardschema.dev) and names none; what only one
   library can do — Zod's query coercions, its OpenAPI conversion — lives in a
-  package of its own, such as `@alxia/zod`.
+  package of its own, such as `@softistx/alxia-zod`.
 - **CORS, security headers, compression, rate limiting, authentication or
   logging in the core.** Each is a middleware package to take or leave
-  (`@alxia/cors`, `@alxia/secure-headers`, `@alxia/compress`,
-  `@alxia/rate-limit`, `@alxia/jwt`, `@alxia/logger`), built on the core's
+  (`@softistx/alxia-cors`, `@softistx/alxia-secure-headers`, `@softistx/alxia-compress`,
+  `@softistx/alxia-rate-limit`, `@softistx/alxia-jwt`, `@softistx/alxia-logger`), built on the core's
   public API only, so an app ships only what it uses.
 - **A raw `Response` from a handler.** A handler answers with `reply`, so
   `responds` checks every status a route sends; a `Response` would be

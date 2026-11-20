@@ -8,7 +8,7 @@ import {
 	settle,
 	vary,
 	withHeaders,
-} from '@alxia/core';
+} from '@softistx/alxia';
 import { BROTLI_QUALITY, flushing } from './flushing';
 
 export type Encoding = 'zstd' | 'br' | 'gzip' | 'deflate';

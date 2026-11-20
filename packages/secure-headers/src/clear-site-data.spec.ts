@@ -1,5 +1,5 @@
 import { describe, expect, spyOn, test } from 'bun:test';
-import { alxia, type StatusCode } from '@alxia/core';
+import { alxia, type StatusCode } from '@softistx/alxia';
 import { clearSiteData } from './clear-site-data';
 
 /** An app answering `status` on `/sign-out` and `/sign-out.data`. */

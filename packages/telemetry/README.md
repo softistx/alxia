@@ -1,13 +1,15 @@
-# @alxia/telemetry
+# @softistx/alxia-telemetry
 
-Traces and logs for [alxia](https://www.npmjs.com/package/@alxia/core), on
+> Moved from `@alxia/telemetry`: see the [migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md).
+
+Traces and logs for [alxia](https://www.npmjs.com/package/@softistx/alxia), on
 `@softistx/telemetry`: no
 OpenTelemetry SDK, no dependency. One server span per request, around
 everything the request runs, named for its route — and every log written
 inside it carrying its trace id.
 
 ```sh
-bun add @alxia/telemetry @softistx/telemetry @alxia/core
+bun add @softistx/alxia-telemetry @softistx/telemetry @softistx/alxia
 bun add -d typescript
 ```
 
@@ -18,8 +20,8 @@ bun add -d typescript
 ## Usage
 
 ```ts
-import { alxia } from '@alxia/core';
-import { telemetry } from '@alxia/telemetry';
+import { alxia } from '@softistx/alxia';
+import { telemetry } from '@softistx/alxia-telemetry';
 import { consoleExporter, createLogger } from '@softistx/telemetry';
 
 const tracing = telemetry({
@@ -72,14 +74,14 @@ app.listen(3000);
 | `server.address`, `server.port`, `client.address` | where it was addressed, and from; behind `alxia({ proxy: trustProxy(…) })`, the scheme, host and port the trusted proxy said (`https`, the public host) |
 | `http.route` | the route, once matched |
 | `http.response.status_code` | the status |
-| `graphql.operation.name`, `graphql.operation.type` | behind `@alxia/graphql`: the operation's name (when it has one) and type, with the span renamed `query GetNotes`; see below |
+| `graphql.operation.name`, `graphql.operation.type` | behind `@softistx/alxia-graphql`: the operation's name (when it has one) and type, with the span renamed `query GetNotes`; see below |
 
 They are `@nxgt/telemetry-hono`'s names: a span from either reads the same
 in a dashboard. `url.scheme`, `server.address` and `server.port` read core's
 `originalUrl(ctx)`, so they are the public ones behind a trusted proxy and the
 request's own otherwise.
 
-Behind `@alxia/graphql`, the span follows OpenTelemetry's GraphQL
+Behind `@softistx/alxia-graphql`, the span follows OpenTelemetry's GraphQL
 conventions: it is named `<type> <name>` (`query GetNotes`, or `mutation`
 for an anonymous operation) instead of `POST /graphql`, and carries
 `graphql.operation.name` and `graphql.operation.type`. A batched body (an
@@ -87,7 +89,7 @@ array) is named `batch GetNotes,AddNote`: its `graphql.operation.name`
 lists every operation, and it has no type, `batch` not being one of the
 convention's. `http.route` stays.
 
-Over `@alxia/graphql`'s `ws: true`, the upgrade gets a span that ends with
+Over `@softistx/alxia-graphql`'s `ws: true`, the upgrade gets a span that ends with
 its answer, and each operation on the socket a span of its own, a child of
 the upgrade's in its trace: `subscription OnNote`, `kind: 'server'`, the
 same `graphql.operation.*`, from its `subscribe` message to its end — a
@@ -116,7 +118,7 @@ A `traced` or `spanName` that throws costs its answer, never the request.
 | `TelemetryContext` | what it adds to the context: `span` and `telemetry` |
 | `TelemetryMiddleware` | what `telemetry()` returns: a middleware adding `TelemetryContext`, with `.telemetry` |
 | `TelemetryPluginOptions` | its options: `service` and `@softistx/telemetry`'s options, or an `instance`; `traced`, `spanName`, `traceResponse`, `clientAddress` |
-| `HTTP_METHOD`, `URL_PATH`, `URL_SCHEME`, `HTTP_ROUTE`, `HTTP_STATUS`, `SERVER_ADDRESS`, `SERVER_PORT`, `CLIENT_ADDRESS`, `GRAPHQL_NAME`, `GRAPHQL_TYPE` | the attribute names a server span carries: `http.request.method`, `url.path`, `url.scheme`, `http.route`, `http.response.status_code`, `server.address`, `server.port`, `client.address`, and behind `@alxia/graphql` `graphql.operation.name`, `graphql.operation.type` |
+| `HTTP_METHOD`, `URL_PATH`, `URL_SCHEME`, `HTTP_ROUTE`, `HTTP_STATUS`, `SERVER_ADDRESS`, `SERVER_PORT`, `CLIENT_ADDRESS`, `GRAPHQL_NAME`, `GRAPHQL_TYPE` | the attribute names a server span carries: `http.request.method`, `url.path`, `url.scheme`, `http.route`, `http.response.status_code`, `server.address`, `server.port`, `client.address`, and behind `@softistx/alxia-graphql` `graphql.operation.name`, `graphql.operation.type` |
 
 ## Documentation
 

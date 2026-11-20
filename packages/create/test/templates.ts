@@ -2,13 +2,13 @@
 import { join } from 'node:path';
 import { TEMPLATES } from '../src/copy';
 
-/** The ranges the specs copy `@alxia/*` with. */
+/** The ranges the specs copy `@softistx/alxia*` with. */
 export const ALXIA = {
-	'@alxia/core': '^0.3.0',
-	'@alxia/env': '^0.1.0',
-	'@alxia/graphql': '^0.2.0',
-	'@alxia/openapi': '^0.4.0',
-	'@alxia/react-router': '^0.2.0',
+	'@softistx/alxia': '^0.3.0',
+	'@softistx/alxia-env': '^0.1.0',
+	'@softistx/alxia-graphql': '^0.2.0',
+	'@softistx/alxia-openapi': '^0.4.0',
+	'@softistx/alxia-react-router': '^0.2.0',
 };
 
 /** Every file a template stores, by its path under `templates/<name>/`. */

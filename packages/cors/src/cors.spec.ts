@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { cors } from './cors';
 
 const route = alxia().get('/data', ({ reply }) => reply(200, { ok: true }));

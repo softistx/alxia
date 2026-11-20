@@ -5,8 +5,8 @@
  * failed, and once.
  */
 import { afterEach, describe, expect, test } from 'bun:test';
-import { alxia, type OperationOutcome, onOperation } from '@alxia/core';
-import { createSchema, definePlugin } from '@graxia/core';
+import { alxia, type OperationOutcome, onOperation } from '@softistx/alxia';
+import { createSchema, definePlugin } from '@softistx/graxia';
 import { createClient } from '../test/ws-client';
 import { graphql } from './graphql';
 

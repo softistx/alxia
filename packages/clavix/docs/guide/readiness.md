@@ -4,8 +4,8 @@ Keys are fetched from an issuer on the first token it signs. To have a probe say
 important issuers' keys are loaded, list them in `warm` and give `auth.ready` to `health`:
 
 ```ts
-import { alxia, health } from '@alxia/core';
-import { clavix } from '@alxia/clavix';
+import { alxia, health } from '@softistx/alxia';
+import { clavix } from '@softistx/alxia-clavix';
 
 const auth = clavix({
 	domain: 'clavix.example.com',

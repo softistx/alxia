@@ -118,8 +118,8 @@ describe('the ssr environment, as Vite resolves it with the plugin', () => {
 	test("ssr.target: 'webworker', the app's own choice, keeps Vite's defaults", async () => {
 		const worker = await configFile(fixture.root, 'worker', (source) =>
 			source.replace(
-				"ssr: { external: ['@alxia/react-router', '@alxia/core'] }",
-				"ssr: { target: 'webworker', external: ['@alxia/react-router', '@alxia/core'] }",
+				"ssr: { external: ['@softistx/alxia-react-router', '@softistx/alxia'] }",
+				"ssr: { target: 'webworker', external: ['@softistx/alxia-react-router', '@softistx/alxia'] }",
 			),
 		);
 		const ssr = await ssrOf('build', worker);
@@ -132,8 +132,8 @@ describe('the ssr environment, as Vite resolves it with the plugin', () => {
 		const top = await configFile(fixture.root, 'own-top', (source) =>
 			source
 				.replace(
-					"ssr: { external: ['@alxia/react-router', '@alxia/core'] }",
-					"ssr: { external: ['@alxia/react-router', '@alxia/core'], resolve: { conditions: ['worker'], externalConditions: ['worker'] } }",
+					"ssr: { external: ['@softistx/alxia-react-router', '@softistx/alxia'] }",
+					"ssr: { external: ['@softistx/alxia-react-router', '@softistx/alxia'], resolve: { conditions: ['worker'], externalConditions: ['worker'] } }",
 				)
 				.replace('plugins: [', "build: { target: 'es2022' },\n\tplugins: ["),
 		);

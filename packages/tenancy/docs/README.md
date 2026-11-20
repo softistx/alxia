@@ -1,4 +1,4 @@
-# @alxia/tenancy documentation
+# @softistx/alxia-tenancy documentation
 
 The [package README](../README.md) is the short version. This folder is the
 long one.

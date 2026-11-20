@@ -1,6 +1,6 @@
 /** Compile-time checks: a map inside `freshPerMutation` stays checked by `createSchema`. */
 import { describe, expect, test } from 'bun:test';
-import { createSchema } from '@graxia/core';
+import { createSchema } from '@softistx/graxia';
 import { freshPerMutation } from './index';
 
 interface Ctx {

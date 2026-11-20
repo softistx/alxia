@@ -1,7 +1,7 @@
 # A minimal alxia app
 
 An [alxia](https://github.com/softistx/alxia) app in one route, made with
-`bun create @alxia`: the quickest way to see alxia run. Nothing else is set
+`bunx @softistx/alxia-create`: the quickest way to see alxia run. Nothing else is set
 up: no OpenAPI, no code generation, no validator.
 
 ```ts
@@ -35,8 +35,8 @@ its error. Under any other `NODE_ENV`, none of them is.
 - Validate a body with `validate` and Zod (`bun add zod`), see
   [Routes and validation](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/routes.md).
 - Describe the API first, with an OpenAPI document and the operations
-  generated from it: `bun create @alxia my-service --template api`.
-- Serve GraphQL: `bun create @alxia my-service --template graphql`.
+  generated from it: `bunx @softistx/alxia-create my-service --template api`.
+- Serve GraphQL: `bunx @softistx/alxia-create my-service --template graphql`.
 
 ## Test
 
@@ -104,4 +104,4 @@ docker run --rm -p 3000:3000 my-app
 ```
 
 Next: [Getting started](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/getting-started.md)
-and the rest of [`@alxia/core`'s guide](https://github.com/softistx/alxia/tree/develop/packages/core/docs).
+and the rest of [`@softistx/alxia`'s guide](https://github.com/softistx/alxia/tree/develop/packages/core/docs).

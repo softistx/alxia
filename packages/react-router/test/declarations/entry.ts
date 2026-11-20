@@ -1,6 +1,6 @@
 // The /entry exports behind exported values whose types are inferred: a
 // declaration build must be able to name each one through
-// `@alxia/react-router/entry` alone (TS2883 otherwise).
+// `@softistx/alxia-react-router/entry` alone (TS2883 otherwise).
 
 import {
 	createEntry,
@@ -9,7 +9,7 @@ import {
 	type HandleRequest,
 	handleRequest,
 	streamTimeout,
-} from '@alxia/react-router/entry';
+} from '@softistx/alxia-react-router/entry';
 import type { ServerEntryModule } from 'react-router';
 
 export const entry = createEntry({ streamTimeout: 8_000 });

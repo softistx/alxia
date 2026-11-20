@@ -1,41 +1,42 @@
-# @alxia/graphql
+# @softistx/alxia-graphql
 
-GraphQL for [alxia](https://www.npmjs.com/package/@alxia/core), served by
-[`@graxia/core`](https://www.npmjs.com/package/@graxia/core). The endpoint is a
+> Moved from `@alxia/graphql`: see the [migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md).
+
+GraphQL for [alxia](https://www.npmjs.com/package/@softistx/alxia), served by
+[`@softistx/graxia`](https://www.npmjs.com/package/@softistx/graxia). The endpoint is a
 route like any other: behind the app's middlewares, guarded by its guards, its
 resolvers reading the context those middlewares built — typed, and checked.
 Graxia's plugin system is yours whole: `plugins` takes its hooks, and
-`@graxia/envelop` (install it yourself) adapts an Envelop plugin.
+`@softistx/graxia-envelop` (install it yourself) adapts an Envelop plugin.
 
 ```sh
-bun add @alxia/graphql @graxia/core @graxia/graphiql graphql @alxia/core
+bun add @softistx/alxia-graphql @softistx/graxia @softistx/graxia-graphiql graphql @softistx/alxia
 bun add -d typescript
-bun add @graxia/envelop @envelop/depth-limit # install yourself to use Envelop plugins
+bun add @softistx/graxia-envelop @envelop/depth-limit # install yourself to use Envelop plugins
 ```
 
-`@graxia/core` (`^0.10.0 || ^0.11.0 || ^0.12.0 || ^0.13.0 || ^0.14.0`), `@graxia/graphiql` (`^0.2.4`) and `graphql` (17.1 or later) are peers:
-the package declares no dependency. `@graxia/graphiql` serves the IDE and is
+`@softistx/graxia` (`^0.15.0`), `@softistx/graxia-graphiql` (`^0.3.0`) and `graphql` (17.1 or later) are peers:
+the package declares no dependency. `@softistx/graxia-graphiql` serves the IDE and is
 required. CSRF protection is graxia's default (on): a `GET` needs one of the
 `x-graphql-csrf`, `graphql-require-preflight`, `apollo-require-preflight` or
 `x-apollo-operation-name` headers.
 
-`@graxia/graphiql` peers on exactly one core minor, so install the one that matches:
+`@softistx/graxia-graphiql` peers on exactly one core minor, so install the one that matches:
 
-| `@graxia/core` | `@graxia/graphiql` |
+| `@softistx/graxia` | `@softistx/graxia-graphiql` |
 | --- | --- |
-| 0.10 | 0.2.4 |
-| 0.11 | 0.2.5 |
-| 0.12 | 0.2.6 |
-| 0.13 | 0.2.7 |
-| 0.14 | 0.2.8 |
+| 0.15 | 0.3.0 |
+
+Before the move to the `@softistx` scope, the packages were `@graxia/core` and `@graxia/graphiql`:
+core 0.10 to 0.14 paired with graphiql 0.2.4 to 0.2.8 (one graphiql patch per core minor).
 
 ## Usage
 
 ```ts
-import { alxia } from '@alxia/core';
-import { graphql, type GraphQLContext } from '@alxia/graphql';
-import { bearer } from '@alxia/jwt';
-import { createSchema } from '@graxia/core';
+import { alxia } from '@softistx/alxia';
+import { graphql, type GraphQLContext } from '@softistx/alxia-graphql';
+import { bearer } from '@softistx/alxia-jwt';
+import { createSchema } from '@softistx/graxia';
 
 const base = alxia()
 	.decorate({ db })
@@ -119,7 +120,7 @@ context object, and a `load` that throws or rejects is not kept.
 
 ```ts
 import DataLoader from 'dataloader';
-import { oncePerRequest } from '@alxia/graphql';
+import { oncePerRequest } from '@softistx/alxia-graphql';
 
 const categories = (context: object) =>
 	oncePerRequest(context, 'categories', () => new DataLoader(loadCategories)); // one DataLoader per request and key
@@ -134,7 +135,7 @@ mutation field starts with an empty cache (its sub-fields share it); a query
 keeps one cache:
 
 ```ts
-import { freshPerMutation } from '@alxia/graphql';
+import { freshPerMutation } from '@softistx/alxia-graphql';
 
 const resolvers = freshPerMutation({ Query, Mutation, Ward });
 ```
@@ -149,7 +150,7 @@ sets, and the IDE, which `ide` decides:
 
 ```ts
 import { useDepthLimit } from '@envelop/depth-limit';
-import { fromEnvelop } from '@graxia/envelop';
+import { fromEnvelop } from '@softistx/graxia-envelop';
 
 graphql(app, {
 	schema,
@@ -162,10 +163,10 @@ graphql(app, {
 
 - **Subscriptions** are served over server-sent events:
   `async *subscribe` in a resolver, `Accept: text/event-stream` on the
-  request; over WebSocket too with [`ws: true`](#websocket). `@alxia/compress` leaves an event stream alone by default.
+  request; over WebSocket too with [`ws: true`](#websocket). `@softistx/alxia-compress` leaves an event stream alone by default.
 - **An IDE** answers a `GET` from a browser at the endpoint, with a
   `Content-Security-Policy` that lets it load — its pinned files on unpkg
-  alone, framed by no one — which `@alxia/secure-headers` keeps. By
+  alone, framed by no one — which `@softistx/alxia-secure-headers` keeps. By
   default, GraphiQL in the serving app's dev alone (`NODE_ENV=development`,
   or `alxia({ dev: true })`), none otherwise; `ide` chooses one everywhere:
 
@@ -177,10 +178,10 @@ graphql(app, {
   | `ide` | |
   | --- | --- |
   | none (default) | GraphiQL in dev (`isDev`), nothing otherwise |
-  | `'graphiql'` | GraphiQL (`@graxia/graphiql`), everywhere; `graphiql` takes its options |
+  | `'graphiql'` | GraphiQL (`@softistx/graxia-graphiql`), everywhere; `graphiql` takes its options |
   | `'apollo-sandbox'` | [Apollo Sandbox](https://www.apollographql.com/docs/graphos/platform/sandbox), embedded, pointed at the address the page was opened at, prefix included — `https` behind a proxy that terminates TLS ([IDE guide](https://github.com/softistx/alxia/blob/develop/packages/graphql/docs/guide/ide.md#apollo-sandbox)). `sandbox` takes `title`, `initialDocument`, `initialHeaders`, `includeCookies` |
   | `false` | none |
-- **CORS** is `@alxia/cors`'s for the whole app; `cors` is not an option of
+- **CORS** is `@softistx/alxia-cors`'s for the whole app; `cors` is not an option of
   `graphql()`.
 
 ## Which operation ran
@@ -236,7 +237,7 @@ Apollo Client's and urql's setup included.
 ## Bound a subscription
 
 ```ts
-import { boundedStream } from '@alxia/graphql';
+import { boundedStream } from '@softistx/alxia-graphql';
 
 // Your pub/sub reader and your session check.
 declare function subscribeToTopic(topicId: string): AsyncIterable<unknown>;
@@ -311,9 +312,9 @@ otherwise, `TOO_MANY_ATTEMPTS` say) with `extensions.retryAfter` (seconds) and
 a `Retry-After` header. List it first in `plugins`.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { MemoryStore } from '@alxia/rate-limit';
-import { fieldRateLimit, graphql, limitFromStore } from '@alxia/graphql';
+import { alxia } from '@softistx/alxia';
+import { MemoryStore } from '@softistx/alxia-rate-limit';
+import { fieldRateLimit, graphql, limitFromStore } from '@softistx/alxia-graphql';
 import { schema } from './schema';
 
 const store = new MemoryStore();
@@ -335,7 +336,7 @@ graphql(alxia(), {
 
 A limit is anything with `consume(key, cost)` answering `{ allowed,
 retryAfter }` (milliseconds): `limitFromStore` makes one of an
-`@alxia/rate-limit` store, one store call per unit of cost (up to `limit + 1`
+`@softistx/alxia-rate-limit` store, one store call per unit of cost (up to `limit + 1`
 round trips), and a `@softistx/redis` bound limit, which takes the cost in
 one call and suits a large limit, fits as
 `{ consume: async (key, cost) => limit.consume({ ip: key }, cost) }` (`limit`
@@ -352,14 +353,14 @@ type. Under `batching` a refused element is an error in a 200 array, with no
 ## Errors, health and shutdown
 
 A GraphQL error stays GraphQL's — an entry of `errors[]`, inside a 200 —
-while `@alxia/core`'s `alxia({ errors: 'problem' })` makes the HTTP layer
+while `@softistx/alxia`'s `alxia({ errors: 'problem' })` makes the HTTP layer
 around the endpoint answer RFC 9457 problems: a guard's 401, a 413, a
 500. `health()` mounts beside it, and on `SIGTERM` the queries in flight
 are answered and the subscriptions ended before the process exits:
 
 ```ts
-import { alxia, health } from '@alxia/core';
-import { graphql } from '@alxia/graphql';
+import { alxia, health } from '@softistx/alxia';
+import { graphql } from '@softistx/alxia-graphql';
 
 const app = alxia({ errors: 'problem' })
 	.plugin(health())
@@ -376,7 +377,7 @@ same plugins, limits, parse cache and error masking as `graphql()`, and a
 server context you pass: for an MCP tool or a job, not a browser.
 
 ```ts
-import { graphqlExecutor } from '@alxia/graphql';
+import { graphqlExecutor } from '@softistx/alxia-graphql';
 
 const execute = graphqlExecutor({ schema, plugins: [useAuth()] });
 const { data, errors } = await execute({ query: '{ me { id } }' }, { viewer });
@@ -386,12 +387,12 @@ See [the guide](https://github.com/softistx/alxia/blob/develop/packages/graphql/
 
 ## Testing
 
-`graphqlClient` from `@alxia/graphql/testing` sends operations to the app
+`graphqlClient` from `@softistx/alxia-graphql/testing` sends operations to the app
 in process, through `app.fetch`: no port. It is a subpath, so the main entry
 and a production bundle never carry it.
 
 ```ts
-import { graphqlClient } from '@alxia/graphql/testing';
+import { graphqlClient } from '@softistx/alxia-graphql/testing';
 
 const client = graphqlClient(app, { headers: { authorization: `Bearer ${token}` } });
 const { status, data, errors } = await client.query(
@@ -426,16 +427,16 @@ See
 | `oncePerRequest(request, key, load)` | `load()`'s value, computed at most once per request object and `key` (a `string`); returns `T`, a promise kept as the same promise, a throw or rejection not kept |
 | `clearRequestCache(request)` | empties what `oncePerRequest` kept for that request object; the next call loads again; returns `void` |
 | `freshPerMutation(resolvers)` | the same resolvers (same type; an array of maps gives an array) with each function of `Mutation` wrapped to call `clearRequestCache(context)` first: each root mutation field starts empty, its sub-fields share, a query is untouched |
-| `fieldRateLimit({ fields, key?, ipv6Prefix?, code? })` | re-exported from `@graxia/core`, a plugin, listed first: consumes the number of selections (aliases and fragments expanded) of each chosen field on its limit, keyed by `key(context)` (the client address by default, its IPv6 network under `ipv6Prefix`); 429 `RATE_LIMITED` (`code`) with `retryAfter`, or 400 `FIELD_SELECTED_ONCE` for a `single` field; units spent before a refusal stay spent |
-| `limitFromStore(store, policy?)` | an `@alxia/rate-limit` store as a `FieldLimit`: one consume per unit of cost, stopped at the first refusal (up to `limit + 1` round trips); `policy` may come from `store.policy` and must not differ from it |
+| `fieldRateLimit({ fields, key?, ipv6Prefix?, code? })` | re-exported from `@softistx/graxia`, a plugin, listed first: consumes the number of selections (aliases and fragments expanded) of each chosen field on its limit, keyed by `key(context)` (the client address by default, its IPv6 network under `ipv6Prefix`); 429 `RATE_LIMITED` (`code`) with `retryAfter`, or 400 `FIELD_SELECTED_ONCE` for a `single` field; units spent before a refusal stay spent |
+| `limitFromStore(store, policy?)` | an `@softistx/alxia-rate-limit` store as a `FieldLimit`: one consume per unit of cost, stopped at the first refusal (up to `limit + 1` round trips); `policy` may come from `store.policy` and must not differ from it |
 | `FieldLimit`, `FieldDecision`, `FieldRule`, `FieldRateLimitOptions`, `CostlessStore` | their types |
 | `boundedStream(source, options)` | `source` (an `AsyncIterable` or `AsyncIterator`) as an `AsyncIterableIterator<T>` for a subscription's `subscribe`: ends cleanly after `idleMs` without an event and `totalMs` in all, runs `check` every `checkEveryMs` and before an event when the last check is `checkDebounceMs` old, throws `mapError(error)` when `check` fails or the source itself throws, and calls the source's `return()` on disconnect or any end |
 | `BoundedStreamOptions` | its options: `idleMs`, `totalMs`, `checkEveryMs`, `checkDebounceMs?`, `check`, `mapError?`, `signal?` |
 | `GraphQLContextInit<App>` | the parameter of a `context` factory that reads `serverContext`, typed from the app: `({ serverContext }: GraphQLContextInit<typeof app>) => …` |
 | `ServerContext<Ctx>`, `GraphQLOptions` | its types |
 | `GraxiaErrorCode` | graxia's union of refusal codes (`BODY_TOO_LARGE`, `CSRF_HEADER_REQUIRED`, …), re-exported as a type |
-| `graphqlClient(app, { path?, headers?, method?, csrfHeader? })` (`@alxia/graphql/testing`) | `query(document, { variables?, operationName?, headers?, method?, extensions?, persisted? })`, or `query({ persisted })` with no document, in process: `{ status, data?, errors?, response }` |
-| `GraphQLClient`, `GraphQLResult`, `QueryDocument`, `QueryOptions`, `PersistedQueryOptions`, `HttpMethod`, `GraphQLClientOptions`, `ResponseError` (`@alxia/graphql/testing`) | its types |
+| `graphqlClient(app, { path?, headers?, method?, csrfHeader? })` (`@softistx/alxia-graphql/testing`) | `query(document, { variables?, operationName?, headers?, method?, extensions?, persisted? })`, or `query({ persisted })` with no document, in process: `{ status, data?, errors?, response }` |
+| `GraphQLClient`, `GraphQLResult`, `QueryDocument`, `QueryOptions`, `PersistedQueryOptions`, `HttpMethod`, `GraphQLClientOptions`, `ResponseError` (`@softistx/alxia-graphql/testing`) | its types |
 
 ## Documentation
 

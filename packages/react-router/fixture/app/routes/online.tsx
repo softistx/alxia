@@ -1,5 +1,5 @@
-import { manifestHref } from '@alxia/react-router/pwa';
-import { useOnline } from '@alxia/react-router/pwa/react';
+import { manifestHref } from '@softistx/alxia-react-router/pwa';
+import { useOnline } from '@softistx/alxia-react-router/pwa/react';
 
 export default function Online() {
 	const online = useOnline();

@@ -1,4 +1,4 @@
-/** `@alxia/media` alone never loads `@softistx/image`: only `src/image/` names it. */
+/** `@softistx/alxia-media` alone never loads `@softistx/image`: only `src/image/` names it. */
 import { describe, expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -7,7 +7,7 @@ import { Glob } from 'bun';
 const src = join(import.meta.dir, '..');
 const dist = join(import.meta.dir, '../../dist');
 
-describe('the image peer stays behind @alxia/media/image', () => {
+describe('the image peer stays behind @softistx/alxia-media/image', () => {
 	test('no file outside src/image names @softistx/image', async () => {
 		const naming: string[] = [];
 		for await (const file of new Glob('**/*.ts').scan(src)) {

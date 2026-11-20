@@ -7,7 +7,7 @@
  * the upstream's headers arrive, by the `timeout`: the most the upstream
  * may stay silent, counted again from each chunk of the request body sent.
  */
-import { HttpError, shutdownSignal } from '@alxia/core';
+import { HttpError, shutdownSignal } from '@softistx/alxia';
 import { type WatchedBody, watchBody } from './body';
 import { badGateway, gatewayTimeout } from './failures';
 import { applyEdit, requestHeaders, stripHopByHop } from './headers';

@@ -1,7 +1,7 @@
 /** What a plugin's `onContext` adds reaches the schema's context check. */
 import { describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
-import { createSchema, definePlugin } from '@graxia/core';
+import { alxia } from '@softistx/alxia';
+import { createSchema, definePlugin } from '@softistx/graxia';
 import { graphql } from './graphql';
 
 interface Needs {

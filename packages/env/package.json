@@ -1,5 +1,5 @@
 {
-	"name": "@alxia/env",
+	"name": "@softistx/alxia-env",
 	"version": "0.5.1",
 	"description": "Environment variables, validated and typed with any Standard Schema, secrets redacted, failing at startup with every issue",
 	"license": "MIT",
@@ -42,7 +42,7 @@
 		]
 	},
 	"devDependencies": {
-		"@alxia/core": "workspace:^",
+		"@softistx/alxia": "workspace:^",
 		"@types/bun": "^1.4.4",
 		"arktype": "^2.2.7",
 		"valibot": "^1.5.0",

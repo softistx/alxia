@@ -7,7 +7,7 @@ with the key its `kid` names. It is verification only: there is nothing to
 sign with, and the provider rotates its keys without you redeploying.
 
 ```ts
-import { createJwt } from '@alxia/jwt';
+import { createJwt } from '@softistx/alxia-jwt';
 
 export const jwt = createJwt({
 	jwks: 'https://idp.example.com/.well-known/jwks.json',
@@ -173,7 +173,7 @@ its lifetime nor lifts the limit.
 The realm's issuer URL serves the configuration:
 
 ```ts
-import { bearer, createJwt } from '@alxia/jwt';
+import { bearer, createJwt } from '@softistx/alxia-jwt';
 import { z } from 'zod';
 
 const jwt = createJwt({

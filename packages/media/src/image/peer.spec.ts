@@ -11,7 +11,7 @@ describe('the image peer', () => {
 		await expect(
 			importPeer(specifier, () => import(specifier)),
 		).rejects.toThrow(
-			'@alxia/media/image needs @softistx/not-installed, an optional peer that is not installed: bun add @softistx/not-installed',
+			'@softistx/alxia-media/image needs @softistx/not-installed, an optional peer that is not installed: bun add @softistx/not-installed',
 		);
 	});
 

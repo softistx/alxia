@@ -4,8 +4,8 @@ import {
 	isDev,
 	type StatusCode,
 	shutdownSignal,
-} from '@alxia/core';
-import type { Graxia } from '@graxia/core';
+} from '@softistx/alxia';
+import type { Graxia } from '@softistx/graxia';
 import type { DevOfRequest } from './explorer';
 
 export type GraphQLServerContext = Record<string, any>;

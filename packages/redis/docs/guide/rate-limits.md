@@ -1,14 +1,14 @@
 # Rate limits
 
 This page covers `redisStore`: an
-[`@alxia/rate-limit`](https://www.npmjs.com/package/@alxia/rate-limit)
+[`@softistx/alxia-rate-limit`](https://www.npmjs.com/package/@softistx/alxia-rate-limit)
 store that every process sharing a Redis counts in, and how it differs
 from the memory store.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { rateLimit } from '@alxia/rate-limit';
-import { redisStore } from '@alxia/redis';
+import { alxia } from '@softistx/alxia';
+import { rateLimit } from '@softistx/alxia-rate-limit';
+import { redisStore } from '@softistx/alxia-redis';
 import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
@@ -18,11 +18,11 @@ const app = alxia()
 	.get('/search', ({ reply }) => reply(200, []));
 ```
 
-`@alxia/rate-limit` is an optional peer: install it beside this package to
+`@softistx/alxia-rate-limit` is an optional peer: install it beside this package to
 use `redisStore`.
 
 ```sh
-bun add @alxia/rate-limit
+bun add @softistx/alxia-rate-limit
 ```
 
 ## The signature
@@ -44,7 +44,7 @@ interface RedisStoreOptions {
 
 `limit`, `windowMs`, the `key` counted (the client's address by default),
 `skip` and the headers are `rateLimit`'s options, not the store's: see
-`@alxia/rate-limit`'s guide. The 429 and its type are unchanged — a typed
+`@softistx/alxia-rate-limit`'s guide. The 429 and its type are unchanged — a typed
 `429 { error: 'rate_limited', retryAfter }` with `Retry-After`, the same as
 with the memory store.
 
@@ -102,9 +102,9 @@ five `200` then two `429`; one second later, two more pass.
 
 ```ts
 import { expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
-import { rateLimit } from '@alxia/rate-limit';
-import { redisStore } from '@alxia/redis';
+import { alxia } from '@softistx/alxia';
+import { rateLimit } from '@softistx/alxia-rate-limit';
+import { redisStore } from '@softistx/alxia-redis';
 import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
@@ -134,9 +134,9 @@ same `name` and the same `limit` and `windowMs` share one count; with a
 different policy they do not. Give each limit its own name:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { rateLimit } from '@alxia/rate-limit';
-import { redisStore } from '@alxia/redis';
+import { alxia } from '@softistx/alxia';
+import { rateLimit } from '@softistx/alxia-rate-limit';
+import { redisStore } from '@softistx/alxia-redis';
 import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
@@ -180,9 +180,9 @@ and [ten years](../troubleshooting.md#typeerror-defineratelimit--would-take-long
 `store.reset(key)` forgets a key — after a successful login, say:
 
 ```ts
-import { alxia, validate } from '@alxia/core';
-import { rateLimit } from '@alxia/rate-limit';
-import { redisStore } from '@alxia/redis';
+import { alxia, validate } from '@softistx/alxia';
+import { rateLimit } from '@softistx/alxia-rate-limit';
+import { redisStore } from '@softistx/alxia-redis';
 import { connectRedis } from '@softistx/redis';
 import { z } from 'zod';
 
@@ -210,7 +210,7 @@ under it. So a process that only resets — an admin endpoint, a worker —
 needs no count of its own:
 
 ```ts
-import { redisStore } from '@alxia/redis';
+import { redisStore } from '@softistx/alxia-redis';
 import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);

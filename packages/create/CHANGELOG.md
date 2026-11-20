@@ -1,4 +1,6 @@
-# @alxia/create
+# @softistx/alxia-create
+
+> Released as `@alxia/create` up to 0.8.5; `@softistx/alxia-create` from 0.9.0.
 
 ## 0.8.5
 

@@ -11,7 +11,7 @@ import type {
 	resolversOf,
 	SlotOf,
 	ViewOf,
-} from '@alxia/modules';
+} from '@softistx/alxia-modules';
 import type { registered } from './registry';
 
 // The names are the registered ones.

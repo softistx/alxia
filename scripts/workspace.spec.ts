@@ -42,7 +42,8 @@ describe('readNodes', () => {
 	test('packages holds the packages alone, examples the examples', async () => {
 		const packages = await readNodes('packages');
 		expect(packages.length).toBeGreaterThan(0);
-		for (const node of packages) expect(node.name).toStartWith('@alxia/');
+		for (const node of packages)
+			expect(node.name).toStartWith('@softistx/alxia');
 
 		const examples = await readNodes('examples');
 		expect(examples.map((node) => node.name)).toContain('react-router-example');
@@ -53,7 +54,7 @@ describe('readNodes', () => {
 		const [example] = (await readNodes('examples')).filter(
 			(node) => node.name === 'react-router-example',
 		);
-		expect(example?.needs).toContain('@alxia/react-router');
+		expect(example?.needs).toContain('@softistx/alxia-react-router');
 		// Not in its own folder's names: its first wave, once packages ran.
 		expect(waves(example === undefined ? [] : [example])).toHaveLength(1);
 	});
@@ -62,29 +63,37 @@ describe('readNodes', () => {
 describe('affected', () => {
 	const at = (dir: string) => `${ROOT}/${dir}`;
 	const nodes = [
-		{ name: '@alxia/core', dir: at('packages/core'), needs: [] },
-		{ name: '@alxia/cors', dir: at('packages/cors'), needs: ['@alxia/core'] },
-		{ name: '@alxia/di', dir: at('packages/di'), needs: ['@alxia/core'] },
-		{ name: '@alxia/env', dir: at('packages/env'), needs: [] },
-		{ name: 'app', dir: at('examples/app'), needs: ['@alxia/cors'] },
+		{ name: '@softistx/alxia', dir: at('packages/core'), needs: [] },
+		{
+			name: '@softistx/alxia-cors',
+			dir: at('packages/cors'),
+			needs: ['@softistx/alxia'],
+		},
+		{
+			name: '@softistx/alxia-di',
+			dir: at('packages/di'),
+			needs: ['@softistx/alxia'],
+		},
+		{ name: '@softistx/alxia-env', dir: at('packages/env'), needs: [] },
+		{ name: 'app', dir: at('examples/app'), needs: ['@softistx/alxia-cors'] },
 	];
 	const names = (changed: string[]) => [...(affected(nodes, changed) ?? [])];
 
 	test('a package and everything that needs it, transitively', () => {
 		expect(names(['packages/core/src/a.ts']).sort()).toEqual([
-			'@alxia/core',
-			'@alxia/cors',
-			'@alxia/di',
+			'@softistx/alxia',
+			'@softistx/alxia-cors',
+			'@softistx/alxia-di',
 			'app',
 		]);
 		expect(names(['packages/cors/README.md']).sort()).toEqual([
-			'@alxia/cors',
+			'@softistx/alxia-cors',
 			'app',
 		]);
 	});
 
 	test('a leaf runs alone', () => {
-		expect(names(['packages/env/src/a.ts'])).toEqual(['@alxia/env']);
+		expect(names(['packages/env/src/a.ts'])).toEqual(['@softistx/alxia-env']);
 	});
 
 	test('docs, changesets and notes run nothing', () => {
@@ -117,6 +126,12 @@ describe('affected', () => {
 		// `git diff --no-renames` lists the old path and the new one.
 		expect(
 			names(['packages/env/src/a.ts', 'packages/core/src/a.ts']).sort(),
-		).toEqual(['@alxia/core', '@alxia/cors', '@alxia/di', '@alxia/env', 'app']);
+		).toEqual([
+			'@softistx/alxia',
+			'@softistx/alxia-cors',
+			'@softistx/alxia-di',
+			'@softistx/alxia-env',
+			'app',
+		]);
 	});
 });

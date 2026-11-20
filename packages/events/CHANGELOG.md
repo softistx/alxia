@@ -1,4 +1,6 @@
-# @alxia/events
+# @softistx/alxia-events
+
+> Released as `@alxia/events` up to 0.2.5; `@softistx/alxia-events` from 0.3.0.
 
 ## 0.2.5
 

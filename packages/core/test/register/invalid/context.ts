@@ -4,11 +4,11 @@ import {
 	alxia,
 	type ContextOf,
 	defineRoutes,
-} from '@alxia/core';
+} from '@softistx/alxia';
 
 const base = alxia().derive(() => ({ user: { id: 'ada' } }));
 
-declare module '@alxia/core' {
+declare module '@softistx/alxia' {
 	interface Register {
 		context: ContextOf<typeof base>;
 	}

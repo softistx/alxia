@@ -1,5 +1,7 @@
 # API ergonomics before 0.1.0
 
+> Written when the packages were `@alxia/*`: read `@alxia/core` as `@softistx/alxia` and `@alxia/<name>` as `@softistx/alxia-<name>` (see the [migration guide](../../packages/core/docs/guide/migrating-from-alxia-scope.md)).
+
 Status: **approved** by the owner on 2026-10-02. Each slice below is one
 PR, built in the order given at the end.
 

@@ -28,7 +28,7 @@ describe('alxia-react-router reveal', () => {
 		root = await mkdtemp(join(tmpdir(), 'alxia-reveal-'));
 		await Bun.write(
 			join(root, 'vite.config.ts'),
-			"import { alxia } from '@alxia/react-router/vite';\nexport default { plugins: [alxia()] };\n",
+			"import { alxia } from '@softistx/alxia-react-router/vite';\nexport default { plugins: [alxia()] };\n",
 		);
 	});
 	afterEach(async () => {
@@ -60,7 +60,7 @@ describe('alxia-react-router reveal', () => {
 	test("a worker file in alxia({ worker }) is not the server's entry", async () => {
 		await Bun.write(
 			join(root, 'vite.config.ts'),
-			"import { alxia } from '@alxia/react-router/vite';\nexport default { plugins: [alxia({ worker: { file: 'sw/x.ts' } })] };\n",
+			"import { alxia } from '@softistx/alxia-react-router/vite';\nexport default { plugins: [alxia({ worker: { file: 'sw/x.ts' } })] };\n",
 		);
 		expect((await run(root, 'reveal')).out).toBe(WROTE('app/server.ts'));
 	});
@@ -75,7 +75,7 @@ describe('alxia-react-router reveal', () => {
 	test("writes to alxia({ entry })'s file when vite.config.ts names one", async () => {
 		await Bun.write(
 			join(root, 'vite.config.ts'),
-			'import { alxia } from \'@alxia/react-router/vite\';\nexport default {\n\tplugins: [\n\t\talxia({\n\t\t\tentry: "server/main.ts",\n\t\t}),\n\t],\n};\n',
+			'import { alxia } from \'@softistx/alxia-react-router/vite\';\nexport default {\n\tplugins: [\n\t\talxia({\n\t\t\tentry: "server/main.ts",\n\t\t}),\n\t],\n};\n',
 		);
 		expect((await run(root, 'reveal')).out).toBe(WROTE('server/main.ts'));
 		expect(await Bun.file(join(root, 'server', 'main.ts')).exists()).toBe(true);
@@ -92,7 +92,7 @@ describe('alxia-react-router reveal', () => {
 	test('reads past comments: a commented entry or appDirectory is not the one', async () => {
 		await Bun.write(
 			join(root, 'vite.config.ts'),
-			"import { alxia } from '@alxia/react-router/vite';\n// alxia({ entry: 'old/server.ts' })\nexport default { plugins: [alxia()] };\n",
+			"import { alxia } from '@softistx/alxia-react-router/vite';\n// alxia({ entry: 'old/server.ts' })\nexport default { plugins: [alxia()] };\n",
 		);
 		await Bun.write(
 			join(root, 'react-router.config.ts'),
@@ -104,7 +104,7 @@ describe('alxia-react-router reveal', () => {
 	test('refuses an entry or an appDirectory it cannot read, writing nothing', async () => {
 		await Bun.write(
 			join(root, 'vite.config.ts'),
-			"import { alxia } from '@alxia/react-router/vite';\nconst SERVER = 'server/main.ts';\nexport default { plugins: [alxia({ entry: SERVER })] };\n",
+			"import { alxia } from '@softistx/alxia-react-router/vite';\nconst SERVER = 'server/main.ts';\nexport default { plugins: [alxia({ entry: SERVER })] };\n",
 		);
 		expect(await run(root, 'reveal')).toEqual({
 			code: 1,
@@ -113,7 +113,7 @@ describe('alxia-react-router reveal', () => {
 		});
 		await Bun.write(
 			join(root, 'vite.config.ts'),
-			"import { alxia } from '@alxia/react-router/vite';\nexport default { plugins: [alxia()] };\n",
+			"import { alxia } from '@softistx/alxia-react-router/vite';\nexport default { plugins: [alxia()] };\n",
 		);
 		await Bun.write(
 			join(root, 'react-router.config.ts'),

@@ -9,21 +9,21 @@ and in the build, and the client's files.
 Every middleware declared before the catch-all runs around each page, as around
 any route, and `use` observers go first so they wrap everything:
 
-- **`@alxia/logger`** writes one entry per request and sets
+- **`@softistx/alxia-logger`** writes one entry per request and sets
   `x-request-id`. It times a streamed page by its first byte, since
   the response is settled when its headers leave. Every request is logged,
   404s and errors included.
-- **`@alxia/compress`** compresses documents and data, and flushes a
+- **`@softistx/alxia-compress`** compresses documents and data, and flushes a
   streamed page as React writes it: the shell and its `<Suspense>`
   fallback still arrive first, in zstd, Brotli or gzip. See [the troubleshooting entry](../troubleshooting.md#a-streamed-page-arrives-in-one-piece).
-- **`@alxia/secure-headers`**' default policy, `default-src 'none'`, blocks
+- **`@softistx/alxia-secure-headers`**' default policy, `default-src 'none'`, blocks
   every script of the page, React Router's inline ones included, and its
   `form-action 'none'` blocks a `<Form>`'s post. Give the pages a policy of
   their own: `pageHeaders` in `configure` for the pages, and `secureHeaders`
   without a policy in `beforeAll` for the client's files. See [the recipe](csp-nonce.md#1-the-headers-in-appserverts) and [the troubleshooting entry](../troubleshooting.md#refused-to-execute-inline-script-because-it-violates-the-following-content-security-policy-directive-default-src-none).
   With the nonce `pageHeaders` adds, the scripts need no `'unsafe-inline'`:
   [A CSP nonce](csp-nonce.md#a-csp-nonce).
-- **A guard** — `@alxia/jwt`'s `bearer`, `@alxia/janus`' session — in
+- **A guard** — `@softistx/alxia-jwt`'s `bearer`, `@softistx/alxia-janus`' session — in
   `configure` guards every page and its data alike; in `beforeAll`, the
   client's files too. On the app, a guard also answers a request no route
   matches with its 401.
@@ -34,7 +34,7 @@ alxia's own routes answer their paths wherever they are declared:
 
 ```ts
 // app/server.ts
-import { createServer } from '@alxia/react-router';
+import { createServer } from '@softistx/alxia-react-router';
 
 export default createServer({
 	configure: (app) =>
@@ -74,7 +74,7 @@ nothing to add: no option, no package, no second server to start.
 
 ```ts
 // app/server.ts
-import { createServer } from '@alxia/react-router';
+import { createServer } from '@softistx/alxia-react-router';
 
 export default createServer({
 	configure: (app) =>
@@ -108,7 +108,7 @@ The upgrade runs the middlewares declared before the route, and the route's
 validation, as any request does. A middleware's reply refuses it: the client
 gets the 401 and its body, and no socket opens. `socket.data` holds the
 validated request and what each middleware derived, typed. See
-[`@alxia/core`'s WebSockets](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/websockets.md)
+[`@softistx/alxia`'s WebSockets](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/websockets.md)
 for the schemas and the rest of the socket.
 
 The guard sits in a `group` so it refuses the sockets alone: declared on

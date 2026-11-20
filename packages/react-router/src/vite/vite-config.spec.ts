@@ -98,7 +98,7 @@ describe('react-router dev, with no server file', () => {
 		const file = join(fixture.root, 'app', 'server.ts');
 		await Bun.write(
 			file,
-			"import { createServer } from '@alxia/react-router';\nimport { configure } from '../base';\nexport default createServer({ configure });\n",
+			"import { createServer } from '@softistx/alxia-react-router';\nimport { configure } from '../base';\nexport default createServer({ configure });\n",
 		);
 		try {
 			const health = await fetch(`${base}/api/health`);

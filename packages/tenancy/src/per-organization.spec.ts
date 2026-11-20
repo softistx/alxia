@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test';
-import { defineModule } from '@alxia/modules';
+import { defineModule } from '@softistx/alxia-modules';
 import { ObjectId } from 'mongodb';
 import { markers } from '../test/contract';
 import {

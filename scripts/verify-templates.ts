@@ -1,5 +1,5 @@
 /**
- * Runs `bun create @alxia` as a user would, from the packed tarballs, for
+ * Runs `bunx @softistx/alxia-create` as a user would, from the packed tarballs, for
  * each template (`templates/checks.ts`), then proves the project it wrote
  * works: it installs, its scripts pass (`verify` for `minimal`, `api` and
  * `graphql`: `generate --check` first for the last two, since their
@@ -14,10 +14,10 @@
  * Every package is packed, and served by a registry on localhost that passes
  * every other request to npm's (`templates/registry.ts`). Bun is pointed at
  * it with `BUN_CONFIG_REGISTRY`, with an empty cache and temporary
- * directory of its own, so neither `@alxia/create` nor a package it installs
+ * directory of its own, so neither `@softistx/alxia-create` nor a package it installs
  * comes from the published versions. What is not alxia's — React Router,
  * Zod, Vite, TypeScript — comes from npm at the newest versions
- * `@alxia/create` resolves today, so this needs the network, and an upstream
+ * `@softistx/alxia-create` resolves today, so this needs the network, and an upstream
  * release can turn it red with no change here. It runs in CI as the
  * `Templates` job, informational like `Newest peers`.
  *
@@ -38,18 +38,18 @@ import { report } from './templates/report';
 import { served } from './templates/serve';
 import { templateShipped } from './templates/shipped';
 
-/** `bun create @alxia` is `bunx @alxia/create`: the same bin, run alone. */
+/** `bunx @softistx/alxia-create` runs the package's one bin, alone. */
 async function helpRuns(workdir: string, env: Record<string, string>) {
-	const help = await $`bunx @alxia/create --help`
+	const help = await $`bunx @softistx/alxia-create --help`
 		.cwd(workdir)
 		.env(env)
 		.nothrow()
 		.quiet();
 	const usage =
 		help.exitCode === 0 &&
-		help.stdout.toString().startsWith('Usage: bun create @alxia');
+		help.stdout.toString().startsWith('Usage: bunx @softistx/alxia-create');
 	if (!usage) console.error(help.stdout.toString(), help.stderr.toString());
-	return report(usage, 'bunx @alxia/create --help');
+	return report(usage, 'bunx @softistx/alxia-create --help');
 }
 
 /** Creates `check`'s template in `workdir`, then runs its scripts and its server. */
@@ -62,9 +62,11 @@ async function templateWorks(
 ): Promise<boolean> {
 	const name = `my-${check.template}`;
 	const dir = join(workdir, name);
-	console.log(`\n=== bun create @alxia ${name} --template ${check.template}\n`);
+	console.log(
+		`\n=== bunx @softistx/alxia-create ${name} --template ${check.template}\n`,
+	);
 	const created =
-		await $`bun create @alxia ${name} --template ${check.template}`
+		await $`bunx @softistx/alxia-create ${name} --template ${check.template}`
 			.cwd(workdir)
 			.env(env)
 			.nothrow();
@@ -77,8 +79,8 @@ async function templateWorks(
 	// The project's alxia packages are this checkout's, not npm's.
 	const lock = await Bun.file(join(dir, 'bun.lock')).text();
 	let ok = report(
-		lock.includes(`${registryUrl}/-/@alxia-core-`),
-		`${check.template}: @alxia/core installed from the packed tarball`,
+		lock.includes(`${registryUrl}/-/@softistx-alxia-`),
+		`${check.template}: @softistx/alxia installed from the packed tarball`,
 	);
 	for (const file of check.files) {
 		ok &&= report(

@@ -35,8 +35,8 @@ function socketRun(ctx: object): Observed | undefined {
 
 /**
  * Subscribes `observer` to each operation the socket `ctx` upgrades to will
- * run. For an observer around the upgrade, such as `@alxia/logger` and
- * `@alxia/telemetry`, which call it before `next()`. `false`, and nothing
+ * run. For an observer around the upgrade, such as `@softistx/alxia-logger` and
+ * `@softistx/alxia-telemetry`, which call it before `next()`. `false`, and nothing
  * subscribed, when `ctx` is not a socket route's: a request's operation is
  * read with `operationOf`.
  *
@@ -54,7 +54,7 @@ export function onOperation(ctx: object, observer: OperationObserver): boolean {
 /**
  * Tells the observers of the socket `ctx` that an operation starts, and
  * gives back the function to call once, when it ends. For a plugin that
- * serves a query language over a socket, such as `@alxia/graphql`, given
+ * serves a query language over a socket, such as `@softistx/alxia-graphql`, given
  * the socket's context (`socket.data`). With no observer, or a context
  * that is not a socket's, it tells no one. An observer that throws is
  * logged, and costs the operation nothing.

@@ -2,7 +2,7 @@
 
 A list screen of a BFF keeps its state in the address bar: `?q=ana&status=open`
 for a search and filters, `?after=<cursor>` for the page. The loader reads it;
-the screen changes it. `@alxia/react-router/lists` holds the three hooks every
+the screen changes it. `@softistx/alxia-react-router/lists` holds the three hooks every
 such screen needs, and three loader helpers: `orFailed` for a failed cursor
 page, `connectionPage` for numbered pages over a cursor connection and
 `nodesOf` for a connection's nodes. `react` and `react-router` are its only
@@ -14,7 +14,7 @@ import {
 	usePagedRows,
 	useSameRouteLoading,
 	useSearchChange,
-} from '@alxia/react-router/lists';
+} from '@softistx/alxia-react-router/lists';
 ```
 
 ## The loader
@@ -127,7 +127,7 @@ a retry instead, wrap the read in `orFailed(after, run)`: it answers
 has the cursor, rethrows when there is none and rethrows a 3xx `Response`.
 
 ```ts
-import { orFailed } from '@alxia/react-router/lists';
+import { orFailed } from '@softistx/alxia-react-router/lists';
 
 export function loader({ request }: Route.LoaderArgs) {
 	const url = new URL(request.url);
@@ -152,7 +152,7 @@ one past it. `connectionPage(wanted, pageSize, fetchPage, options?)` does that
 walk on the server:
 
 ```ts
-import { connectionPage } from '@alxia/react-router/lists';
+import { connectionPage } from '@softistx/alxia-react-router/lists';
 
 export async function loader({ request }: Route.LoaderArgs) {
 	const asked = Number(new URL(request.url).searchParams.get('page') ?? 1);
@@ -205,7 +205,7 @@ same way in every loader. `nodesOf(connection)` gives its nodes, in the
 connection's order, as a new array:
 
 ```ts
-import { nodesOf } from '@alxia/react-router/lists';
+import { nodesOf } from '@softistx/alxia-react-router/lists';
 
 export async function loader() {
 	const { items } = await api.items({ first: 50 });

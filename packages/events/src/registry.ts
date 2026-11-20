@@ -1,4 +1,4 @@
-import { emitsOf, type Module } from '@alxia/modules';
+import { emitsOf, type Module } from '@softistx/alxia-modules';
 import { isEventType } from './envelope';
 import { EventsError } from './errors';
 import type { Subscriber } from './types';

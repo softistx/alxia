@@ -1,4 +1,6 @@
-# @alxia/modules
+# @softistx/alxia-modules
+
+> Released as `@alxia/modules` up to 0.5.0; `@softistx/alxia-modules` from 0.6.0.
 
 ## 0.5.0
 

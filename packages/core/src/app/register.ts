@@ -1,6 +1,6 @@
 /**
  * `Register`: the app's context, named once, read by every file that
- * imports `@alxia/core` without importing the app.
+ * imports `@softistx/alxia` without importing the app.
  */
 import type { Alxia } from './alxia';
 import type { AnyAlxia, ContextOf } from './signatures';
@@ -15,7 +15,7 @@ import type { Empty, RequiringContext } from './types';
  * // src/context.ts
  * export const base = alxia().decorate({ db }).use(session);
  *
- * declare module '@alxia/core' {
+ * declare module '@softistx/alxia' {
  *   interface Register {
  *     context: typeof base;
  *   }

@@ -1,5 +1,7 @@
 # Routes as a chain of steps
 
+> Written when the packages were `@alxia/*`: read `@alxia/core` as `@softistx/alxia` and `@alxia/<name>` as `@softistx/alxia-<name>` (see the [migration guide](../../packages/core/docs/guide/migrating-from-alxia-scope.md)).
+
 Status: **not adopted** (owner, 2026-10-02). The options form stays. With
 no step for the response, a route would lose the check and stripping of its
 replies and its response schemas in OpenAPI, and the owner did not want a

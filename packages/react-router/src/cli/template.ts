@@ -7,10 +7,10 @@
 /** The file, as written. Every commented option compiles once uncommented. */
 export const SERVER_FILE = `/**
  * The alxia server of this React Router app: what alxia() from
- * @alxia/react-router/vite runs when there is no server file, written out by
+ * @softistx/alxia-react-router/vite runs when there is no server file, written out by
  * \`alxia-react-router reveal\`. Uncomment an option to customise it.
  */
-import { createServer } from '@alxia/react-router';
+import { createServer } from '@softistx/alxia-react-router';
 // import { userAgentContext } from './context'; // for getLoadContext, below
 
 const server = createServer({
@@ -32,7 +32,7 @@ const server = createServer({
 export default server;
 
 // What alxiaOf(context) reads in the loaders, with no type argument.
-declare module '@alxia/react-router' {
+declare module '@softistx/alxia-react-router' {
 	interface Register {
 		server: typeof server;
 	}

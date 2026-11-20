@@ -4,7 +4,7 @@ import {
 	errorRequestId,
 	routeError,
 	useJsonFetcher,
-} from '@alxia/react-router/errors';
+} from '@softistx/alxia-react-router/errors';
 import { useRouteError } from 'react-router';
 
 const apiErrors = createApiErrors<'en'>({

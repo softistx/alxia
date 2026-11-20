@@ -5,8 +5,8 @@ lets the routes after it run only when the subject holds a permission on
 the object they are about, loads that object once, and hands it to them.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { byParam, janusErrors, permission, session } from '@alxia/janus';
+import { alxia } from '@softistx/alxia';
+import { byParam, janusErrors, permission, session } from '@softistx/alxia-janus';
 import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 import { createMemoryRelations, defineModel, permissions } from '@softistx/janus/permissions';
 import { z } from 'zod';
@@ -240,7 +240,7 @@ what each one reads from its annotation, while `access`, `permission`,
 an app that does not give it before the guard cannot `use` it.
 
 ```ts
-import { alxia, type BaseContext } from '@alxia/core';
+import { alxia, type BaseContext } from '@softistx/alxia';
 
 interface Tenant {
 	readonly records: ReadonlyMap<string, { readonly id: string; readonly title: string; readonly locked: boolean }>;
@@ -350,13 +350,13 @@ interface PermissionRefusedBody {
 	readonly error: 'unauthenticated' | 'not_found' | 'forbidden';
 }
 
-// a refusal under @alxia/core's alxia({ errors: 'problem' })
+// a refusal under @softistx/alxia's alxia({ errors: 'problem' })
 type PermissionRefusedProblem = Problem<401 | 403 | 404>;
 
 type Awaitable<V> = V | Promise<V>;
 ```
 
-`RequiresOf`, `Middleware`, `Next`, `Reply` and `Problem` are `@alxia/core`'s. `LoadCtx`, `SubjectCtx`
+`RequiresOf`, `Middleware`, `Next`, `Reply` and `Problem` are `@softistx/alxia`'s. `LoadCtx`, `SubjectCtx`
 and `CheckCtx` are inferred from the types `load`, `subject` and `ctx`'s
 parameters are annotated with, `BaseContext` when they are not. `RequiresOf<X>` is what `X` adds to `BaseContext` — `{ tenant: Tenant }`
 for `BaseContext & { tenant: Tenant }` — and `Empty` when it adds nothing;

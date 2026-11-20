@@ -1,6 +1,8 @@
-# @alxia/media
+# @softistx/alxia-media
 
-Media through the API, for [alxia](https://www.npmjs.com/package/@alxia/core):
+> Moved from `@alxia/media`: see the [migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md).
+
+Media through the API, for [alxia](https://www.npmjs.com/package/@softistx/alxia):
 the browser asks your server for a file and your server streams it from a
 **private bucket**. No presigned URL, no public bucket hostname, no CORS rule
 on the storage. You declare *kinds* of file (who may read, who may write, which
@@ -12,30 +14,30 @@ types, how big, how often) and mount the routes once.
   ETag and 304), optional `DELETE`;
 - key validation, typed refusals, and the response headers a private file
   needs;
-- `@alxia/media/image`, opt-in: `withImageRendition` makes PNG (or WebP)
+- `@softistx/alxia-media/image`, opt-in: `withImageRendition` makes PNG (or WebP)
   squares of each uploaded picture, served at `/media/<kind>/<key>/<size>`.
 
 Keys are returned, never URLs: your records keep the key, and a page builds
 `/media/<kind>/<key>` on its own origin.
 
 ```sh
-bun add @alxia/media @alxia/core @softistx/s3
+bun add @softistx/alxia-media @softistx/alxia @softistx/s3
 bun add -d typescript
 ```
 
 `@softistx/s3` is a peer: it is the bucket (`open` for streamed reads with
 `Range`, `put` with a declared size for streamed writes). `@softistx/image`
-is an **optional** peer (`^0.5.0 || ^0.6.0`), needed only for `@alxia/media/image`
+is an **optional** peer (`^0.5.0 || ^0.6.0`), needed only for `@softistx/alxia-media/image`
 (`bun add @softistx/image`, on **Bun 1.4.1 or later**, where `Bun.Image`
-exists); `@alxia/media` alone never loads it.
+exists); `@softistx/alxia-media` alone never loads it.
 
 `@softistx/s3` and `@softistx/image` are public on npmjs: no scope entry or token is needed.
 
 ## Usage
 
 ```ts
-import { alxia } from '@alxia/core';
-import { defineMediaKind, mediaRoutes } from '@alxia/media';
+import { alxia } from '@softistx/alxia';
+import { defineMediaKind, mediaRoutes } from '@softistx/alxia-media';
 import { bindBucket, defineBucket } from '@softistx/s3';
 
 const bucket = bindBucket(
@@ -205,7 +207,7 @@ route answers `401 { error: 'unauthenticated' }` (`403` stays what `false`
 means, `404` for a read). The `refusal` option sees it like any other
 (`refusal.code`, `refusal.status`, `refusal.details.params`).
 
-`@alxia/react-router/media` answers in the same shape. Besides these, it has
+`@softistx/alxia-react-router/media` answers in the same shape. Besides these, it has
 codes of its own, which only a BFF relay gives: `unauthenticated` (401),
 `forbidden` (403, a cross-site request), `method_not_allowed` (405),
 `length_required` (411), `proxy_misconfigured` (500) and `unavailable` (502 or
@@ -220,9 +222,9 @@ option; `MEDIA_REFUSAL_STATUS` maps each code to its status, and
 of the package threw it:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { isMediaRefusal, MEDIA_REFUSAL_STATUS, mediaRoutes } from '@alxia/media';
-import type { MediaBucket } from '@alxia/media';
+import { alxia } from '@softistx/alxia';
+import { isMediaRefusal, MEDIA_REFUSAL_STATUS, mediaRoutes } from '@softistx/alxia-media';
+import type { MediaBucket } from '@softistx/alxia-media';
 
 declare const bucket: MediaBucket;
 
@@ -266,12 +268,12 @@ await bucket.put({ key: mediaPlace('files', prefix)(key, 'thumb') }, webp, {
 });
 ```
 
-## Images: `@alxia/media/image`
+## Images: `@softistx/alxia-media/image`
 
 It needs Bun 1.4.1 or later (`Bun.Image`) and the optional peer
 `@softistx/image`, from npmjs.
 Importing the subpath without the peer fails at startup with
-`@alxia/media/image needs @softistx/image, …`; a bundled server carries the
+`@softistx/alxia-media/image needs @softistx/image, …`; a bundled server carries the
 peer in its bundle.
 
 `withImageRendition({ sizes })` gives a kind square renditions of every
@@ -284,8 +286,8 @@ it to each size and stores it as a PNG at `<kind>/<key>/<size>` (`<size>.png` wi
 uploaded.
 
 ```ts
-import { defineMediaKind } from '@alxia/media';
-import { withImageRendition } from '@alxia/media/image';
+import { defineMediaKind } from '@softistx/alxia-media';
+import { withImageRendition } from '@softistx/alxia-media/image';
 
 export const logos = defineMediaKind({
 	name: 'logos',
@@ -311,7 +313,7 @@ export const logos = defineMediaKind({
 | `enlarge` | `true` | `false` makes a size at the picture's own side when it is smaller (a 20 px picture gives a 20 px thumbnail for `256`), never blown up; `minSide` still refuses a picture that is too small |
 | `crop` | none | `'query'` reads the square from the upload's `?x=&y=&size=`; a function of the request returns `{ x, y, size }` (or `undefined` for the centred default). A crop that does not fit is `400 invalid_crop` |
 
-`crop: 'query'` behind `@alxia/react-router/media` needs that proxy to
+`crop: 'query'` behind `@softistx/alxia-react-router/media` needs that proxy to
 forward the query: `forwardQuery: ['x', 'y', 'size']`, or the crop never
 reaches the API and the centred default is made.
 
@@ -331,7 +333,7 @@ JPEG and WebP. See the [guide](https://github.com/softistx/alxia/blob/develop/pa
 | `writeTimeoutMs` | `60000` | the idle deadline of an upload, restarted at each chunk: a client that stalls is `408 stalled` |
 | `refusal` | none | answers a refusal in your format; return `undefined` for the default |
 | `keyPrefix(ctx, kind)` | none | folders every object of the request lives under (`tenants/<id>`): writes, reads and deletes use `<prefix>/<kind>/<key>[/<size>]`, so a request reaches only its own prefix. It may throw a `MediaRefusal`. Segments are letters, digits and `. _ = -`, else a `TypeError` (500) |
-| `uploaded(uploaded, ctx)` | none | shapes the `200` body of an upload from `{ key, contentType, size, kind, sizes, renditions }` (`renditions`: `{ size, contentType, width?, height? }` per stored size, the pixel size of each picture made by `@alxia/media/image`); if it throws, what was stored is removed |
+| `uploaded(uploaded, ctx)` | none | shapes the `200` body of an upload from `{ key, contentType, size, kind, sizes, renditions }` (`renditions`: `{ size, contentType, width?, height? }` per stored size, the pixel size of each picture made by `@softistx/alxia-media/image`); if it throws, what was stored is removed |
 
 ## Exports
 
@@ -349,7 +351,7 @@ JPEG and WebP. See the [guide](https://github.com/softistx/alxia/blob/develop/pa
 
 | subpath | exports |
 | --- | --- |
-| `@alxia/media/image` | `withImageRendition`, and the types `ImageRenditionOptions`, `ImageRendition`, `ImageCrop`, `ImageFull` (needs the optional peer `@softistx/image`) |
+| `@softistx/alxia-media/image` | `withImageRendition`, and the types `ImageRenditionOptions`, `ImageRendition`, `ImageCrop`, `ImageFull` (needs the optional peer `@softistx/image`) |
 
 ## Keys
 

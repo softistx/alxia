@@ -1,4 +1,4 @@
-import { type AlxiaArgs, withAlxia } from "@alxia/react-router";
+import { type AlxiaArgs, withAlxia } from "@softistx/alxia-react-router";
 import { Link } from "react-router";
 import type { Route } from "./+types/home";
 import { Welcome } from "../welcome/welcome";

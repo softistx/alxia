@@ -1,5 +1,5 @@
 {
-	"name": "@alxia/proxy",
+	"name": "@softistx/alxia-proxy",
 	"version": "0.4.18",
 	"description": "A reverse proxy for alxia: forward a path or a prefix to a fixed upstream, streamed both ways, behind the app's own middlewares",
 	"license": "MIT",
@@ -41,13 +41,13 @@
 		]
 	},
 	"devDependencies": {
-		"@alxia/core": "workspace:^",
-		"@alxia/jwt": "workspace:^",
-		"@alxia/rate-limit": "workspace:^",
+		"@softistx/alxia": "workspace:^",
+		"@softistx/alxia-jwt": "workspace:^",
+		"@softistx/alxia-rate-limit": "workspace:^",
 		"@types/bun": "^1.4.4"
 	},
 	"peerDependencies": {
-		"@alxia/core": "workspace:^",
+		"@softistx/alxia": "workspace:^",
 		"typescript": "^6.0.3 || ^7.0.0"
 	}
 }

@@ -1,6 +1,6 @@
 /** `PUT` and `DELETE`: a body streamed into the bucket under a fresh key. */
 
-import type { AnyReply } from '@alxia/core';
+import type { AnyReply } from '@softistx/alxia';
 import { S3Error } from '@softistx/s3';
 import { collected, joined, readHead, resumed } from './body';
 import type { MediaBucket } from './bucket';
@@ -38,7 +38,7 @@ export interface MediaUploaded extends MediaUpload {
 	readonly sizes: readonly string[];
 	/**
 	 * The same renditions with their type and, for a picture made by
-	 * `@alxia/media/image` (or a `make` that sets them), `width` and `height`
+	 * `@softistx/alxia-media/image` (or a `make` that sets them), `width` and `height`
 	 * in pixels, in the order of `sizes`. Empty for a kind without `renditions`.
 	 */
 	readonly renditions: readonly MediaStoredRendition[];

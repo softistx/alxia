@@ -1,8 +1,8 @@
 // An app behind the language plugin, behind exported functions whose return
 // types are inferred: a declaration build must be able to name each one
-// through `@alxia/language` and `@alxia/core` alone (TS2883 otherwise).
-import { alxia, type BaseContext } from '@alxia/core';
-import { language } from '@alxia/language';
+// through `@softistx/alxia-language` and `@softistx/alxia` alone (TS2883 otherwise).
+import { alxia, type BaseContext } from '@softistx/alxia';
+import { language } from '@softistx/alxia-language';
 
 export function speaking() {
 	return alxia()

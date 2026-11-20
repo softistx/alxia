@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { SERVICE_WORKER_URL } from '../model/worker-contract';
 import { noCache, revalidated, WORKER_POLICY } from './no-cache';
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { alxia, type BaseContext, defineMiddleware } from '@alxia/core';
+import { alxia, type BaseContext, defineMiddleware } from '@softistx/alxia';
 
 /** `ctx.server`: the `Bun.Server` that took the request, or none without one. */
 function makeApp() {

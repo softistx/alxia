@@ -3,7 +3,7 @@
  * of one base share its onStop hook, and each runs it once of its own.
  */
 import { describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { defineCache, defineRedis, openRedis } from '@softistx/redis';
 import { z } from 'zod';
 import { useRedis } from '../test/server';

@@ -10,7 +10,7 @@ import {
 	type OperationOutcome,
 	type OperationReport,
 	startOperation,
-} from '@alxia/core';
+} from '@softistx/alxia';
 import { type LogEntry, type LoggerOptions, logger } from './logger';
 
 let stop: (() => Promise<void>) | undefined;

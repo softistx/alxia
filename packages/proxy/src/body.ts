@@ -5,7 +5,7 @@
  * `ContentTooLargeError` of the proxy's or of the route's `bodyLimit` —
  * answers the request rather than a 502.
  */
-import { ContentTooLargeError } from '@alxia/core';
+import { ContentTooLargeError } from '@softistx/alxia';
 
 /** A body on its way upstream, and the error it failed with, once it has. */
 export interface WatchedBody {

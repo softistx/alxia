@@ -4,7 +4,7 @@
  * the server that stopped, or `undefined` for an app that never listened.
  */
 import { describe, expect, mock, spyOn, test } from 'bun:test';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { ContainerDisposedError, container, token } from '@softistx/di';
 import { di } from './di';
 

@@ -1,4 +1,6 @@
-# @alxia/compress
+# @softistx/alxia-compress
+
+> Released as `@alxia/compress` up to 0.3.22; `@softistx/alxia-compress` from 0.4.0.
 
 ## 0.3.22
 

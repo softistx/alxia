@@ -32,7 +32,7 @@ describe('rewrite', () => {
 				[
 					'packages/react-router/package.json',
 					{
-						name: '@alxia/react-router',
+						name: '@softistx/alxia-react-router',
 						peerDependencies: {
 							vite: '^7.0.0 || ^8.0.0',
 							typescript: '^6.0.3 || ^7.0.0',
@@ -49,7 +49,7 @@ describe('rewrite', () => {
 	});
 
 	test('a package’s own devDependency, the root’s, and every override', () => {
-		const graphql = pkg('@alxia/graphql', {
+		const graphql = pkg('@softistx/alxia-graphql', {
 			peerDependencies: {
 				graphql: '^16.11.0 || ^17.0.0',
 				typescript: '^6.0.3 || ^7.0.0',
@@ -69,23 +69,23 @@ describe('rewrite', () => {
 	});
 
 	test('a range nobody installs fails, rather than pass untested', () => {
-		const lonely = pkg('@alxia/x', {
+		const lonely = pkg('@softistx/alxia-x', {
 			peerDependencies: { zod: '^4.0.0 || ^5.0.0' },
 		});
 		expect(() => rewrite(root, new Map([['x', lonely]]))).toThrow(
-			"add it to @alxia/x's devDependencies",
+			"add it to @softistx/alxia-x's devDependencies",
 		);
 	});
 
 	test('packages disagreeing on the newest fails', () => {
-		const other = pkg('@alxia/y', {
+		const other = pkg('@softistx/alxia-y', {
 			peerDependencies: { typescript: '^6.0.3 || ^8.0.0' },
 		});
 		expect(() =>
 			rewrite(
 				root,
 				new Map([
-					['a', pkg('@alxia/a')],
+					['a', pkg('@softistx/alxia-a')],
 					['y', other],
 				]),
 			),
@@ -93,7 +93,10 @@ describe('rewrite', () => {
 	});
 
 	test('nothing with alternatives: nothing to test', () => {
-		const single = { name: '@alxia/z', peerDependencies: { zod: '^4.6.5' } };
+		const single = {
+			name: '@softistx/alxia-z',
+			peerDependencies: { zod: '^4.6.5' },
+		};
 		expect(() => rewrite(root, new Map([['z', single]]))).toThrow(
 			'nothing newer to test',
 		);
@@ -105,7 +108,7 @@ test('reads packages/* alone: an example widens no range and pins nothing', asyn
 	expect(packages.size).toBeGreaterThan(0);
 	for (const path of packages.keys()) expect(path).toContain('/packages/');
 	for (const manifest of packages.values()) {
-		expect(manifest.name).toStartWith('@alxia/');
+		expect(manifest.name).toStartWith('@softistx/alxia');
 	}
 });
 
@@ -113,7 +116,10 @@ describe('followPins', () => {
 	const example: Manifest = {
 		name: 'react-router-example',
 		private: true,
-		dependencies: { '@alxia/react-router': 'workspace:^', react: '^19.3.0' },
+		dependencies: {
+			'@softistx/alxia-react-router': 'workspace:^',
+			react: '^19.3.0',
+		},
 		devDependencies: { vite: '^7.0.0', typescript: '~6.0.3' },
 	};
 

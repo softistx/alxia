@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { closedPort, named, resetter, slowBody } from '../test/pool';
 import { serve, upstream } from '../test/upstream';
 import { proxy } from './index';

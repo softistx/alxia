@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, test } from 'bun:test';
-import { createSchema, type GraxiaPlugin } from '@graxia/core';
+import { createSchema, type GraxiaPlugin } from '@softistx/graxia';
 import { graphqlExecutor } from './executor';
 
 interface Guard {

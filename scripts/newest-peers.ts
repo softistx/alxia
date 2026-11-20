@@ -16,7 +16,7 @@
  * each package's `devDependencies` in place: run it on a throwaway checkout,
  * never commit what it writes. An example under `examples/` moves with them
  * (`followPins`): its own copy of a pinned peer — vite beside
- * `@alxia/react-router` — would otherwise stay behind, and two copies of
+ * `@softistx/alxia-react-router` — would otherwise stay behind, and two copies of
  * one library do not typecheck together. Its ranges are never read.
  *
  *   bun scripts/newest-peers.ts

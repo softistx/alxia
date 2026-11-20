@@ -1,9 +1,10 @@
 // An app behind the context storage, behind exported functions whose return
 // types are inferred: a declaration build must be able to name each one
-// through `@alxia/context-storage` and `@alxia/core` alone (TS2883
+// through `@softistx/alxia-context-storage` and `@softistx/alxia` alone (TS2883
 // otherwise).
-import { contextStorage, getContext } from '@alxia/context-storage';
-import { alxia } from '@alxia/core';
+
+import { alxia } from '@softistx/alxia';
+import { contextStorage, getContext } from '@softistx/alxia-context-storage';
 
 const base = alxia()
 	.decorate({ db: { orders: ['o1'] } })

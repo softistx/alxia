@@ -1,4 +1,4 @@
-import type { StandardSchemaV1 } from '@alxia/core';
+import type { StandardSchemaV1 } from '@softistx/alxia';
 import {
 	type Bearer,
 	bearer,
@@ -6,7 +6,7 @@ import {
 	type JwksJwt,
 	type JwksOptions,
 	type Verifier,
-} from '@alxia/jwt';
+} from '@softistx/alxia-jwt';
 import {
 	type IssuerRules,
 	listIssuers,
@@ -80,7 +80,7 @@ export interface ClavixVerifier extends Verifier {
 	 */
 	ready(): Promise<boolean>;
 	/**
-	 * A guard, as `@alxia/jwt`'s `bearer()` (same 401s and cookie mode): the
+	 * A guard, as `@softistx/alxia-jwt`'s `bearer()` (same 401s and cookie mode): the
 	 * routes after it read a `ClavixPrincipal` as `user`. A token whose claims
 	 * are malformed (no `sub`, `iss` or `client_id`, a bad `scope`, `roles`,
 	 * `permissions` or `cnf`) is a 401 `malformed`, refused by the RFC 9068

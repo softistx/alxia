@@ -1,13 +1,13 @@
 # Roadmap
 
-What `@alxia/zod` gives an app, and what is coming. This page is a
+What `@softistx/alxia-zod` gives an app, and what is coming. This page is a
 direction, not a commitment: the version something shipped in is the only
 number on it. Every release, with each change it made, is in
 [`CHANGELOG.md`](https://github.com/softistx/alxia/blob/develop/packages/zod/CHANGELOG.md).
 
 ## Now
 
-Nothing in progress.
+- **Moving to the `@softistx` scope.** The package is now `@softistx/alxia-zod` (it was `@alxia/zod`). Same code and API; replace the dependency and the imports ([migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md)). The old name is deprecated.
 
 ## Next
 
@@ -19,10 +19,10 @@ Nothing scheduled yet.
 
 ## Not planned
 
-- **Zod inside `@alxia/core`.** It reads any Standard
+- **Zod inside `@softistx/alxia`.** It reads any Standard
   Schema and names no validator, so an app can use Zod, Valibot, ArkType or
   its own; what only Zod can do lives in this package.
-- **A runtime dependency.** `@alxia/zod` declares no dependency, only
+- **A runtime dependency.** `@softistx/alxia-zod` declares no dependency, only
   peers: the app's own `zod` is the one used.
 
 ## Shipped

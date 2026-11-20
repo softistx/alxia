@@ -1,4 +1,4 @@
-import type { ResponseSettings } from '@alxia/core';
+import type { ResponseSettings } from '@softistx/alxia';
 import { type DeviceCookieOptions, sendDevice } from './device';
 import type { Auth, SessionOpened } from './types';
 

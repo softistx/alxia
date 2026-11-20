@@ -1,4 +1,6 @@
-# @alxia/redis
+# @softistx/alxia-redis
+
+> Released as `@alxia/redis` up to 0.7.9; `@softistx/alxia-redis` from 0.8.0.
 
 ## 0.7.9
 

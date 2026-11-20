@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { closedPort } from '../test/pool';
 import { client, socketUpstream } from '../test/sockets';
 import { raw, serve, until, upstream } from '../test/upstream';

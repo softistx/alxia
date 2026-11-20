@@ -1,13 +1,13 @@
 # Roadmap
 
-What `@alxia/rate-limit` gives an app, and what is coming. This page is a
+What `@softistx/alxia-rate-limit` gives an app, and what is coming. This page is a
 direction, not a commitment: the version something shipped in is the only
 number on it. Every release, with each change it made, is in
 [`CHANGELOG.md`](https://github.com/softistx/alxia/blob/develop/packages/rate-limit/CHANGELOG.md).
 
 ## Now
 
-Nothing in progress.
+- **Moving to the `@softistx` scope.** The package is now `@softistx/alxia-rate-limit` (it was `@alxia/rate-limit`). Same code and API; replace the dependency and the imports ([migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md)). The old name is deprecated.
 
 ## Next
 
@@ -19,11 +19,11 @@ Nothing scheduled yet.
 
 ## Not planned
 
-- **A runtime dependency.** `@alxia/rate-limit` installs nothing beside
-  itself; `@alxia/core` is its only peer.
+- **A runtime dependency.** `@softistx/alxia-rate-limit` installs nothing beside
+  itself; `@softistx/alxia` is its only peer.
 - **A Redis store in this package.** This package defines the store's
   contract and ships the memory store; counting across processes is
-  `@alxia/redis`'s `redisStore`, which answers the same contract, so an app
+  `@softistx/alxia-redis`'s `redisStore`, which answers the same contract, so an app
   that never runs more than one process installs no Redis client.
 
 ## Shipped

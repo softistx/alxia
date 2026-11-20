@@ -1,4 +1,6 @@
-# @alxia/env
+# @softistx/alxia-env
+
+> Released as `@alxia/env` up to 0.5.1; `@softistx/alxia-env` from 0.6.0.
 
 ## 0.5.1
 

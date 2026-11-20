@@ -1,5 +1,5 @@
 /**
- * `@alxia/react-router/vite`: `alxia()`, the Vite plugin that makes alxia
+ * `@softistx/alxia-react-router/vite`: `alxia()`, the Vite plugin that makes alxia
  * the server of a React Router app, under `react-router dev` and in
  * `react-router build`, with or without an `app/server.ts`.
  */
@@ -32,7 +32,7 @@ export type { AlxiaWorkerOptions } from './worker';
 export interface AlxiaOptions {
 	/**
 	 * The server file, relative to Vite's root: a module whose default export
-	 * is `createServer()` from `@alxia/react-router`. By default `server.ts`
+	 * is `createServer()` from `@softistx/alxia-react-router`. By default `server.ts`
 	 * in React Router's app directory, `app/server.ts`, when it exists, and
 	 * otherwise `createServer()` with no options.
 	 */
@@ -111,7 +111,7 @@ function servesApp(resolved: ResolvedConfig): boolean {
  *   and `ssr.external: true` all of them.
  *
  * The server is `app/server.ts`'s default export, `createServer()` from
- * `@alxia/react-router`, or without that file `createServer()` as it is.
+ * `@softistx/alxia-react-router`, or without that file `createServer()` as it is.
  */
 export function alxia(options: AlxiaOptions = {}): Plugin {
 	let config: ResolvedConfig | undefined;

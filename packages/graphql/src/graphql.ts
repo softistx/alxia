@@ -1,4 +1,4 @@
-import type { Alxia, BaseContext, Empty, RoutePath } from '@alxia/core';
+import type { Alxia, BaseContext, Empty, RoutePath } from '@softistx/alxia';
 import {
 	type ContextInit,
 	type ContextOf,
@@ -6,8 +6,8 @@ import {
 	createGraxia,
 	type GraxiaOptions,
 	type GraxiaPlugin,
-} from '@graxia/core';
-import type { GraphiQLOptions } from '@graxia/graphiql';
+} from '@softistx/graxia';
+import type { GraphiQLOptions } from '@softistx/graxia-graphiql';
 import type { GraphQLSchema } from 'graphql';
 import { declareEndpoint } from './endpoint';
 import type { DevOfRequest } from './explorer';
@@ -116,7 +116,7 @@ type ProvidesContext<Provided, Required> = Provided extends Required
 		};
 
 /**
- * A GraphQL endpoint on `app`, served by `@graxia/core`: `GET` and `POST`
+ * A GraphQL endpoint on `app`, served by `@softistx/graxia`: `GET` and `POST`
  * at `path`, behind every middleware given to `use` on `app` before it.
  */
 export function graphql<

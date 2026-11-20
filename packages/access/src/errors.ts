@@ -6,7 +6,7 @@ export type AccessCatalogueErrorCode =
 /**
  * The catalogue cannot be built from the modules; the message names the
  * module. `code` is stable and namespaced `access.`. (A permission two modules
- * declare is a `ModuleGraphError` of `@alxia/modules`.)
+ * declare is a `ModuleGraphError` of `@softistx/alxia-modules`.)
  */
 export class AccessCatalogueError extends Error {
 	constructor(

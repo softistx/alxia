@@ -1,4 +1,4 @@
-# @alxia/zod documentation
+# @softistx/alxia-zod documentation
 
 The [package README](../README.md) is the short version. This folder is
 the long one: what each coercion accepts and refuses, what a client may send

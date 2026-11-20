@@ -40,7 +40,7 @@ jobs:
   newest-peers:
     # A pull request's job (ci.yml) runs the lockfile's toolchain: the first alternative of
     # each peer range. This one runs the last — TypeScript 7 for
-    # `typescript: ^6.0.3 || ^7.0.0`, graphql 17 for @alxia/graphql — so a
+    # `typescript: ^6.0.3 || ^7.0.0`, graphql 17 for @softistx/alxia-graphql — so a
     # widened range stays true after the one check that widened it. It
     # resolves without a lockfile, so an upstream release can turn it red
     # with no change here: read it, do not make it a required check.
@@ -133,13 +133,13 @@ jobs:
         run: bun run verify:artifacts
 
   templates:
-    # `bun create @alxia` as a user runs it, from this checkout's packed
+    # `bunx @softistx/alxia-create` as a user runs it, from this checkout's packed
     # tarballs, served by a registry on localhost that passes the rest to
     # npm's: each template is written, installed, typechecked, tested and
     # built, its production server answered, then its Dockerfile built and
     # the image answered too. What is not alxia's —
     # React Router, TypeScript, Vite — comes from npm at the newest
-    # versions @alxia/create resolves, so an upstream release can turn it red
+    # versions @softistx/alxia-create resolves, so an upstream release can turn it red
     # with no change here: informational, like the peer jobs above. Measured
     # locally in a few minutes, most of it the four docker builds.
     name: Templates
@@ -158,7 +158,7 @@ jobs:
         run: bun run verify:templates
 
   cloudflare-ranges:
-    # `cloudflareRanges` (@alxia/core) is a copy of the lists Cloudflare
+    # `cloudflareRanges` (@softistx/alxia) is a copy of the lists Cloudflare
     # publishes. Fails when they differ, so the constant is updated. No
     # install: the script reads one file and fetches two URLs.
     name: Cloudflare ranges

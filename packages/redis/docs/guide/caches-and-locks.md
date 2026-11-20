@@ -4,8 +4,8 @@ This page covers `redis`: a plugin that puts the client, typed caches and a
 lock in the context of every route declared after it.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { redis } from '@alxia/redis';
+import { alxia } from '@softistx/alxia';
+import { redis } from '@softistx/alxia-redis';
 import { connectRedis, defineCache } from '@softistx/redis';
 import { z } from 'zod';
 
@@ -60,8 +60,8 @@ A function generic over the caches it hands to `redis()` takes the same
 constraint, `AnyCache`:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { type AnyCache, redis } from '@alxia/redis';
+import { alxia } from '@softistx/alxia';
+import { type AnyCache, redis } from '@softistx/alxia-redis';
 import type { RedisClient } from 'bun';
 
 export function withCaches<const Caches extends Record<string, AnyCache>>(client: RedisClient, caches: Caches) {
@@ -88,8 +88,8 @@ the name you give it in `caches`:
 A realistic case, a profile read through the cache and forgotten on write:
 
 ```ts
-import { alxia, validate } from '@alxia/core';
-import { redis } from '@alxia/redis';
+import { alxia, validate } from '@softistx/alxia';
+import { redis } from '@softistx/alxia-redis';
 import { connectRedis, defineCache } from '@softistx/redis';
 import { z } from 'zod';
 
@@ -133,8 +133,8 @@ A lock that is held, or that expires before `work` returns, throws a
 it to answer something better:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { redis } from '@alxia/redis';
+import { alxia } from '@softistx/alxia';
+import { redis } from '@softistx/alxia-redis';
 import { connectRedis, RedisError } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
@@ -169,8 +169,8 @@ beside another holder: size `ttl` above the slowest run you accept.
 `redis` is Bun's `RedisClient`, for every command the plugin does not wrap:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { redis } from '@alxia/redis';
+import { alxia } from '@softistx/alxia';
+import { redis } from '@softistx/alxia-redis';
 import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
@@ -183,16 +183,16 @@ const app = alxia()
 	});
 ```
 
-## With `@alxia/cache`
+## With `@softistx/alxia-cache`
 
-`@alxia/cache`'s `cache()` adds `cache` to the context — the response
+`@softistx/alxia-cache`'s `cache()` adds `cache` to the context — the response
 cache's `{ tag, skip }`. `redis()` adds `caches`, so the two sit side by side
 on one route, declared in either order:
 
 ```ts
-import { cache } from '@alxia/cache';
-import { alxia } from '@alxia/core';
-import { redis } from '@alxia/redis';
+import { cache } from '@softistx/alxia-cache';
+import { alxia } from '@softistx/alxia';
+import { redis } from '@softistx/alxia-redis';
 import { connectRedis, defineCache } from '@softistx/redis';
 import { z } from 'zod';
 

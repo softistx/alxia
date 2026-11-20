@@ -4,8 +4,8 @@ This page covers emptying the cache when the data behind it changes: by
 path, by tag, from a route or elsewhere, and across processes.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { cache } from '@alxia/cache';
+import { alxia } from '@softistx/alxia';
+import { cache } from '@softistx/alxia-cache';
 
 const products = cache({ ttl: 300, tags: () => ['products'] });
 
@@ -39,8 +39,8 @@ carries:
 - the tags its route added with `ctx.cache.tag(…)`.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { cache } from '@alxia/cache';
+import { alxia } from '@softistx/alxia';
+import { cache } from '@softistx/alxia-cache';
 
 const catalogue = cache({
 	ttl: 300,
@@ -74,8 +74,8 @@ value, a `key` of your own. `path` is the path and query as the request
 asked them, prefix included.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { cache } from '@alxia/cache';
+import { alxia } from '@softistx/alxia';
+import { cache } from '@softistx/alxia-cache';
 
 const products = cache({ ttl: 300, vary: ['accept-language'] });
 const app = alxia({ prefix: '/api' })
@@ -91,7 +91,7 @@ query>` among its tags — `pathTag(path)` builds it — and `invalidate(path)`
 is `store.deleteTag(pathTag(path))`.
 
 ```ts
-import { pathTag } from '@alxia/cache';
+import { pathTag } from '@softistx/alxia-cache';
 
 pathTag('/api/products?page=2');   // 'alxia:path:/api/products?page=2'
 ```
@@ -135,8 +135,8 @@ Each `cache()` without a `store` gets a memory store of its own, and its
 tag invalidated through either is forgotten in both:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { cache, MemoryCacheStore } from '@alxia/cache';
+import { alxia } from '@softistx/alxia';
+import { cache, MemoryCacheStore } from '@softistx/alxia-cache';
 
 const store = new MemoryCacheStore();
 const shortLived = cache({ ttl: 10, store, tags: () => ['products'] });
@@ -157,7 +157,7 @@ paths, as here, or keys of their own.
 The memory store lives in one process. With more than one — a cluster,
 several containers — invalidating in the process that handled the write
 leaves every other process serving its old copy until it expires.
-`@alxia/redis`'s `redisCacheStore` keeps the responses and their tags in a
+`@softistx/alxia-redis`'s `redisCacheStore` keeps the responses and their tags in a
 Redis every process shares, so one `invalidateTag` reaches all of them
 ([Stores](stores.md#in-redis)).
 
@@ -165,8 +165,8 @@ Redis every process shares, so one `invalidateTag` reaches all of them
 
 ```ts
 import { expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
-import { cache } from '@alxia/cache';
+import { alxia } from '@softistx/alxia';
+import { cache } from '@softistx/alxia-cache';
 
 test('invalidated by path, and by tag', async () => {
 	let runs = 0;

@@ -1,7 +1,7 @@
 import { describe, expect, expectTypeOf, spyOn, test } from 'bun:test';
-import { cache } from '@alxia/cache';
-import { alxia, health } from '@alxia/core';
-import { rateLimit } from '@alxia/rate-limit';
+import { alxia, health } from '@softistx/alxia';
+import { cache } from '@softistx/alxia-cache';
+import { rateLimit } from '@softistx/alxia-rate-limit';
 import { defineCache, defineRedis, openRedis } from '@softistx/redis';
 import { z } from 'zod';
 import { useRedis } from '../test/server';

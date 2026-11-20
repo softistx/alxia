@@ -1,4 +1,4 @@
-import { defineMiddleware, defineRoutes } from "@alxia/core";
+import { defineMiddleware, defineRoutes } from "@softistx/alxia";
 import { env } from "../env";
 import { operations } from "../generated/alxia";
 

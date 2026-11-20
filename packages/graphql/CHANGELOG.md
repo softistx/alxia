@@ -1,4 +1,6 @@
-# @alxia/graphql
+# @softistx/alxia-graphql
+
+> Released as `@alxia/graphql` up to 0.18.5; `@softistx/alxia-graphql` from 0.19.0.
 
 ## 0.18.5
 

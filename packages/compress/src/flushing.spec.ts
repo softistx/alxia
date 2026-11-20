@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { Duplex } from 'node:stream';
 import { constants, createBrotliCompress } from 'node:zlib';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import {
 	app,
 	decode,

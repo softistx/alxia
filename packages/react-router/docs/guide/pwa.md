@@ -33,12 +33,12 @@ globals only inside its functions, never at load.
 | --- | --- | --- |
 | `/pwa` | every runtime: the contract, `cachingFor`, `isStorable`, `registerServiceWorker`, `createUpdateNotice`, `manifestHref`, `webAppManifest`, `clearAppCaches`, the precache parts and `SERVICE_WORKER_URL` | nothing: it imports nothing |
 | `/pwa/react` | the page's hooks: `useServiceWorker`, `useUpdateNotice`, `useOnline` | `react` (`^19`), an optional peer. Keep it out of the worker, which would bundle React |
-| `/pwa/server` | the server file alone: `noCache` and `revalidated` | `@alxia/core`, a peer the package already has |
+| `/pwa/server` | the server file alone: `noCache` and `revalidated` | `@softistx/alxia`, a peer the package already has |
 | `/pwa/worker` | the service worker bundle alone: `startWorker` | the six `workbox-*` packages (`core`, `expiration`, `navigation-preload`, `precaching`, `routing`, `strategies`), optional peers (`^7`) |
 | `/pwa/build` | a build pipeline of your own: `buildWorker` | Bun; Node's built-ins are its only imports, and it reads `Bun` only inside the function. The Workbox peers must be installed to bundle the worker |
 
-The main entry, `@alxia/react-router`, is not for those: it imports
-`@alxia/core`, which imports `node:*`, and a client bundle should not carry it.
+The main entry, `@softistx/alxia-react-router`, is not for those: it imports
+`@softistx/alxia`, which imports `node:*`, and a client bundle should not carry it.
 
 ## The worker's contract
 
@@ -48,7 +48,7 @@ import:
 
 ```ts
 // file: app/pwa-contract.ts
-import { defineWorkerContract } from '@alxia/react-router/pwa';
+import { defineWorkerContract } from '@softistx/alxia-react-router/pwa';
 
 export const workerContract = defineWorkerContract({ cachePrefix: 'my-app' });
 ```
@@ -85,7 +85,7 @@ one file, bundled by the app's build (`app/service-worker.ts` by default):
 
 ```ts
 // file: app/service-worker.ts
-import { startWorker } from '@alxia/react-router/pwa/worker';
+import { startWorker } from '@softistx/alxia-react-router/pwa/worker';
 import { workerContract } from './pwa-contract';
 
 startWorker({
@@ -173,7 +173,7 @@ worker asks the first of the request and the second of the answer.
 
 ```ts
 // file: app/pwa/answer.ts
-import { cachingFor, isStorable } from '@alxia/react-router/pwa';
+import { cachingFor, isStorable } from '@softistx/alxia-react-router/pwa';
 import { workerContract } from '../pwa-contract';
 
 export async function answer(request: Request): Promise<Response> {
@@ -232,7 +232,7 @@ worker too.
 
 ```ts
 // file: vite.config.ts
-import { alxia } from '@alxia/react-router/vite';
+import { alxia } from '@softistx/alxia-react-router/vite';
 import { reactRouter } from '@react-router/dev/vite';
 import { defineConfig } from 'vite';
 
@@ -286,7 +286,7 @@ writes `build/client/service-worker.js` (the contract's `serviceWorkerUrl`):
 
 ```ts
 // file: scripts/build-worker.ts
-import { buildWorker } from '@alxia/react-router/pwa/build';
+import { buildWorker } from '@softistx/alxia-react-router/pwa/build';
 
 const { precache, precacheBytes, bytes } = await buildWorker({
 	file: 'app/service-worker.ts',
@@ -341,7 +341,7 @@ import {
 	assetPrecache,
 	parseBrowserManifest,
 	precacheList,
-} from '@alxia/react-router/pwa';
+} from '@softistx/alxia-react-router/pwa';
 
 const assets = 'build/client/assets';
 const files = readdirSync(assets);
@@ -369,14 +369,14 @@ route stores them the first time they load.
 
 ## In React
 
-`@alxia/react-router/pwa/react` wraps the page's side in three hooks and the
+`@softistx/alxia-react-router/pwa/react` wraps the page's side in three hooks and the
 page's one notice. It needs `react` (`bun add react`, which a React Router app
 has already).
 
 ```tsx
 // file: app/root.tsx
-import { manifestHref } from '@alxia/react-router/pwa';
-import { useServiceWorker } from '@alxia/react-router/pwa/react';
+import { manifestHref } from '@softistx/alxia-react-router/pwa';
+import { useServiceWorker } from '@softistx/alxia-react-router/pwa/react';
 import { Outlet } from 'react-router';
 import { UpdateBanner } from './update-banner';
 
@@ -401,7 +401,7 @@ export default function App() {
 
 ```tsx
 // file: app/update-banner.tsx
-import { useOnline, useUpdateNotice } from '@alxia/react-router/pwa/react';
+import { useOnline, useUpdateNotice } from '@softistx/alxia-react-router/pwa/react';
 
 export function UpdateBanner() {
 	const notice = useUpdateNotice();
@@ -467,7 +467,7 @@ import {
 	createUpdateNotice,
 	registerServiceWorker,
 	sessionStore,
-} from '@alxia/react-router/pwa';
+} from '@softistx/alxia-react-router/pwa';
 
 export const notice = createUpdateNotice(sessionStore);
 
@@ -521,9 +521,9 @@ declared in `configure` comes after them, and the file answers before it
 runs. In `app/server.ts` (the manifest's route, below, goes in the same `createServer` call):
 
 ```ts
-import { createServer } from '@alxia/react-router';
-import { SERVICE_WORKER_URL } from '@alxia/react-router/pwa';
-import { noCache } from '@alxia/react-router/pwa/server';
+import { createServer } from '@softistx/alxia-react-router';
+import { SERVICE_WORKER_URL } from '@softistx/alxia-react-router/pwa';
+import { noCache } from '@softistx/alxia-react-router/pwa/server';
 
 export default createServer({
 	beforeAll: (app) => app.use(SERVICE_WORKER_URL, noCache),
@@ -534,8 +534,8 @@ A worker that fetches an API of another origin needs a wider policy. Write
 the middleware with `revalidated(response, policy)`:
 
 ```ts
-import { defineMiddleware } from '@alxia/core';
-import { revalidated } from '@alxia/react-router/pwa/server';
+import { defineMiddleware } from '@softistx/alxia';
+import { revalidated } from '@softistx/alxia-react-router/pwa/server';
 
 const POLICY = "default-src 'none'; connect-src 'self' https://api.example.com";
 
@@ -553,7 +553,7 @@ A browser fetches the manifest without cookies, so a `language` cookie never
 reaches it. The page names its language in the query, and the server reads it:
 
 ```tsx excerpt
-import { manifestHref } from '@alxia/react-router/pwa';
+import { manifestHref } from '@softistx/alxia-react-router/pwa';
 
 export function links() {
 	return [{ rel: 'manifest', href: manifestHref('fr') }];
@@ -562,13 +562,13 @@ export function links() {
 
 ```ts
 // file: app/server.ts
-import { createServer } from '@alxia/react-router';
+import { createServer } from '@softistx/alxia-react-router';
 import {
 	MANIFEST_HEADERS,
 	MANIFEST_PATH,
 	manifestLanguage,
 	webAppManifest,
-} from '@alxia/react-router/pwa';
+} from '@softistx/alxia-react-router/pwa';
 
 const LANGUAGES = ['en', 'fr'] as const;
 
@@ -626,7 +626,7 @@ an old browser):
 
 ```ts
 // file: app/sign-out.ts
-import { clearAppCaches } from '@alxia/react-router/pwa';
+import { clearAppCaches } from '@softistx/alxia-react-router/pwa';
 import { workerContract } from './pwa-contract';
 
 export async function signOut() {
@@ -644,7 +644,7 @@ import {
 	fontPrecachePattern,
 	themeColors,
 	webAppManifest,
-} from '@alxia/react-router/pwa';
+} from '@softistx/alxia-react-router/pwa';
 
 // vite.config.ts: precache the latin files of two families
 alxia({

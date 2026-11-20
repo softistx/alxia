@@ -1,5 +1,5 @@
 /**
- * `@alxia/react-router/media/client`: the page's side of `/media`, a browser
+ * `@softistx/alxia-react-router/media/client`: the page's side of `/media`, a browser
  * upload with progress, abort and typed refusals. It imports nothing and uses
  * only browser APIs (`XMLHttpRequest`), so it is safe in the client bundle.
  */

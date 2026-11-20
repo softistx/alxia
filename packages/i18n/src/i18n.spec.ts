@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, test } from 'bun:test';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { getLanguage } from '@softistx/i18n';
 import { i18n } from '../test/catalogues';
 import { createI18n } from './i18n';

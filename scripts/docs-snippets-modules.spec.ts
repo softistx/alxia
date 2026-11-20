@@ -11,7 +11,7 @@ const graphql = (owner: string, version: string, peer: boolean): Install => ({
 
 describe('linksOf', () => {
 	test('a name installed at two copies links the one of the package that takes it as a peer, whatever the order', () => {
-		// `@alxia/graphql` resolves `graphql` from its own node_modules: a doc that
+		// `@softistx/alxia-graphql` resolves `graphql` from its own node_modules: a doc that
 		// imported another copy would build its errors with a second `GraphQLError`
 		// class, which graxia takes for an unexpected error and masks.
 		const installs = [

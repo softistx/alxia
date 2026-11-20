@@ -1,13 +1,13 @@
 # Roadmap
 
-What `@alxia/context-storage` gives an app, and what is coming. This page
+What `@softistx/alxia-context-storage` gives an app, and what is coming. This page
 is a direction, not a commitment: the version something shipped in is the
 only number on it. Every release, with each change it made, is in
 [`CHANGELOG.md`](https://github.com/softistx/alxia/blob/develop/packages/context-storage/CHANGELOG.md).
 
 ## Now
 
-Nothing in progress.
+- **Moving to the `@softistx` scope.** The package is now `@softistx/alxia-context-storage` (it was `@alxia/context-storage`). Same code and API; replace the dependency and the imports ([migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md)). The old name is deprecated.
 
 ## Next
 
@@ -19,9 +19,9 @@ Nothing scheduled yet.
 
 ## Not planned
 
-- **A runtime dependency.** `@alxia/context-storage` declares no
-  dependency, only peers: `@alxia/core` and `typescript`. It is built on
-  `@alxia/core`'s public API and the runtime's own `AsyncLocalStorage`.
+- **A runtime dependency.** `@softistx/alxia-context-storage` declares no
+  dependency, only peers: `@softistx/alxia` and `typescript`. It is built on
+  `@softistx/alxia`'s public API and the runtime's own `AsyncLocalStorage`.
 
 ## Shipped
 

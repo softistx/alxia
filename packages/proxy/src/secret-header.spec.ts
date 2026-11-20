@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { alxia, forwardedIp, trustProxy } from '@alxia/core';
+import { alxia, forwardedIp, trustProxy } from '@softistx/alxia';
 import { socketUpstream } from '../test/sockets';
 import { raw, serve, upstream } from '../test/upstream';
 import { proxy } from './index';

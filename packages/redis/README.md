@@ -1,34 +1,36 @@
-# @alxia/redis
+# @softistx/alxia-redis
 
-Redis for [alxia](https://www.npmjs.com/package/@alxia/core), on
+> Moved from `@alxia/redis`: see the [migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md).
+
+Redis for [alxia](https://www.npmjs.com/package/@softistx/alxia), on
 `@softistx/redis` —
 Bun's own Redis client, no driver, no dependency:
 
 - `redisStore`: a rate-limit store every process shares;
 - `idempotency`: a middleware, so routes run once per `Idempotency-Key`;
-- `redisCacheStore`: an `@alxia/cache` store every process shares;
+- `redisCacheStore`: an `@softistx/alxia-cache` store every process shares;
 - `redis`: the client, typed caches and a lock in the context;
 - `redisCheck`: a readiness check for core's `health()`.
 
 Each takes Bun's `RedisClient`, or an `@softistx/redis` handle: see [With @softistx/redis](#with-softistxredis).
 
 ```sh
-bun add @alxia/redis @softistx/redis zod @alxia/core
+bun add @softistx/alxia-redis @softistx/redis zod @softistx/alxia
 bun add -d typescript
 ```
 
 `@softistx/redis` is public on npmjs: no scope entry or token is needed.
 
-They are peers, with `@alxia/rate-limit` for `redisStore` and `@alxia/cache`
+They are peers, with `@softistx/alxia-rate-limit` for `redisStore` and `@softistx/alxia-cache`
 for `redisCacheStore`. The peer `@softistx/redis` is `^0.14.0 || ^0.15.0 || ^0.16.0 || ^0.17.0 || ^0.18.0 || ^0.19.0 || ^0.20.0 || ^0.21.0 || ^0.22.0 || ^0.23.0 || ^0.24.0`. `redisStore` reads the rate from the bound limit's `definition`. **Bun 1.4 or
 later**: Bun's `RedisClient` is what the nxgt packages run on.
 
 ## A shared rate limit
 
 ```ts
-import { alxia } from '@alxia/core';
-import { rateLimit } from '@alxia/rate-limit';
-import { redisStore } from '@alxia/redis';
+import { alxia } from '@softistx/alxia';
+import { rateLimit } from '@softistx/alxia-rate-limit';
+import { redisStore } from '@softistx/alxia-redis';
 import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
@@ -40,16 +42,16 @@ const app = alxia()
 
 GCRA, in one atomic script, timed by the Redis server's clock: every
 process behind the load balancer counts together, and a refused request
-counts nothing. The 429 stays typed, as `@alxia/rate-limit` types it.
+counts nothing. The 429 stays typed, as `@softistx/alxia-rate-limit` types it.
 GCRA refills continuously: an idle client may send `limit` at once, then
 one more every `windowMs / limit`.
 
 ## A shared response cache
 
 ```ts
-import { cache } from '@alxia/cache';
-import { alxia } from '@alxia/core';
-import { redisCacheStore } from '@alxia/redis';
+import { cache } from '@softistx/alxia-cache';
+import { alxia } from '@softistx/alxia';
+import { redisCacheStore } from '@softistx/alxia-redis';
 import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
@@ -72,8 +74,8 @@ the response: the route runs, and the error is logged.
 ## Idempotent routes
 
 ```ts
-import { alxia, validate } from '@alxia/core';
-import { idempotency } from '@alxia/redis';
+import { alxia, validate } from '@softistx/alxia';
+import { idempotency } from '@softistx/alxia-redis';
 import { connectRedis } from '@softistx/redis';
 import { z } from 'zod';
 
@@ -124,8 +126,8 @@ declaration order: the guard first, then `idempotency`).
 ## Caches and locks in the context
 
 ```ts
-import { alxia } from '@alxia/core';
-import { redis } from '@alxia/redis';
+import { alxia } from '@softistx/alxia';
+import { redis } from '@softistx/alxia-redis';
 import { connectRedis, defineCache } from '@softistx/redis';
 import { z } from 'zod';
 
@@ -145,7 +147,7 @@ const app = alxia()
 ```
 
 `caches.<name>` is `@softistx/redis`'s bound cache; `redis` the client itself,
-for everything else. It sits beside `@alxia/cache`'s `ctx.cache` — the
+for everything else. It sits beside `@softistx/alxia-cache`'s `ctx.cache` — the
 response cache's `{ tag, skip }` — without touching it, in either order.
 
 ## With @softistx/redis
@@ -155,9 +157,9 @@ hand the handle to every export that takes a client: one `prefix` is in front
 of every key of the deployment, and the handle closes with the app.
 
 ```ts
-import { alxia, health } from '@alxia/core';
-import { redis, redisCheck, redisStore } from '@alxia/redis';
-import { rateLimit } from '@alxia/rate-limit';
+import { alxia, health } from '@softistx/alxia';
+import { redis, redisCheck, redisStore } from '@softistx/alxia-redis';
+import { rateLimit } from '@softistx/alxia-rate-limit';
 import { defineCache, defineRedis, openRedis } from '@softistx/redis';
 import { z } from 'zod';
 
@@ -190,7 +192,7 @@ take the wired entry, so the definition lives in one place and its types flow
 through:
 
 ```ts
-import { idempotency, idempotencyResult, redisStore } from '@alxia/redis';
+import { idempotency, idempotencyResult, redisStore } from '@softistx/alxia-redis';
 import { defineIdempotency, defineRateLimit, defineRedis, openRedis } from '@softistx/redis';
 
 const api = defineRateLimit({ name: 'api', key: (ip: string) => ip, limit: 100, per: 60_000 });
@@ -224,10 +226,10 @@ The package's specs run against `$REDIS_URL`, or a `redis-server` on
 
 | export | |
 | --- | --- |
-| `redisStore(client \| handle, { name })`, `RedisStoreOptions` | an `@alxia/rate-limit` store |
-| `redisStore(handle.limits.api)` | the same for a rate limit wired by `defineRedis` or bound by hand, returning a `PolicyStore` (from `@alxia/rate-limit`): the definition holds the name and the rate, the store declares its `limit` and `per` (read from `definition`) as its `policy`, and `rateLimit({ store })` needs no `limit` nor `windowMs`; the keys are `<prefix>:<name>:<key>` |
+| `redisStore(client \| handle, { name })`, `RedisStoreOptions` | an `@softistx/alxia-rate-limit` store |
+| `redisStore(handle.limits.api)` | the same for a rate limit wired by `defineRedis` or bound by hand, returning a `PolicyStore` (from `@softistx/alxia-rate-limit`): the definition holds the name and the rate, the store declares its `limit` and `per` (read from `definition`) as its `policy`, and `rateLimit({ store })` needs no `limit` nor `windowMs`; the keys are `<prefix>:<name>:<key>` |
 | `redisStore(handle.limits.api, api)` | deprecated: the same, given the definition beside the limit; its `limit` and `per` must equal the limit's, or it throws |
-| `redisCacheStore(client \| handle, { name })`, `RedisCacheStoreOptions` | an `@alxia/cache` store |
+| `redisCacheStore(client \| handle, { name })`, `RedisCacheStoreOptions` | an `@softistx/alxia-cache` store |
 | `idempotency(client \| handle, options)` | the middleware, given to `app.use` |
 | `idempotency(handle.idempotency.orders, options?)`, `WiredIdempotency`, `WiredIdempotencyOptions` | the same for an idempotency wired by `defineRedis`: its definition holds the `name`, `ttl` and `lease`, so the options take none of them |
 | `idempotencyResult`, `IdempotencyResult` | the `schema` a wired idempotency given to `idempotency()` must have: the response it keeps |

@@ -1,13 +1,13 @@
 /**
  * The operation each request executes, told to the observers around the
- * endpoint (`operationOf`, which `@alxia/logger` and `@alxia/telemetry`
+ * endpoint (`operationOf`, which `@softistx/alxia-logger` and `@softistx/alxia-telemetry`
  * read): its type and name for one operation, `batch` for an array body,
  * nothing for a request refused before it executes, and nothing for the
  * operations of a socket.
  */
 import { afterEach, describe, expect, test } from 'bun:test';
-import { alxia, type OperationSummary, operationOf } from '@alxia/core';
-import { createSchema } from '@graxia/core';
+import { alxia, type OperationSummary, operationOf } from '@softistx/alxia';
+import { createSchema } from '@softistx/graxia';
 import { createClient } from '../test/ws-client';
 import { graphql } from './graphql';
 

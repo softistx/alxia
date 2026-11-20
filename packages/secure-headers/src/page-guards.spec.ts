@@ -1,6 +1,6 @@
 /** What `pageHeaders` refuses or ignores in its options, and what it freezes. */
 import { describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { PAGE_DIRECTIVES, pageHeaders } from './page';
 
 /** The headers of GET `/` behind `pageHeaders(options)`. */

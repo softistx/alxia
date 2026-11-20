@@ -6,7 +6,7 @@ against it and checks each reply, a test fails when a route is missing or
 extra, a client is typed from it, and its documentation page is served by
 the app. Nothing is written twice.
 
-This is the `api` template of `bun create @alxia my-api --template api`,
+This is the `api` template of `bunx @softistx/alxia-create my-api --template api`,
 taken one step further, with every operation of a CRUD. The shape:
 
 ```text
@@ -18,8 +18,8 @@ openapi.yaml ──generate──▶ src/generated/  ──▶ route(operation, 
 ```
 
 ```sh
-bun add @alxia/core @alxia/env zod
-bun add -d @alxia/openapi @nxgt/openapi-codegen @nxgt/httpyz @nxgt/openapi-httpyz typescript
+bun add @softistx/alxia @softistx/alxia-env zod
+bun add -d @softistx/alxia-openapi @nxgt/openapi-codegen @nxgt/httpyz @nxgt/openapi-httpyz typescript
 ```
 
 ## 1. The contract
@@ -198,7 +198,7 @@ the routes file read it with no import of the app.
 
 ```ts
 // file: src/context.ts
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import type { Todo } from './generated/types';
 
 const todos: Todo[] = []; // your database
@@ -206,7 +206,7 @@ let lastId = 0;
 
 export const base = alxia().decorate({ todos, nextId: () => ++lastId });
 
-declare module '@alxia/core' {
+declare module '@softistx/alxia' {
 	interface Register {
 		context: typeof base;
 	}
@@ -221,7 +221,7 @@ does not declare, or a body it does not describe, is a compile error.
 
 ```ts
 // file: src/routes/todos.ts
-import { defineMiddleware, defineRoutes } from '@alxia/core';
+import { defineMiddleware, defineRoutes } from '@softistx/alxia';
 import { operations } from '../generated/alxia';
 
 // A 401 before the body is read. The document declares it for each write.
@@ -258,7 +258,7 @@ export const todoRoutes = defineRoutes()
 
 ```ts
 // file: src/app.ts
-import { apiDocs } from '@alxia/openapi';
+import { apiDocs } from '@softistx/alxia-openapi';
 import spec from '../openapi.yaml'; // bundled into dist/: the image needs no openapi.yaml beside it
 import { base } from './context';
 import { todoRoutes } from './routes/todos';
@@ -296,7 +296,7 @@ is the contract.
 ```ts
 // file: src/app.spec.ts
 import { expect, test } from 'bun:test';
-import { matchesSpec } from '@alxia/openapi';
+import { matchesSpec } from '@softistx/alxia-openapi';
 import { createHttpClient } from '@nxgt/httpyz';
 import { createOpenApiClient } from '@nxgt/openapi-httpyz';
 import { app } from './app';

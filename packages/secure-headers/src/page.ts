@@ -2,7 +2,7 @@
  * `pageHeaders`: the headers of a server-rendered page that carries a
  * nonce, as one preset over `secureHeaders`.
  */
-import { markFactory } from '@alxia/core';
+import { markFactory } from '@softistx/alxia';
 import { type CspDirectives, csp } from './csp';
 import { NONCE } from './nonce';
 import {

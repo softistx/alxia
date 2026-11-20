@@ -1,13 +1,13 @@
 # Roadmap
 
-What `@alxia/logger` gives an app, and what is coming. This page is a
+What `@softistx/alxia-logger` gives an app, and what is coming. This page is a
 direction, not a commitment: the version something shipped in is the only
 number on it. Every release, with each change it made, is in
 [`CHANGELOG.md`](https://github.com/softistx/alxia/blob/develop/packages/logger/CHANGELOG.md).
 
 ## Now
 
-Nothing in progress.
+- **Moving to the `@softistx` scope.** The package is now `@softistx/alxia-logger` (it was `@alxia/logger`). Same code and API; replace the dependency and the imports ([migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md)). The old name is deprecated.
 
 ## Next
 
@@ -19,8 +19,8 @@ Nothing scheduled yet.
 
 ## Not planned
 
-- **A logging library inside the package.** `@alxia/logger` installs
-  nothing beside `@alxia/core` and stays that way. It makes the entries and
+- **A logging library inside the package.** `@softistx/alxia-logger` installs
+  nothing beside `@softistx/alxia` and stays that way. It makes the entries and
   hands each to `write`, so they go to the logger, the file or the service
   the app already uses, with no transitive package to audit or update.
 

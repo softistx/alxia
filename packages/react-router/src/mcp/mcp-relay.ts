@@ -3,7 +3,7 @@ import {
 	type Empty,
 	MCP_RELAY_PATHS,
 	originalUrl,
-} from '@alxia/core';
+} from '@softistx/alxia';
 import {
 	CONSENT_PATH,
 	consentBindingCookie,
@@ -23,7 +23,7 @@ export interface McpRelayOptions {
 	readonly api: string | URL;
 	/**
 	 * The header the API checks to trust the forwarded client address and to
-	 * accept the relayed paths (`requireProxySecret` of `@alxia/core`), and
+	 * accept the relayed paths (`requireProxySecret` of `@softistx/alxia`), and
 	 * its secret. Set on every relayed request, over any value the client
 	 * sent.
 	 */
@@ -51,7 +51,7 @@ export interface McpRelayOptions {
 }
 
 /**
- * A `beforeAll` plugin relaying `MCP_RELAY_PATHS` of `@alxia/core` (`/mcp`,
+ * A `beforeAll` plugin relaying `MCP_RELAY_PATHS` of `@softistx/alxia` (`/mcp`,
  * `/oauth/authorize`, `/oauth/token`, `/oauth/register`, `/oauth/revoke`,
  * `/.well-known/oauth-authorization-server` and
  * `/.well-known/oauth-protected-resource/mcp`) to the API, which accepts them

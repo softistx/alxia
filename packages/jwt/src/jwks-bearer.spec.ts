@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, expectTypeOf, test } from 'bun:test';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { z } from 'zod';
 import { issuer, signWith, testKey } from '../test/jwks-fixtures';
 import { bearer } from './bearer';

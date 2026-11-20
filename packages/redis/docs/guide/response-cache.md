@@ -1,13 +1,13 @@
 # Response cache
 
 This page covers `redisCacheStore`: an
-[`@alxia/cache`](https://www.npmjs.com/package/@alxia/cache) store that
+[`@softistx/alxia-cache`](https://www.npmjs.com/package/@softistx/alxia-cache) store that
 every process sharing a Redis serves from, and invalidates together.
 
 ```ts
-import { cache } from '@alxia/cache';
-import { alxia } from '@alxia/core';
-import { redisCacheStore } from '@alxia/redis';
+import { cache } from '@softistx/alxia-cache';
+import { alxia } from '@softistx/alxia';
+import { redisCacheStore } from '@softistx/alxia-redis';
 import { connectRedis } from '@softistx/redis';
 
 const connection = await connectRedis(Bun.env['REDIS_URL']!);
@@ -19,11 +19,11 @@ const app = alxia()
 	.get('/products', ({ reply }) => reply(200, [{ id: '1', name: 'Kettle' }]));
 ```
 
-`@alxia/cache` is an optional peer: install it beside this package to use
+`@softistx/alxia-cache` is an optional peer: install it beside this package to use
 `redisCacheStore`.
 
 ```sh
-bun add @alxia/cache
+bun add @softistx/alxia-cache
 ```
 
 ## The signature
@@ -43,7 +43,7 @@ interface RedisCacheStoreOptions {
 
 Everything else — `ttl`, `staleWhileRevalidate`, `key`, `vary`, `statuses`,
 `tags` — is `cache()`'s, and behaves as with the memory store: see
-`@alxia/cache`'s guide.
+`@softistx/alxia-cache`'s guide.
 
 ## What it stores
 
@@ -76,9 +76,9 @@ shop:tag:products                  set      TTL 2
 process sharing it misses on its next request:
 
 ```ts
-import { cache } from '@alxia/cache';
-import { alxia, validate } from '@alxia/core';
-import { redisCacheStore } from '@alxia/redis';
+import { cache } from '@softistx/alxia-cache';
+import { alxia, validate } from '@softistx/alxia';
+import { redisCacheStore } from '@softistx/alxia-redis';
 import { connectRedis } from '@softistx/redis';
 import { z } from 'zod';
 
@@ -114,12 +114,12 @@ give each app or deployment its own `name`.
 ## What changes with Redis
 
 - **Concurrent misses** run the route once per process, not once overall:
-  `@alxia/cache` coalesces them in memory.
+  `@softistx/alxia-cache` coalesces them in memory.
 - **A Redis that does not answer costs the cache, not the response.** A
   read that fails is a miss, so the route runs; a write that fails keeps
   nothing; the first error of an outage is logged with `console.error`. `invalidate` and
   `invalidateTag` do reject, so a write that empties the cache learns that
-  it could not — see `@alxia/cache`'s
+  it could not — see `@softistx/alxia-cache`'s
   [Stores](https://github.com/softistx/alxia/blob/develop/packages/cache/docs/guide/stores.md#when-the-store-cannot-answer).
 
 ## Next

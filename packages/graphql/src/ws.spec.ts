@@ -7,8 +7,8 @@
  * server-sent events served beside it.
  */
 import { afterEach, describe, expect, test } from 'bun:test';
-import { alxia, type BaseContext, type NextFunction } from '@alxia/core';
-import { createSchema, type GraxiaPlugin } from '@graxia/core';
+import { alxia, type BaseContext, type NextFunction } from '@softistx/alxia';
+import { createSchema, type GraxiaPlugin } from '@softistx/graxia';
 import { createClient, type FormattedExecutionResult } from '../test/ws-client';
 import { type GraphQLContext, graphql } from './graphql';
 

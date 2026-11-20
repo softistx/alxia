@@ -49,7 +49,7 @@ export interface ForwardedIpOptions {
 	 * A shared secret the proxy sends in a header: the forwarded address is
 	 * honoured only from a trusted connection whose header holds it (SHA-256
 	 * digests compared with `timingSafeEqual`); otherwise the answer is the
-	 * socket's address. `@alxia/proxy` never forwards the header upstream, but
+	 * socket's address. `@softistx/alxia-proxy` never forwards the header upstream, but
 	 * only when `forwardedIp(...)` itself is the `ip` option: a wrapper
 	 * (`(r, s) => forwardedIp(o)(r, s)`) loses the mark that tells it the name.
 	 */

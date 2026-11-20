@@ -1,6 +1,6 @@
 # Roadmap
 
-What `@alxia/tenancy` gives an app, and what is coming. This page is a
+What `@softistx/alxia-tenancy` gives an app, and what is coming. This page is a
 direction, not a commitment.
 
 ## Now
@@ -15,10 +15,12 @@ direction, not a commitment.
   core database, typed to what it owns or depends on. Provisioning, `sync`
   and `migrate` read the registry.
 
-- **Access.** `@alxia/access` reads the membership a scope carries as the
+- **Access.** `@softistx/alxia-access` reads the membership a scope carries as the
   viewer's role.
-- **Events.** `@alxia/events` visits the outbox of each tenant through
+- **Events.** `@softistx/alxia-events` visits the outbox of each tenant through
   `eachTenant`, one fixed tenant on the `single` store.
+
+- **Moving to the `@softistx` scope.** The package is now `@softistx/alxia-tenancy` (it was `@alxia/tenancy`). Same code and API; replace the dependency and the imports ([migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md)). The old name is deprecated.
 
 ## Next
 

@@ -89,7 +89,7 @@ emitting module is not in the registry. Register it, or fix the key of
 
 ## `event type "x" is declared by two modules`
 
-A `ModuleGraphError` (`modules.duplicate-declaration`) from `@alxia/modules`, not an `EventsError`. A type has one owner; keep it in one module's `emits`.
+A `ModuleGraphError` (`modules.duplicate-declaration`) from `@softistx/alxia-modules`, not an `EventsError`. A type has one owner; keep it in one module's `emits`.
 
 ## `the outbox of tenant "x" holds event … of tenant "y"`
 
@@ -117,9 +117,9 @@ given at all; `drain()` needs none.
 
 ## `collection "_outbox" of module "events" is not wired in the tenant database`
 
-A `ModuleWiringError` (`tenancy.module-wiring`) from `@alxia/tenancy`. The tenant databases were wired
+A `ModuleWiringError` (`tenancy.module-wiring`) from `@softistx/alxia-tenancy`. The tenant databases were wired
 with collections that do not include the registry's. Build the wiring from the
-registry (`collectionsOf(modules)` of `@alxia/modules`) so `_outbox` and
+registry (`collectionsOf(modules)` of `@softistx/alxia-modules`) so `_outbox` and
 `_inbox` are in it.
 
 ## `drain still found events after 100 rounds`

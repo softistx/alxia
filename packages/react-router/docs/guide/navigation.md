@@ -3,12 +3,12 @@
 Two behaviours belong to a layout and every app rewrites them: moving focus to
 the page heading after a client navigation (so a screen reader announces the new
 page and a keyboard user starts at its top), and fading the content only when
-the page changes. `@alxia/react-router/navigation` holds both. `react` and
+the page changes. `@softistx/alxia-react-router/navigation` holds both. `react` and
 `react-router` are its only imports, and both hooks render on the server.
 
 ```tsx
 // app/routes/layout.tsx
-import { useFocusOnNavigate, useRouteTransition } from '@alxia/react-router/navigation';
+import { useFocusOnNavigate, useRouteTransition } from '@softistx/alxia-react-router/navigation';
 import { Outlet } from 'react-router';
 
 export default function Layout() {

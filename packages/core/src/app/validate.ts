@@ -88,7 +88,7 @@ export type BuiltinStep =
 /**
  * Where a middleware made by `validate` or `responds` carries its step: a
  * symbol of the global registry, as `defineMiddleware`'s mark, so that a
- * `validate` of another copy of `@alxia/core` — a duplicate install, a
+ * `validate` of another copy of `@softistx/alxia` — a duplicate install, a
  * plugin that bundles it — is still recognised.
  */
 const BUILTIN: unique symbol = Symbol.for('alxia.builtin');

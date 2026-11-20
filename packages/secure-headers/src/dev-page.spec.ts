@@ -1,10 +1,10 @@
 /**
- * The dev error page of `@alxia/core` behind `secureHeaders`: the page's
+ * The dev error page of `@softistx/alxia` behind `secureHeaders`: the page's
  * own Content-Security-Policy, whose nonce lets its style in, is kept, and
  * every other header is set as on any response.
  */
 import { expect, spyOn, test } from 'bun:test';
-import { alxia, type Empty, type Middleware } from '@alxia/core';
+import { alxia, type Empty, type Middleware } from '@softistx/alxia';
 import { pageHeaders } from './page';
 import { secureHeaders } from './secure-headers';
 

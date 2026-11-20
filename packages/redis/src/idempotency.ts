@@ -6,7 +6,7 @@ import {
 	markFactory,
 	type Reply,
 	settle,
-} from '@alxia/core';
+} from '@softistx/alxia';
 import {
 	type BoundIdempotency,
 	bindIdempotency,

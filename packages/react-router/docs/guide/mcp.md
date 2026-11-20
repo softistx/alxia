@@ -2,10 +2,10 @@
 
 An MCP client (an assistant's connector) talks to one origin: your app's. The
 app is a BFF, so it relays the API's MCP server and OAuth endpoints instead of
-exposing the API itself. `@alxia/react-router/mcp` is that relay.
+exposing the API itself. `@softistx/alxia-react-router/mcp` is that relay.
 
-It imports `@alxia/proxy`, an optional peer of the package that your app
-installs (`bun add @alxia/proxy`), and `@alxia/core` (a required peer) for the
+It imports `@softistx/alxia-proxy`, an optional peer of the package that your app
+installs (`bun add @softistx/alxia-proxy`), and `@softistx/alxia` (a required peer) for the
 list of paths it relays, `MCP_RELAY_PATHS`.
 
 ## Relay the endpoints
@@ -15,8 +15,8 @@ files, your middlewares and the pages:
 
 ```ts
 // app/server.ts
-import { createServer } from '@alxia/react-router';
-import { mcpRelay } from '@alxia/react-router/mcp';
+import { createServer } from '@softistx/alxia-react-router';
+import { mcpRelay } from '@softistx/alxia-react-router/mcp';
 
 export default createServer({
 	beforeAll: (app) =>
@@ -39,7 +39,7 @@ export default createServer({
 
 ## The paths
 
-Exactly `MCP_RELAY_PATHS` of `@alxia/core`, whatever the method:
+Exactly `MCP_RELAY_PATHS` of `@softistx/alxia`, whatever the method:
 
 - `/mcp`
 - `/.well-known/oauth-authorization-server`
@@ -60,7 +60,7 @@ that did not come through the relay, with the same secret the relay sets:
 
 ```ts
 // the API
-import { alxia, forwardedIp, MCP_RELAY_PATHS, requireProxySecret } from '@alxia/core';
+import { alxia, forwardedIp, MCP_RELAY_PATHS, requireProxySecret } from '@softistx/alxia';
 
 // unset in development: the API then serves those paths to anyone, as it does without a relay
 const value = process.env.API_PROXY_SECRET;
@@ -83,11 +83,11 @@ forwarded address and its paths. See
 
 `/oauth/register` and `/oauth/authorize` answer anonymous callers. A reverse
 proxy in front of the app can limit them by path with `OAUTH_LIMITED_PATHS`
-of `@alxia/core`, the four OAuth endpoints (`/oauth/consent` is your page and
+of `@softistx/alxia`, the four OAuth endpoints (`/oauth/consent` is your page and
 is not among them):
 
 ```ts
-import { OAUTH_LIMITED_PATHS } from '@alxia/core';
+import { OAUTH_LIMITED_PATHS } from '@softistx/alxia';
 
 // one rule per path, in the proxy's own configuration language
 for (const path of OAUTH_LIMITED_PATHS) console.log(`limit ${path}`);
@@ -153,7 +153,7 @@ mcpRelay({
   `https://` `Location` does not match. Give the public origin there. Its
   protocol decides `Secure` and the name: `__Host-alxia_oauth_request` over
   HTTPS, `alxia_oauth_request` over plain HTTP; `oauthConsent({ origin })` takes the same origin and reads that one name (without it, the name of its own request's scheme), so a cookie planted over HTTP is not read on HTTPS (`CONSENT_COOKIE`,
-  `CONSENT_COOKIE_PLAIN`, also exported by `@alxia/react-router/oauth`).
+  `CONSENT_COOKIE_PLAIN`, also exported by `@softistx/alxia-react-router/oauth`).
 - A newer authorize replaces the cookie: one pending consent per browser.
 - `Lax`, not `Strict`: the authorize link comes from the client's site, and a
   `Strict` cookie would not come back on that navigation. The binding cookie

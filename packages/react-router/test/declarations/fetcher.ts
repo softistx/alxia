@@ -2,7 +2,10 @@
 // Hook Form's `useForm()` result must fit `SectionForm`, and a form missing
 // one of them must not.
 
-import type { SectionForm, SectionSave } from '@alxia/react-router/fetcher';
+import type {
+	SectionForm,
+	SectionSave,
+} from '@softistx/alxia-react-router/fetcher';
 import { type UseFormReturn, useForm } from 'react-hook-form';
 
 type Values = { name: string; age: number };

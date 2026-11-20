@@ -6,8 +6,8 @@ with its status and a body a client can act on, typed on the routes after
 it; and `bodyOf` and `statusOf`, the two functions it is made of.
 
 ```ts
-import { alxia, validate } from '@alxia/core';
-import { janusErrors, session } from '@alxia/janus';
+import { alxia, validate } from '@softistx/alxia';
+import { janusErrors, session } from '@softistx/alxia-janus';
 import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 import { z } from 'zod';
 
@@ -67,7 +67,7 @@ included. Give the observers to `use` first, then `janusErrors()`, so
 that they see its reply rather than the 500.
 
 ```ts
-import { logger } from '@alxia/logger';
+import { logger } from '@softistx/alxia-logger';
 
 const app = alxia()
 	.use(logger())                          // sees the 503 janusErrors() answers
@@ -91,7 +91,7 @@ const app = alxia()
 | 503 | `STORE_FAILED` — **an outage, never a 401 or a 404** |
 
 ```ts
-import { statusOf } from '@alxia/janus';
+import { statusOf } from '@softistx/alxia-janus';
 
 statusOf('STORE_FAILED'); // 503
 statusOf('TOKEN_SPENT');  // 400
@@ -113,7 +113,7 @@ your logs, and stay on the `JanusError`.
 | every other code | `{ code }` |
 
 ```ts
-import { bodyOf } from '@alxia/janus';
+import { bodyOf } from '@softistx/alxia-janus';
 import { NotFoundError } from '@softistx/janus';
 
 bodyOf(new NotFoundError('user')); // { code: 'NOT_FOUND' }
@@ -161,8 +161,8 @@ your OpenAPI document, and the client you generate from it (with
 the key:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { janusErrors, session } from '@alxia/janus';
+import { alxia } from '@softistx/alxia';
+import { janusErrors, session } from '@softistx/alxia-janus';
 
 const app = alxia()
 	.use(janusErrors(), session(accounts, { required: true }))
@@ -195,7 +195,7 @@ their five members alone. A caller narrows on `code` rather than on
 ```
 
 Each reads the format of the app serving the request, with
-`@alxia/core`'s `errorFormat(ctx)`
+`@softistx/alxia`'s `errorFormat(ctx)`
 ([core's errors guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/errors.md)).
 
 ## Signatures
@@ -227,7 +227,7 @@ function statusOf(code: JanusErrorCode): JanusErrorStatus; // @softistx/janus's
 ```
 
 `JanusError`, `JanusErrorCode` and `JanusErrorStatus` are `@softistx/janus`'s;
-`Middleware`, `Next`, `Reply`, `Problem` and `BaseContext` are `@alxia/core`'s.
+`Middleware`, `Next`, `Reply`, `Problem` and `BaseContext` are `@softistx/alxia`'s.
 
 The permission guard's own refusals — `{ error: 'forbidden' }` and the
 like — are not `JanusError`s; see [Permissions](permissions.md#refusals).

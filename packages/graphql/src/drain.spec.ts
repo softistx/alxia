@@ -6,8 +6,8 @@
  * and GraphQL errors kept in `errors[]` under `errors: 'problem'`.
  */
 import { describe, expect, test } from 'bun:test';
-import { alxia, HttpError, health } from '@alxia/core';
-import { createSchema } from '@graxia/core';
+import { alxia, HttpError, health } from '@softistx/alxia';
+import { createSchema } from '@softistx/graxia';
 import { graphql } from './graphql';
 
 const schema = createSchema()({

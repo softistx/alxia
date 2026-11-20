@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { alxia, trustProxy } from '@alxia/core';
-import { createServer, reactRouter } from '@alxia/react-router';
+import { alxia, trustProxy } from '@softistx/alxia';
+import { createServer, reactRouter } from '@softistx/alxia-react-router';
 import type { ServerBuild } from 'react-router';
 import { browser, text } from '../test/fixture';
 import { build, loadBuild } from '../test/react-router-helpers';

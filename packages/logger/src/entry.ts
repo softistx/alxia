@@ -2,7 +2,7 @@
  * The entries the logger writes of a request: its line once answered, a
  * streamed body's once it ended, at a level read from its status.
  */
-import type { OperationSummary } from '@alxia/core';
+import type { OperationSummary } from '@softistx/alxia';
 import type { Outcome } from './body';
 import type { LogEntry } from './logger';
 

@@ -112,7 +112,7 @@ export class Alxia<Ctx extends object = Empty, Prefix extends string = ''> {
 			value instanceof Alxia ? value.#state : undefined,
 		)) as never;
 
-	/** Every route, in the order declared: what `@alxia/openapi`'s `matchesSpec` checks against the document. */
+	/** Every route, in the order declared: what `@softistx/alxia-openapi`'s `matchesSpec` checks against the document. */
 	get routes(): readonly RouteDefinition[] {
 		return this.#state.routes;
 	}

@@ -88,24 +88,24 @@ describe('bumpDependencies', () => {
 
 	test('moves what `built` names within the range it gives, before any peer range', async () => {
 		const fake = fakeRegistry({
-			'@alxia/core': ['0.3.0', '0.3.1', '0.3.4', '0.4.0'],
+			'@softistx/alxia': ['0.3.0', '0.3.1', '0.3.4', '0.4.0'],
 			zod: ['4.6.5'],
 		});
 		stop = fake.stop;
 		const manifest: Manifest = {
-			dependencies: { '@alxia/core': '^0.3.1', zod: '^4.2.0' },
+			dependencies: { '@softistx/alxia': '^0.3.1', zod: '^4.2.0' },
 		};
 		const bumped = await bumpDependencies(
 			manifest,
 			{ url: fake.url },
-			{ '@alxia/core': '^0.3.1', zod: '~4.2.0' },
+			{ '@softistx/alxia': '^0.3.1', zod: '~4.2.0' },
 		);
 		expect(manifest.dependencies).toEqual({
-			'@alxia/core': '^0.3.4',
+			'@softistx/alxia': '^0.3.4',
 			zod: '^4.2.0',
 		});
 		expect(bumped.held).toContain(
-			"@alxia/core: kept to ^0.3.1, where the newest is 0.3.4; npm's latest, 0.4.0, is outside it",
+			"@softistx/alxia: kept to ^0.3.1, where the newest is 0.3.4; npm's latest, 0.4.0, is outside it",
 		);
 		expect(bumped.unmatched).toEqual([
 			'zod: no release within ~4.2.0; kept ^4.2.0',
@@ -113,35 +113,39 @@ describe('bumpDependencies', () => {
 	});
 
 	test('a version npm has not propagated yet: the newest of the same minor, which ^ keeps within the range', async () => {
-		// @alxia/core 0.3.1 published a minute ago, not on this registry yet.
-		const fake = fakeRegistry({ '@alxia/core': ['0.2.9', '0.3.0'] });
+		// @softistx/alxia 0.3.1 published a minute ago, not on this registry yet.
+		const fake = fakeRegistry({ '@softistx/alxia': ['0.2.9', '0.3.0'] });
 		stop = fake.stop;
-		const manifest: Manifest = { dependencies: { '@alxia/core': '^0.3.1' } };
+		const manifest: Manifest = {
+			dependencies: { '@softistx/alxia': '^0.3.1' },
+		};
 		const bumped = await bumpDependencies(
 			manifest,
 			{ url: fake.url },
-			{ '@alxia/core': '^0.3.1' },
+			{ '@softistx/alxia': '^0.3.1' },
 		);
-		expect(manifest.dependencies).toEqual({ '@alxia/core': '^0.3.0' });
+		expect(manifest.dependencies).toEqual({ '@softistx/alxia': '^0.3.0' });
 		expect(Bun.semver.satisfies('0.3.1', '^0.3.0')).toBe(true);
 		expect(bumped.behind).toEqual([
-			'@alxia/core: the registry has no release within ^0.3.1 yet; wrote ^0.3.0, the newest of ~0.3.0',
+			'@softistx/alxia: the registry has no release within ^0.3.1 yet; wrote ^0.3.0, the newest of ~0.3.0',
 		]);
 		expect(bumped.unmatched).toEqual([]);
 	});
 
 	test('nothing on the same minor either: the version kept, and said', async () => {
-		const fake = fakeRegistry({ '@alxia/core': ['0.2.9'] });
+		const fake = fakeRegistry({ '@softistx/alxia': ['0.2.9'] });
 		stop = fake.stop;
-		const manifest: Manifest = { dependencies: { '@alxia/core': '^0.3.1' } };
+		const manifest: Manifest = {
+			dependencies: { '@softistx/alxia': '^0.3.1' },
+		};
 		const bumped = await bumpDependencies(
 			manifest,
 			{ url: fake.url },
-			{ '@alxia/core': '^0.3.1' },
+			{ '@softistx/alxia': '^0.3.1' },
 		);
-		expect(manifest.dependencies).toEqual({ '@alxia/core': '^0.3.1' });
+		expect(manifest.dependencies).toEqual({ '@softistx/alxia': '^0.3.1' });
 		expect(bumped.unmatched).toEqual([
-			'@alxia/core: no release within ^0.3.1; kept ^0.3.1',
+			'@softistx/alxia: no release within ^0.3.1; kept ^0.3.1',
 		]);
 	});
 

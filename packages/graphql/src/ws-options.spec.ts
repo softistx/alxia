@@ -5,8 +5,8 @@
  * would ping in a loop refused; and a binary frame refused.
  */
 import { afterEach, describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
-import { createSchema, type GraxiaPlugin } from '@graxia/core';
+import { alxia } from '@softistx/alxia';
+import { createSchema, type GraxiaPlugin } from '@softistx/graxia';
 import { createClient } from '../test/ws-client';
 import { type GraphQLWsOptions, graphql } from './index';
 

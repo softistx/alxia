@@ -1,4 +1,4 @@
-import { createPubSub } from "@graxia/core";
+import { createPubSub } from "@softistx/graxia";
 
 export interface UserRecord {
   id: string;
@@ -15,7 +15,7 @@ export interface NoteRecord {
 export const db = {
   users: new Map<string, UserRecord>([["1", { id: "1", name: "Ada" }]]),
   // Bearer tokens and the user each one is: for development. Use a real
-  // session or a JWT (`@alxia/jwt`'s `bearer`) outside it.
+  // session or a JWT (`@softistx/alxia-jwt`'s `bearer`) outside it.
   tokens: new Map([["ada-token", "1"]]),
   notes: [] as NoteRecord[],
 };

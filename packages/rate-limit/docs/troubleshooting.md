@@ -1,7 +1,7 @@
 # Troubleshooting
 
 Each entry is headed by what you see: a TypeScript error, a response, or a
-limit that does not count the way you expected. `@alxia/rate-limit` throws
+limit that does not count the way you expected. `@softistx/alxia-rate-limit` throws
 nothing of its own; past the limit it answers a 429.
 
 **Types**
@@ -203,7 +203,7 @@ proxy's, the same for every request. All clients share one allowance.
 your proxy appends to, with core's `forwardedIp`:
 
 ```ts
-import { alxia, forwardedIp } from '@alxia/core';
+import { alxia, forwardedIp } from '@softistx/alxia';
 
 const app = alxia({ ip: forwardedIp({ trusted: 1 }) }).use(
 	rateLimit({ limit: 100, windowMs: 60_000 }),
@@ -264,10 +264,10 @@ await app.request('/limited', { headers: { 'x-ip': '1.1.1.1' } });
 memory. Each process grants `limit` on its own, and a restart forgets
 every count.
 
-**Fix:** give every process the same store, such as `@alxia/redis`'s:
+**Fix:** give every process the same store, such as `@softistx/alxia-redis`'s:
 
 ```ts
-import { redisStore } from '@alxia/redis';
+import { redisStore } from '@softistx/alxia-redis';
 
 app.use(rateLimit({ limit: 100, windowMs: 60_000, store: redisStore(redis, { name: 'api' }) }));
 ```

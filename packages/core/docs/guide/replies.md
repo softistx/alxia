@@ -5,7 +5,7 @@ schemas, how a body is encoded, headers and cookies, redirects, and how a
 thrown error becomes a response.
 
 ```ts
-import { alxia, responds, validate } from '@alxia/core';
+import { alxia, responds, validate } from '@softistx/alxia';
 import { z } from 'zod';
 
 const User = z.object({ id: z.number(), name: z.string() });
@@ -82,7 +82,7 @@ A status whose body you check yourself (a problem document, say) is
 declared with `unchecked`, a schema that accepts any value:
 
 ```ts
-import { responds, unchecked } from '@alxia/core';
+import { responds, unchecked } from '@softistx/alxia';
 
 app.get(
 	'/items',
@@ -265,7 +265,7 @@ Any other error, a bug thrown after the client left included, goes the
 steps above.
 
 ```ts
-import { alxia, defineMiddleware, HttpError } from '@alxia/core';
+import { alxia, defineMiddleware, HttpError } from '@softistx/alxia';
 
 const ranges = defineMiddleware(async ({ reply }, next) => {
 	try {
@@ -327,7 +327,7 @@ so a client always handles it.
 the body's type:
 
 ```ts
-import { alxia, problem } from '@alxia/core';
+import { alxia, problem } from '@softistx/alxia';
 
 const app = alxia().post('/upload', ({ request }) =>
 	Number(request.headers.get('content-length')) > 50_000_000

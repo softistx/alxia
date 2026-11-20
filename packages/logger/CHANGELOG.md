@@ -1,4 +1,6 @@
-# @alxia/logger
+# @softistx/alxia-logger
+
+> Released as `@alxia/logger` up to 0.6.19; `@softistx/alxia-logger` from 0.7.0.
 
 ## 0.6.19
 

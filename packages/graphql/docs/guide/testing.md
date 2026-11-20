@@ -3,12 +3,12 @@
 `graphqlClient` sends an operation to an app's GraphQL endpoint in process,
 through `app.fetch`: no port, no server, and the whole chain in play (the
 app's middlewares, its body limit, graxia's plugins). It is a helper for
-specs, so it lives in its own subpath, `@alxia/graphql/testing`: the main
+specs, so it lives in its own subpath, `@softistx/alxia-graphql/testing`: the main
 entry stays what an app ships, and a production bundle never carries it.
 
 ```ts
 import { expect, test } from 'bun:test';
-import { graphqlClient } from '@alxia/graphql/testing';
+import { graphqlClient } from '@softistx/alxia-graphql/testing';
 import { app } from './app';
 
 test('hello', async () => {

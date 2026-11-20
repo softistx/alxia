@@ -7,7 +7,7 @@ import { formRefusal } from './form-refusal';
  * done, or refused with the form's message, the messages by form field, and
  * whether someone changed the record since it was read. Built by
  * `sectionAction`, read by `useSectionSave` and `useRowSave`
- * (`@alxia/react-router/fetcher`).
+ * (`@softistx/alxia-react-router/fetcher`).
  */
 export type SectionResult =
 	| { ok: true; intent: string }

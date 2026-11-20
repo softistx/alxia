@@ -1,4 +1,6 @@
-# @alxia/language
+# @softistx/alxia-language
+
+> Released as `@alxia/language` up to 0.3.23; `@softistx/alxia-language` from 0.4.0.
 
 ## 0.3.23
 

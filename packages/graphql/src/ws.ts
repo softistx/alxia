@@ -7,8 +7,13 @@
  * alxia does not use: a message is bounded by Bun's `maxPayloadLength` (16 MiB
  * by default), as the WebSocket guide says.
  */
-import type { BaseContext, NextFunction, RoutePath, Socket } from '@alxia/core';
-import type { Graxia } from '@graxia/core';
+import type {
+	BaseContext,
+	NextFunction,
+	RoutePath,
+	Socket,
+} from '@softistx/alxia';
+import type { Graxia } from '@softistx/graxia';
 import { serverContext } from './handler';
 
 export interface GraphQLWsOptions {

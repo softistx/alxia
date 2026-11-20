@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { brotliCompressSync, gzipSync } from 'node:zlib';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { AN_HOUR, IMMUTABLE, serveClient } from './assets';
 
 const dirs: string[] = [];

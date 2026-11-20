@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { cors } from './cors';
 
 // `new URL('null')` throws: the `Origin: null` of a sandboxed iframe.

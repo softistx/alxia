@@ -1,4 +1,4 @@
-import type { AnyAlxia, Plugin } from '@alxia/core';
+import type { AnyAlxia, Plugin } from '@softistx/alxia';
 
 /** The servers started under each Container, shared by every `di()` over it. */
 const started = new WeakMap<object, Set<Bun.Server<unknown>>>();

@@ -5,8 +5,8 @@ default key, `vary`, a `key` of your own, reading what an earlier middleware
 added, and keeping personal responses out.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { cache } from '@alxia/cache';
+import { alxia } from '@softistx/alxia';
+import { cache } from '@softistx/alxia-cache';
 
 const app = alxia()
 	.use(cache({ ttl: 60, vary: ['accept-language'] }))
@@ -28,7 +28,7 @@ defaultKey(path: string, vary: readonly string[], headers: Headers): string
 ```
 
 ```ts
-import { defaultKey } from '@alxia/cache';
+import { defaultKey } from '@softistx/alxia-cache';
 
 defaultKey('/api/products?page=2', [], new Headers());
 // '/api/products?page=2'
@@ -92,8 +92,8 @@ Keyed by the language the route actually answers in, two visitors who both
 prefer French share one copy:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { cache } from '@alxia/cache';
+import { alxia } from '@softistx/alxia';
+import { cache } from '@softistx/alxia-cache';
 
 const supported = ['en', 'fr', 'de'] as const;
 
@@ -125,7 +125,7 @@ Two rules keep a custom key honest:
   `Vary`. Use `defaultKey` inside your key to keep both:
 
 ```ts
-import { cache, defaultKey } from '@alxia/cache';
+import { cache, defaultKey } from '@softistx/alxia-cache';
 
 cache({
 	ttl: 60,

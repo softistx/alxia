@@ -6,31 +6,31 @@ import {
 } from './manifest';
 
 describe('manifestShapeProblems', () => {
-	const httpyz = { name: '@alxia/core', version: '0.4.0' };
+	const httpyz = { name: '@softistx/alxia', version: '0.4.0' };
 	const binding = (peerDependencies: Record<string, string>) => ({
-		name: '@alxia/jwt',
+		name: '@softistx/alxia-jwt',
 		version: '0.3.0',
 		peerDependencies,
 	});
 
 	test('accepts a caret range on a sibling that includes it', () => {
 		expect(
-			manifestShapeProblems([httpyz, binding({ '@alxia/core': '^0.4.0' })]),
+			manifestShapeProblems([httpyz, binding({ '@softistx/alxia': '^0.4.0' })]),
 		).toEqual([]);
 	});
 
 	test('refuses an exact pin on a sibling: two copies, two ValidationError classes', () => {
 		expect(
-			manifestShapeProblems([httpyz, binding({ '@alxia/core': '0.4.0' })]),
+			manifestShapeProblems([httpyz, binding({ '@softistx/alxia': '0.4.0' })]),
 		).toEqual([expect.stringContaining('pins a sibling exactly')]);
 	});
 
 	test('refuses a sibling range that excludes the sibling published beside it', () => {
 		expect(
-			manifestShapeProblems([httpyz, binding({ '@alxia/core': '^0.3.0' })]),
+			manifestShapeProblems([httpyz, binding({ '@softistx/alxia': '^0.3.0' })]),
 		).toEqual([
 			expect.stringContaining(
-				'excludes @alxia/core@0.4.0, which is being published beside it',
+				'excludes @softistx/alxia@0.4.0, which is being published beside it',
 			),
 		]);
 	});
@@ -38,7 +38,7 @@ describe('manifestShapeProblems', () => {
 	test('refuses a package that lists itself', () => {
 		expect(
 			manifestShapeProblems([
-				{ ...httpyz, peerDependencies: { '@alxia/core': '.' } },
+				{ ...httpyz, peerDependencies: { '@softistx/alxia': '.' } },
 			]),
 		).toEqual([expect.stringContaining('lists itself')]);
 	});
@@ -47,15 +47,15 @@ describe('manifestShapeProblems', () => {
 		expect(
 			manifestShapeProblems([
 				{
-					name: '@alxia/core',
+					name: '@softistx/alxia',
 					peerDependencies: { a: 'link:../a' },
 					optionalDependencies: { b: 'file:../b' },
 					devDependencies: { c: 'link:../c' },
 				},
 			]),
 		).toEqual([
-			'@alxia/core: peerDependencies.a = link:../a',
-			'@alxia/core: optionalDependencies.b = file:../b',
+			'@softistx/alxia: peerDependencies.a = link:../a',
+			'@softistx/alxia: optionalDependencies.b = file:../b',
 		]);
 	});
 
@@ -63,13 +63,13 @@ describe('manifestShapeProblems', () => {
 		expect(
 			manifestShapeProblems([
 				{
-					name: '@alxia/core',
+					name: '@softistx/alxia',
 					version: '1.0.0',
 					dependencies: { zod: '^4.0.0' },
 				},
 			]),
 		).toEqual([
-			'@alxia/core: declares dependencies (zod); every alxia package has none — what it needs at runtime is a peer, chosen and installed by the app',
+			'@softistx/alxia: declares dependencies (zod); every alxia package has none — what it needs at runtime is a peer, chosen and installed by the app',
 		]);
 	});
 });
@@ -78,15 +78,15 @@ describe('accessProblems', () => {
 	test('accepts a scoped package published as public', () => {
 		expect(
 			accessProblems({
-				name: '@alxia/core',
+				name: '@softistx/alxia',
 				publishConfig: { access: 'public' },
 			}),
 		).toEqual([]);
 	});
 
 	test('refuses a scoped package with no publishConfig', () => {
-		expect(accessProblems({ name: '@alxia/core' })).toEqual([
-			'@alxia/core: publishConfig.access is not "public"; bun publish would publish this scoped package as restricted',
+		expect(accessProblems({ name: '@softistx/alxia' })).toEqual([
+			'@softistx/alxia: publishConfig.access is not "public"; bun publish would publish this scoped package as restricted',
 		]);
 	});
 });
@@ -95,8 +95,8 @@ describe('workspaceProblems', () => {
 	test('accepts a packed manifest whose ranges are versions', () => {
 		expect(
 			workspaceProblems({
-				name: '@alxia/create',
-				devDependencies: { '@alxia/core': '^0.3.0' },
+				name: '@softistx/alxia-create',
+				devDependencies: { '@softistx/alxia': '^0.3.0' },
 			}),
 		).toEqual([]);
 	});
@@ -104,11 +104,11 @@ describe('workspaceProblems', () => {
 	test('refuses a workspace: range the pack left, devDependencies included', () => {
 		expect(
 			workspaceProblems({
-				name: '@alxia/create',
-				devDependencies: { '@alxia/core': 'workspace:^' },
+				name: '@softistx/alxia-create',
+				devDependencies: { '@softistx/alxia': 'workspace:^' },
 			}),
 		).toEqual([
-			'@alxia/create: devDependencies.@alxia/core = workspace:^ in the packed manifest; bun pm pack should have written the version',
+			'@softistx/alxia-create: devDependencies.@softistx/alxia = workspace:^ in the packed manifest; bun pm pack should have written the version',
 		]);
 	});
 });

@@ -1,4 +1,4 @@
-import { alxia, markFactory } from '@alxia/core';
+import { alxia, markFactory } from '@softistx/alxia';
 import {
 	type BoundCache,
 	bindCache,

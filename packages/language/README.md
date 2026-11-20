@@ -1,19 +1,21 @@
-# @alxia/language
+# @softistx/alxia-language
 
-The request's language for [alxia](https://www.npmjs.com/package/@alxia/core),
+> Moved from `@alxia/language`: see the [migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md).
+
+The request's language for [alxia](https://www.npmjs.com/package/@softistx/alxia),
 typed as the languages you support — never a string a client made up. No
 dependency.
 
 ```sh
-bun add @alxia/language @alxia/core
+bun add @softistx/alxia-language @softistx/alxia
 bun add -d typescript
 ```
 
 ## Usage
 
 ```ts
-import { alxia } from '@alxia/core';
-import { language } from '@alxia/language';
+import { alxia } from '@softistx/alxia';
+import { language } from '@softistx/alxia-language';
 
 const supported = ['en', 'fr', 'pt-BR'] as const;
 const greetings: Record<(typeof supported)[number], string> = { en: 'Hello', fr: 'Bonjour', 'pt-BR': 'Olá' };
@@ -49,8 +51,8 @@ the language a signed-in user saved. The middleware then requires it: an app
 that does not give `user` before it cannot use it.
 
 ```ts
-import { alxia, type BaseContext } from '@alxia/core';
-import { language } from '@alxia/language';
+import { alxia, type BaseContext } from '@softistx/alxia';
+import { language } from '@softistx/alxia-language';
 
 const byUser = language({
 	supported: ['en', 'fr'],

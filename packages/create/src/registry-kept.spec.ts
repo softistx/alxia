@@ -49,7 +49,7 @@ describe('bumpDependencies, a pin kept as the template has it', () => {
 			'@graphql-codegen/typescript': '6.1.0',
 			'@graphql-codegen/typescript-resolvers': '6.1.0',
 		});
-		// graphql itself moves, within what @alxia/graphql accepts.
+		// graphql itself moves, within what @softistx/alxia-graphql accepts.
 		expect(manifest.dependencies?.['graphql']).toBe('^17.1.0');
 	});
 

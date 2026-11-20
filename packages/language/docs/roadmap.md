@@ -1,13 +1,13 @@
 # Roadmap
 
-What `@alxia/language` gives an app, and what is coming. This page is a
+What `@softistx/alxia-language` gives an app, and what is coming. This page is a
 direction, not a commitment: the version something shipped in is the only
 number on it. Every release, with each change it made, is in
 [`CHANGELOG.md`](https://github.com/softistx/alxia/blob/develop/packages/language/CHANGELOG.md).
 
 ## Now
 
-Nothing in progress.
+- **Moving to the `@softistx` scope.** The package is now `@softistx/alxia-language` (it was `@alxia/language`). Same code and API; replace the dependency and the imports ([migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md)). The old name is deprecated.
 
 ## Next
 
@@ -19,8 +19,8 @@ Nothing scheduled yet.
 
 ## Not planned
 
-- **A runtime dependency.** `@alxia/language` declares no dependency, only
-  peers — `@alxia/core` and `typescript`: it is built on `@alxia/core`'s
+- **A runtime dependency.** `@softistx/alxia-language` declares no dependency, only
+  peers — `@softistx/alxia` and `typescript`: it is built on `@softistx/alxia`'s
   public API and Bun's own `Bun.CookieMap`.
 
 ## Shipped

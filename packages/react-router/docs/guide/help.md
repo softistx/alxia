@@ -3,9 +3,9 @@
 An app documents, for each role, its flows screen by screen: what you see, what
 you do, with a screenshot per step. The docs are Markdown files in the app's
 repository, reviewed in pull requests and bundled at build time.
-`@alxia/react-router/help` loads and validates them and answers the flows of the
+`@softistx/alxia-react-router/help` loads and validates them and answers the flows of the
 screen the user is on, in the shape of the `HelpSheet` of `@softistx/material`.
-`@alxia/react-router/help/check` is the check for the green bar.
+`@softistx/alxia-react-router/help/check` is the check for the green bar.
 
 `react` and `react-router` are the only imports of `/help`; `/help/check` reads
 files and runs in Bun (or Node with TypeScript support for `routes.ts`), never in the page. Files in `docs/flows` that are not named `<name>.<lang>.md` are ignored by the loader and the check.
@@ -89,7 +89,7 @@ validates them, once, at module level:
 
 ```ts no-check
 // app/help.ts
-import { loadHelpFlows } from '@alxia/react-router/help';
+import { loadHelpFlows } from '@softistx/alxia-react-router/help';
 
 export const help = loadHelpFlows({
 	docs: import.meta.glob('/docs/flows/*.md', {
@@ -125,7 +125,7 @@ the images are fetched only when the panel shows a step.
 
 ```tsx no-check
 // app/components/help-panel.tsx
-import { useHelpFlows } from '@alxia/react-router/help';
+import { useHelpFlows } from '@softistx/alxia-react-router/help';
 import { help } from '../help';
 
 export function HelpPanel({ roles }: { roles: readonly string[] }) {
@@ -159,7 +159,7 @@ example `HelpButton` and `HelpSheet` of `@softistx/material`.
 
 ```tsx no-check
 // app/components/help-panel.tsx
-import { HelpPanel } from '@alxia/react-router/help';
+import { HelpPanel } from '@softistx/alxia-react-router/help';
 import { toast } from './toast'; // your toast helper
 
 // `language` and `roles` come from your session or loader data.
@@ -186,7 +186,7 @@ export function AppHelp({ language, roles }: { language: string; roles: string[]
 
 ```tsx no-check
 // app/components/help-sheet.tsx
-import type { HelpPanelSheetProps } from '@alxia/react-router/help';
+import type { HelpPanelSheetProps } from '@softistx/alxia-react-router/help';
 import { HelpSheet } from '@softistx/material/components';
 
 export default function Sheet({ help, roles, open, onOpenChange }: HelpPanelSheetProps) {
@@ -205,7 +205,7 @@ for a sheet without extras.
 
 ```tsx
 // app/components/help-sheet.tsx
-import type { HelpPanelSheetProps } from '@alxia/react-router/help';
+import type { HelpPanelSheetProps } from '@softistx/alxia-react-router/help';
 
 export default function Sheet({
 	help,
@@ -261,7 +261,7 @@ role, and with `roles` empty the last of `order` (or a third `fallback`
 argument).
 
 ```tsx no-check
-import { highestGuideRole, useGuideRole } from '@alxia/react-router/help';
+import { highestGuideRole, useGuideRole } from '@softistx/alxia-react-router/help';
 
 // `guideRoles` and `language` come from your session or loader data.
 export function GuideReader({ guideRoles, language }: { guideRoles: string[]; language: string }) {
@@ -307,7 +307,7 @@ fails, with one line per problem, when:
 function, for a spec or a script:
 
 ```ts
-import { checkHelp } from '@alxia/react-router/help/check';
+import { checkHelp } from '@softistx/alxia-react-router/help/check';
 
 const { ok, problems, flows, screens } = await checkHelp({ ignore: ['routes/api.*'] });
 ```

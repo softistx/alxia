@@ -1,14 +1,14 @@
 # Graxia's plugins and options
 
-This page covers what passes through to graxia (`@graxia/core`): its plugins
+This page covers what passes through to graxia (`@softistx/graxia`): its plugins
 and Envelop's, error masking, batching, subscriptions over server-sent events
 (and over WebSocket with [`ws`](websockets.md)), and how CORS and
 compression meet the endpoint.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { graphql } from '@alxia/graphql';
-import { createSchema } from '@graxia/core';
+import { alxia } from '@softistx/alxia';
+import { graphql } from '@softistx/alxia-graphql';
+import { createSchema } from '@softistx/graxia';
 
 const schema = createSchema()({
 	typeDefs: /* GraphQL */ `type Query { hello: String! }`,
@@ -31,12 +31,12 @@ or maps:
 | graxia's option | Here |
 | --- | --- |
 | `path` | set from `path` and the app's prefix ([Mounting the endpoint](endpoint.md#where-it-is-served)) |
-| `plugins` | yours, plus the package's own: the IDE ([GraphiQL and Apollo Sandbox](ide.md)) and the reporter that names the operation for `@alxia/logger` and `@alxia/telemetry` |
+| `plugins` | yours, plus the package's own: the IDE ([GraphiQL and Apollo Sandbox](ide.md)) and the reporter that names the operation for `@softistx/alxia-logger` and `@softistx/alxia-telemetry` |
 | `limits` | `bodyBytes` is set from `bodyLimit`; `tokens` and `nesting` may also come from the deprecated `maxTokens` and `maxNesting` ([Cap what a request costs](production.md#cap-what-a-request-costs)) |
 | `caches` | `parse` may also come from the deprecated `parseCache` |
 | `subscriptions` | set from `ws`: server-sent events always, WebSocket when `ws` is on ([GraphQL over WebSocket](websockets.md)) |
 | `schema` | required, and checked against the app's context ([The typed context](context.md)) |
-| `telemetry` | `operationSpans: false`, so an operation is one span, the one `@alxia/telemetry` makes |
+| `telemetry` | `operationSpans: false`, so an operation is one span, the one `@softistx/alxia-telemetry` makes |
 
 Everything else (`context`, `maskErrors`, `batching`, `csrf`, `trustedDocuments`,
 `uploads`…) goes to `createGraxia` as it is, with graxia's defaults. Its
@@ -50,15 +50,15 @@ declared, with the fix in the message: `logging`, `requestId`, `cors` and
 
 `plugins` takes graxia's plugins, in the order they run
 ([graxia's plugin guide](https://github.com/softistx/graxia/blob/develop/packages/core/docs/guide/plugins.md)).
-An Envelop plugin goes through `fromEnvelop` from `@graxia/envelop`, which is not a peer: install `@graxia/envelop` yourself to use Envelop plugins.
+An Envelop plugin goes through `fromEnvelop` from `@softistx/graxia-envelop`, which is not a peer: install `@softistx/graxia-envelop` yourself to use Envelop plugins.
 
 ```sh
-bun add @graxia/envelop @envelop/depth-limit
+bun add @softistx/graxia-envelop @envelop/depth-limit
 ```
 
 ```ts
 import { useDepthLimit } from '@envelop/depth-limit';
-import { fromEnvelop } from '@graxia/envelop';
+import { fromEnvelop } from '@softistx/graxia-envelop';
 
 graphql(app, {
 	schema,
@@ -70,7 +70,7 @@ A plugin of your own is an object with a `name` and the hooks it needs,
 typed by `definePlugin`:
 
 ```ts
-import { definePlugin } from '@graxia/core';
+import { definePlugin } from '@softistx/graxia';
 
 const slowOperations = definePlugin({
 	name: 'slow-operations',
@@ -109,10 +109,10 @@ stack — stays on the server.
 ```
 
 An error meant for the client is made with `exposedError(code, message)`
-from `@graxia/core`, which carries a stable `code` and an optional `fix`:
+from `@softistx/graxia`, which carries a stable `code` and an optional `fix`:
 
 ```ts
-import { exposedError } from '@graxia/core';
+import { exposedError } from '@softistx/graxia';
 
 const resolvers = {
 	Query: {
@@ -153,9 +153,9 @@ POST [{"query":"{ admin }"},{"query":"{ __typename }"}]
 
 `batching: true` allows 10 operations. Without it, a batch is refused with
 `400 BATCHING_DISABLED`; one over the limit is `BATCH_TOO_LARGE`. A batch is
-one request, so one log line and one span: `@alxia/logger` writes
+one request, so one log line and one span: `@softistx/alxia-logger` writes
 `operationType: 'batch'` and every name, `operationName: 'GetNotes,AddNote'`,
-and `@alxia/telemetry` names the span `batch GetNotes,AddNote`
+and `@softistx/alxia-telemetry` names the span `batch GetNotes,AddNote`
 ([endpoint guide](endpoint.md#the-operation-in-the-log-and-the-trace)).
 
 ## Subscriptions
@@ -166,7 +166,7 @@ A resolver's `subscribe` is an async iterable — an `async *` generator, or
 graxia's `createPubSub`:
 
 ```ts
-import { createPubSub, createSchema } from '@graxia/core';
+import { createPubSub, createSchema } from '@softistx/graxia';
 
 const pubsub = createPubSub<{ message: [payload: { text: string }] }>();
 
@@ -217,7 +217,7 @@ give it an event target backed by a broker, as
 [graxia's PubSub guide](https://github.com/softistx/graxia/blob/develop/packages/core/docs/guide/pubsub.md)
 describes.
 
-`@alxia/compress` leaves a `text/event-stream` alone by default, so results
+`@softistx/alxia-compress` leaves a `text/event-stream` alone by default, so results
 are sent as they are produced. A `compressible` that lets event streams in
 still sends each result at once: a streamed body is flushed as it comes.
 
@@ -228,7 +228,7 @@ a session that was revoked, a reader nobody releases. `boundedStream` wraps
 the source of a `subscribe` and declares the limits:
 
 ```ts
-import { boundedStream } from '@alxia/graphql';
+import { boundedStream } from '@softistx/alxia-graphql';
 
 declare function subscribeToTopic(topicId: string): AsyncIterable<unknown>;
 declare function toGraphQLError(e: unknown): Error;
@@ -290,12 +290,12 @@ than 12 seconds too. See
 ## CORS
 
 graxia has no CORS of its own: the endpoint is a route of the app,
-and `@alxia/cors` answers for the whole app, preflights included.
+and `@softistx/alxia-cors` answers for the whole app, preflights included.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { cors } from '@alxia/cors';
-import { graphql } from '@alxia/graphql';
+import { alxia } from '@softistx/alxia';
+import { cors } from '@softistx/alxia-cors';
+import { graphql } from '@softistx/alxia-graphql';
 
 const app = alxia()
 	.use(cors({ origin: 'https://app.example.com', credentials: true }))

@@ -6,10 +6,10 @@ supervisor whether it is alive and whether it can take traffic, and when it
 is told to stop it must finish the requests it holds, close what it opened,
 and exit 0, without a client seeing a reset.
 
-Two probes and one shutdown, all in `@alxia/core`: no package to add.
+Two probes and one shutdown, all in `@softistx/alxia`: no package to add.
 
 ```sh
-bun add @alxia/core
+bun add @softistx/alxia
 ```
 
 ## The probes
@@ -25,7 +25,7 @@ declared before it runs on the probes too.
 
 ```ts
 // file: src/app.ts
-import { alxia, health } from '@alxia/core';
+import { alxia, health } from '@softistx/alxia';
 
 // Your dependencies: a database pool, a Redis handle.
 export const database = {
@@ -43,7 +43,7 @@ export const app = alxia()
 				// A check passes when it returns or resolves; fails when it throws,
 				// rejects, returns false, or outlasts `timeout` (1 s by default).
 				database: () => database.ping(),
-				// With @alxia/redis: redis: redisCheck(handle)
+				// With @softistx/alxia-redis: redis: redisCheck(handle)
 			},
 		}),
 	)
@@ -196,7 +196,7 @@ healthy, and the check runs on each probe, a run still pending being joined.
 
 ```ts
 // file: src/live.ts
-import { alxia, health } from '@alxia/core';
+import { alxia, health } from '@softistx/alxia';
 
 const database = { ping: async () => true }; // your dependency
 
@@ -222,5 +222,5 @@ export const app = alxia().plugin(
 - [`redisCheck`](../../packages/redis/README.md) for a Redis readiness check,
   [caching and rate limiting](caching-and-rate-limiting.md)
 - [GraphQL](graphql-api.md): subscriptions end on shutdown
-- [`@alxia/core` troubleshooting](../../packages/core/docs/troubleshooting.md):
+- [`@softistx/alxia` troubleshooting](../../packages/core/docs/troubleshooting.md):
   a 503 from `/ready`, a shutdown that takes 10 seconds

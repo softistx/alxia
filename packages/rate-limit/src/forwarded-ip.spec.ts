@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { alxia, forwardedIp } from '@alxia/core';
+import { alxia, forwardedIp } from '@softistx/alxia';
 import { rateLimit } from './rate-limit';
 
 /** The proxy in front of the app, whose address the connection has. */

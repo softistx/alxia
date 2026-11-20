@@ -5,8 +5,8 @@ it, the entry it writes once the request is answered, the headers it adds
 to the response, and the `log` and `requestId` the routes after it read.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { logger } from '@alxia/logger';
+import { alxia } from '@softistx/alxia';
+import { logger } from '@softistx/alxia-logger';
 
 const app = alxia()
 	.use(logger())
@@ -192,7 +192,7 @@ interface LogEntry {
 	readonly timeToHeaders?: number;            // a streamed body's: milliseconds to its headers
 	readonly outcome?: 'completed' | 'aborted' | 'errored'; // a streamed body's
 	readonly ip?: string;
-	readonly operationName?: string;            // a GraphQL operation's, when `@alxia/graphql` served it
+	readonly operationName?: string;            // a GraphQL operation's, when `@softistx/alxia-graphql` served it
 	readonly operationType?: string;            // `query`, `mutation`, `subscription` or `batch`
 	readonly [field: string]: unknown;          // the fields given to `log`
 }
@@ -212,9 +212,9 @@ interface LogEntry {
 ### A GraphQL operation
 
 Every call to a GraphQL endpoint is one `POST /graphql`, so the line alone
-cannot tell a `GetNotes` from an `AddNote`. `@alxia/graphql` tells the
+cannot tell a `GetNotes` from an `AddNote`. `@softistx/alxia-graphql` tells the
 observers around it the operation it executes (`operationOf`, from
-`@alxia/core`: neither package imports the other), and the entry gains two
+`@softistx/alxia`: neither package imports the other), and the entry gains two
 fields; `message` is unchanged:
 
 ```json
@@ -236,7 +236,7 @@ fields; `message` is unchanged:
 ### The operations of a socket
 
 A socket's upgrade is answered before its first operation runs, so its
-line cannot name one. Each operation `@alxia/graphql` runs over `ws: true`
+line cannot name one. Each operation `@softistx/alxia-graphql` runs over `ws: true`
 gets a line of its own instead, written once it ended: a query or a
 mutation once its result is sent, a subscription once it completed, its
 client stopped it or the socket closed. The upgrade keeps its own line,
@@ -258,7 +258,7 @@ finds a connection and all it ran:
 - It has no `status`: the socket has none per operation.
 - A socket `skip` leaves out has no line, nor have its operations.
 - No configuration: `logger()` subscribes during the upgrade with core's
-  `onOperation`, and `@alxia/graphql` tells it of each operation with
+  `onOperation`, and `@softistx/alxia-graphql` tells it of each operation with
   `startOperation`; neither package imports the other. A socket route of
   your own reports its operations the same way
   ([core's plugin guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/writing-a-plugin.md)).
@@ -273,8 +273,8 @@ to the response, and `outcome` says how it ended (the schema here is Zod's,
 `bun add zod`; any Standard Schema works):
 
 ```ts
-import { alxia, eventStream, responds } from '@alxia/core';
-import { logger } from '@alxia/logger';
+import { alxia, eventStream, responds } from '@softistx/alxia';
+import { logger } from '@softistx/alxia-logger';
 import { z } from 'zod';
 
 const Tick = eventStream(z.object({ n: z.number() }));
@@ -303,7 +303,7 @@ so an event stream's generator is released) or failed. An endless event
 stream is logged once its client leaves, never before.
 
 A response with no body (a `204`, a `HEAD`, a redirect) or a body whose
-`Content-Length` header is set (`@alxia/core` sets it on every reply of
+`Content-Length` header is set (`@softistx/alxia` sets it on every reply of
 a string, JSON, a buffer or a file) is logged at once and left as it is, with no
 `timeToHeaders` and no `outcome`. Bun sends those bodies without
 JavaScript, a file with `sendfile`, and wrapping them would cost that:
@@ -321,7 +321,7 @@ return new Response(file, { headers: { 'content-length': String(file.size) } });
 ```
 
 What decides is the `Content-Length` of the response when `logger()`
-sees it on the way out. `@alxia/compress` removes it from the body it
+sees it on the way out. `@softistx/alxia-compress` removes it from the body it
 compresses: with `use(compress())` declared **before** `use(logger())`,
 a compressed JSON reply is a stream by then, and is logged with
 `timeToHeaders` and `outcome: "completed"` once sent. Declared after it,
@@ -332,7 +332,7 @@ once.
 `timeToHeaders`, not the final `duration`.
 
 A request that fails because its client hung up mid-request is logged
-with `status` 499, at `warn`: `@alxia/core` answers it so, and prints
+with `status` 499, at `warn`: `@softistx/alxia` answers it so, and prints
 nothing else. A handler that replies despite the abort is logged with its
 own status.
 
@@ -415,8 +415,8 @@ In a middleware of your own, after `logger()`, they are there, once it
 names what it reads, `defineMiddleware<LoggerContext>()`:
 
 ```ts
-import { defineMiddleware } from '@alxia/core';
-import type { LoggerContext } from '@alxia/logger';
+import { defineMiddleware } from '@softistx/alxia';
+import type { LoggerContext } from '@softistx/alxia-logger';
 
 app
 	.use(logger())
@@ -436,8 +436,8 @@ An error is a rejection through `next()`. A middleware declared **after**
 the app still answers as it would have:
 
 ```ts
-import { defineMiddleware } from '@alxia/core';
-import type { LoggerContext } from '@alxia/logger';
+import { defineMiddleware } from '@softistx/alxia';
+import type { LoggerContext } from '@softistx/alxia-logger';
 
 app
 	.use(logger())
@@ -487,8 +487,8 @@ runs on **every** request, so:
   it on the app.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { logger } from '@alxia/logger';
+import { alxia } from '@softistx/alxia';
+import { logger } from '@softistx/alxia-logger';
 
 const app = alxia()
 	.use(logger({ skip: (_, url) => url.pathname === '/health' }))
@@ -515,8 +515,8 @@ no server to listen:
 
 ```ts
 import { expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
-import { type LogEntry, logger } from '@alxia/logger';
+import { alxia } from '@softistx/alxia';
+import { type LogEntry, logger } from '@softistx/alxia-logger';
 
 const entries: LogEntry[] = [];
 const app = alxia()
@@ -555,5 +555,5 @@ expect(entries.at(-1)).toMatchObject({ path: '/ticks', outcome: 'aborted' });
 
 - [Troubleshooting](troubleshooting.md): a missing header, a missing `log`,
   an id that was not kept.
-- [`@alxia/core`'s middlewares](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/middleware.md):
+- [`@softistx/alxia`'s middlewares](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/middleware.md):
   the order a request runs through the middlewares, and `derive`.

@@ -6,7 +6,7 @@ load it from PEM or JWK, verify without the private key, and rotate it.
 Everything is the platform's Web Crypto: there is nothing else to install.
 
 ```ts
-import { createJwt } from '@alxia/jwt';
+import { createJwt } from '@softistx/alxia-jwt';
 
 // One service signs and verifies: a secret.
 const jwt = createJwt({ secret: Bun.env['JWT_SECRET']!, expiresIn: 3600 });
@@ -51,7 +51,7 @@ A string is counted in UTF-8 bytes. Generate one at random rather than
 typing it:
 
 ```ts
-import { base64url } from '@alxia/jwt';
+import { base64url } from '@softistx/alxia-jwt';
 
 console.log(base64url(crypto.getRandomValues(new Uint8Array(32)))); // put it in JWT_SECRET
 ```
@@ -81,7 +81,7 @@ algorithm you name. Each algorithm takes these parameters, for
 One pair per family, generated with Web Crypto:
 
 ```ts
-import { createJwt } from '@alxia/jwt';
+import { createJwt } from '@softistx/alxia-jwt';
 
 // ES256 (P-384 for ES384, P-521 for ES512)
 const ec = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
@@ -168,7 +168,7 @@ await Bun.write('public.pem', armour('PUBLIC KEY', await crypto.subtle.exportKey
 Strip the armour, decode the base64, and import:
 
 ```ts
-import { createJwt } from '@alxia/jwt';
+import { createJwt } from '@softistx/alxia-jwt';
 
 function pem(text: string): Uint8Array<ArrayBuffer> {
 	return new Uint8Array(Buffer.from(text.replace(/-----[A-Z ]+-----|\s/g, ''), 'base64'));
@@ -234,7 +234,7 @@ the old one on a bad signature. The result is a `Jwt`, so it goes wherever
 one does — [the bearer guard](bearer-guard.md) included:
 
 ```ts
-import { bearer, createJwt, type Jwt } from '@alxia/jwt';
+import { bearer, createJwt, type Jwt } from '@softistx/alxia-jwt';
 
 const current = createJwt({ secret: Bun.env['JWT_SECRET']!, expiresIn: 3600 });
 const previous = createJwt({ secret: Bun.env['JWT_PREVIOUS_SECRET']! });

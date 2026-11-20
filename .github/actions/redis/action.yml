@@ -7,7 +7,7 @@ runs:
     # A `services:` container leans on the runner's own Docker setup, and the
     # runners of one machine share its ports. So: a free loopback port, a name
     # unique to the run, attempt and job, and the URL exported as REDIS_URL,
-    # which @alxia/redis's and @alxia/events's specs read. Docker is a
+    # which @softistx/alxia-redis's and @softistx/alxia-events's specs read. Docker is a
     # requirement of the runners; the step says so when it is missing.
     - name: Start Redis
       shell: bash

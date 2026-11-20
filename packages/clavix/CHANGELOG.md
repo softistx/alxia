@@ -1,4 +1,6 @@
-# @alxia/clavix
+# @softistx/alxia-clavix
+
+> Released as `@alxia/clavix` up to 0.1.7; `@softistx/alxia-clavix` from 0.2.0.
 
 ## 0.1.7
 

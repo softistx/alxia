@@ -1,4 +1,6 @@
-# @alxia/rate-limit
+# @softistx/alxia-rate-limit
+
+> Released as `@alxia/rate-limit` up to 0.6.7; `@softistx/alxia-rate-limit` from 0.7.0.
 
 ## 0.6.7
 

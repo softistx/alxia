@@ -1,5 +1,5 @@
-import type { Module } from '@alxia/modules';
-import type { Tenant, TenantStore } from '@alxia/tenancy';
+import type { Module } from '@softistx/alxia-modules';
+import type { Tenant, TenantStore } from '@softistx/alxia-tenancy';
 import type { WorkOptions } from '@softistx/redis';
 import { type EmitOptions, emitEvent } from './emit';
 import type { EventEnvelope, EventInput } from './envelope';

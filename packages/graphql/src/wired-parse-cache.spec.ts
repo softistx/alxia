@@ -4,8 +4,8 @@
  * every time, and `caches` says the same in graxia's words.
  */
 import { describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
-import { createSchema, type GraxiaPlugin } from '@graxia/core';
+import { alxia } from '@softistx/alxia';
+import { createSchema, type GraxiaPlugin } from '@softistx/graxia';
 import { send } from '../test/body';
 import { graphql } from './graphql';
 

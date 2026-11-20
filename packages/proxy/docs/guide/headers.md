@@ -5,8 +5,8 @@ itself, how to add, remove or compute one on each side, and how the client's
 address and scheme reach the upstream.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { proxy } from '@alxia/proxy';
+import { alxia } from '@softistx/alxia';
+import { proxy } from '@softistx/alxia-proxy';
 
 const app = alxia().use(
 	'/api',
@@ -46,8 +46,8 @@ strip and the rebase. So an edit has the last word, and a header the proxy sets
 cannot be forged by the client.
 
 ```ts
-import { alxia, type BaseContext } from '@alxia/core';
-import { proxy } from '@alxia/proxy';
+import { alxia, type BaseContext } from '@softistx/alxia';
+import { proxy } from '@softistx/alxia-proxy';
 
 const app = alxia()
 	.use(async (_ctx, next) => next({ user: { id: 'u1' } }))
@@ -83,8 +83,8 @@ Behind `trustProxy({ secret })`, the secret header the proxy proved itself with 
 | `forwarded` | `false` | appends an RFC 7239 element: `for=203.0.113.9;host=api.example.com;proto=https` (an IPv6 address quoted: `"[::1]"`), `host` and `proto` as above |
 
 ```ts
-import { alxia } from '@alxia/core';
-import { proxy } from '@alxia/proxy';
+import { alxia } from '@softistx/alxia';
+import { proxy } from '@softistx/alxia-proxy';
 
 const app = alxia().use('/api', proxy('http://users.internal:8080', {
 	forwarded: true,

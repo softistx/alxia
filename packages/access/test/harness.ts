@@ -16,7 +16,7 @@ export const ACCOUNT_A = 'a'.repeat(24);
 
 export const viewer = (id = ACCOUNT_A) => ({ id });
 
-/** A refusal the scope itself raises, as `@alxia/tenancy` does. */
+/** A refusal the scope itself raises, as `@softistx/alxia-tenancy` does. */
 export class ScopeRefusal extends Error {
 	constructor(
 		readonly code: string,

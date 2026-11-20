@@ -121,7 +121,7 @@ describe('the document context, one per process', () => {
 	});
 
 	test('the context sits under a versioned Symbol.for key', () => {
-		const key = Symbol.for('@alxia/react-router:document-nonce@1');
+		const key = Symbol.for('@softistx/alxia-react-router:document-nonce@1');
 		expect((globalThis as Record<symbol, unknown>)[key]).toBeDefined();
 	});
 });

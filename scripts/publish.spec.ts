@@ -16,12 +16,15 @@ describe('changesets/action@v2 output', () => {
 	);
 
 	test('emits one NDJSON git-tag event per line', () => {
-		const line = changesetsGitTagEvent('@alxia/shared', '@alxia/shared@1.2.3');
+		const line = changesetsGitTagEvent(
+			'@softistx/alxia-shared',
+			'@softistx/alxia-shared@1.2.3',
+		);
 		expect(line.endsWith('\n')).toBe(true);
 		expect(JSON.parse(line)).toEqual({
 			type: 'git-tag',
-			tag: '@alxia/shared@1.2.3',
-			packageName: '@alxia/shared',
+			tag: '@softistx/alxia-shared@1.2.3',
+			packageName: '@softistx/alxia-shared',
 		});
 	});
 
@@ -29,8 +32,16 @@ describe('changesets/action@v2 output', () => {
 		const dir = await mkdtemp(join(tmpdir(), 'changesets-output-'));
 		dirs.push(dir);
 		const path = join(dir, 'output.ndjson');
-		await appendChangesetsOutput(path, '@alxia/i18n', '@alxia/i18n@1.0.3');
-		await appendChangesetsOutput(path, '@alxia/shared', '@alxia/shared@1.0.4');
+		await appendChangesetsOutput(
+			path,
+			'@softistx/alxia-i18n',
+			'@softistx/alxia-i18n@1.0.3',
+		);
+		await appendChangesetsOutput(
+			path,
+			'@softistx/alxia-shared',
+			'@softistx/alxia-shared@1.0.4',
+		);
 		const raw = await readFile(path, 'utf8');
 		const events = raw
 			.trim()
@@ -39,13 +50,13 @@ describe('changesets/action@v2 output', () => {
 		expect(events).toEqual([
 			{
 				type: 'git-tag',
-				tag: '@alxia/i18n@1.0.3',
-				packageName: '@alxia/i18n',
+				tag: '@softistx/alxia-i18n@1.0.3',
+				packageName: '@softistx/alxia-i18n',
 			},
 			{
 				type: 'git-tag',
-				tag: '@alxia/shared@1.0.4',
-				packageName: '@alxia/shared',
+				tag: '@softistx/alxia-shared@1.0.4',
+				packageName: '@softistx/alxia-shared',
 			},
 		]);
 	});
@@ -56,18 +67,18 @@ describe('readPackages', () => {
 		const pkgs = await readPackages();
 		expect(pkgs.length).toBeGreaterThan(0);
 		for (const pkg of pkgs) {
-			expect(pkg.name).toStartWith('@alxia/');
+			expect(pkg.name).toStartWith('@softistx/alxia');
 			expect(pkg.dir).toContain('/packages/');
 		}
 	});
 });
 
 describe('inDependencyOrder', () => {
-	test('publishes @alxia/create after every package its projects install', async () => {
+	test('publishes @softistx/alxia-create after every package its projects install', async () => {
 		const order = inDependencyOrder(await readPackages()).map((p) => p.name);
-		const create = order.indexOf('@alxia/create');
+		const create = order.indexOf('@softistx/alxia-create');
 		expect(create).toBeGreaterThan(-1);
-		for (const name of ['@alxia/core', '@alxia/react-router']) {
+		for (const name of ['@softistx/alxia', '@softistx/alxia-react-router']) {
 			expect(order.indexOf(name)).toBeLessThan(create);
 		}
 	});

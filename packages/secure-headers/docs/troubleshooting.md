@@ -147,8 +147,8 @@ the middleware.
 header:
 
 ```ts
-import { alxia, defineMiddleware, settle, withHeaders } from '@alxia/core';
-import { secureHeaders } from '@alxia/secure-headers';
+import { alxia, defineMiddleware, settle, withHeaders } from '@softistx/alxia';
+import { secureHeaders } from '@softistx/alxia-secure-headers';
 
 const reportOnly = defineMiddleware(async (ctx, next) =>
 	withHeaders(await settle(ctx, next()), (headers) =>
@@ -365,7 +365,7 @@ change what else they may load.
 **Fix:** write the `script-src` you want, or say where the nonce goes:
 
 ```ts
-import { NONCE, secureHeaders } from '@alxia/secure-headers';
+import { NONCE, secureHeaders } from '@softistx/alxia-secure-headers';
 
 app.use(secureHeaders({ nonce: true, contentSecurityPolicy: "default-src 'self'; script-src 'self'" }));
 app.use(secureHeaders({ nonce: true, contentSecurityPolicy: `default-src 'self' ${NONCE}` }));
@@ -402,7 +402,7 @@ browser's console.
 **Fix:**
 
 ```ts
-import { NONCE, secureHeaders } from '@alxia/secure-headers';
+import { NONCE, secureHeaders } from '@softistx/alxia-secure-headers';
 
 app.use(secureHeaders({ nonce: true, contentSecurityPolicy: `script-src 'self' ${NONCE}` }));
 ```
@@ -506,7 +506,7 @@ app.use('/sign-out', clearSiteData(['cache', 'cookies']));
 **Fix:** keep `NONCE` in the list you give, with `'strict-dynamic'` after it:
 
 ```ts
-import { NONCE, pageHeaders } from '@alxia/secure-headers';
+import { NONCE, pageHeaders } from '@softistx/alxia-secure-headers';
 
 pageHeaders({
 	https: true,
@@ -523,7 +523,7 @@ pageHeaders({
 **Fix:** add `NONCE` to the list, or give `false` to remove the directive so `script-src` governs again:
 
 ```ts
-import { NONCE, pageHeaders } from '@alxia/secure-headers';
+import { NONCE, pageHeaders } from '@softistx/alxia-secure-headers';
 
 pageHeaders({
 	https: true,
@@ -770,7 +770,7 @@ until it reads `max-age=0` from the host over HTTPS.
 A route set it on its reply or on `set.headers`, a middleware declared
 after `secureHeaders` set it on the way out, or one declared before it
 overwrote it.
-`@alxia/graphql`'s IDE sets its own `Content-Security-Policy` on purpose.
+`@softistx/alxia-graphql`'s IDE sets its own `Content-Security-Policy` on purpose.
 
 **Fix:** find what sets it on that route, and change it there:
 
@@ -821,8 +821,8 @@ own `Server` too.
 or stop that middleware adding it:
 
 ```ts
-import { alxia, defineMiddleware, settle, withHeaders } from '@alxia/core';
-import { secureHeaders } from '@alxia/secure-headers';
+import { alxia, defineMiddleware, settle, withHeaders } from '@softistx/alxia';
+import { secureHeaders } from '@softistx/alxia-secure-headers';
 
 const poweredBy = defineMiddleware(async (ctx, next) =>
 	withHeaders(await settle(ctx, next()), (headers) => headers.set('x-powered-by', 'my-app')),
@@ -876,8 +876,8 @@ nothing else: not on a route outside the group, nor declared after it.
 values on their replies:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { secureHeaders } from '@alxia/secure-headers';
+import { alxia } from '@softistx/alxia';
+import { secureHeaders } from '@softistx/alxia-secure-headers';
 
 const app = alxia()
 	.use(secureHeaders())
@@ -906,8 +906,8 @@ declared **before** it catches the error, but its reply is made outside
 the headers are set on its reply:
 
 ```ts
-import { alxia, defineMiddleware } from '@alxia/core';
-import { secureHeaders } from '@alxia/secure-headers';
+import { alxia, defineMiddleware } from '@softistx/alxia';
+import { secureHeaders } from '@softistx/alxia-secure-headers';
 
 const errors = defineMiddleware(async (_ctx, next) => {
 	try {

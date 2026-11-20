@@ -22,7 +22,7 @@ export type { Io } from './io';
 export { processIo } from './io';
 export { packageName, refusal } from './target';
 
-export const USAGE = `Usage: bun create @alxia [dir] [options]
+export const USAGE = `Usage: bunx @softistx/alxia-create [dir] [options]
 
 Writes a new alxia app in dir, which must be empty or not exist yet. Asks
 for what is not given.
@@ -30,7 +30,7 @@ for what is not given.
 Options:
   -t, --template <name>  minimal       one route and its test: try alxia in 30 seconds
                          api           spec first: openapi.yaml, generated operations, Zod
-                         graphql       a GraphQL API, schema first, on @graxia/core
+                         graphql       a GraphQL API, schema first, on @softistx/graxia
                          react-router  React Router's official template, served by alxia
   --no-install           write the files, skip bun install
   -h, --help             show this help`;

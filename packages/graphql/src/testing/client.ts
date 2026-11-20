@@ -103,7 +103,7 @@ export interface Servable {
  * Sends operations to an app's GraphQL endpoint in process, through
  * `app.fetch`: no port, no server, the whole chain (middlewares, body limit,
  * graxia's plugins) in play. Meant for specs; import it from
- * `@alxia/graphql/testing`, never from the app.
+ * `@softistx/alxia-graphql/testing`, never from the app.
  *
  * It POSTs JSON, or with `method: 'GET'` (sending the CSRF header) puts `query`, `variables`,
  * `operationName` and `extensions` in the URL. A body that is not JSON (a 413

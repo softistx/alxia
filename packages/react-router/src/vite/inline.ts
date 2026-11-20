@@ -12,8 +12,8 @@ import { fileURLToPath } from 'node:url';
  * `inlineAliases` does the same.
  */
 const INLINED = new Set([
-	'@alxia/react-router/entry',
-	'@alxia/react-router/document',
+	'@softistx/alxia-react-router/entry',
+	'@softistx/alxia-react-router/document',
 ]);
 
 /**

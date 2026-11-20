@@ -1,8 +1,9 @@
 // An app behind compression, behind exported functions whose return types
 // are inferred: a declaration build must be able to name each one through
-// `@alxia/compress` and `@alxia/core` alone (TS2883 otherwise).
-import { compress, type Encoding, negotiate } from '@alxia/compress';
-import { alxia } from '@alxia/core';
+// `@softistx/alxia-compress` and `@softistx/alxia` alone (TS2883 otherwise).
+
+import { alxia } from '@softistx/alxia';
+import { compress, type Encoding, negotiate } from '@softistx/alxia-compress';
 
 export function compressed() {
 	return alxia()

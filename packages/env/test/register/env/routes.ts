@@ -1,4 +1,4 @@
-import { defineAppMiddleware, defineRoutes } from '@alxia/core';
+import { defineAppMiddleware, defineRoutes } from '@softistx/alxia';
 
 // ctx.env, typed, in a route file that imports no app
 export const routes = defineRoutes().get('/port', ({ env, reply }) => {

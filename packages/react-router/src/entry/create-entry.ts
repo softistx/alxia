@@ -34,7 +34,7 @@ export interface EntryOptions {
 	 * middleware threw and React Router went straight to the root's error
 	 * boundary. Return what the root's loader returns, or `undefined` for
 	 * none. Default: `{ language }` from alxia's context, when a middleware
-	 * such as `@alxia/language` set one, so that an error page is written in
+	 * such as `@softistx/alxia-language` set one, so that an error page is written in
 	 * the request's language. Never replaces the data of a root loader that ran.
 	 */
 	readonly rootData?:
@@ -144,5 +144,5 @@ export function createEntry(options: EntryOptions = {}): Entry {
 
 const defaults = createEntry();
 
-/** The default entry: `export { handleRequest as default, streamTimeout } from '@alxia/react-router/entry'`. */
+/** The default entry: `export { handleRequest as default, streamTimeout } from '@softistx/alxia-react-router/entry'`. */
 export const handleRequest: HandleRequest = defaults.handleRequest;

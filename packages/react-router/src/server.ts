@@ -1,6 +1,6 @@
 /**
  * `createServer()`: the alxia server of a React Router app, as
- * `@alxia/react-router/vite` builds it. The plugin hands it React Router's
+ * `@softistx/alxia-react-router/vite` builds it. The plugin hands it React Router's
  * build, the mode and the client folder; the app's own `app/server.ts`
  * customises the rest, or is not written at all.
  */
@@ -14,7 +14,7 @@ import {
 	type ListenOptions,
 	type MaybePromise,
 	type ProxyTrust,
-} from '@alxia/core';
+} from '@softistx/alxia';
 import type { RouterContextProvider, ServerBuild } from 'react-router';
 import { declareHealth, type ServerHealth } from './health';
 import { declareClient, reactRouter } from './react-router';
@@ -42,7 +42,7 @@ export interface ServerOptions<Before extends AnyAlxia, App extends AnyAlxia> {
 	/**
 	 * A health probe, declared before everything else: before `beforeAll`,
 	 * the client's files and every middleware, so it needs no session, sets
-	 * no cookie and renders nothing: `@alxia/core`'s `health()` in text,
+	 * no cookie and renders nothing: `@softistx/alxia`'s `health()` in text,
 	 * liveness alone (no `/ready`). `GET` answers `200` `ok` as `text/plain`,
 	 * or `503` `unavailable` when `check` fails, always with
 	 * `cache-control: no-store`. A path, or `{ path, check }`.
@@ -70,7 +70,7 @@ export interface ServerOptions<Before extends AnyAlxia, App extends AnyAlxia> {
 	) => MaybePromise<void>;
 	/**
 	 * The proxies in front of the app, `trustProxy({ trusted })` from
-	 * `@alxia/core`: `alxia({ proxy })`'s option, so `ctx.ip` is the
+	 * `@softistx/alxia`: `alxia({ proxy })`'s option, so `ctx.ip` is the
 	 * client's and React Router's `request.url` the URL it asked for.
 	 */
 	readonly proxy?: ProxyTrust;
@@ -120,7 +120,7 @@ export interface ReactRouterServer<App extends AnyAlxia> {
 	create(wiring: ServerWiring): App;
 	/**
 	 * Listens with `app`, on `listen`, `PORT` and `HOST`, and shuts it down
-	 * gracefully on `SIGINT` or `SIGTERM`, as `@alxia/core`'s `listen` does:
+	 * gracefully on `SIGINT` or `SIGTERM`, as `@softistx/alxia`'s `listen` does:
 	 * the requests in flight finish within `shutdownTimeout`, its `onStop`
 	 * hooks run, and the process exits. What `bun build/server/index.js` runs.
 	 */

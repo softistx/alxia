@@ -1,4 +1,4 @@
-import { defineModule } from '@alxia/modules';
+import { defineModule } from '@softistx/alxia-modules';
 
 const notes = { kind: 'notes' } as const;
 const tags = { kind: 'tags' } as const;
@@ -33,7 +33,7 @@ export const registered = [
 	commentsModule,
 ] as const;
 
-declare module '@alxia/modules' {
+declare module '@softistx/alxia-modules' {
 	interface Register {
 		modules: typeof registered;
 	}

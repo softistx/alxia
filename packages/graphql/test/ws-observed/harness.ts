@@ -1,12 +1,12 @@
 /**
- * A real server with `@alxia/graphql` over `ws: true`, behind
- * `@alxia/logger` and `@alxia/telemetry` as asked, its log lines and its
+ * A real server with `@softistx/alxia-graphql` over `ws: true`, behind
+ * `@softistx/alxia-logger` and `@softistx/alxia-telemetry` as asked, its log lines and its
  * spans, and an in-process graphql-transport-ws client: for the `ws-observed` specs.
  */
-import { alxia } from '@alxia/core';
-import { type LogEntry, logger } from '@alxia/logger';
-import { telemetry } from '@alxia/telemetry';
-import { createSchema } from '@graxia/core';
+import { alxia } from '@softistx/alxia';
+import { type LogEntry, logger } from '@softistx/alxia-logger';
+import { telemetry } from '@softistx/alxia-telemetry';
+import { createSchema } from '@softistx/graxia';
 import {
 	createTelemetry,
 	type SpanRecord,

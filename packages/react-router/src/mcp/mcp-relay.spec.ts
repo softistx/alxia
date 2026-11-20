@@ -4,7 +4,7 @@ import {
 	MCP_RELAY_PATHS,
 	requireProxySecret,
 	trustProxy,
-} from '@alxia/core';
+} from '@softistx/alxia';
 import { mcpRelay } from './index';
 
 const secret = { header: 'x-app-proxy-secret', value: 'k3y-0f-sixteen+chars' };
@@ -87,7 +87,7 @@ describe('the relayed paths', () => {
 		);
 	});
 
-	test('they are MCP_RELAY_PATHS of @alxia/core, the list the API guards', () => {
+	test('they are MCP_RELAY_PATHS of @softistx/alxia, the list the API guards', () => {
 		expect(RELAYED.map(([, path]) => path.replace(/\?.*/, '')).sort()).toEqual(
 			[...MCP_RELAY_PATHS].sort(),
 		);

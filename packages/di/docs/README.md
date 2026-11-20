@@ -1,4 +1,4 @@
-# @alxia/di documentation
+# @softistx/alxia-di documentation
 
 The [package README](../README.md) is the short version. This folder is the
 long one. The Container, Tokens, lifetimes and Slots themselves are

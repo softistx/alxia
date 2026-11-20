@@ -1,4 +1,4 @@
-import type { Tenant, TenantStore } from '@alxia/tenancy';
+import type { Tenant, TenantStore } from '@softistx/alxia-tenancy';
 import { ConflictError } from '@softistx/mongo';
 import type { EventEnvelope } from './envelope';
 import type { Subscription } from './registry';

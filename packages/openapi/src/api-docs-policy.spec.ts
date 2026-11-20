@@ -4,7 +4,7 @@
  * configured to reach none of its own services.
  */
 import { describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { apiDocs } from './api-docs';
 
 const document = (servers?: readonly { url: string }[]) => ({

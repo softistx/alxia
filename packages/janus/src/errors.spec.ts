@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import {
 	JanusError,
 	type JanusErrorCode,

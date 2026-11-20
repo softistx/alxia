@@ -6,8 +6,8 @@ services, each option with its default, and how to close it, test it, and
 call another service from inside it.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { telemetry } from '@alxia/telemetry';
+import { alxia } from '@softistx/alxia';
+import { telemetry } from '@softistx/alxia-telemetry';
 import { consoleExporter, createLogger } from '@softistx/telemetry';
 
 const tracing = telemetry({ service: 'checkout', exporters: [consoleExporter()] });
@@ -55,7 +55,7 @@ interface Hooks {
 ```
 
 `SpanScope`, `Telemetry` and `TelemetryOptions` are `@softistx/telemetry`'s;
-`RequestContext` is `@alxia/core`'s. `telemetry()` returns a middleware:
+`RequestContext` is `@softistx/alxia`'s. `telemetry()` returns a middleware:
 pass it to `app.use`, called. A `use()` on the app runs on every request,
 so it traces them all, a 404 included, and it adds `span` and `telemetry`
 to what is declared **after** it: the middlewares and the routes. The
@@ -73,8 +73,8 @@ response the client gets, an `HttpError`'s status or a 500 included. A log writt
 and a span opened with `span()`, belong to it.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { telemetry } from '@alxia/telemetry';
+import { alxia } from '@softistx/alxia';
+import { telemetry } from '@softistx/alxia-telemetry';
 import { consoleExporter, createLogger, span } from '@softistx/telemetry';
 
 const log = createLogger('Orders');
@@ -112,7 +112,7 @@ a stream of its own, one chunk at a time:
 | the stream failed | ends then, `error`, with the stream's error as its exception |
 
 An endless event stream's span ends when its client leaves. A response
-with no body, or with a `Content-Length` header (`@alxia/core` sets it on
+with no body, or with a `Content-Length` header (`@softistx/alxia` sets it on
 every reply of a string, JSON, a buffer or a file), ends the span when it
 is handed over and is left as it is: Bun sends those bodies without
 JavaScript, a file with `sendfile`. A raw `Response` a handler or a middleware builds, even
@@ -121,7 +121,7 @@ treated as a stream, and timed to its end. An unsampled span is never
 exported, so its body is never wrapped.
 
 What decides is the `Content-Length` of the response `telemetry()` sees on
-the way out. `@alxia/compress` removes it from the body it compresses, so
+the way out. `@softistx/alxia-compress` removes it from the body it compresses, so
 with `use(compress())` declared before `use(telemetry(...))`, a compressed
 JSON reply is a stream too, and its span lasts until it has been sent.
 
@@ -151,9 +151,9 @@ unmatched request still gets its span). A
 ### A GraphQL operation
 
 Every call to a GraphQL endpoint is one `POST /graphql`: a dashboard row
-for the route holds every query and mutation of the schema. `@alxia/graphql`
+for the route holds every query and mutation of the schema. `@softistx/alxia-graphql`
 tells the observers around it the operation it executes (`operationOf`,
-from `@alxia/core`: neither package imports the other), and the span follows
+from `@softistx/alxia`: neither package imports the other), and the span follows
 OpenTelemetry's GraphQL conventions once the response is answered:
 
 | The request | The span's name | Attributes |
@@ -173,7 +173,7 @@ see below.
 
 A socket can stay open for hours, so no span lasts as long as it, as
 OpenTelemetry advises for a long-lived connection: the upgrade's span ends
-with its answer, and each operation `@alxia/graphql` runs on the socket
+with its answer, and each operation `@softistx/alxia-graphql` runs on the socket
 is a span of its own, in the upgrade's trace.
 
 | | The upgrade | Each operation |
@@ -190,7 +190,7 @@ upgrade's span rather than linked to it: its trace holds the connection's
 operations, each with its own duration. An upgrade `traced` leaves out
 has no span, nor have its operations, and an unsampled upgrade's
 operations are unsampled too. No configuration: `telemetry()` subscribes
-during the upgrade with core's `onOperation`, and `@alxia/graphql` tells
+during the upgrade with core's `onOperation`, and `@softistx/alxia-graphql` tells
 it of each operation with `startOperation`; neither imports the other.
 
 ### Its status, and the route's error
@@ -212,8 +212,8 @@ span sees only the 400 it answered. Here a middleware after `telemetry`
 turns a `RangeError` into a 400:
 
 ```ts
-import { alxia, defineMiddleware } from '@alxia/core';
-import { telemetry } from '@alxia/telemetry';
+import { alxia, defineMiddleware } from '@softistx/alxia';
+import { telemetry } from '@softistx/alxia-telemetry';
 import { consoleExporter } from '@softistx/telemetry';
 
 const app = alxia()
@@ -247,8 +247,8 @@ await app.request('/range'); // 400; the span is ok, with no exception: the midd
 | `client.address` | `CLIENT_ADDRESS` | the caller's address, as the app's `ip` option reads it | when there is one: not through `app.request`; never with `clientAddress: false` |
 | `http.route` | `HTTP_ROUTE` | `/orders/:id` | once routing matched |
 | `http.response.status_code` | `HTTP_STATUS` | `200`, a number | always |
-| `graphql.operation.name` | `GRAPHQL_NAME` | `GetNotes`; a batch's names joined by commas | behind `@alxia/graphql`, for a named operation |
-| `graphql.operation.type` | `GRAPHQL_TYPE` | `query`, `mutation` or `subscription` | behind `@alxia/graphql`, except for a batch |
+| `graphql.operation.name` | `GRAPHQL_NAME` | `GetNotes`; a batch's names joined by commas | behind `@softistx/alxia-graphql`, for a named operation |
+| `graphql.operation.type` | `GRAPHQL_TYPE` | `query`, `mutation` or `subscription` | behind `@softistx/alxia-graphql`, except for a batch |
 
 They are the names of `@nxgt/telemetry-hono`, so a span from either reads
 the same in a dashboard. One difference, on purpose: `url.scheme`,
@@ -263,7 +263,7 @@ so a port the app listens on is never reported as the public one. The constants 
 spans back, a test for one:
 
 ```ts
-import { HTTP_ROUTE, HTTP_STATUS } from '@alxia/telemetry';
+import { HTTP_ROUTE, HTTP_STATUS } from '@softistx/alxia-telemetry';
 import type { SpanRecord } from '@softistx/telemetry';
 
 function routeOf(span: SpanRecord): string {
@@ -279,8 +279,8 @@ attribute every log of a request should carry is yours to give, with
 a middleware declared after `telemetry()` covers the rest of the request:
 
 ```ts
-import { alxia, defineMiddleware } from '@alxia/core';
-import { telemetry } from '@alxia/telemetry';
+import { alxia, defineMiddleware } from '@softistx/alxia';
+import { telemetry } from '@softistx/alxia-telemetry';
 import { withAttributes } from '@softistx/telemetry';
 
 const app = alxia()
@@ -302,8 +302,8 @@ be read starts a fresh trace, as a request without one does.
 call should carry:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { telemetry } from '@alxia/telemetry';
+import { alxia } from '@softistx/alxia';
+import { telemetry } from '@softistx/alxia-telemetry';
 import { consoleExporter, span } from '@softistx/telemetry';
 
 const app = alxia()
@@ -327,8 +327,8 @@ does it for every call.
 `traceparent`, so a caller can find the trace of the request it made:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { telemetry } from '@alxia/telemetry';
+import { alxia } from '@softistx/alxia';
+import { telemetry } from '@softistx/alxia-telemetry';
 import { consoleExporter } from '@softistx/telemetry';
 
 const app = alxia()
@@ -374,7 +374,7 @@ the telemetry is installed, so a logger used outside any request — at
 start-up, in a job — finds it too.
 
 ```ts
-import { telemetry } from '@alxia/telemetry';
+import { telemetry } from '@softistx/alxia-telemetry';
 import { consoleExporter } from '@softistx/telemetry';
 
 const tracing = telemetry({
@@ -390,8 +390,8 @@ tracing.telemetry; // the Telemetry it built, to close on shutdown
 shared with a worker, or built per test.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { telemetry } from '@alxia/telemetry';
+import { alxia } from '@softistx/alxia';
+import { telemetry } from '@softistx/alxia-telemetry';
 import { consoleExporter, createTelemetry } from '@softistx/telemetry';
 
 const shared = createTelemetry('checkout', { exporters: [consoleExporter()] }).install();
@@ -437,8 +437,8 @@ the request is traced, or named `"<METHOD> <path>"`, and nothing is logged.
 ## What the routes read
 
 ```ts
-import { alxia } from '@alxia/core';
-import { telemetry } from '@alxia/telemetry';
+import { alxia } from '@softistx/alxia';
+import { telemetry } from '@softistx/alxia-telemetry';
 import { consoleExporter } from '@softistx/telemetry';
 
 const app = alxia()
@@ -466,8 +466,8 @@ not even a telemetry it built: close it in `onStop`, which `app.stop()`
 runs, and stop the app when the process is asked to end.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { telemetry } from '@alxia/telemetry';
+import { alxia } from '@softistx/alxia';
+import { telemetry } from '@softistx/alxia-telemetry';
 import { consoleExporter } from '@softistx/telemetry';
 
 const tracing = telemetry({ service: 'checkout', exporters: [consoleExporter()] });
@@ -493,8 +493,8 @@ bun add @nxgt/telemetry-otlp
 ```
 
 ```ts
-import { alxia } from '@alxia/core';
-import { telemetry } from '@alxia/telemetry';
+import { alxia } from '@softistx/alxia';
+import { telemetry } from '@softistx/alxia-telemetry';
 import { ratioSampler } from '@softistx/telemetry';
 import { otlpExporter } from '@nxgt/telemetry-otlp';
 
@@ -527,8 +527,8 @@ flushes.
 
 ```ts
 import { afterEach, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
-import { telemetry } from '@alxia/telemetry';
+import { alxia } from '@softistx/alxia';
+import { telemetry } from '@softistx/alxia-telemetry';
 import {
 	createTelemetry,
 	type Exporter,

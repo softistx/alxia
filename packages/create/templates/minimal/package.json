@@ -15,7 +15,7 @@
     "verify": "bun run check:ci && bun run typecheck && bun run test"
   },
   "dependencies": {
-    "@alxia/core": "workspace:^"
+    "@softistx/alxia": "workspace:^"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",

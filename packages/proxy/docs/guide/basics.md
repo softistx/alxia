@@ -6,8 +6,8 @@ see [Several upstreams](upstreams.md)): giving `proxy()` to
 sits among your routes.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { proxy } from '@alxia/proxy';
+import { alxia } from '@softistx/alxia';
+import { proxy } from '@softistx/alxia-proxy';
 
 const app = alxia()
 	.use('/api', proxy('http://users.internal:8080', { rewrite: '/api' }));
@@ -18,7 +18,7 @@ app.listen({ port: 3000 });
 `GET /api/users?page=2` reaches `http://users.internal:8080/users?page=2`: the
 method, the headers, the body and the query string go as they came, and the
 upstream's response comes back as it was. Install with
-`bun add @alxia/proxy @alxia/core`.
+`bun add @softistx/alxia-proxy @softistx/alxia`.
 
 ```ts no-check
 function proxy<Ctx = unknown>(target: string | URL, options?: ProxyOptions<Ctx>): ProxyMiddleware<Ctx>;
@@ -57,8 +57,8 @@ middlewares declared before it, and never calls `next`.
 - A request no route matches runs every `use()`, so the proxy answers it.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { proxy } from '@alxia/proxy';
+import { alxia } from '@softistx/alxia';
+import { proxy } from '@softistx/alxia-proxy';
 
 const app = alxia()
 	.get('/api/health', ({ reply }) => reply(200, { ok: true }))   // local
@@ -74,8 +74,8 @@ handler: what runs first is the chain in force, the `use()` middlewares
 declared before it.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { proxy } from '@alxia/proxy';
+import { alxia } from '@softistx/alxia';
+import { proxy } from '@softistx/alxia-proxy';
 
 const app = alxia()
 	.all('/api/*', proxy('http://users.internal:8080', { rewrite: '/api' }))
@@ -109,8 +109,8 @@ The proxy is also a route middleware, for one route, with that route's own
 options; its handler is never reached:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { proxy } from '@alxia/proxy';
+import { alxia } from '@softistx/alxia';
+import { proxy } from '@softistx/alxia-proxy';
 
 const app = alxia().post(
 	'/upload',
@@ -141,8 +141,8 @@ A callback reads `ProxyContext<Ctx>`: the request, `url`, `server`, `ip`,
 annotated parameter, or given as a type argument:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { proxy } from '@alxia/proxy';
+import { alxia } from '@softistx/alxia';
+import { proxy } from '@softistx/alxia-proxy';
 
 const tenant = proxy<{ tenant: string }>('http://api.internal', {
 	headers: { request: (headers, ctx) => headers.set('x-tenant', ctx.tenant) },
@@ -155,7 +155,7 @@ alxia().use(async (_ctx, next) => next({ tenant: 'acme' })).use(tenant); // comp
 ## Spec-first apps
 
 `proxy()` given to `use()` and `proxy.mount()` declare no route. A proxy given to a
-route is one, `all('/api/*', proxy(url))` as `ALL /api/*`: `@alxia/openapi`'s
+route is one, `all('/api/*', proxy(url))` as `ALL /api/*`: `@softistx/alxia-openapi`'s
 `matchesSpec` ignores routes that are not in the spec by default, and
 reports them under `strict: true`. An `all` route serves no operation of the
 document: an operation under its path needs a route of its own.

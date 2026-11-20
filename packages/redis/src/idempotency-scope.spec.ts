@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { useRedis } from '../test/server';
 import { type IdempotencyOptions, idempotency } from './idempotency';
 

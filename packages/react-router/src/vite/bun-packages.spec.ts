@@ -40,7 +40,7 @@ async function addBunPackages(root: string) {
 	// A server importing both, and Bun's own modules.
 	await Bun.write(
 		join(root, 'app', 'server.ts'),
-		`import { createServer } from '@alxia/react-router';
+		`import { createServer } from '@softistx/alxia-react-router';
 import { file } from 'bun';
 import { Database } from 'bun:sqlite';
 import { variant as external } from 'bun-external';
@@ -65,8 +65,8 @@ export default createServer({
 	);
 	return configFile(root, 'bun', (source) =>
 		source.replace(
-			"ssr: { external: ['@alxia/react-router', '@alxia/core'] }",
-			"ssr: { external: ['@alxia/react-router', '@alxia/core', 'bun-external'] }",
+			"ssr: { external: ['@softistx/alxia-react-router', '@softistx/alxia'] }",
+			"ssr: { external: ['@softistx/alxia-react-router', '@softistx/alxia', 'bun-external'] }",
 		),
 	);
 }

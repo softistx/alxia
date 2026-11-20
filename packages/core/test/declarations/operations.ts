@@ -1,7 +1,7 @@
 // What an observer reads of the operation a request ran, behind exported
 // functions whose return types are inferred: a declaration build must be
-// able to name them through `@alxia/core` alone (TS2883 otherwise).
-import { alxia, operationOf, reportOperation } from '@alxia/core';
+// able to name them through `@softistx/alxia` alone (TS2883 otherwise).
+import { alxia, operationOf, reportOperation } from '@softistx/alxia';
 
 export function operationObserved() {
 	return alxia()

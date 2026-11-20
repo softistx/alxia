@@ -5,11 +5,11 @@ need a particular role. You want the user typed in every handler that needs
 one, a 401 before the body is read, and a middleware that reads the app's
 context without importing the app.
 
-This recipe does it with a bearer token ([`@alxia/jwt`](../../packages/jwt))
-and then with a cookie session ([`@alxia/janus`](../../packages/janus)).
+This recipe does it with a bearer token ([`@softistx/alxia-jwt`](../../packages/jwt))
+and then with a cookie session ([`@softistx/alxia-janus`](../../packages/janus)).
 
 ```sh
-bun add @alxia/core @alxia/jwt zod
+bun add @softistx/alxia @softistx/alxia-jwt zod
 ```
 
 ## A bearer token
@@ -19,7 +19,7 @@ token is built once.
 
 ```ts
 // file: src/jwt.ts
-import { createJwt } from '@alxia/jwt';
+import { createJwt } from '@softistx/alxia-jwt';
 
 // A secret holds at least 32 bytes: createJwt refuses a short one at startup.
 export const jwt = createJwt({
@@ -33,7 +33,7 @@ of routes or a middleware reads its context with no import of the app:
 
 ```ts
 // file: src/context.ts
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 
 export interface Account {
 	readonly id: string;
@@ -49,7 +49,7 @@ const users = new Map<string, Account>([
 export const base = alxia().decorate({ users });
 
 // Register the base, never the app: the app mounts the files that read it.
-declare module '@alxia/core' {
+declare module '@softistx/alxia' {
 	interface Register {
 		context: typeof base;
 	}
@@ -62,7 +62,7 @@ must give it.
 
 ```ts
 // file: src/login.ts
-import { defineRoutes, responds, validate } from '@alxia/core';
+import { defineRoutes, responds, validate } from '@softistx/alxia';
 import { z } from 'zod';
 import { jwt } from './jwt';
 
@@ -93,8 +93,8 @@ without the guard before it does not compile.
 
 ```ts
 // file: src/auth.ts
-import { defineMiddleware } from '@alxia/core';
-import { bearer } from '@alxia/jwt';
+import { defineMiddleware } from '@softistx/alxia';
+import { bearer } from '@softistx/alxia-jwt';
 import { z } from 'zod';
 import { jwt } from './jwt';
 
@@ -117,7 +117,7 @@ reply(403, …)`, as above.
 
 ```ts
 // file: src/app.ts
-import { responds } from '@alxia/core';
+import { responds } from '@softistx/alxia';
 import { z } from 'zod';
 import { authenticated, requireRole } from './auth';
 import { base } from './context';
@@ -190,7 +190,7 @@ signed with a public key. The guard and the routes behind it do not change.
 
 ```ts
 // file: src/idp-auth.ts
-import { bearer, createJwt } from '@alxia/jwt';
+import { bearer, createJwt } from '@softistx/alxia-jwt';
 import { z } from 'zod';
 
 // `discovery` reads the keys' URL from the issuer's OpenID configuration,
@@ -210,20 +210,20 @@ in [Verifying tokens from an identity provider](../../packages/jwt/docs/guide/jw
 
 ## A cookie session with janus
 
-When the browser holds the session, [`@alxia/janus`](../../packages/janus)
+When the browser holds the session, [`@softistx/alxia-janus`](../../packages/janus)
 keeps the user, the cookie and its renewal. `janusErrors()` answers janus's
 refusals (a taken login, a store that is down) with their status and a safe
 body, so it goes first; `session()` follows. Sign-in stays on the janus
 instance, and `auth.send` sets the cookie.
 
 ```sh
-bun add @alxia/janus @softistx/janus
+bun add @softistx/alxia-janus @softistx/janus
 ```
 
 ```ts
 // file: src/session-app.ts
-import { alxia, validate } from '@alxia/core';
-import { janusErrors, session } from '@alxia/janus';
+import { alxia, validate } from '@softistx/alxia';
+import { janusErrors, session } from '@softistx/alxia-janus';
 import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 import { z } from 'zod';
 

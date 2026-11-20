@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
-import { matchesSpec } from '@alxia/openapi';
-import { isReactRouterRoute, reactRouter } from '@alxia/react-router';
+import { alxia } from '@softistx/alxia';
+import { matchesSpec } from '@softistx/alxia-openapi';
+import { isReactRouterRoute, reactRouter } from '@softistx/alxia-react-router';
 import { makeBase } from '../fixture/base';
 import { browser, CLIENT } from '../test/fixture';
 import { build, loadBuild, served } from '../test/react-router-helpers';

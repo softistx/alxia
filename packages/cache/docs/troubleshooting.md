@@ -1,7 +1,7 @@
 # Troubleshooting
 
 Each entry is headed by the text you see: a TypeScript error, or an
-exception in the log. `@alxia/cache` throws nothing of its own; most of what
+exception in the log. `@softistx/alxia-cache` throws nothing of its own; most of what
 goes wrong prints nothing at all, and is under [Traps](#traps), by symptom.
 
 **Types**
@@ -84,7 +84,7 @@ alxia()
 ### `Property '…' does not exist on type 'CacheControls'`
 
 **When:** a route reads from `ctx.cache` something other than `tag` or
-`skip` — most often `@alxia/redis`'s typed caches, which `redis()` puts in
+`skip` — most often `@softistx/alxia-redis`'s typed caches, which `redis()` puts in
 the context as `caches`.
 
 ```text

@@ -61,19 +61,19 @@ describe('a fragment imports what its package declares', () => {
 	test('the names are read, `type` and `as` dropped', () => {
 		expect(
 			importsOf(
-				"import { alxia, type Empty, validate as v } from '@alxia/core';\nimport x, { y } from '@alxia/zod';",
+				"import { alxia, type Empty, validate as v } from '@softistx/alxia';\nimport x, { y } from '@softistx/alxia-zod';",
 			),
 		).toEqual(
 			new Map([
-				['@alxia/core', ['alxia', 'Empty', 'validate']],
-				['@alxia/zod', ['y']],
+				['@softistx/alxia', ['alxia', 'Empty', 'validate']],
+				['@softistx/alxia-zod', ['y']],
 			]),
 		);
 	});
 
 	test('a name no built package declares is refused', () => {
 		const snippet = fragment(
-			"import { alxia, notAnExportOfCore } from '@alxia/core';",
+			"import { alxia, notAnExportOfCore } from '@softistx/alxia';",
 		);
 		if (snippet === undefined) throw new Error('no snippet');
 		const problems = fragmentProblems('doc.md', snippet);

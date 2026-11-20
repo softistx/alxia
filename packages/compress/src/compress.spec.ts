@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { brotliDecompressSync, gunzipSync } from 'node:zlib';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { compress, negotiate } from './compress';
 
 const big = 'alxia '.repeat(1000);

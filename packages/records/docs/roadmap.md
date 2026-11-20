@@ -1,11 +1,11 @@
 # Roadmap
 
-What `@alxia/records` gives an app, and what is coming. This page is a
+What `@softistx/alxia-records` gives an app, and what is coming. This page is a
 direction, not a commitment.
 
 ## Now
 
-Nothing in progress.
+- **Moving to the `@softistx` scope.** The package is now `@softistx/alxia-records` (it was `@alxia/records`). Same code and API; replace the dependency and the imports ([migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md)). The old name is deprecated.
 
 ## Next
 

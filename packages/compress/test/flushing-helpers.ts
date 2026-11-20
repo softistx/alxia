@@ -6,7 +6,7 @@ import {
 	inflateSync,
 	zstdDecompressSync,
 } from 'node:zlib';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { compress, type Encoding } from '../src/compress';
 
 export const encoder = new TextEncoder();

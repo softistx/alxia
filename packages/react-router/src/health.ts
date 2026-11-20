@@ -1,8 +1,8 @@
 /**
  * `createServer({ health })`: the liveness probe, declared first. It is
- * `@alxia/core`'s `health()` mounted alone, in text.
+ * `@softistx/alxia`'s `health()` mounted alone, in text.
  */
-import { type AnyAlxia, health, type MaybePromise } from '@alxia/core';
+import { type AnyAlxia, health, type MaybePromise } from '@softistx/alxia';
 
 /** `createServer({ health })` in its long form. */
 export interface ServerHealth {

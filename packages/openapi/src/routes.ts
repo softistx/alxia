@@ -5,7 +5,7 @@ import {
 	type RouteOperation,
 	type RoutePath,
 	shapeOf,
-} from '@alxia/core';
+} from '@softistx/alxia';
 import { isApiDocsRoute } from './api-docs';
 
 /**
@@ -35,7 +35,7 @@ export interface MatchesSpecOptions extends ImplementedOptions {
 	/**
 	 * A route no operation has to declare: left out of `extra`, and of the
 	 * failure under `strict`. The routes of
-	 * `apiDocs()` and the probes of `@alxia/core`'s `health()` are left out
+	 * `apiDocs()` and the probes of `@softistx/alxia`'s `health()` are left out
 	 * already.
 	 */
 	readonly exclude?: (route: RouteDefinition) => boolean;

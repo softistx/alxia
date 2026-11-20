@@ -1,4 +1,6 @@
-# @alxia/core
+# @softistx/alxia
+
+> Moved from `@alxia/core`: see the [migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md).
 
 An HTTP framework for [Bun](https://bun.sh), type-safe from the request to
 the reply, with **no dependency**. Each route declares what it
@@ -13,7 +15,7 @@ and so are the server's routes — the examples use
 [`@nxgt/openapi-codegen`](https://www.npmjs.com/package/@nxgt/openapi-codegen),
 whose `alxia` option writes each operation for `route()`. The operation's
 schemas check every request and reply at run time, and
-[`@alxia/openapi`](https://www.npmjs.com/package/@alxia/openapi)'s
+[`@softistx/alxia-openapi`](https://www.npmjs.com/package/@softistx/alxia-openapi)'s
 `matchesSpec` checks, in a test, that the app routes the document's
 operations (and, under `strict: true`, nothing else)
 ([upgrading](https://github.com/softistx/alxia/blob/develop/packages/core/docs/upgrading.md#alxia-is-openapi-spec-first)).
@@ -21,37 +23,37 @@ operations (and, under `strict: true`, nothing else)
 ## Getting started
 
 ```sh
-bun create @alxia my-app
+bunx @softistx/alxia-create my-app
 ```
 
 writes a new app from a template — `minimal` (the default), `api` (OpenAPI spec
 first), `graphql` or `react-router` — installs it, and prints `cd my-app` and
-`bun dev` ([`@alxia/create`](https://www.npmjs.com/package/@alxia/create)).
+`bun dev` ([`@softistx/alxia-create`](https://www.npmjs.com/package/@softistx/alxia-create)).
 [Start in 5 minutes](https://github.com/softistx/alxia/blob/develop/docs/start.md)
 walks through it. Into an existing project:
 
 ```sh
-bun add @alxia/core
+bun add @softistx/alxia
 bun add -d typescript
 ```
 
 Everything else is a package of its own, to take or leave:
-[`@alxia/zod`](https://www.npmjs.com/package/@alxia/zod),
-[`@alxia/openapi`](https://www.npmjs.com/package/@alxia/openapi),
-[`@alxia/graphql`](https://www.npmjs.com/package/@alxia/graphql),
-[`@alxia/cors`](https://www.npmjs.com/package/@alxia/cors),
-[`@alxia/secure-headers`](https://www.npmjs.com/package/@alxia/secure-headers),
-[`@alxia/rate-limit`](https://www.npmjs.com/package/@alxia/rate-limit),
-[`@alxia/compress`](https://www.npmjs.com/package/@alxia/compress),
-[`@alxia/jwt`](https://www.npmjs.com/package/@alxia/jwt),
-[`@alxia/logger`](https://www.npmjs.com/package/@alxia/logger),
-[`@alxia/env`](https://www.npmjs.com/package/@alxia/env).
+[`@softistx/alxia-zod`](https://www.npmjs.com/package/@softistx/alxia-zod),
+[`@softistx/alxia-openapi`](https://www.npmjs.com/package/@softistx/alxia-openapi),
+[`@softistx/alxia-graphql`](https://www.npmjs.com/package/@softistx/alxia-graphql),
+[`@softistx/alxia-cors`](https://www.npmjs.com/package/@softistx/alxia-cors),
+[`@softistx/alxia-secure-headers`](https://www.npmjs.com/package/@softistx/alxia-secure-headers),
+[`@softistx/alxia-rate-limit`](https://www.npmjs.com/package/@softistx/alxia-rate-limit),
+[`@softistx/alxia-compress`](https://www.npmjs.com/package/@softistx/alxia-compress),
+[`@softistx/alxia-jwt`](https://www.npmjs.com/package/@softistx/alxia-jwt),
+[`@softistx/alxia-logger`](https://www.npmjs.com/package/@softistx/alxia-logger),
+[`@softistx/alxia-env`](https://www.npmjs.com/package/@softistx/alxia-env).
 
 ## A first app
 
 ```ts
-import { alxia, defineMiddleware, responds, validate } from '@alxia/core';
-import { zq } from '@alxia/zod';
+import { alxia, defineMiddleware, responds, validate } from '@softistx/alxia';
+import { zq } from '@softistx/alxia-zod';
 import { z } from 'zod';
 
 const User = z.object({ id: z.number(), name: z.string() });
@@ -113,7 +115,7 @@ can run around it. `validate` and `responds` are middlewares too, and stand
 where they are given:
 
 ```ts
-import { alxia, defineMiddleware, responds, validate } from '@alxia/core';
+import { alxia, defineMiddleware, responds, validate } from '@softistx/alxia';
 import { z } from 'zod';
 
 const Post = z.object({ title: z.string().min(1) });
@@ -193,7 +195,7 @@ syntax of a route's, and they may add nothing to the context: to add to a
 subtree's, `use` them in a group.
 
 ```ts
-import { alxia, defineMiddleware } from '@alxia/core';
+import { alxia, defineMiddleware } from '@softistx/alxia';
 
 const admin = defineMiddleware(({ request, reply }, next) =>
 	request.headers.has('x-admin') ? next() : reply(403, { error: 'forbidden' as const }),
@@ -275,7 +277,7 @@ a logger, a header on every response, the error's included — settles
 `next()` with `settle`:
 
 ```ts
-import { defineMiddleware, settle } from '@alxia/core';
+import { defineMiddleware, settle } from '@softistx/alxia';
 
 const poweredBy = defineMiddleware(async (ctx, next) => {
 	const response = await settle(ctx, next());
@@ -318,7 +320,7 @@ or `{ kind: 'body_limit', limit }` for a body past its limit — and is
 problem, sent as `application/problem+json`, its extension members typed:
 
 ```ts
-import { alxia, defineMiddleware, problem, refusalOf, validate } from '@alxia/core';
+import { alxia, defineMiddleware, problem, refusalOf, validate } from '@softistx/alxia';
 import { z } from 'zod';
 
 const JmapRequest = z.object({ using: z.array(z.string()), methodCalls: z.array(z.unknown()) });
@@ -394,7 +396,7 @@ Without a secret (development), leave the option out:
 To serve some paths to the proxy alone (an app's own backend-for-frontend relaying an MCP server, say), refuse the requests that lack the same secret:
 
 ```ts
-import { alxia, forwardedIp, MCP_RELAY_PATHS, requireProxySecret } from '@alxia/core';
+import { alxia, forwardedIp, MCP_RELAY_PATHS, requireProxySecret } from '@softistx/alxia';
 
 const secret = { header: 'x-proxy-secret', value: env.PROXY_SECRET };
 
@@ -413,7 +415,7 @@ scheme and host as your proxy said them, from a trusted connection alone;
 ([Behind a proxy](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/serving.md#behind-a-proxy-proxy)):
 
 ```ts
-import { alxia, originalUrl, trustProxy } from '@alxia/core';
+import { alxia, originalUrl, trustProxy } from '@softistx/alxia';
 
 alxia({ proxy: trustProxy({ trusted: ['10.0.0.0/8'], untrusted: 'refuse' }) }).get('/where', (ctx) =>
 	ctx.reply(200, { ip: ctx.ip ?? null, url: originalUrl(ctx).href }), // https://example.com/where
@@ -426,7 +428,7 @@ and `cloudflareRangesFetched` the day it was copied
 ([Behind Cloudflare](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/serving.md#behind-cloudflare-and-a-reverse-proxy)):
 
 ```ts
-import { alxia, cloudflareRanges, trustProxy } from '@alxia/core';
+import { alxia, cloudflareRanges, trustProxy } from '@softistx/alxia';
 
 alxia({ proxy: trustProxy({ trusted: [...cloudflareRanges, '172.16.0.0/12'] }) }); // + your reverse proxy's network
 ```
@@ -442,7 +444,7 @@ an IP address or a CIDR range (IPv4 or IPv6), and on a range that trusts every
 address (`0.0.0.0/0`, `::/0`):
 
 ```ts
-import { alxia, parseTrustedProxies, trustProxy } from '@alxia/core';
+import { alxia, parseTrustedProxies, trustProxy } from '@softistx/alxia';
 
 const trusted = parseTrustedProxies(Bun.env.TRUSTED_PROXIES); // 'cloudflare,172.16.0.0/12'
 alxia({ ...(trusted.length > 0 && { proxy: trustProxy({ trusted }) }) });
@@ -468,7 +470,7 @@ alxia({
 Where an address cannot name your proxy, have it prove itself with a secret
 header: `trustProxy({ trusted: 1, secret: { header: 'x-app-proxy-secret', value: env.PROXY_SECRET }, untrusted: 'refuse' })`
 (one hop: a BFF that writes a fresh `X-Forwarded-For`) believes the forwarding
-headers only when the secret is right, and `@alxia/proxy` never forwards it
+headers only when the secret is right, and `@softistx/alxia-proxy` never forwards it
 ([Trusting a proxy by secret](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/serving.md#trusting-a-proxy-by-secret)).
 Each proxy in front of the app that appends to `X-Forwarded-For` adds one hop: with a platform's load balancer between the BFF and the app, say, count `trusted: 2`.
 
@@ -495,7 +497,7 @@ app.query(
 own for: a `GET` beside it still goes to the `get` route, a `HEAD` to the
 `GET` first, and the path never answers 405. It is listed in `app.routes`
 as `ALL`. Its last argument may be a middleware that answers, as
-`@alxia/proxy`'s `proxy(url)`, in place of a handler:
+`@softistx/alxia-proxy`'s `proxy(url)`, in place of a handler:
 `app.all('/api/*', proxy('http://users.internal:8080'))`
 ([Every method: `all`](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/routes.md#every-method-all)).
 
@@ -666,7 +668,7 @@ app's middlewares.
 ## Server-sent events
 
 ```ts
-import { eventStream, responds } from '@alxia/core';
+import { eventStream, responds } from '@softistx/alxia';
 
 app.get('/ticks', responds({ 200: eventStream(Tick) }), ({ reply }) =>
 	reply(200, (async function* () {
@@ -837,7 +839,7 @@ A plugin that reads what an earlier one added names it with `definePlugin`,
 and an app that does not give it cannot mount it:
 
 ```ts
-import { alxia, definePlugin } from '@alxia/core';
+import { alxia, definePlugin } from '@softistx/alxia';
 
 const tenants = new Map<string, { name: string }>();
 const auth = alxia().derive(({ request, reply }) => {
@@ -860,7 +862,7 @@ reads it with no import of the app:
 
 ```ts
 // src/context.ts — the base: what every route reads
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 
 export const base = alxia()
 	.decorate({ db })
@@ -869,20 +871,20 @@ export const base = alxia()
 		return user ? { user } : reply(401, { error: 'unauthorized' as const });
 	});
 
-declare module '@alxia/core' {
+declare module '@softistx/alxia' {
 	interface Register {
 		context: typeof base;
 	}
 }
 
-// src/routes/todos.ts — imports @alxia/core, not the app
-import { defineRoutes } from '@alxia/core';
+// src/routes/todos.ts — imports @softistx/alxia, not the app
+import { defineRoutes } from '@softistx/alxia';
 
 export const todos = defineRoutes('/todos')
 	.get('/', ({ db, user, reply }) => reply(200, db.todos.of(user.id)));
 
 // src/app.ts
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { base } from './context';
 import { todos } from './routes/todos';
 
@@ -902,7 +904,7 @@ middleware does: write the middlewares the registered base is itself built
 with that way.
 
 ```ts
-import { defineAppMiddleware } from '@alxia/core';
+import { defineAppMiddleware } from '@softistx/alxia';
 
 // src/audit.ts: db and user typed from the registered base, no import of the app
 export const audit = defineAppMiddleware(async ({ db, user }, next) => {
@@ -928,7 +930,7 @@ A tool that reads `app.routes` — a route check, a document — finds a path
 as the core declares and matches it with `joinPath` and `shapeOf`:
 
 ```ts
-import { joinPath, shapeOf } from '@alxia/core';
+import { joinPath, shapeOf } from '@softistx/alxia';
 
 joinPath('/api', '/pets/:petId');                    // '/api/pets/:petId'
 joinPath('/api', '/');                               // '/api'
@@ -948,7 +950,7 @@ refused request's 400, a 413, a 500, the router's 404, 405 and 426 — is a
 `instance`:
 
 ```ts
-import { alxia, HttpError } from '@alxia/core';
+import { alxia, HttpError } from '@softistx/alxia';
 
 const app = alxia({ errors: 'problem' }).get('/users/:id', ({ params }) => {
 	throw new HttpError(404, { error: 'no_user' }, { detail: `No user ${params.id}` });
@@ -960,7 +962,7 @@ const app = alxia({ errors: 'problem' }).get('/users/:id', ({ params }) => {
 
 An `HttpError` takes `type`, `title`, `detail` and `extensions`;
 `errorFormat(ctx)` and `problemOf(ctx, init)` let a middleware answer its
-own errors in the app's format, as `@alxia/jwt` and `@alxia/janus` do. A
+own errors in the app's format, as `@softistx/alxia-jwt` and `@softistx/alxia-janus` do. A
 GraphQL error stays GraphQL's, inside a 200. The `Problem` schema for the
 OpenAPI document, and the `validationErrors` setting of a generated
 client:
@@ -980,8 +982,8 @@ process with other listeners for the signal is left to them to exit.
 once per `listen`.
 
 ```ts
-import { alxia, health } from '@alxia/core';
-import { bearer } from '@alxia/jwt';
+import { alxia, health } from '@softistx/alxia';
+import { bearer } from '@softistx/alxia-jwt';
 
 const app = alxia()
 	.plugin(health({ checks: { redis: () => redis.ping(), db: () => sql`select 1` } }))
@@ -1012,7 +1014,7 @@ check with its status and duration, follows the serving app's dev switch:
 shown in dev, hidden elsewhere, since a probe is often reachable from
 outside. `shutdownSignal(ctx)` ends a long
 response when the shutdown starts; streams of events end by themselves.
-`@alxia/openapi`'s `matchesSpec` leaves the probes out by itself:
+`@softistx/alxia-openapi`'s `matchesSpec` leaves the probes out by itself:
 [Health and shutdown](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/health-and-shutdown.md).
 
 ## Development
@@ -1024,9 +1026,9 @@ page to a browser, its `stack` to any other client. Outside dev, each is
 off and costs nothing.
 
 ```ts
-import { alxia, defineMiddleware } from '@alxia/core';
-import { cors } from '@alxia/cors';
-import { logger } from '@alxia/logger';
+import { alxia, defineMiddleware } from '@softistx/alxia';
+import { cors } from '@softistx/alxia-cors';
+import { logger } from '@softistx/alxia-logger';
 
 const todos = new Map([['7', { id: '7', title: 'Write the docs' }]]);
 const auth = defineMiddleware((_ctx, next) => next({ user: 'ada' }));
@@ -1049,7 +1051,7 @@ app.listen(3000);
 
 `listen({ onListen })` is told the URL, the routes and the table in every
 mode, in place of the print. The page loads nothing and brings its own
-Content-Security-Policy, which `@alxia/secure-headers` keeps; a GraphQL
+Content-Security-Policy, which `@softistx/alxia-secure-headers` keeps; a GraphQL
 error stays in the GraphQL response's `errors[]`. Declared on any mode: a factory given
 uncalled throws (`use(): argument 1 looks like a factory (cors): call it,
 use(cors())`) — mark your own with `markFactory(fn)` — and `compose(...)`
@@ -1064,7 +1066,7 @@ tenant's day, not the server's. Both read the zone's offset from `Intl`, so a da
 clock change is handled.
 
 ```ts
-import { dayIn, startOfDayIn } from '@alxia/core';
+import { dayIn, startOfDayIn } from '@softistx/alxia';
 
 const now = new Date('2026-03-08T20:00:00Z');
 dayIn('Pacific/Auckland', now); // '2026-03-09'
@@ -1077,11 +1079,11 @@ An unknown zone throws a `RangeError`. More in the [guide](https://github.com/so
 
 | export | |
 | --- | --- |
-| `forwardedIp({ header?, trusted, canonical?, secret? })`, `ForwardedIpSecret`, `ForwardedIpOptions`, `TrustedProxies` | the `ip` option for an app behind proxies: the client from `X-Forwarded-For` or `Forwarded`, read from the right past `trusted` hops or CIDR ranges, never the first entry the client writes; the connection's address when the header does not name it; canonical unless `canonical: false`; with `secret: { header, value }` the header is believed only when the proxy sends that shared secret (SHA-256 digests, `timingSafeEqual`), the connection's address otherwise, never forwarded upstream by `@alxia/proxy`; `value` is required and validated like `trustProxy`'s |
+| `forwardedIp({ header?, trusted, canonical?, secret? })`, `ForwardedIpSecret`, `ForwardedIpOptions`, `TrustedProxies` | the `ip` option for an app behind proxies: the client from `X-Forwarded-For` or `Forwarded`, read from the right past `trusted` hops or CIDR ranges, never the first entry the client writes; the connection's address when the header does not name it; canonical unless `canonical: false`; with `secret: { header, value }` the header is believed only when the proxy sends that shared secret (SHA-256 digests, `timingSafeEqual`), the connection's address otherwise, never forwarded upstream by `@softistx/alxia-proxy`; `value` is required and validated like `trustProxy`'s |
 | `requireProxySecret({ paths, secret })`, `RequireProxySecretOptions`, `RequireProxySecretMiddleware` | a `use()` middleware: a request to one of `paths` (each covers itself and what is under it) without `secret.header` set to `secret.value` (or one of a list) answers 403 `{ error: 'proxy_secret_required' }`, a problem under `errors: 'problem'`; other paths go on; `secret` is validated at declaration like `trustProxy`'s |
 | `MCP_RELAY_PATHS`, `McpRelayPath`, `OAUTH_LIMITED_PATHS`, `OAuthLimitedPath` | the paths a UI host relays to its API for an MCP client (`/mcp`, four OAuth endpoints, two well-known documents), and the four OAuth endpoints a reverse proxy rate-limits (`/oauth/consent` is not one) |
 | `trustProxy({ trusted, secret?, header?, untrusted?, allow?, refusal?, canonical? })`, `proxySecretHeader(ctx)`, `ProxySecret`, `TrustProxyOptions`, `StrictProxyOptions`, `SecretStrictProxyOptions`, `ProxyAllow`, `ProxyTrust`, `Forwarded`, `ProxyRefusal`, `ProxyRefusalAnswer`, `RefusedRequest`, `Origin` | the `proxy` option: the proxies in front of the app, declared once, for `ctx.ip` and the scheme, host and port (`X-Forwarded-Port`) the client asked for, read from a trusted connection alone and checked (`http`/`https`, a bare `host[:port]`); `untrusted: 'refuse'` answers 403 to forwarding headers from any other connection, `'refuse-all'` (`StrictProxyOptions`) to every request from one but what `allow` (CIDR ranges or a `(request, peer) => boolean`) lets through; `refusal` (`ProxyRefusalAnswer`, given a `RefusedRequest`) answers that 403 as the app says, a `Response` that stays a 403 |
-| `describeDevice(ua, { separator?, fallback? }?)`, `deviceKind(ua)`, `parseDevice(ua)`, `DeviceKind`, `ParsedDevice`, `DescribeDeviceOptions` | a User-Agent as words a person reads, `'Chrome on macOS'`: browser (Edge, Opera, Firefox, Chrome, Safari, checked in that order) and system (Windows, iOS, Android, macOS, ChromeOS, Linux); the one known when only one is; `null` for an empty or `null` agent; the first 40 characters of an unknown one, or `fallback` when given; `separator` replaces the English ` on ` (`' sur '`); `deviceKind` is `'phone'`, `'tablet'` or `'computer'` (`null` when the agent names no system), `parseDevice` gives `{ browser, system, kind }`. All of them are also exported from `@alxia/core/device`, which imports no Node module and is safe in a browser bundle |
+| `describeDevice(ua, { separator?, fallback? }?)`, `deviceKind(ua)`, `parseDevice(ua)`, `DeviceKind`, `ParsedDevice`, `DescribeDeviceOptions` | a User-Agent as words a person reads, `'Chrome on macOS'`: browser (Edge, Opera, Firefox, Chrome, Safari, checked in that order) and system (Windows, iOS, Android, macOS, ChromeOS, Linux); the one known when only one is; `null` for an empty or `null` agent; the first 40 characters of an unknown one, or `fallback` when given; `separator` replaces the English ` on ` (`' sur '`); `deviceKind` is `'phone'`, `'tablet'` or `'computer'` (`null` when the agent names no system), `parseDevice` gives `{ browser, system, kind }`. All of them are also exported from `@softistx/alxia/device`, which imports no Node module and is safe in a browser bundle |
 | `dayIn(timeZone, now?)`, `startOfDayIn(timeZone, now?)` | the `YYYY-MM-DD` an instant falls on in an IANA time zone, and the instant that day began there (local midnight, DST-safe) |
 | `canonicalIp(address)` | an address's one text, as `ctx.ip` gives it: brackets and port dropped, IPv4-mapped as IPv4, IPv6 as RFC 5952 writes it, a zone id kept; what is no address as given |
 | `originalUrl(ctx)` | a copy of `ctx.url` with the scheme and host the trusted proxy said, under `proxy`; `ctx.url`'s own otherwise |
@@ -1100,12 +1102,12 @@ An unknown zone throws a `RangeError`. More in the [guide](https://github.com/so
 | `ErrorFormat`, `errorFormat(ctx)` | `'json' \| 'problem'`, and the format of the app serving the request: what a middleware reads to answer its own error as alxia would |
 | `Problem<Status, Extensions>`, `ValidationProblem`, `ContentTooLargeProblem`, `ProblemInit`, `problemOf(ctx, init)` | a problem as alxia sends it — `type`, `title`, `status`, `detail`, `instance`, then its extensions — the 400's and the 413's, and the problem `init` describes on a request, its defaults filled as alxia fills them |
 | `health(options?)`, `HealthOptions`, `LivenessFailure`, `HealthCheck`, `CheckResult`, `ReadinessReport`, `LivenessReport` | the probes as a plugin app (`format: 'text'` answers `ok` / `unavailable` as text, `ready: false` mounts liveness alone, `live` checks it): `GET /health`, 200 while the process is up; `GET /ready`, the checks run at once with a `timeout`, cached for `cache` ms, 200 or 503, and 503 from the moment shutdown starts |
-| `isHealthRoute(route)` | whether a route is one of `health()`'s, wherever mounted: what `@alxia/openapi`'s `matchesSpec` leaves out |
+| `isHealthRoute(route)` | whether a route is one of `health()`'s, wherever mounted: what `@softistx/alxia-openapi`'s `matchesSpec` leaves out |
 | `shutdownSignal(ctx)` | an `AbortSignal` aborted as soon as the app serving the request starts shutting down: what a long response ends on |
 | `isDev(ctx)` | whether the app serving the request is in dev (`alxia({ dev })`, else `NODE_ENV=development`): what a plugin reads to help the developer there alone, as `graphql()`'s GraphiQL and `health()`'s details do |
 | `ValidationError`, `refusalOf(error)` | what `validate` throws — an `HttpError` of the 400, its `refusal` `{ kind: 'validation', part, issues }` and its default `body` — and what reads the `Refusal` of it or of a `ContentTooLargeError`, else `undefined`: how a middleware before a `validate` answers a refusal |
-| `reportOperation(ctx, { type, name? })`, `operationOf(ctx)` | the operation a query-language endpoint ran, for the observers around it: `@alxia/graphql` reports each operation it executes, `@alxia/logger` and `@alxia/telemetry` read one summary (`{ type, name }`, or `type: 'batch'` and every name, joined by commas, for several). `undefined` when none was reported; a socket's operations go to `startOperation`. Types `OperationReport`, `OperationSummary` |
-| `onOperation(ctx, observer)`, `startOperation(ctx, report)` | the operations a socket runs after its upgrade, for the observers around that upgrade: an observer subscribes before `next()` (`true` on a socket's upgrade, `false` and nothing subscribed elsewhere), `observer(report)` is called as each starts and may return `(outcome) => void`, told `'ok'` or `'errors'` once it ends; the plugin serving the socket calls `startOperation(socket.data, report)` and the function it returns once the operation ended. `@alxia/graphql` tells them over `ws`, `@alxia/logger` and `@alxia/telemetry` subscribe. An observer that throws is logged and skipped. Types `OperationObserver`, `OperationOutcome` |
+| `reportOperation(ctx, { type, name? })`, `operationOf(ctx)` | the operation a query-language endpoint ran, for the observers around it: `@softistx/alxia-graphql` reports each operation it executes, `@softistx/alxia-logger` and `@softistx/alxia-telemetry` read one summary (`{ type, name }`, or `type: 'batch'` and every name, joined by commas, for several). `undefined` when none was reported; a socket's operations go to `startOperation`. Types `OperationReport`, `OperationSummary` |
+| `onOperation(ctx, observer)`, `startOperation(ctx, report)` | the operations a socket runs after its upgrade, for the observers around that upgrade: an observer subscribes before `next()` (`true` on a socket's upgrade, `false` and nothing subscribed elsewhere), `observer(report)` is called as each starts and may return `(outcome) => void`, told `'ok'` or `'errors'` once it ends; the plugin serving the socket calls `startOperation(socket.data, report)` and the function it returns once the operation ended. `@softistx/alxia-graphql` tells them over `ws`, `@softistx/alxia-logger` and `@softistx/alxia-telemetry` subscribe. An observer that throws is logged and skipped. Types `OperationObserver`, `OperationOutcome` |
 | `settle(ctx, next())` | for a middleware that must see the final response: resolves to what `next()` resolved to or, when it rejected, to the answer the route boundary would give — an `HttpError` with its status and body, a 500 — with the error on `ctx.error` |
 | `ContentTooLargeError`, `ContentTooLargeBody` | what reading a body past its route's `bodyLimit` throws — a `body_limit` refusal — and the body of its default 413: `{ error: 'content_too_large', limit }` |
 | `ReplyInit` | a reply's options: `headers` |
@@ -1119,7 +1121,7 @@ An unknown zone throws a `RangeError`. More in the [guide](https://github.com/so
 | `validate(schemas)`, `validate(operation)`, `RequestSchemas`, `Validated<Schemas>`, `ValidateRequires<Schemas>` | the middleware that validates `params`, `query`, `headers`, `cookies` and `body`, each with any Standard Schema — or the request parts of an operation's `schema`, which its `route` then validates nowhere else; what it takes, what it passes on, the path parameters its `params` schema must read |
 | `responds(responses)`, `responds(operation)` | the middleware that types the handler's `reply` by the statuses it declares, and checks the replies after it of those statuses against their schemas; given an operation, its `schema.response`, which its `route` then checks nowhere else — it throws for an operation that declares none |
 | `unchecked` | a schema that accepts any value: `responds({ 200: Item, 400: unchecked })` declares a status as allowed without checking its body |
-| `BuiltinMark<Kind>` | the mark `validate` and `responds` carry in their type, `'~builtin': 'validate' \| 'responds'`; at runtime `Symbol.for('alxia.builtin')`, so one made by another copy of `@alxia/core` is still recognised, and `use` refuses it |
+| `BuiltinMark<Kind>` | the mark `validate` and `responds` carry in their type, `'~builtin': 'validate' \| 'responds'`; at runtime `Symbol.for('alxia.builtin')`, so one made by another copy of `@softistx/alxia` is still recognised, and `use` refuses it |
 | `Middleware<Requires, Result>`, `MiddlewareContext<Requires>`, `MiddlewareResult`, `MiddlewareReturn`, `Next<Added, Schema>`, `NextFunction` | a middleware, what it reads (`BaseContext & Requires`), what it may return, and `next`: called once at most, it resolves to the rest of the route's `Response`, branded by what was added. A middleware typed `Middleware` alone adds nothing: its result's brand is `Next`, never `any` |
 | `RouteOptions`, `SocketOptions` | a route's options, `bodyLimit` and `detail`; a socket's, `message`, `send` and `detail` |
 | `RouteMethod`'s `MiddlewareForms` and `OptionsForms`; `SocketMethod`'s `SocketForms` and `SocketOptionsForms`; `RouteApp`, `AppWithRoute` | the forms of a route method and of `ws`: without and with options; the app's types and the method, as those forms read them; the app a call returns, unchanged in type. Exported so an app's type can be named in a declaration file |

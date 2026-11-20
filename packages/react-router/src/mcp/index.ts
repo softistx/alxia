@@ -1,7 +1,7 @@
 /**
- * `@alxia/react-router/mcp`: the API's MCP and OAuth endpoints served on
- * the app's own origin, relayed to the API. Imports `@alxia/proxy` and
- * `@alxia/core` (`MCP_RELAY_PATHS`).
+ * `@softistx/alxia-react-router/mcp`: the API's MCP and OAuth endpoints served on
+ * the app's own origin, relayed to the API. Imports `@softistx/alxia-proxy` and
+ * `@softistx/alxia` (`MCP_RELAY_PATHS`).
  */
 
 export {

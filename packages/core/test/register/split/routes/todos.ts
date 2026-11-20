@@ -5,7 +5,7 @@ import {
 	defineAppMiddleware,
 	defineMiddleware,
 	defineRoutes,
-} from '@alxia/core';
+} from '@softistx/alxia';
 
 /** A service: typed by the registered context. */
 export function greet({ greeting, user }: AppContext): string {

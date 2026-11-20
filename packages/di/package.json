@@ -1,5 +1,5 @@
 {
-	"name": "@alxia/di",
+	"name": "@softistx/alxia-di",
 	"version": "0.2.10",
 	"description": "Dependency injection for alxia on @softistx/di: a lazy Scope per request, disposed when it ends, and typed values exposed to the routes that read them",
 	"license": "MIT",
@@ -41,12 +41,12 @@
 		]
 	},
 	"devDependencies": {
-		"@alxia/core": "workspace:^",
+		"@softistx/alxia": "workspace:^",
 		"@softistx/di": "^0.3.1",
 		"@types/bun": "^1.4.4"
 	},
 	"peerDependencies": {
-		"@alxia/core": "workspace:^",
+		"@softistx/alxia": "workspace:^",
 		"@softistx/di": "^0.3.1",
 		"typescript": "^6.0.3 || ^7.0.0"
 	}

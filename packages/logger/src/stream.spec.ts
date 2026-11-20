@@ -1,5 +1,10 @@
 import { afterAll, describe, expect, test } from 'bun:test';
-import { alxia, defineMiddleware, eventStream, responds } from '@alxia/core';
+import {
+	alxia,
+	defineMiddleware,
+	eventStream,
+	responds,
+} from '@softistx/alxia';
 import { z } from 'zod';
 import { type LogEntry, logger } from './logger';
 

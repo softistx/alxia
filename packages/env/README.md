@@ -1,4 +1,6 @@
-# @alxia/env
+# @softistx/alxia-env
+
+> Moved from `@alxia/env`: see the [migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md).
 
 Environment variables, validated once at startup with any
 [Standard Schema](https://standardschema.dev) — Zod, Valibot, ArkType — and
@@ -7,7 +9,7 @@ not the first request that reads it; a secret is never printed. No
 dependency, and no tie to the rest of alxia.
 
 ```sh
-bun add @alxia/env
+bun add @softistx/alxia-env
 bun add -d typescript
 ```
 
@@ -15,7 +17,7 @@ bun add -d typescript
 
 ```ts
 // src/env.ts
-import { defineEnv } from '@alxia/env';
+import { defineEnv } from '@softistx/alxia-env';
 import { z } from 'zod';
 
 export const env = defineEnv(
@@ -66,7 +68,7 @@ env.PORT; // 3000
   `fileOnly` instead to refuse the plain `API_KEY` altogether.
 
 ```ts
-import { defineEnv } from '@alxia/env';
+import { defineEnv } from '@softistx/alxia-env';
 import { z } from 'zod';
 
 const env = defineEnv({ API_KEY: z.string().min(1) }, { secret: ['API_KEY'], fromFile: ['API_KEY'] });
@@ -81,7 +83,7 @@ bunx alxia-env example > .env.example   # reads src/env.ts; or: alxia-env exampl
 ```
 
 ```ts
-import { envExample } from '@alxia/env';
+import { envExample } from '@softistx/alxia-env';
 
 expect(envExample(env)).toBe(await Bun.file('.env.example').text()); // no drift
 ```
@@ -115,7 +117,7 @@ Schemas must validate synchronously.
 
 ## Documentation
 
-- [Guide](https://github.com/softistx/alxia/tree/develop/packages/env/docs): `defineEnv` with alxia's `Register` and `@alxia/graphql`, secrets, `.env` and Docker, the `.env.example`; and `parseEnv`, Zod, Valibot and ArkType side by side, coercing strings, defaults, and testing with your own variables.
+- [Guide](https://github.com/softistx/alxia/tree/develop/packages/env/docs): `defineEnv` with alxia's `Register` and `@softistx/alxia-graphql`, secrets, `.env` and Docker, the `.env.example`; and `parseEnv`, Zod, Valibot and ArkType side by side, coercing strings, defaults, and testing with your own variables.
 - [Troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/env/docs/troubleshooting.md): an error message, or a variable read wrong, and what to do about it.
 - [Roadmap](https://github.com/softistx/alxia/blob/develop/packages/env/docs/roadmap.md): what is coming, and what is not planned.
 - [Recipes](https://github.com/softistx/alxia/blob/develop/docs/recipes/README.md): [Start in 5 minutes](https://github.com/softistx/alxia/blob/develop/docs/start.md), [Deploy with Docker](https://github.com/softistx/alxia/blob/develop/docs/recipes/deploying.md), [Test an alxia app](https://github.com/softistx/alxia/blob/develop/docs/recipes/testing.md).

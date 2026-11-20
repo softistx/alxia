@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, test } from 'bun:test';
-import { alxia, responds, validate } from '@alxia/core';
+import { alxia, responds, validate } from '@softistx/alxia';
 import { z } from 'zod';
 import { zq } from './coerce';
 

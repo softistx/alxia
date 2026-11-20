@@ -11,7 +11,7 @@ export type FactoryKind = 'middleware' | 'plugin';
 /**
  * Where a factory carries its mark: a symbol of the global registry, so
  * that a factory of a package built against another copy of
- * `@alxia/core` is recognised too.
+ * `@softistx/alxia` is recognised too.
  */
 const FACTORY: unique symbol = Symbol.for('alxia.factory');
 

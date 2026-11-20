@@ -8,7 +8,7 @@ into typed values, what is thrown when one is wrong, and how to test a module
 that reads it.
 
 ```ts
-import { parseEnv } from '@alxia/env';
+import { parseEnv } from '@softistx/alxia-env';
 import { z } from 'zod';
 
 export const env = parseEnv(
@@ -75,7 +75,7 @@ What comes back is the schema's output, frozen with `Object.freeze` and
 typed `Readonly`:
 
 ```ts
-import { parseEnv } from '@alxia/env';
+import { parseEnv } from '@softistx/alxia-env';
 import { z } from 'zod';
 
 const env = parseEnv(z.object({ PORT: z.coerce.number() }), { PORT: '8080' });
@@ -101,7 +101,7 @@ what the schema declares.
 package depends on no validator. The same environment, three ways:
 
 ```ts
-import { parseEnv } from '@alxia/env';
+import { parseEnv } from '@softistx/alxia-env';
 import { z } from 'zod';
 
 export const env = parseEnv(
@@ -113,7 +113,7 @@ export const env = parseEnv(
 ```
 
 ```ts
-import { parseEnv } from '@alxia/env';
+import { parseEnv } from '@softistx/alxia-env';
 import * as v from 'valibot';
 
 export const env = parseEnv(
@@ -128,7 +128,7 @@ export const env = parseEnv(
 ```
 
 ```ts
-import { parseEnv } from '@alxia/env';
+import { parseEnv } from '@softistx/alxia-env';
 import { type } from 'arktype';
 
 export const env = parseEnv(
@@ -154,7 +154,7 @@ Every variable arrives as a string. A schema that expects a number refuses
 `'8080'`; it has to convert it first. With Zod, `z.coerce` does:
 
 ```ts
-import { parseEnv } from '@alxia/env';
+import { parseEnv } from '@softistx/alxia-env';
 import { z } from 'zod';
 
 const env = parseEnv(
@@ -173,7 +173,7 @@ which reads `true`/`false`, `1`/`0`, `yes`/`no`, `on`/`off`, `y`/`n` and
 included — or list the two values and transform them:
 
 ```ts
-import { parseEnv } from '@alxia/env';
+import { parseEnv } from '@softistx/alxia-env';
 import { z } from 'zod';
 
 const env = parseEnv(
@@ -192,7 +192,7 @@ const env = parseEnv(
 **Lists** are a string split, then checked item by item:
 
 ```ts
-import { parseEnv } from '@alxia/env';
+import { parseEnv } from '@softistx/alxia-env';
 import { z } from 'zod';
 
 const env = parseEnv(
@@ -215,7 +215,7 @@ turns `''` into `0`. To treat an empty variable as unset, drop the empty
 ones from the source:
 
 ```ts
-import { parseEnv } from '@alxia/env';
+import { parseEnv } from '@softistx/alxia-env';
 import { z } from 'zod';
 
 const set = Object.fromEntries(
@@ -234,7 +234,7 @@ A default fills a variable that is not set (`undefined`); an optional
 variable stays `undefined` and its type says so:
 
 ```ts
-import { parseEnv } from '@alxia/env';
+import { parseEnv } from '@softistx/alxia-env';
 import { z } from 'zod';
 
 const env = parseEnv(
@@ -257,7 +257,7 @@ A variable that depends on another is checked on the whole object. Its
 issue has no variable to name, and is printed as `(root)`:
 
 ```ts
-import { parseEnv } from '@alxia/env';
+import { parseEnv } from '@softistx/alxia-env';
 import { z } from 'zod';
 
 const env = parseEnv(
@@ -290,7 +290,7 @@ wording is Zod's, Valibot's or ArkType's. The same issues are on
 `error.issues`:
 
 ```ts
-import { EnvError, parseEnv } from '@alxia/env';
+import { EnvError, parseEnv } from '@softistx/alxia-env';
 import { z } from 'zod';
 
 try {
@@ -320,7 +320,7 @@ fails at once instead of on the first request that reads it. To print only
 the list, without the stack:
 
 ```ts
-import { EnvError, parseEnv } from '@alxia/env';
+import { EnvError, parseEnv } from '@softistx/alxia-env';
 import { z } from 'zod';
 
 const Env = z.object({ DATABASE_URL: z.url() });
@@ -347,7 +347,7 @@ Pass the variables as the second argument: the test does not touch
 
 ```ts
 import { describe, expect, test } from 'bun:test';
-import { EnvError, parseEnv } from '@alxia/env';
+import { EnvError, parseEnv } from '@softistx/alxia-env';
 import { z } from 'zod';
 
 const Env = z.object({
@@ -387,7 +387,7 @@ imports from it.
 
 ```ts
 // src/env.ts
-import { parseEnv } from '@alxia/env';
+import { parseEnv } from '@softistx/alxia-env';
 import { z } from 'zod';
 
 export const Env = z.object({

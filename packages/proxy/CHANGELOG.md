@@ -1,4 +1,6 @@
-# @alxia/proxy
+# @softistx/alxia-proxy
+
+> Released as `@alxia/proxy` up to 0.4.18; `@softistx/alxia-proxy` from 0.5.0.
 
 ## 0.4.18
 

@@ -1,4 +1,6 @@
-# @alxia/events
+# @softistx/alxia-events
+
+> Moved from `@alxia/events`: see the [migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md).
 
 An event bus for an application on `@softistx/mongo`
 and `@softistx/redis`, built on a
@@ -8,7 +10,7 @@ each event to the modules that subscribed, through queues; each subscriber
 applies it once, however many times it is delivered.
 
 ```sh
-bun add @alxia/events @alxia/modules @alxia/tenancy @softistx/mongo @softistx/redis mongodb zod
+bun add @softistx/alxia-events @softistx/alxia-modules @softistx/alxia-tenancy @softistx/mongo @softistx/redis mongodb zod
 bun add -d typescript
 ```
 
@@ -20,14 +22,14 @@ MongoDB must run as a **replica set** (transactions need one). See
 ## In 30 seconds
 
 ```ts
-import { collectionsOf, defineModule } from '@alxia/modules';
+import { collectionsOf, defineModule } from '@softistx/alxia-modules';
 import {
 	createEvents,
 	eventsModule,
 	type EventEnvelope,
 	type SubscriberContext,
-} from '@alxia/events';
-import { single } from '@alxia/tenancy';
+} from '@softistx/alxia-events';
+import { single } from '@softistx/alxia-tenancy';
 import { connectMongo, defineMongo, openMongo } from '@softistx/mongo';
 
 // `Tenant` and `Core` are your tenant and core collection wirings
@@ -65,7 +67,7 @@ const tenancy = single({
 	mongo,
 	modules,
 	tenant: { id: 'main', slug: 'main', name: 'Main' },
-}); // or perOrganization(...), see @alxia/tenancy
+}); // or perOrganization(...), see @softistx/alxia-tenancy
 const events = createEvents({ store: tenancy });
 // `request` and `viewer` are the HTTP request and its signed-in account
 const scope = await tenancy.scope(request, viewer);
@@ -91,7 +93,7 @@ subscribes gets a queue, `events.<module>`:
 
 ```ts
 import { bindQueue, connectRedis } from '@softistx/redis';
-import { createEvents, eventsQueue } from '@alxia/events';
+import { createEvents, eventsQueue } from '@softistx/alxia-events';
 
 const redis = await connectRedis(process.env.REDIS_URL!);
 const queues = { billing: bindQueue(redis.client, eventsQueue('billing')) };
@@ -144,7 +146,7 @@ await events.drain(scope.tenant.id); // omit the tenant to drain every tenant
 | `EventsError`, `EventsErrorCode` | the refusals, with a stable `code` namespaced `events.` (`events.undeclared-type`, `events.missing-queue`, ...) |
 | `EventEnvelope`, `EventInput`, `EmitOptions`, `EventWorkers`, `EmitSource`, `EventsMongo`, `Subscriber`, `SubscriberContext`, `DeadLetter`, `Relay`, `RelayOptions`, `Events`, `EventsOptions` | the types |
 
-Peers: `@alxia/modules`, `@alxia/tenancy`, `@softistx/mongo`, `@softistx/redis`,
+Peers: `@softistx/alxia-modules`, `@softistx/alxia-tenancy`, `@softistx/mongo`, `@softistx/redis`,
 `mongodb`, `zod`, `typescript`.
 
 ## Documentation

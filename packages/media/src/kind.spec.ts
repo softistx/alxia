@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { defineMediaKind, type MediaKindInput } from './kind';
 import { mediaRoutes } from './routes';
 

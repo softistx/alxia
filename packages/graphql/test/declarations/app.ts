@@ -1,10 +1,10 @@
 // An app serving GraphQL, behind exported functions whose return types are
 // inferred: a declaration build must be able to name each one through
-// `@alxia/graphql`, `@alxia/core` and `@graxia/core` alone (TS2883
+// `@softistx/alxia-graphql`, `@softistx/alxia` and `@softistx/graxia` alone (TS2883
 // otherwise).
-import { alxia, problem, refusalOf } from '@alxia/core';
-import { type GraphQLContext, graphql } from '@alxia/graphql';
-import { createSchema } from '@graxia/core';
+import { alxia, problem, refusalOf } from '@softistx/alxia';
+import { type GraphQLContext, graphql } from '@softistx/alxia-graphql';
+import { createSchema } from '@softistx/graxia';
 
 const base = alxia()
 	.decorate({ users: new Map([['1', 'Ada']]) })

@@ -9,7 +9,7 @@ import {
 	type Middleware,
 	responds,
 	validate,
-} from '@alxia/core';
+} from '@softistx/alxia';
 import { z } from 'zod';
 
 const m = defineMiddleware<Empty>()((_ctx, next) => next());

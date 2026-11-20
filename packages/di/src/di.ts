@@ -3,7 +3,7 @@ import {
 	type Empty,
 	markFactory,
 	type NextFunction,
-} from '@alxia/core';
+} from '@softistx/alxia';
 import type { Container } from '@softistx/di';
 import { exposeFrom } from './expose';
 import { LazyScope, type RuntimeScope } from './lazy-scope';
@@ -22,7 +22,7 @@ interface RuntimeOptions {
 }
 
 /** Where the context keeps the Scope each `di` entered on it. */
-const OWNED = Symbol('@alxia/di owned');
+const OWNED = Symbol('@softistx/alxia-di owned');
 
 /** The context as `di` writes to it: `next` merges into this same object. */
 type Writable = BaseContext & {
@@ -63,7 +63,7 @@ async function within(
 
 function logDisposeError(error: unknown, ctx: BaseContext): void {
 	console.error(
-		`@alxia/di: disposing the Scope of ${ctx.request.method} ${ctx.url.pathname} failed`,
+		`@softistx/alxia-di: disposing the Scope of ${ctx.request.method} ${ctx.url.pathname} failed`,
 		error,
 	);
 }

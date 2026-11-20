@@ -1,5 +1,10 @@
 # Upgrading
 
+> The packages moved from the `@alxia` scope to `@softistx` at the minor after the last version named
+> here (see [Migrating from the `@alxia` scope](guide/migrating-from-alxia-scope.md)). The entries below
+> keep the names their releases carried: read `@alxia/core` as `@softistx/alxia` and `@alxia/<name>` as
+> `@softistx/alxia-<name>` for a version from the move on.
+
 This page lists what each release changes for an app built on
 `@alxia/core`, the newest first: what changed, the code before and
 after, and whether it can break yours.

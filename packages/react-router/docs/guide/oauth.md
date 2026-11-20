@@ -4,15 +4,15 @@ An app that is the OAuth server of other apps (`@softistx/janus-oauth`) asks its
 viewer, on one screen, whether a client may act for them. The API serves the
 three calls (`oauthRequest`, `approveOAuthRequest`, `denyOAuthRequest` of
 `@softistx/janus-oauth/graphql`); the decision logic around them is the same in
-every app, so `@alxia/react-router` holds it. The screen itself (the card, the
+every app, so `@softistx/alxia-react-router` holds it. The screen itself (the card, the
 words, the scopes' labels) stays yours.
 
 Two subpaths, so a page never loads the server side:
 
 | subpath | holds | imports |
 | --- | --- | --- |
-| `@alxia/react-router/oauth` | `oauthConsent`, `consentShouldRevalidate`, `oauthGrants`, `requestIdOf`, `followableRedirect`, the [request binding](#bind-the-request-to-the-browser) (`boundConsentRequest`, `consentBindingOf`, `consentRequestOf`, `consentBindingCookie`, `consentCookieName`, `CONSENT_COOKIE`, `CONSENT_COOKIE_PLAIN`, `CONSENT_PATH`, `CONSENT_REQUEST_HEADER`, `CONSENT_COOKIE_MAX_AGE`, the `ConsentBinding` type), `isRouteRefusal`, `routeRefusalStatus`, the `RouteRefusal`, `DataRefusal`, `ConsentAnswer` and `RevokeResult` and `ConsentBound` types | `react-router` (its only package) |
-| `@alxia/react-router/oauth/react` | `useConsent` | `react`, `react-router` |
+| `@softistx/alxia-react-router/oauth` | `oauthConsent`, `consentShouldRevalidate`, `oauthGrants`, `requestIdOf`, `followableRedirect`, the [request binding](#bind-the-request-to-the-browser) (`boundConsentRequest`, `consentBindingOf`, `consentRequestOf`, `consentBindingCookie`, `consentCookieName`, `CONSENT_COOKIE`, `CONSENT_COOKIE_PLAIN`, `CONSENT_PATH`, `CONSENT_REQUEST_HEADER`, `CONSENT_COOKIE_MAX_AGE`, the `ConsentBinding` type), `isRouteRefusal`, `routeRefusalStatus`, the `RouteRefusal`, `DataRefusal`, `ConsentAnswer` and `RevokeResult` and `ConsentBound` types | `react-router` (its only package) |
+| `@softistx/alxia-react-router/oauth/react` | `useConsent` | `react`, `react-router` |
 
 ## The route's server side
 
@@ -22,8 +22,8 @@ as functions, typed by your own generated documents.
 
 ```ts
 // app/routes/oauth/consent.tsx
-import { alxiaOf } from '@alxia/react-router';
-import { consentShouldRevalidate, oauthConsent } from '@alxia/react-router/oauth';
+import { alxiaOf } from '@softistx/alxia-react-router';
+import { consentShouldRevalidate, oauthConsent } from '@softistx/alxia-react-router/oauth';
 import type { Route } from './+types/consent';
 
 const consent = oauthConsent({
@@ -159,7 +159,7 @@ On the page, `approve` takes the choice:
 
 ```tsx
 import { useState } from 'react';
-import { useConsent } from '@alxia/react-router/oauth/react';
+import { useConsent } from '@softistx/alxia-react-router/oauth/react';
 import type { Route } from './+types/consent';
 
 export default function Consent({ loaderData }: Route.ComponentProps) {
@@ -199,7 +199,7 @@ the click event, which binds nothing: the hook sends no `bound`, and under
 ## The page's hook
 
 ```tsx
-import { useConsent } from '@alxia/react-router/oauth/react';
+import { useConsent } from '@softistx/alxia-react-router/oauth/react';
 
 export default function Consent({ loaderData }: Route.ComponentProps) {
 	const { pending: request } = loaderData;
@@ -251,7 +251,7 @@ account.
 ```ts
 // app/routes/account/security.tsx
 import { data } from 'react-router';
-import { oauthGrants } from '@alxia/react-router/oauth';
+import { oauthGrants } from '@softistx/alxia-react-router/oauth';
 import type { Route } from './+types/security';
 
 const grants = oauthGrants({
@@ -310,10 +310,10 @@ export async function action({ request }: Route.ActionArgs) {
 The action throws React Router `data(body, { status })` values: a 400 for a bad
 request, and whatever status your `viewer` callback throws (a 401). Test a caught
 value with `isRouteRefusal`, and read the status with `routeRefusalStatus`
-(both also exported from `@alxia/react-router/errors`):
+(both also exported from `@softistx/alxia-react-router/errors`):
 
 ```ts
-import { routeRefusalStatus } from '@alxia/react-router/oauth';
+import { routeRefusalStatus } from '@softistx/alxia-react-router/oauth';
 
 export async function action({ request }: { request: Request }) {
 	try {

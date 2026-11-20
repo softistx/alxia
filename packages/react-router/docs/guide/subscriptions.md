@@ -7,7 +7,7 @@ must not be able to send the API a document of its own, so the app exposes
 **one resource route** that checks the user's session, looks the operation up
 in a list the server holds, and relays the API's server-sent events.
 
-`@alxia/react-router/subscription` is that route. It imports nothing (web APIs only), so it adds no peer. Its browser side, `useLiveSubscription`, is [further down](#keep-it-alive-in-the-page).
+`@softistx/alxia-react-router/subscription` is that route. It imports nothing (web APIs only), so it adds no peer. Its browser side, `useLiveSubscription`, is [further down](#keep-it-alive-in-the-page).
 
 ## Expose a subscription
 
@@ -17,11 +17,11 @@ client was generated from:
 
 ```ts
 // app/routes/events.ts: a resource route, served at /events
-import { alxiaOf } from '@alxia/react-router';
+import { alxiaOf } from '@softistx/alxia-react-router';
 import {
 	createSubscriptionProxy,
 	type SubscriptionArgs,
-} from '@alxia/react-router/subscription';
+} from '@softistx/alxia-react-router/subscription';
 import { print } from 'graphql';
 import type { RouterContextProvider } from 'react-router';
 import { ChatMessagesDocument, RoomEventsDocument } from '../generated/graphql';
@@ -127,7 +127,7 @@ export default createServer({
 ```
 
 The same goes for the API's server (`app.listen({ idleTimeout: 30 })` with
-`@alxia/graphql`), and for a proxy's read timeout, which must be longer than
+`@softistx/alxia-graphql`), and for a proxy's read timeout, which must be longer than
 `heartbeatMs` too. Calling `server.timeout(request, 0)` from a resolver does
 not lift it for the stream. Behind nginx, keep `proxy_buffering off` for the
 route (the `X-Accel-Buffering: no` header does it per response).
@@ -139,18 +139,18 @@ session cookie should stay `SameSite=Lax` (`sessionCookies` does it). The
 allow-list is what the browser may start; because the documents are the
 server's, it cannot start anything else, a mutation included. The route does
 not stop a signed-in user from starting an allowed subscription as often as
-they like: rate-limit it (`@alxia/rate-limit`) if the API does not.
+they like: rate-limit it (`@softistx/alxia-rate-limit`) if the API does not.
 
 ## Keep it alive in the page
 
-`@alxia/react-router/subscription/react` is the browser side of the route
+`@softistx/alxia-react-router/subscription/react` is the browser side of the route
 above. `useLiveSubscription(document, variables, options)` wraps
 `useSubscription` of `@nxgt/graphql-client/react` (an optional peer, `^0.7.0`;
 the page needs its `GraphQLProvider`) and handles what a stream that lives for
 minutes needs. The bare client never retries, reconnects or deduplicates.
 
 ```tsx
-import { useLiveSubscription } from '@alxia/react-router/subscription/react';
+import { useLiveSubscription } from '@softistx/alxia-react-router/subscription/react';
 import { useRevalidator } from 'react-router';
 import { PublicationChangedDocument } from '../generated/graphql';
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { defineModule } from '@alxia/modules';
+import { defineModule } from '@softistx/alxia-modules';
 import { marker, openCore, openTenantDb } from '../test/harness';
 import { ModuleWiringError, single } from '.';
 import { bindModules } from './modules';

@@ -1,6 +1,6 @@
 /** `defineMediaKind`: what one kind of file is allowed, who may do what with it. */
 
-import type { BaseContext, Empty } from '@alxia/core';
+import type { BaseContext, Empty } from '@softistx/alxia';
 import { isMediaKindName, isMediaSize, type MediaKey } from './key';
 import {
 	type ANY_TYPE,
@@ -85,7 +85,7 @@ interface KindBase<Requires extends object> {
 	readonly sizes?: readonly string[];
 	/**
 	 * What each upload is made into, stored under its `sizes` before the
-	 * `PUT` answers. `withImageRendition` from `@alxia/media/image` gives one.
+	 * `PUT` answers. `withImageRendition` from `@softistx/alxia-media/image` gives one.
 	 */
 	readonly renditions?: MediaRenditions;
 	/**

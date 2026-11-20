@@ -5,8 +5,8 @@ app, and `rebase`, which puts the upstream's redirects and cookies back under
 that prefix.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { proxy } from '@alxia/proxy';
+import { alxia } from '@softistx/alxia';
+import { proxy } from '@softistx/alxia-proxy';
 
 const app = alxia()
 	.get('/local', ({ reply }) => reply(200, 'local'))
@@ -36,8 +36,8 @@ The prefix starts with `/` and does not end with one; `'/'` and `'/legacy/'` thr
 Mount after your auth and rate limit, and they cover it:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { proxy } from '@alxia/proxy';
+import { alxia } from '@softistx/alxia';
+import { proxy } from '@softistx/alxia-proxy';
 
 const app = alxia()
 	.use(async (ctx, next) =>
@@ -68,8 +68,8 @@ An upstream knows nothing of the prefix. Without `rebase`, its redirect to
   under the prefix. Other domains are kept.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { proxy } from '@alxia/proxy';
+import { alxia } from '@softistx/alxia';
+import { proxy } from '@softistx/alxia-proxy';
 
 const app = alxia().use('/shop', proxy('http://shop.internal:3000/app', {
 	rewrite: '/shop',
@@ -81,7 +81,7 @@ const app = alxia().use('/shop', proxy('http://shop.internal:3000/app', {
 
 ## Spec-first apps
 
-`proxy.mount()` declares no route, so `@alxia/openapi`'s `matchesSpec` has
+`proxy.mount()` declares no route, so `@softistx/alxia-openapi`'s `matchesSpec` has
 nothing to match it against. See [The basics](basics.md#spec-first-apps).
 
 Next: [Several upstreams](upstreams.md), [Failures](failures.md).

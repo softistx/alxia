@@ -4,16 +4,16 @@ import { inlineAliases, inlinedFile } from './inline';
 
 describe('inlinedFile', () => {
 	test('names the files of /entry and /document', () => {
-		expect(inlinedFile('@alxia/react-router/entry')).toMatch(
+		expect(inlinedFile('@softistx/alxia-react-router/entry')).toMatch(
 			/entry[\\/]index\.js$/,
 		);
-		expect(inlinedFile('@alxia/react-router/document')).toMatch(
+		expect(inlinedFile('@softistx/alxia-react-router/document')).toMatch(
 			/document[\\/]index\.js$/,
 		);
 	});
 
 	test('nothing else', () => {
-		expect(inlinedFile('@alxia/react-router')).toBeUndefined();
+		expect(inlinedFile('@softistx/alxia-react-router')).toBeUndefined();
 		expect(inlinedFile('react-router')).toBeUndefined();
 	});
 });
@@ -22,12 +22,12 @@ describe('inlineAliases', () => {
 	test('aliases /entry and /document to themselves, nothing else', () => {
 		expect(inlineAliases().resolve.alias).toEqual([
 			{
-				find: '@alxia/react-router/entry',
-				replacement: '@alxia/react-router/entry',
+				find: '@softistx/alxia-react-router/entry',
+				replacement: '@softistx/alxia-react-router/entry',
 			},
 			{
-				find: '@alxia/react-router/document',
-				replacement: '@alxia/react-router/document',
+				find: '@softistx/alxia-react-router/document',
+				replacement: '@softistx/alxia-react-router/document',
 			},
 		]);
 	});

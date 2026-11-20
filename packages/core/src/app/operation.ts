@@ -30,7 +30,7 @@ type Reported = { [REPORTED]?: OperationReport[] };
 
 /**
  * Tells the observers around a request which operation it executes. For a
- * plugin that serves a query language, such as `@alxia/graphql`, which calls
+ * plugin that serves a query language, such as `@softistx/alxia-graphql`, which calls
  * it for each operation it executes. A socket's operations are not
  * reported here: its upgrade has been answered already, so they go to
  * `startOperation`. A context with no run is ignored.
@@ -48,7 +48,7 @@ export function reportOperation(ctx: object, report: OperationReport): void {
 
 /**
  * The operation the request ran, once its endpoint has reported it: what
- * `@alxia/logger` and `@alxia/telemetry` read after `next()`. `undefined`
+ * `@softistx/alxia-logger` and `@softistx/alxia-telemetry` read after `next()`. `undefined`
  * when none was reported, a request no operation endpoint served, or one
  * refused before it executed.
  *

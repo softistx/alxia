@@ -1,13 +1,13 @@
 # Roadmap
 
-What `@alxia/env` gives an app, and what is coming. This page is a
+What `@softistx/alxia-env` gives an app, and what is coming. This page is a
 direction, not a commitment: the version something shipped in is the only
 number on it. Every release, with each change it made, is in
 [`CHANGELOG.md`](https://github.com/softistx/alxia/blob/develop/packages/env/CHANGELOG.md).
 
 ## Now
 
-Nothing in progress.
+- **Moving to the `@softistx` scope.** The package is now `@softistx/alxia-env` (it was `@alxia/env`). Same code and API; replace the dependency and the imports ([migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md)). The old name is deprecated.
 
 ## Next
 
@@ -19,10 +19,10 @@ Nothing scheduled yet.
 
 ## Not planned
 
-- **A runtime dependency.** `@alxia/env` declares no dependency and ties
+- **A runtime dependency.** `@softistx/alxia-env` declares no dependency and ties
   to no validator: it reads the schema through Standard Schema's
   `~standard`, and its only peer is `typescript`. It does not need
-  `@alxia/core` either, and works in any Bun program.
+  `@softistx/alxia` either, and works in any Bun program.
 
 ## Shipped
 

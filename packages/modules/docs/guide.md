@@ -18,7 +18,7 @@ only when its manifest lists the module in `dependsOn`.
 ## Declaring a module
 
 ```ts
-import { defineModule } from '@alxia/modules';
+import { defineModule } from '@softistx/alxia-modules';
 import { api } from './public';
 
 export const notes = defineModule({
@@ -63,7 +63,7 @@ for the host; nothing here enforces it.
 Register the list once so the types know it:
 
 ```ts
-declare module '@alxia/modules' {
+declare module '@softistx/alxia-modules' {
 	interface Register {
 		modules: typeof registered;
 	}
@@ -81,14 +81,14 @@ are opaque (`unknown`, `never`, `string`, `Readonly<Record<string, unknown>>`) b
 once, in the same `Register` merge, and the manifests and the readers follow:
 
 ```ts
-declare module '@alxia/modules' {
+declare module '@softistx/alxia-modules' {
 	interface Register {
 		modules: typeof registered;
 		migration: Migration; // migrations, coreMigrations
 		collection: CollectionConfig; // collections, coreCollections
 		scope: Scope; // what a job's run receives
 		duration: Duration; // a job's backoff.base
-		resolvers: Resolvers<Ctx>; // resolvers: graxia's resolver map (`import type { Resolvers } from '@graxia/core'`)
+		resolvers: Resolvers<Ctx>; // resolvers: graxia's resolver map (`import type { Resolvers } from '@softistx/graxia'`)
 	}
 }
 
@@ -114,7 +114,7 @@ existing code compiles unchanged. A registered slot is checked in
 | Reader | Returns |
 | --- | --- |
 | `typeDefsOf`, `codesOf` | the lists concatenated in order |
-| `resolversOf` | the resolver maps in order, modules without any left out. With graxia's `Resolvers<Ctx>` registered as the `resolvers` slot (`import type { Resolvers } from '@graxia/core'`), `createSchema<Ctx>()({ typeDefs, resolvers: resolversOf(modules) })` takes it with no cast; unregistered it is `Readonly<Record<string, unknown>>[]`, which graxia refuses |
+| `resolversOf` | the resolver maps in order, modules without any left out. With graxia's `Resolvers<Ctx>` registered as the `resolvers` slot (`import type { Resolvers } from '@softistx/graxia'`), `createSchema<Ctx>()({ typeDefs, resolvers: resolversOf(modules) })` takes it with no cast; unregistered it is `Readonly<Record<string, unknown>>[]`, which graxia refuses |
 | `permissionsOf` | every permission once |
 | `defaultGrantsOf` | permissions by role, merged across modules |
 | `collectionsOf`, `coreCollectionsOf` | collections by name |
@@ -144,7 +144,7 @@ throws it as a `ModuleGraphError` with the code `modules.job-without-queue`, so
 the host matches on `code` like every other module-graph failure:
 
 ```ts
-import { assertJobQueues, jobsOf } from '@alxia/modules';
+import { assertJobQueues, jobsOf } from '@softistx/alxia-modules';
 
 const queues = new Map<string, unknown>(); // module name -> the host's queue
 assertJobQueues(jobsOf(modules), (module) => queues.has(module));
@@ -186,7 +186,7 @@ module cannot reach past its boundary through them, and they rebind `as` and
 `withSession` so they answer the narrowed handle too.
 
 `ModuleCoreMongo<Name>` and `ModuleCoreHandle<Name, Handle>` do the same for
-`coreCollections`, the core database's. `@alxia/tenancy`'s `forModule` hands
+`coreCollections`, the core database's. `@softistx/alxia-tenancy`'s `forModule` hands
 both from a request's scope.
 
 ```ts

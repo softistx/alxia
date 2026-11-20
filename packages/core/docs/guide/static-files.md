@@ -4,7 +4,7 @@ This page covers serving files: a directory or any other source with
 `static`, one file with `file`, and Bun's HTML bundles with `page`.
 
 ```ts
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 
 const app = alxia()
 	.static('/assets', './public')            // GET /assets/* from ./public
@@ -15,7 +15,7 @@ app.listen(3000);
 
 `static` and `file` are `GET` routes like any other: every middleware runs around
 them — headers, compression, logging, a `use` that guards them — and
-they are in `app.routes`: `@alxia/openapi`'s `matchesSpec` lists them as
+they are in `app.routes`: `@softistx/alxia-openapi`'s `matchesSpec` lists them as
 `extra`, and under `strict: true` fails on them: leave them out with its
 `exclude` unless the document declares them.
 `page` is the exception, below.
@@ -32,7 +32,7 @@ forwarding a path generic in `P` types its parameter with the same check,
 so the path is checked where the function is called:
 
 ```ts
-import { alxia, type PathAt, type RoutePath, type StaticPath } from '@alxia/core';
+import { alxia, type PathAt, type RoutePath, type StaticPath } from '@softistx/alxia';
 
 export function servedAt<const P extends RoutePath>(path: PathAt<'', P, StaticPath<P>>) {
 	return alxia().static(path, './public');
@@ -173,7 +173,7 @@ exist is a 404.
 handler that serves ranges of its own:
 
 ```ts
-import { parseRange } from '@alxia/core';
+import { parseRange } from '@softistx/alxia';
 
 parseRange('bytes=0-9', 100);   // { start: 0, end: 9 }
 parseRange('bytes=-20', 100);   // { start: 80, end: 99 }
@@ -189,7 +189,7 @@ In the types, a file route answers `StaticReply`: a `Blob` with 200 or
 ## Bun HTML bundles
 
 ```ts
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import dashboard from './dashboard/index.html';
 
 const app = alxia()

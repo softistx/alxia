@@ -13,7 +13,7 @@ import {
 	markFactory,
 	type RequiresOf,
 	type Requiring,
-} from '@alxia/core';
+} from '@softistx/alxia';
 import { forward } from './forward';
 import type { ProxyContext, ProxyOptions } from './options';
 import {

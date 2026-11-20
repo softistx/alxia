@@ -1,5 +1,5 @@
 /**
- * `@alxia/react-router/document`: what a root route renders for the page's
+ * `@softistx/alxia-react-router/document`: what a root route renders for the page's
  * CSP nonce, on the server and in the browser. `react` is its only import
  * (an optional peer of the package), and nothing runs at the top level but
  * `createContext`.

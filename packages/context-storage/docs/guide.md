@@ -5,8 +5,8 @@ a handler reads it, how its type follows the app, where the middleware sits
 among an app's middlewares, and what `AsyncLocalStorage` does and does not carry.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { contextStorage } from '@alxia/context-storage';
+import { alxia } from '@softistx/alxia';
+import { contextStorage } from '@softistx/alxia-context-storage';
 
 const base = alxia()
 	.decorate({ greeting: 'Hello' })
@@ -33,7 +33,7 @@ context of the request that called it, and never another's.
 
 ```ts
 // `uncalled` takes nothing: it makes `use(contextStorage)` a compile error.
-// `App` defaults to the app `Register` names in `@alxia/core` (`RegisteredBase`)
+// `App` defaults to the app `Register` names in `@softistx/alxia` (`RegisteredBase`)
 function contextStorage<App = RegisteredBase>(...uncalled: readonly never[]): ContextStorageMiddleware<App>;
 
 // A middleware: it requires `App`'s context of the app that mounts it.
@@ -66,7 +66,7 @@ type ContextStorageErrorCode = 'OUTSIDE_REQUEST' | 'NOT_ROUTED';
 nothing to the app's type, but it requires `StoredContext<App>` of the app
 that mounts it: `app.use` on an app that does not give that context is a compile
 error. `BaseContext`, `RequestContext`, `ContextOf`, `RegisteredBase`,
-`Middleware`, `RequiresOf` and `Mounted` come from `@alxia/core`.
+`Middleware`, `RequiresOf` and `Mounted` come from `@softistx/alxia`.
 
 | Export | Returns | Where it would have nothing |
 | --- | --- | --- |
@@ -117,7 +117,7 @@ Thrown inside a route, either one answers a `500 {"error":"internal"}` and
 is logged, like any other error. `code` tells them apart:
 
 ```ts
-import { ContextStorageError, getContext } from '@alxia/context-storage';
+import { ContextStorageError, getContext } from '@softistx/alxia-context-storage';
 
 try {
 	getContext();
@@ -142,8 +142,8 @@ then call those without passing anything down.
 
 ```ts
 // context.ts
-import { alxia } from '@alxia/core';
-import { contextStorage } from '@alxia/context-storage';
+import { alxia } from '@softistx/alxia';
+import { contextStorage } from '@softistx/alxia-context-storage';
 
 export interface Order {
 	readonly id: number;
@@ -191,7 +191,7 @@ middleware ran, and `tryContext()` the user where a route was reached:
 
 ```ts
 // log.ts
-import { tryGetRequestContext } from '@alxia/context-storage';
+import { tryGetRequestContext } from '@softistx/alxia-context-storage';
 import { requestContext } from './context';
 
 export function log(message: string): void {
@@ -217,12 +217,12 @@ return what a route declared next on that app would read: `ContextOf<App>`.
 
 | `App` | `context()` returns |
 | --- | --- |
-| none: `contextStorage()` | the context `@alxia/core`'s `Register` names, `AppContext`; with nothing registered, `BaseContext`: the request, `set`, `reply`, `redirect`, `route`, `pathParams` |
+| none: `contextStorage()` | the context `@softistx/alxia`'s `Register` names, `AppContext`; with nothing registered, `BaseContext`: the request, `set`, `reply`, `redirect`, `route`, `pathParams` |
 | `typeof base` | `ContextOf<typeof base>`: `BaseContext` plus everything `base`'s `decorate`, `derive` and middlewares added |
 
 ```ts
-import { alxia } from '@alxia/core';
-import { contextStorage } from '@alxia/context-storage';
+import { alxia } from '@softistx/alxia';
+import { contextStorage } from '@softistx/alxia-context-storage';
 
 const base = alxia()
 	.decorate({ greeting: 'Hello' })
@@ -239,12 +239,12 @@ export function whoIsAsking(): string {
 ```
 
 With `Register` augmented beside `base`
-([`@alxia/core`'s `Register`](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/types.md#register-and-appcontext)),
+([`@softistx/alxia`'s `Register`](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/types.md#register-and-appcontext)),
 `contextStorage()` is `contextStorage<typeof base>()` with no import of
 `base`:
 
 ```ts
-declare module '@alxia/core' {
+declare module '@softistx/alxia' {
 	interface Register {
 		context: typeof base;
 	}
@@ -275,7 +275,7 @@ Four rules follow from typing by an app:
   the handler and pass them down, or state them:
 
 ```ts
-import { getContext } from '@alxia/context-storage';
+import { getContext } from '@softistx/alxia-context-storage';
 
 // in code that only ever runs under GET /orders/:id, after its validate({ params })
 const { params } = getContext<{ params: { id: number } }>();
@@ -292,8 +292,8 @@ before the routes whose code reads the context**, and after the middlewares
 whose values services read:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { contextStorage, getContext } from '@alxia/context-storage';
+import { alxia } from '@softistx/alxia';
+import { contextStorage, getContext } from '@softistx/alxia-context-storage';
 
 const requestContext = contextStorage();
 
@@ -386,8 +386,8 @@ return `ctx` while it runs, and `work`'s return value — a promise included
 what the code reads, and say that is all it is:
 
 ```ts
-import type { ContextOf } from '@alxia/core';
-import { runWithContext } from '@alxia/context-storage';
+import type { ContextOf } from '@softistx/alxia';
+import { runWithContext } from '@softistx/alxia-context-storage';
 import { type base } from './context';
 import { listOrders } from './orders';
 
@@ -409,8 +409,8 @@ A test covers both sides — the service through a real request, and alone:
 
 ```ts
 import { describe, expect, test } from 'bun:test';
-import type { ContextOf } from '@alxia/core';
-import { runWithContext } from '@alxia/context-storage';
+import type { ContextOf } from '@softistx/alxia';
+import { runWithContext } from '@softistx/alxia-context-storage';
 import { app } from './app';
 import { type base } from './context';
 import { listOrders } from './orders';

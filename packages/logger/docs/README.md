@@ -1,4 +1,4 @@
-# @alxia/logger documentation
+# @softistx/alxia-logger documentation
 
 The [package README](../README.md) is the short version. This folder is
 the long one: every option and default, what each entry holds, and what

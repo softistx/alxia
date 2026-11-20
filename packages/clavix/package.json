@@ -1,7 +1,7 @@
 {
-	"name": "@alxia/clavix",
+	"name": "@softistx/alxia-clavix",
 	"version": "0.1.7",
-	"description": "Verify the access tokens Clavix issues in an alxia API: a multi-tenant issuer allow-list on the RFC 9068 profile of @alxia/jwt",
+	"description": "Verify the access tokens Clavix issues in an alxia API: a multi-tenant issuer allow-list on the RFC 9068 profile of @softistx/alxia-jwt",
 	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -41,13 +41,13 @@
 		]
 	},
 	"devDependencies": {
-		"@alxia/core": "workspace:^",
-		"@alxia/jwt": "workspace:^",
+		"@softistx/alxia": "workspace:^",
+		"@softistx/alxia-jwt": "workspace:^",
 		"@types/bun": "^1.4.4"
 	},
 	"peerDependencies": {
-		"@alxia/core": "workspace:^",
-		"@alxia/jwt": "workspace:^",
+		"@softistx/alxia": "workspace:^",
+		"@softistx/alxia-jwt": "workspace:^",
 		"typescript": "^6.0.3 || ^7.0.0"
 	}
 }

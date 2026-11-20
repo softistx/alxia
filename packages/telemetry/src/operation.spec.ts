@@ -5,7 +5,7 @@
  * `http.route` kept. The endpoint here is a route that reports.
  */
 import { afterEach, describe, expect, test } from 'bun:test';
-import { alxia, type OperationReport, reportOperation } from '@alxia/core';
+import { alxia, type OperationReport, reportOperation } from '@softistx/alxia';
 import {
 	createTelemetry,
 	type Exporter,

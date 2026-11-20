@@ -16,11 +16,11 @@
     "verify": "bun run generate --check && bun run check:ci && bun run typecheck && bun run test"
   },
   "dependencies": {
-    "@alxia/core": "workspace:^",
-    "@alxia/env": "workspace:^",
-    "@alxia/graphql": "workspace:^",
-    "@graxia/core": "^0.14.0",
-    "@graxia/graphiql": "^0.2.8",
+    "@softistx/alxia": "workspace:^",
+    "@softistx/alxia-env": "workspace:^",
+    "@softistx/alxia-graphql": "workspace:^",
+    "@softistx/graxia": "^0.15.0",
+    "@softistx/graxia-graphiql": "^0.3.0",
     "dataloader": "^2.2.3",
     "graphql": "^17.1.0",
     "zod": "^4.5.4"

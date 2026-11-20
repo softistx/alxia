@@ -7,15 +7,15 @@ process when the data changes. Added to that, a value expensive to load is
 loaded once, not by each request that misses it, and a periodic job runs on
 one process at a time.
 
-[`@alxia/redis`](../../packages/redis) answers each with the stores that
-[`@alxia/rate-limit`](../../packages/rate-limit) and
-[`@alxia/cache`](../../packages/cache) already take: the plugin never knows
+[`@softistx/alxia-redis`](../../packages/redis) answers each with the stores that
+[`@softistx/alxia-rate-limit`](../../packages/rate-limit) and
+[`@softistx/alxia-cache`](../../packages/cache) already take: the plugin never knows
 which store it was given, so you can start with the in-memory defaults and
 switch by one option. Everything runs on Bun's own Redis client, through
 `@softistx/redis` 0.14 to 0.24.
 
 ```sh
-bun add @alxia/core @alxia/rate-limit @alxia/cache @alxia/redis @softistx/redis zod
+bun add @softistx/alxia @softistx/alxia-rate-limit @softistx/alxia-cache @softistx/alxia-redis @softistx/redis zod
 ```
 
 ## One handle for the deployment
@@ -30,7 +30,7 @@ what it wired.
 
 ```ts
 // file: src/redis.ts
-import { idempotencyResult } from '@alxia/redis';
+import { idempotencyResult } from '@softistx/alxia-redis';
 import { defineCache, defineIdempotency, defineRateLimit, defineRedis, openRedis } from '@softistx/redis';
 import { z } from 'zod';
 
@@ -42,7 +42,7 @@ const users = defineCache({ name: 'user', key: (id: string) => id, ttl: 300, sch
 // 100 requests a minute per client address, counted under `shop:api:<address>`.
 export const api = defineRateLimit({ name: 'api', key: (address: string) => address, limit: 100, per: 60_000 });
 
-// An order is created once per `Idempotency-Key`; `idempotencyResult` is the response `@alxia/redis` keeps.
+// An order is created once per `Idempotency-Key`; `idempotencyResult` is the response `@softistx/alxia-redis` keeps.
 const orders = defineIdempotency({ name: 'orders', key: (id: string) => id, ttl: 86_400, schema: idempotencyResult });
 
 export const open = (uri: string, prefix: string) =>
@@ -55,10 +55,10 @@ export type Handle = Awaited<ReturnType<typeof open>>;
 
 ```ts
 // file: src/app.ts
-import { cache } from '@alxia/cache';
-import { alxia, forwardedIp, health, validate } from '@alxia/core';
-import { rateLimit } from '@alxia/rate-limit';
-import { idempotency, redis, redisCacheStore, redisCheck, redisStore } from '@alxia/redis';
+import { cache } from '@softistx/alxia-cache';
+import { alxia, forwardedIp, health, validate } from '@softistx/alxia';
+import { rateLimit } from '@softistx/alxia-rate-limit';
+import { idempotency, redis, redisCacheStore, redisCheck, redisStore } from '@softistx/alxia-redis';
 import { z } from 'zod';
 import type { Handle } from './redis';
 
@@ -230,7 +230,7 @@ test('a value is loaded once, and the key carries the prefix', async () => {
   [caches and locks](../../packages/redis/docs/guide/caches-and-locks.md),
   [idempotency](../../packages/redis/docs/guide/idempotency.md),
   [testing](../../packages/redis/docs/guide/testing.md)
-- [`@alxia/rate-limit`](../../packages/rate-limit) and
-  [`@alxia/cache`](../../packages/cache): options, headers, keys, tags
+- [`@softistx/alxia-rate-limit`](../../packages/rate-limit) and
+  [`@softistx/alxia-cache`](../../packages/cache): options, headers, keys, tags
 - [Health and graceful shutdown](health-and-shutdown.md): `redisCheck` in `/ready`
-- [`@alxia/redis` troubleshooting](../../packages/redis/docs/troubleshooting.md)
+- [`@softistx/alxia-redis` troubleshooting](../../packages/redis/docs/troubleshooting.md)

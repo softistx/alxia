@@ -1,4 +1,6 @@
-# @alxia/telemetry
+# @softistx/alxia-telemetry
+
+> Released as `@alxia/telemetry` up to 0.9.4; `@softistx/alxia-telemetry` from 0.10.0.
 
 ## 0.9.4
 

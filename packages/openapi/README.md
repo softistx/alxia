@@ -1,27 +1,29 @@
-# @alxia/openapi
+# @softistx/alxia-openapi
 
-OpenAPI spec first for [`@alxia/core`](https://www.npmjs.com/package/@alxia/core).
+> Moved from `@alxia/openapi`: see the [migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md).
+
+OpenAPI spec first for [`@softistx/alxia`](https://www.npmjs.com/package/@softistx/alxia).
 The OpenAPI document is the source:
 [`@nxgt/openapi-codegen`](https://www.npmjs.com/package/@nxgt/openapi-codegen)'s
 `alxia` option generates each operation as `{ method, path, schema }`,
-`@alxia/core`'s `app.route(operation, ...middlewares, handler)` binds a
+`@softistx/alxia`'s `app.route(operation, ...middlewares, handler)` binds a
 handler to it, and this package's `implemented` and `matchesSpec` check
 that the app routes every operation of the document (and, with
 `strict: true`, only those). A route the document declares and nobody wrote
 fails a test, not a client.
 
 ```sh
-bun add -d @alxia/openapi typescript
+bun add -d @softistx/alxia-openapi typescript
 bun add -d --exact @nxgt/openapi-codegen
 bun add zod
 ```
 
-`@alxia/core` and `typescript` are its peers; `@alxia/core` is the app's
+`@softistx/alxia` and `typescript` are its peers; `@softistx/alxia` is the app's
 own dependency. `@nxgt/openapi-codegen` writes the operations, and the code
 it writes imports `zod` (4.5.4 or later) at runtime. For a check at startup
-rather than in a test, install `@alxia/openapi` without `-d`.
+rather than in a test, install `@softistx/alxia-openapi` without `-d`.
 
-`bun create @alxia my-api --template api` starts a project wired this way.
+`bunx @softistx/alxia-create my-api --template api` starts a project wired this way.
 
 ## Spec first, end to end
 
@@ -48,7 +50,7 @@ Bind each operation to its handler, with the middlewares it needs:
 
 ```ts
 // src/app.ts
-import { alxia, defineMiddleware } from '@alxia/core';
+import { alxia, defineMiddleware } from '@softistx/alxia';
 import { operations } from './generated/alxia';
 import type { Todo } from './generated/types';
 
@@ -74,7 +76,7 @@ And check the app against the same operations:
 ```ts
 // src/app.spec.ts
 import { test } from 'bun:test';
-import { matchesSpec } from '@alxia/openapi';
+import { matchesSpec } from '@softistx/alxia-openapi';
 import { app } from './app';
 import { operations } from './generated/alxia';
 
@@ -94,8 +96,8 @@ configuration. The page loads from a CDN, with a pinned version and a
 subresource integrity hash, so nothing is added to your dependencies.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { apiDocs } from '@alxia/openapi';
+import { alxia } from '@softistx/alxia';
+import { apiDocs } from '@softistx/alxia-openapi';
 import spec from '../openapi.yaml'; // Bun imports YAML, and bundles it
 
 const app = alxia().plugin(apiDocs({ spec }));
@@ -123,7 +125,7 @@ endpoint.
 ## Every operation has a route
 
 ```ts
-import { implemented } from '@alxia/openapi';
+import { implemented } from '@softistx/alxia-openapi';
 
 implemented(app, operations); // routes the app serves beside the spec are fine
 ```
@@ -137,7 +139,7 @@ TypeError: implemented(): 2 operations have no route: GET /pets/:petId (getPet),
 ## Only the operations
 
 ```ts
-import { matchesSpec } from '@alxia/openapi';
+import { matchesSpec } from '@softistx/alxia-openapi';
 
 const { extra } = matchesSpec(app, operations);
 ```
@@ -151,7 +153,7 @@ returned as `extra`, `[{ method, path }]`, so a test can assert on it. An
 
 For a spec that must be exhaustive, pass `strict: true`: each route no
 operation declares fails too, `exclude` aside. The routes of `apiDocs()`
-and the probes of `@alxia/core`'s `health()` are left out already:
+and the probes of `@softistx/alxia`'s `health()` are left out already:
 
 ```ts
 matchesSpec(app, operations, {
@@ -184,7 +186,7 @@ reply, such as an auth's 401, is sent as it is. The checks match such a
 route as any other, by method and path:
 
 ```ts
-import { alxia, validate } from '@alxia/core';
+import { alxia, validate } from '@softistx/alxia';
 import { operations } from './generated/alxia';
 
 // requireKey, todos: as above
@@ -224,21 +226,21 @@ of your own (the generator reads JSON as well as YAML), generate the
 operations from it, and bind the routes with `app.route()`.
 
 **`@alxia/openapi-routes`** was this package under its former name, and is
-removed from the repository. Move to `@alxia/openapi`: the same
+removed from the repository. Move to `@softistx/alxia-openapi`: the same
 functions, options and messages, except that `exactly` and `ExactlyOptions`,
 its deprecated aliases of `matchesSpec` and `MatchesSpecOptions`, are gone
 at 0.5.
 
 ```sh
 bun remove @alxia/openapi-routes
-bun add -d @alxia/openapi
+bun add -d @softistx/alxia-openapi
 ```
 
 ```ts no-check
 // before
 import { implemented, matchesSpec } from '@alxia/openapi-routes';
 // after
-import { implemented, matchesSpec } from '@alxia/openapi';
+import { implemented, matchesSpec } from '@softistx/alxia-openapi';
 ```
 
 The core's side of the move is in its
@@ -249,7 +251,7 @@ The core's side of the move is in its
 | export | |
 | --- | --- |
 | `implemented(app, operations, options?)`, `ImplementedOptions` | throws a `TypeError` listing each operation with no route, or one with the core's reason for an operation path no route may be declared at. `prefix` |
-| `matchesSpec(app, operations, options?)`, `MatchesSpecOptions`, `MatchesSpecReport` | the same, and returns `{ extra }`, the routes no operation declares; `apiDocs()`'s and `@alxia/core`'s `health()` probes left out; under `strict: true` the rest throw instead. `prefix`, `strict`, `exclude` |
+| `matchesSpec(app, operations, options?)`, `MatchesSpecOptions`, `MatchesSpecReport` | the same, and returns `{ extra }`, the routes no operation declares; `apiDocs()`'s and `@softistx/alxia`'s `health()` probes left out; under `strict: true` the rest throw instead. `prefix`, `strict`, `exclude` |
 | `apiDocs(options)`, `ApiDocsOptions`, `DocsUi`, `DocsServer` | a plugin: the page at `path`, the document at `path/openapi.yaml` and `.json`. `spec`, `path`, `ui`, `title`, `servers`, `enabled` |
 | `isApiDocsRoute(route)` | whether `apiDocs` declared a route, given any `{ handler }` (`Pick<RouteDefinition, 'handler'>`, as core's `isHealthRoute`); `matchesSpec` leaves them out already |
 | `Operations` | what both take: an object of core's `RouteOperation`, or a list of them |

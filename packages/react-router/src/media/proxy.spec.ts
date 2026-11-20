@@ -469,7 +469,7 @@ describe('writing', () => {
 			options(up.url),
 		);
 		expect(response.status).toBe(413);
-		// The API's own 413 is `{ error, limit }` (@alxia/media's write.spec pins it): same keys.
+		// The API's own 413 is `{ error, limit }` (@softistx/alxia-media's write.spec pins it): same keys.
 		expect(await response.json()).toEqual({ error: 'too_large', limit: 100 });
 		expect(up.seen).toEqual([]);
 	});

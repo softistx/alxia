@@ -1,5 +1,5 @@
-import { health } from "@alxia/core";
-import { apiDocs } from "@alxia/openapi";
+import { health } from "@softistx/alxia";
+import { apiDocs } from "@softistx/alxia-openapi";
 import spec from "../openapi.yaml";
 import { base } from "./context";
 import { env } from "./env";

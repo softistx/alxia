@@ -1,4 +1,6 @@
-# @alxia/i18n
+# @softistx/alxia-i18n
+
+> Released as `@alxia/i18n` up to 0.6.5; `@softistx/alxia-i18n` from 0.7.0.
 
 ## 0.6.5
 

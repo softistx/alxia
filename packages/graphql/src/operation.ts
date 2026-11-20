@@ -1,6 +1,6 @@
 /**
- * The plugin that tells the observers around the endpoint — `@alxia/logger`,
- * `@alxia/telemetry` — which operation graxia runs. Over HTTP it reports the
+ * The plugin that tells the observers around the endpoint — `@softistx/alxia-logger`,
+ * `@softistx/alxia-telemetry` — which operation graxia runs. Over HTTP it reports the
  * request's operation (`reportOperation`). Over a WebSocket, whose upgrade
  * was answered long before, it starts and ends each operation
  * (`startOperation`) from graxia's `onExecute` and `onSubscribe` hooks and
@@ -17,8 +17,8 @@ import {
 	type OperationOutcome,
 	reportOperation,
 	startOperation,
-} from '@alxia/core';
-import { createStateKey, definePlugin } from '@graxia/core';
+} from '@softistx/alxia';
+import { createStateKey, definePlugin } from '@softistx/graxia';
 import {
 	type DocumentNode,
 	type ExperimentalIncrementalExecutionResults,

@@ -7,7 +7,7 @@
  * sees them. Neither names the upstream: its address stays in the
  * error's message, for the logs.
  */
-import { HttpError } from '@alxia/core';
+import { HttpError } from '@softistx/alxia';
 
 /** The body of the 502 an unreachable or failing upstream gets. */
 export interface BadGatewayBody {

@@ -4,7 +4,7 @@
  * permission's 401, 404 and 403. The default keeps the bodies of before.
  */
 import { describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { authOf, setup } from '../test/app';
 import { janusErrors } from './errors';
 import { byParam, permission } from './permission';

@@ -5,7 +5,7 @@ import {
 	type Middleware,
 	markFactory,
 	type Next,
-} from '@alxia/core';
+} from '@softistx/alxia';
 import { requestControls } from './control';
 import { type Loaded, refreshBehind, singleFlight } from './flight';
 import { storeGuard } from './guard';

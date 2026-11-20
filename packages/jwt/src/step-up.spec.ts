@@ -3,7 +3,7 @@
  * `bearer({ authentication })` option that raises it.
  */
 import { describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { bearer } from './bearer';
 import { createJwt } from './jwt';
 import { checkAuthentication, requireAuthentication } from './step-up';

@@ -1,6 +1,6 @@
 # Roadmap
 
-What `@alxia/events` gives an app, and what is coming. This page is a
+What `@softistx/alxia-events` gives an app, and what is coming. This page is a
 direction, not a commitment.
 
 ## Now
@@ -10,6 +10,8 @@ direction, not a commitment.
   leader-locked relay onto `@softistx/redis` queues, workers, `drain` for runs
   without Redis, dead-letter listing and the boot checks on `emits` and
   subscribers. It runs unchanged on the `perOrganization` and `single` stores.
+
+- **Moving to the `@softistx` scope.** The package is now `@softistx/alxia-events` (it was `@alxia/events`). Same code and API; replace the dependency and the imports ([migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md)). The old name is deprecated.
 
 ## Next
 

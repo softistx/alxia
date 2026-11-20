@@ -2,7 +2,7 @@
 
 An [alxia](https://github.com/softistx/alxia) app serving GraphQL with
 [graxia](https://github.com/softistx/graxia) on graphql 17, made with
-`bun create @alxia`. It is schema first: `schema.graphql` is the contract,
+`bunx @softistx/alxia-create`. It is schema first: `schema.graphql` is the contract,
 the resolvers are typed from it, and the endpoint is a route of the app,
 behind its middlewares.
 
@@ -37,7 +37,7 @@ curl localhost:3000/graphql -H 'content-type: application/json' \
   resolvers, then `health()`'s probes (`GET /health`, `GET /ready`) and
   `graphql(app, { schema })` mounted on the base.
 - `src/env.ts`: `defineEnv` from
-  [`@alxia/env`](https://www.npmjs.com/package/@alxia/env): `PORT`, checked
+  [`@softistx/alxia-env`](https://www.npmjs.com/package/@softistx/alxia-env): `PORT`, checked
   once, when the module is first imported. A malformed one stops the
   process with every issue, before it listens.
 - `src/store.ts`: the in-memory users, tokens and notes, and the pub/sub the
@@ -72,7 +72,7 @@ and `GraphQLContext<typeof base>` gives it to every resolver. It refuses
 nothing, so a query may be anonymous: `me` is `null`. `addNote` throws a
 `GraphQLError` with the code `UNAUTHENTICATED` when `viewer` is `null`. The
 tokens in `src/store.ts` are for development (`ada-token`): verify a JWT with
-[`@alxia/jwt`](https://www.npmjs.com/package/@alxia/jwt)'s `bearer`, or look
+[`@softistx/alxia-jwt`](https://www.npmjs.com/package/@softistx/alxia-jwt)'s `bearer`, or look
 a session up, in the same place.
 
 ## Batching (N+1)
@@ -208,6 +208,6 @@ docker build -t my-graphql-api .
 docker run --rm -p 3000:3000 my-graphql-api
 ```
 
-Next: [`@alxia/graphql`'s guide](https://github.com/softistx/alxia/tree/develop/packages/graphql/docs):
+Next: [`@softistx/alxia-graphql`'s guide](https://github.com/softistx/alxia/tree/develop/packages/graphql/docs):
 graxia's plugins, the IDE, the typed context. And
-[`@alxia/core`'s](https://github.com/softistx/alxia/tree/develop/packages/core/docs).
+[`@softistx/alxia`'s](https://github.com/softistx/alxia/tree/develop/packages/core/docs).

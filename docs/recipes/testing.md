@@ -10,7 +10,7 @@ process**, through the same middlewares, validation and error handling as a
 request on the wire, and gets a `Response`. The test runner is `bun test`.
 
 ```sh
-bun add @alxia/core @alxia/env zod
+bun add @softistx/alxia @softistx/alxia-env zod
 ```
 
 ## The app under test
@@ -20,7 +20,7 @@ test imports it without opening a port. (The templates are written so.)
 
 ```ts
 // file: src/app.ts
-import { alxia, defineMiddleware, validate } from '@alxia/core';
+import { alxia, defineMiddleware, validate } from '@softistx/alxia';
 import { z } from 'zod';
 
 const auth = defineMiddleware(({ request, reply }, next) => {
@@ -103,7 +103,7 @@ route that shows what it adds.
 ```ts
 // file: src/auth.spec.ts
 import { expect, test } from 'bun:test';
-import { alxia, defineMiddleware } from '@alxia/core';
+import { alxia, defineMiddleware } from '@softistx/alxia';
 
 const tenant = defineMiddleware(({ request }, next) =>
 	next({ tenant: request.headers.get('x-tenant') ?? 'public' }),
@@ -127,7 +127,7 @@ its own, and a bad one is an `EnvError` naming every variable.
 ```ts
 // file: src/env.spec.ts
 import { expect, test } from 'bun:test';
-import { defineEnv } from '@alxia/env';
+import { defineEnv } from '@softistx/alxia-env';
 import { z } from 'zod';
 
 const shape = { PORT: z.coerce.number().default(3000), API_KEY: z.string().min(1) };
@@ -208,9 +208,9 @@ REDIS_URL=redis://127.0.0.1:6379 bun test
 ```ts
 // file: src/redis.spec.ts
 import { afterEach, beforeEach, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
-import { rateLimit } from '@alxia/rate-limit';
-import { redisStore } from '@alxia/redis';
+import { alxia } from '@softistx/alxia';
+import { rateLimit } from '@softistx/alxia-rate-limit';
+import { redisStore } from '@softistx/alxia-redis';
 import { defineCache, defineRedis, openRedis } from '@softistx/redis';
 import { z } from 'zod';
 
@@ -243,7 +243,7 @@ test('the allowance is shared by two apps, as by two processes', async () => {
 ```
 
 More in [caching and rate limiting](caching-and-rate-limiting.md) and
-[`@alxia/redis`'s testing guide](../../packages/redis/docs/guide/testing.md).
+[`@softistx/alxia-redis`'s testing guide](../../packages/redis/docs/guide/testing.md).
 
 ## Type tests
 
@@ -254,7 +254,7 @@ the line stops being an error:
 ```ts
 // file: src/types.spec.ts
 import { test } from 'bun:test';
-import { alxia, responds } from '@alxia/core';
+import { alxia, responds } from '@softistx/alxia';
 import { z } from 'zod';
 
 test('a reply is typed by responds', () => {
@@ -269,7 +269,7 @@ test('a reply is typed by responds', () => {
 ## GraphQL
 
 A GraphQL endpoint is a route: `graphqlClient(app)` from
-`@alxia/graphql/testing` POSTs to `/graphql` through `app.fetch` and returns
+`@softistx/alxia-graphql/testing` POSTs to `/graphql` through `app.fetch` and returns
 `{ status, data, errors, response }`
 ([the guide](../../packages/graphql/docs/guide/testing.md)). The
 [GraphQL recipe](graphql-api.md#6-test-it-in-process) uses it, and reads a
@@ -280,5 +280,5 @@ subscription over server-sent events.
 - [Getting started](../../packages/core/docs/guide/getting-started.md): testing a first app
 - [Serving](../../packages/core/docs/guide/serving.md): `fetch`, `listen`, `stop`
 - [Testing with the generated client](../../packages/openapi/docs/guide/testing.md)
-- [`@alxia/redis` testing](../../packages/redis/docs/guide/testing.md)
+- [`@softistx/alxia-redis` testing](../../packages/redis/docs/guide/testing.md)
 - [The app's type](../../packages/core/docs/guide/types.md)

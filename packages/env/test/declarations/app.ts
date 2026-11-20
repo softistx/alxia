@@ -1,7 +1,7 @@
 // An app's environment, behind exported values whose types are inferred: a
-// declaration build must be able to name each one through `@alxia/env` and
+// declaration build must be able to name each one through `@softistx/alxia-env` and
 // the schema's own library alone (TS2883 otherwise).
-import { defineEnv, parseEnv } from '@alxia/env';
+import { defineEnv, parseEnv } from '@softistx/alxia-env';
 import { z } from 'zod';
 
 export const env = parseEnv(

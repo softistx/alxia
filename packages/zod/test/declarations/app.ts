@@ -1,9 +1,9 @@
 // Schemas built with the coercions, and an app reading them, behind exported
 // values whose types are inferred: a declaration build must be able to name
-// each one through `@alxia/zod`, `@alxia/core` and `zod` alone (TS2883
+// each one through `@softistx/alxia-zod`, `@softistx/alxia` and `zod` alone (TS2883
 // otherwise).
-import { alxia, validate } from '@alxia/core';
-import { zq } from '@alxia/zod';
+import { alxia, validate } from '@softistx/alxia';
+import { zq } from '@softistx/alxia-zod';
 import { z } from 'zod';
 
 export const Query = z.object({

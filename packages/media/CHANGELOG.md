@@ -1,4 +1,6 @@
-# @alxia/media
+# @softistx/alxia-media
+
+> Released as `@alxia/media` up to 0.11.4; `@softistx/alxia-media` from 0.12.0.
 
 ## 0.11.4
 

@@ -1,18 +1,20 @@
-# @alxia/compress
+# @softistx/alxia-compress
 
-Response compression for [alxia](https://www.npmjs.com/package/@alxia/core):
+> Moved from `@alxia/compress`: see the [migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md).
+
+Response compression for [alxia](https://www.npmjs.com/package/@softistx/alxia):
 zstd, Brotli, gzip and deflate, negotiated from `Accept-Encoding` and
 streamed with Bun's and Node's own codecs. No dependency.
 
 ```sh
-bun add @alxia/compress @alxia/core
+bun add @softistx/alxia-compress @softistx/alxia
 bun add -d typescript
 ```
 
 ## Usage
 
 ```ts
-import { compress } from '@alxia/compress';
+import { compress } from '@softistx/alxia-compress';
 
 app.use(compress());
 app.use(compress({ encodings: ['br', 'gzip'], threshold: 2048 }));

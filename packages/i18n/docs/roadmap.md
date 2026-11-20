@@ -1,20 +1,20 @@
 # Roadmap
 
-What `@alxia/i18n` gives an app, and what is coming. This page is a
+What `@softistx/alxia-i18n` gives an app, and what is coming. This page is a
 direction, not a commitment: the version something shipped in is the only
 number on it. Every release, with each change it made, is in
 [`CHANGELOG.md`](https://github.com/softistx/alxia/blob/develop/packages/i18n/CHANGELOG.md).
 
 ## Now
 
-Nothing in progress.
+- **Moving to the `@softistx` scope.** The package is now `@softistx/alxia-i18n` (it was `@alxia/i18n`). Same code and API; replace the dependency and the imports ([migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md)). The old name is deprecated.
 
 ## Next
 
 - **Hot reload of the catalogues.** `@softistx/i18n` gets a `CatalogueSource`,
   `load()` for the catalogues and `version()` for a cheap version string,
   and a watcher that polls `version()` and calls `onChange` when it moves;
-  `@alxia/i18n` then feeds the result to `setResources()`, so an app picks
+  `@softistx/alxia-i18n` then feeds the result to `setResources()`, so an app picks
   up edited catalogues without a restart and a request in flight keeps the
   ones it started with. Needs the `setResources()` of 0.4.0; the `version` of `resolveCatalogue()` (0.6.0) is the cheap string `version()` can return for a database-backed catalogue. Waits on
   [softistx/nxgt-core#326](https://github.com/softistx/nxgt-core/issues/326).
@@ -25,8 +25,8 @@ Nothing scheduled yet.
 
 ## Not planned
 
-- **A runtime dependency.** `@alxia/i18n` declares no dependency, only
-  peers — `@alxia/core`, `@alxia/language`, `@softistx/i18n` and `typescript`:
+- **A runtime dependency.** `@softistx/alxia-i18n` declares no dependency, only
+  peers — `@softistx/alxia`, `@softistx/alxia-language`, `@softistx/i18n` and `typescript`:
   it is built on their public APIs and Node's `AsyncLocalStorage`.
 
 ## Shipped

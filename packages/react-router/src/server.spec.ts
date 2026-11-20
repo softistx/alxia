@@ -1,13 +1,13 @@
 import { describe, expect, test } from 'bun:test';
-import { type BaseContext, health, isHealthRoute } from '@alxia/core';
+import { type BaseContext, health, isHealthRoute } from '@softistx/alxia';
 // By its published name, as the fixture's build imports it: see
 // test/react-router-helpers.ts.
 import {
 	alxiaContext,
 	createServer,
 	isReactRouterRoute,
-} from '@alxia/react-router';
-import { pageHeaders, secureHeaders } from '@alxia/secure-headers';
+} from '@softistx/alxia-react-router';
+import { pageHeaders, secureHeaders } from '@softistx/alxia-secure-headers';
 import { configure } from '../fixture/base';
 import { browser, CLIENT, text } from '../test/fixture';
 import { build, loadBuild } from '../test/react-router-helpers';

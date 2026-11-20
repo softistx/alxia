@@ -47,3 +47,21 @@ jobs:
         run: bun run scripts/publish.ts
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+      # Once the @softistx/alxia* names are on npm, deprecates the old @alxia/*
+      # ones ("moved to <new>"). Waits up to 5 minutes (DEPRECATE_WAIT_SECONDS) for
+      # npm to list the new names, skips each pair whose new name never shows
+      # up, and is idempotent. A failure is logged and never fails the publish.
+      # npm deprecate reads its token from the npm config this step writes
+      # ($NODE_AUTH_TOKEN, nothing on disk).
+      - name: Configure npm registry
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+      - name: Deprecate the moved @alxia packages
+        timeout-minutes: 10
+        continue-on-error: true
+        run: bun scripts/deprecate-moved.ts || echo "::warning::deprecate-moved failed"
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

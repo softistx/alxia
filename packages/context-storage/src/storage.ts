@@ -11,7 +11,7 @@ import {
 	type RequestContext,
 	type RequiresOf,
 	settle,
-} from '@alxia/core';
+} from '@softistx/alxia';
 
 /** Why there is no context to read. */
 export type ContextStorageErrorCode =
@@ -123,7 +123,7 @@ export type StoredContext<App> = [ContextOf<App>] extends [never]
  *
  * Typed by the app it is used on: give the plugin that app's type, and its
  * `context()` returns what its routes read — the `user` a session derived, the
- * `db` decorated. Given none, the app `Register` names in `@alxia/core`
+ * `db` decorated. Given none, the app `Register` names in `@softistx/alxia`
  * (`BaseContext` when nothing is registered). Either way the app that uses
  * it must give that context: using it before is a compile error.
  *

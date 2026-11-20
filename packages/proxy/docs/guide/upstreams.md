@@ -5,8 +5,8 @@ picks one, the one case where a request goes on to another, and how an
 upstream that failed to connect is set aside for a while.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { proxy } from '@alxia/proxy';
+import { alxia } from '@softistx/alxia';
+import { proxy } from '@softistx/alxia-proxy';
 
 const users = ['http://users-1.internal:8080', 'http://users-2.internal:8080', 'http://users-3.internal:8080'];
 
@@ -78,7 +78,7 @@ more than the number of upstreams − 1 throws, since trying again an
 upstream that just refused the connection is pointless.
 
 ```ts
-import { proxy } from '@alxia/proxy';
+import { proxy } from '@softistx/alxia-proxy';
 
 proxy(['http://a.internal', 'http://b.internal', 'http://c.internal'], { retries: 1 }); // at most two of the three
 ```
@@ -102,7 +102,7 @@ answer a 502 at once: it tries the one that failed longest ago, the likeliest
 to be back.
 
 ```ts
-import { proxy } from '@alxia/proxy';
+import { proxy } from '@softistx/alxia-proxy';
 
 proxy(['http://a.internal', 'http://b.internal'], { cooldown: 30_000 });
 ```

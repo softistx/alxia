@@ -6,7 +6,7 @@ import {
 	settle,
 	vary,
 	withHeaders,
-} from '@alxia/core';
+} from '@softistx/alxia';
 
 /** Which origins may call: every one, a list, a pattern, or a decision per origin. */
 export type CorsOrigin =

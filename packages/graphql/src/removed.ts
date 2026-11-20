@@ -1,10 +1,10 @@
 /** The options of the Yoga endpoint that no longer exist, refused with the fix. */
 export interface RemovedOptions {
-	/** Removed: unexpected failures go to graxia's `onUnexpected` (`console.error`, off in production); log requests with `@alxia/logger`. */
+	/** Removed: unexpected failures go to graxia's `onUnexpected` (`console.error`, off in production); log requests with `@softistx/alxia-logger`. */
 	readonly logging?: never;
-	/** Removed: graxia generates its own `x-request-id` and never echoes the client's; the app's own id is `@alxia/core`'s. */
+	/** Removed: graxia generates its own `x-request-id` and never echoes the client's; the app's own id is `@softistx/alxia`'s. */
 	readonly requestId?: never;
-	/** Removed: mount `@alxia/cors` on the app before `graphql()`. */
+	/** Removed: mount `@softistx/alxia-cors` on the app before `graphql()`. */
 	readonly cors?: never;
 	/** Removed with `sameOrigin()`: use `csrf: { sameOrigin: true }` (off by default; the CSRF header check is on). */
 	readonly sameOrigin?: never;
@@ -12,10 +12,10 @@ export interface RemovedOptions {
 
 const FIXES: Readonly<Record<string, string>> = {
 	logging:
-		"`logging` was Yoga's. Unexpected failures go to graxia's `onUnexpected` (console.error by default, off in production); log requests with `@alxia/logger`",
+		"`logging` was Yoga's. Unexpected failures go to graxia's `onUnexpected` (console.error by default, off in production); log requests with `@softistx/alxia-logger`",
 	requestId:
-		"`requestId` was Yoga's. Graxia generates its own `x-request-id` and never echoes the client's; the app's own id is `@alxia/core`'s",
-	cors: '`cors` is gone. Mount `@alxia/cors` on the app before `graphql()`',
+		"`requestId` was Yoga's. Graxia generates its own `x-request-id` and never echoes the client's; the app's own id is `@softistx/alxia`'s",
+	cors: '`cors` is gone. Mount `@softistx/alxia-cors` on the app before `graphql()`',
 	sameOrigin:
 		'`sameOrigin` is gone. Use `csrf: { sameOrigin: true }` (off by default; the CSRF header check is on)',
 };

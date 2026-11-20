@@ -3,8 +3,12 @@ import type {
 	ModuleCoreHandle,
 	ModuleHandle,
 	ModuleName,
-} from '@alxia/modules';
-import { coreMigrationsOf, migrationsOf, resolveModules } from '@alxia/modules';
+} from '@softistx/alxia-modules';
+import {
+	coreMigrationsOf,
+	migrationsOf,
+	resolveModules,
+} from '@softistx/alxia-modules';
 import type { Mongo } from '@softistx/mongo';
 import type { Migration } from '@softistx/mongo/migrations';
 import { ModuleWiringError } from './errors';

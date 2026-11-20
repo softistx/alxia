@@ -1,4 +1,6 @@
-# @alxia/create
+# @softistx/alxia-create
+
+> Moved from `@alxia/create`: see the [migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md).
 
 Start an [alxia](https://github.com/softistx/alxia) app in one command: a
 minimal one to try alxia with, an API with Zod written OpenAPI spec first, a
@@ -6,11 +8,11 @@ GraphQL API written schema first, or React Router's official template
 served by alxia.
 
 ```sh
-bun create @alxia my-app
+bunx @softistx/alxia-create my-app
 ```
 
-`bun create @alxia` runs this package's bin, as `bun create <name>` runs
-`create-<name>` and `bun create @scope` runs `@scope/create`. It asks for
+`bunx @softistx/alxia-create` runs this package's bin (`create-alxia`). `bun create`
+would look for `@softistx/create-alxia`, so it is not the command here. It asks for
 what it is not given, writes the project, installs it and prints the next
 steps:
 
@@ -24,10 +26,10 @@ It needs Bun 1.4.2 or later, which the projects it writes run on.
 ## Templates
 
 ```sh
-bun create @alxia my-app --template minimal      # the template to try alxia with
-bun create @alxia my-api --template api
-bun create @alxia my-graph --template graphql
-bun create @alxia my-site --template react-router
+bunx @softistx/alxia-create my-app --template minimal      # the template to try alxia with
+bunx @softistx/alxia-create my-api --template api
+bunx @softistx/alxia-create my-graph --template graphql
+bunx @softistx/alxia-create my-site --template react-router
 ```
 
 `minimal` is the one to start with: one file, one dependency, a test, and
@@ -35,10 +37,10 @@ bun create @alxia my-site --template react-router
 
 | template | what it writes |
 | --- | --- |
-| `minimal` | the smallest alxia app: `src/index.ts` exports `app = alxia().get("/", …)` and listens on `PORT` only when it is the entry file, `src/index.spec.ts` calls it with `app.request()`; `bun dev` (`NODE_ENV=development bun --hot`), `build`, `start`, `typecheck`, a strict `tsconfig.json`, Biome and `verify` (`check:ci`, `typecheck`, then `test`), a `Dockerfile` running on `oven/bun:1-alpine`, `.dockerignore`, `.gitignore`, `.vscode/` and a README. One dependency, `@alxia/core`: no OpenAPI, no code generation, no validator, no env file |
-| `api` | an `@alxia/core` app with Zod, OpenAPI spec first: `openapi.yaml` declares `GET /todos`, `POST /todos` and `GET /todos/{id}`; `bun run generate` writes `src/generated/` from it with [`@nxgt/openapi-codegen`](https://www.npmjs.com/package/@nxgt/openapi-codegen) (`openapi-codegen.config.ts`), committed, so nothing is generated at install or build; `src/env.ts` reads `PORT`, `API_KEY`, `API_DOCS` and an optional `TRUSTED_PROXIES` (CIDR ranges, which adds `trustProxy({ trusted, untrusted: "refuse" })` to the base when set: `ctx.ip` from a trusted proxy's `X-Forwarded-For`, a forwarding header from any other connection refused, health probes untouched) with `defineEnv` from [`@alxia/env`](https://www.npmjs.com/package/@alxia/env), `API_KEY` a secret defaulting to `dev-key` under `NODE_ENV` `development` and `test` alone, required anywhere else; `src/context.ts` holds the base the routes read, `alxia({ errors: "problem" })` so alxia's own errors are RFC 9457 problems as `openapi.yaml` declares them, and registers it with `@alxia/core`'s `Register`; `src/routes/todos.ts`, made with `defineRoutes()`, reads that context with no import of the app and binds each operation with `route(operation, …middlewares, handler)`, as `route(operations.createTodo, requireKey, handler)`, where `requireKey`, made with `defineMiddleware`, answers 401 without an API key, and the operation's schemas validate the request and check the handler's reply; `src/app.ts` mounts `health()` (`GET /health`, `GET /ready`), `apiDocs` from `@alxia/openapi` (the API reference at `/docs`, from `openapi.yaml` imported into the bundle; on in development, else with `API_DOCS=true`) and the routes on the base; a `bun test` spec, `src/proxy.spec.ts`, building the base behind `TRUSTED_PROXIES` and calling `app.fetch` with a peer, `src/env.spec.ts`, checking that a malformed `TRUSTED_PROXIES` stops the app (the keyword `cloudflare` expands to Cloudflare's ranges), and a `bun test` spec calling the app through the typed [`@nxgt/openapi-httpyz`](https://www.npmjs.com/package/@nxgt/openapi-httpyz) client over the generated `operations.ts`, its `fetch` being `app.fetch` (in process, no server; replies narrowed on their status), keeping one `app.request()` test, and asserting `matchesSpec` from [`@alxia/openapi`](https://www.npmjs.com/package/@alxia/openapi): every operation has its route, and `strict: true` also fails on a route outside the spec; `bun dev` (`NODE_ENV=development`) restarting on change, `typecheck`, `build`, a strict `tsconfig.json`, Biome (`biome.json`, `lint`, `format`, `check`, `check:ci`), `verify`, starting with `generate --check`, a `Dockerfile` running on `oven/bun:1-alpine`, `.dockerignore`, `.gitignore`, `.env.example`, `.vscode/` and a README. `@alxia/openapi` is a dependency; `@nxgt/httpyz`, `@nxgt/openapi-httpyz` and `@nxgt/openapi-codegen` are devDependencies |
-| `graphql` | a GraphQL API on [`@graxia/core`](https://www.npmjs.com/package/@graxia/core) (with `@graxia/graphiql`, its IDE) and graphql 17 through [`@alxia/graphql`](https://www.npmjs.com/package/@alxia/graphql), schema first: `schema.graphql` is the contract (`Query`, `Mutation`, `Subscription`); `bun run generate` writes `src/generated/resolvers.ts` from it with [GraphQL Code Generator](https://the-guild.dev/graphql/codegen) (`codegen.ts`), committed, typing `Resolvers` with the app's context; `src/context.ts` holds the base and `viewerOf`, a middleware reading `Authorization: Bearer <token>` so every resolver reads a typed `viewer`; `src/loaders.ts`, `createLoaders()`, the [DataLoader](https://github.com/graphql/dataloader)s of one request, built per request by the `context` option of `graphql()` in `src/app.ts` so `Note.author` loads the authors of a list of notes in one batch (`findUsers`) instead of one call per note; `src/resolvers.ts`; `src/schema.ts` and `src/app.ts` mounting `health()` and `graphql(app, { schema, context })`, GraphiQL on in dev alone; `src/env.ts` (`PORT` and the optional `TRUSTED_PROXIES`, as `api`) with `defineEnv`; `src/store.ts`, in memory, with the pub/sub of the `noteAdded` subscription (server-sent events); a `bun test` spec posting to `/graphql` through `app.request()`, `src/proxy.spec.ts`, the base behind `TRUSTED_PROXIES`, and `src/env.spec.ts`, a malformed one refused (the keyword `cloudflare` is accepted); the same scripts, `Dockerfile`, Biome and `.vscode/` as `api`, `verify` starting with `generate --check`, and a `.env.example`. `@alxia/graphql`, `@alxia/env`, `dataloader`, `graphql` and `@graxia/core` are dependencies; the code generator is a devDependency |
-| `react-router` | React Router's official template, as `create-react-router` writes it, shipped in this package and copied, with [`@alxia/react-router`](https://www.npmjs.com/package/@alxia/react-router) added as its README says: `alxia()` in `vite.config.ts`'s plugins, `dev` under `NODE_ENV=development`, `start` running `NODE_ENV=production bun build/server/index.js`, a `bunfig.toml` starting React Router's CLI on Bun, a `Dockerfile` running on `oven/bun:1-alpine` in place of React Router's Node one, and Biome as the `api` project has it, the scaffold formatted by it once. No server file: the default one serves the pages; `bunx alxia-react-router reveal` writes it out to customise |
+| `minimal` | the smallest alxia app: `src/index.ts` exports `app = alxia().get("/", …)` and listens on `PORT` only when it is the entry file, `src/index.spec.ts` calls it with `app.request()`; `bun dev` (`NODE_ENV=development bun --hot`), `build`, `start`, `typecheck`, a strict `tsconfig.json`, Biome and `verify` (`check:ci`, `typecheck`, then `test`), a `Dockerfile` running on `oven/bun:1-alpine`, `.dockerignore`, `.gitignore`, `.vscode/` and a README. One dependency, `@softistx/alxia`: no OpenAPI, no code generation, no validator, no env file |
+| `api` | an `@softistx/alxia` app with Zod, OpenAPI spec first: `openapi.yaml` declares `GET /todos`, `POST /todos` and `GET /todos/{id}`; `bun run generate` writes `src/generated/` from it with [`@nxgt/openapi-codegen`](https://www.npmjs.com/package/@nxgt/openapi-codegen) (`openapi-codegen.config.ts`), committed, so nothing is generated at install or build; `src/env.ts` reads `PORT`, `API_KEY`, `API_DOCS` and an optional `TRUSTED_PROXIES` (CIDR ranges, which adds `trustProxy({ trusted, untrusted: "refuse" })` to the base when set: `ctx.ip` from a trusted proxy's `X-Forwarded-For`, a forwarding header from any other connection refused, health probes untouched) with `defineEnv` from [`@softistx/alxia-env`](https://www.npmjs.com/package/@softistx/alxia-env), `API_KEY` a secret defaulting to `dev-key` under `NODE_ENV` `development` and `test` alone, required anywhere else; `src/context.ts` holds the base the routes read, `alxia({ errors: "problem" })` so alxia's own errors are RFC 9457 problems as `openapi.yaml` declares them, and registers it with `@softistx/alxia`'s `Register`; `src/routes/todos.ts`, made with `defineRoutes()`, reads that context with no import of the app and binds each operation with `route(operation, …middlewares, handler)`, as `route(operations.createTodo, requireKey, handler)`, where `requireKey`, made with `defineMiddleware`, answers 401 without an API key, and the operation's schemas validate the request and check the handler's reply; `src/app.ts` mounts `health()` (`GET /health`, `GET /ready`), `apiDocs` from `@softistx/alxia-openapi` (the API reference at `/docs`, from `openapi.yaml` imported into the bundle; on in development, else with `API_DOCS=true`) and the routes on the base; a `bun test` spec, `src/proxy.spec.ts`, building the base behind `TRUSTED_PROXIES` and calling `app.fetch` with a peer, `src/env.spec.ts`, checking that a malformed `TRUSTED_PROXIES` stops the app (the keyword `cloudflare` expands to Cloudflare's ranges), and a `bun test` spec calling the app through the typed [`@nxgt/openapi-httpyz`](https://www.npmjs.com/package/@nxgt/openapi-httpyz) client over the generated `operations.ts`, its `fetch` being `app.fetch` (in process, no server; replies narrowed on their status), keeping one `app.request()` test, and asserting `matchesSpec` from [`@softistx/alxia-openapi`](https://www.npmjs.com/package/@softistx/alxia-openapi): every operation has its route, and `strict: true` also fails on a route outside the spec; `bun dev` (`NODE_ENV=development`) restarting on change, `typecheck`, `build`, a strict `tsconfig.json`, Biome (`biome.json`, `lint`, `format`, `check`, `check:ci`), `verify`, starting with `generate --check`, a `Dockerfile` running on `oven/bun:1-alpine`, `.dockerignore`, `.gitignore`, `.env.example`, `.vscode/` and a README. `@softistx/alxia-openapi` is a dependency; `@nxgt/httpyz`, `@nxgt/openapi-httpyz` and `@nxgt/openapi-codegen` are devDependencies |
+| `graphql` | a GraphQL API on [`@softistx/graxia`](https://www.npmjs.com/package/@softistx/graxia) (with `@softistx/graxia-graphiql`, its IDE) and graphql 17 through [`@softistx/alxia-graphql`](https://www.npmjs.com/package/@softistx/alxia-graphql), schema first: `schema.graphql` is the contract (`Query`, `Mutation`, `Subscription`); `bun run generate` writes `src/generated/resolvers.ts` from it with [GraphQL Code Generator](https://the-guild.dev/graphql/codegen) (`codegen.ts`), committed, typing `Resolvers` with the app's context; `src/context.ts` holds the base and `viewerOf`, a middleware reading `Authorization: Bearer <token>` so every resolver reads a typed `viewer`; `src/loaders.ts`, `createLoaders()`, the [DataLoader](https://github.com/graphql/dataloader)s of one request, built per request by the `context` option of `graphql()` in `src/app.ts` so `Note.author` loads the authors of a list of notes in one batch (`findUsers`) instead of one call per note; `src/resolvers.ts`; `src/schema.ts` and `src/app.ts` mounting `health()` and `graphql(app, { schema, context })`, GraphiQL on in dev alone; `src/env.ts` (`PORT` and the optional `TRUSTED_PROXIES`, as `api`) with `defineEnv`; `src/store.ts`, in memory, with the pub/sub of the `noteAdded` subscription (server-sent events); a `bun test` spec posting to `/graphql` through `app.request()`, `src/proxy.spec.ts`, the base behind `TRUSTED_PROXIES`, and `src/env.spec.ts`, a malformed one refused (the keyword `cloudflare` is accepted); the same scripts, `Dockerfile`, Biome and `.vscode/` as `api`, `verify` starting with `generate --check`, and a `.env.example`. `@softistx/alxia-graphql`, `@softistx/alxia-env`, `dataloader`, `graphql` and `@softistx/graxia` are dependencies; the code generator is a devDependency |
+| `react-router` | React Router's official template, as `create-react-router` writes it, shipped in this package and copied, with [`@softistx/alxia-react-router`](https://www.npmjs.com/package/@softistx/alxia-react-router) added as its README says: `alxia()` in `vite.config.ts`'s plugins, `dev` under `NODE_ENV=development`, `start` running `NODE_ENV=production bun build/server/index.js`, a `bunfig.toml` starting React Router's CLI on Bun, a `Dockerfile` running on `oven/bun:1-alpine` in place of React Router's Node one, and Biome as the `api` project has it, the scaffold formatted by it once. No server file: the default one serves the pages; `bunx alxia-react-router reveal` writes it out to customise |
 
 The heart of the `api` project, its middleware and a route bound to an
 operation of `openapi.yaml` (the whole file, and how to add an operation,
@@ -48,7 +50,7 @@ are in the [guide](https://github.com/softistx/alxia/blob/develop/packages/creat
 // src/context.ts, in part: the base, registered
 export const base = alxia().decorate({ todos });
 
-declare module "@alxia/core" {
+declare module "@softistx/alxia" {
   interface Register {
     context: typeof base;
   }
@@ -163,7 +165,7 @@ no `node_modules`:
   included as it is committed; the image holds `dist/` and runs
   `bun --no-install dist/server.js`, with GraphiQL off (`NODE_ENV=production`, so alxia's dev switch is off).
 - `react-router`: `bun run build`, every dependency bundled into
-  `build/server/index.js` by `@alxia/react-router`'s plugin; the image
+  `build/server/index.js` by `@softistx/alxia-react-router`'s plugin; the image
   holds `build/` and runs `bun --no-install build/server/index.js`.
 
 ```sh
@@ -203,19 +205,19 @@ or CI.
 
 ## Versions
 
-- **alxia's packages** — `@alxia/core`, `@alxia/env` (`api`, `graphql`), `@alxia/openapi` (`api`),
-  `@alxia/graphql` (`graphql`) and `@alxia/react-router` (`react-router`) — are moved to the newest version on the registry
-  within the ranges this release of `@alxia/create` was published with:
+- **alxia's packages** — `@softistx/alxia`, `@softistx/alxia-env` (`api`, `graphql`), `@softistx/alxia-openapi` (`api`),
+  `@softistx/alxia-graphql` (`graphql`) and `@softistx/alxia-react-router` (`react-router`) — are moved to the newest version on the registry
+  within the ranges this release of `@softistx/alxia-create` was published with:
   `^0.3.1` writes `^0.3.4` once 0.3.4 is out, never `^0.4.0`. Just after a
   release, while the registry does not serve that version yet, the newest of
   the same minor is written (`^0.3.0`, which takes 0.3.1 once it arrives),
-  and the output says so. `bunx @alxia/create@<version>` picks an older set.
+  and the output says so. `bunx @softistx/alxia-create@<version>` picks an older set.
 - **Everything else** — Zod, TypeScript, Vite, React, React Router, GraphQL,
   Tailwind — is moved to the newest version on the registry when the project is
   written, within the range alxia's packages accept: TypeScript within
   `^6.0.3 || ^7.0.0`, Vite within `^7.0.0 || ^8.0.0`, React Router and its
-  packages within `^8.0.0`, Zod within `^4.2.0`, `graphql` within `^17.1.0`, `@graxia/core`
-  within `^0.6.3` and `@graxia/graphiql` within `^0.2.0`; what no alxia package
+  packages within `^8.0.0`, Zod within `^4.2.0`, `graphql` within `^17.1.0`, `@softistx/graxia`
+  within `^0.15.0` and `@softistx/graxia-graphiql` within `^0.3.0`; what no alxia package
   constrains goes to npm's `latest`. A newer major outside alxia's range is
   left out, and the output says so.
 - **Biome** is pinned exactly, and written exactly: the newest patch of the
@@ -235,8 +237,8 @@ versions stay, with a warning.
 ## Other package managers
 
 ```sh
-bunx @alxia/create my-app --template minimal
-npm create @alxia my-app -- --template minimal
+bunx @softistx/alxia-create my-app --template minimal
+npx @softistx/alxia-create my-app -- --template minimal
 ```
 
 The bin runs on Bun (`#!/usr/bin/env bun`) whichever runner starts it, and
@@ -246,7 +248,7 @@ the project it writes installs with `bun install`.
 
 | export | |
 | --- | --- |
-| `create-alxia` | the bin `bun create @alxia`, `bunx @alxia/create` and `npm create @alxia` run. The package exports no module |
+| `create-alxia` | the bin `bunx @softistx/alxia-create` and `npx @softistx/alxia-create` run. The package exports no module |
 
 ## Documentation
 

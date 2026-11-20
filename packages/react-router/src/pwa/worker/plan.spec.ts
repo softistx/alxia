@@ -88,7 +88,7 @@ describe('workerPlan', () => {
 	test('a contract is required', () => {
 		expect(() => workerPlan({} as never, precache)).toThrow(
 			new TypeError(
-				'startWorker(): contract is required: pass defineWorkerContract({ cachePrefix }) from @alxia/react-router/pwa.',
+				'startWorker(): contract is required: pass defineWorkerContract({ cachePrefix }) from @softistx/alxia-react-router/pwa.',
 			),
 		);
 	});

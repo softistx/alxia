@@ -4,9 +4,9 @@
  * through the endpoint.
  */
 import { describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
-import * as graxia from '@graxia/core';
-import { createSchema, memoryFieldLimit } from '@graxia/core';
+import { alxia } from '@softistx/alxia';
+import * as graxia from '@softistx/graxia';
+import { createSchema, memoryFieldLimit } from '@softistx/graxia';
 import { send } from '../test/body';
 import { fieldRateLimit, graphql, limitFromStore } from './index';
 

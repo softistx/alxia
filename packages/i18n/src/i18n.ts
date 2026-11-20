@@ -7,8 +7,8 @@ import {
 	type NextFunction,
 	type RequiresOf,
 	settle,
-} from '@alxia/core';
-import { type LanguageContext, language } from '@alxia/language';
+} from '@softistx/alxia';
+import { type LanguageContext, language } from '@softistx/alxia-language';
 import { registerLanguageSource } from '@softistx/i18n';
 import {
 	chainOf,
@@ -79,7 +79,7 @@ function perRequest({ current, detected, steps, live }: Parts) {
 
 /**
  * Translations, as a middleware, on [`@softistx/i18n`](https://www.npmjs.com/package/@softistx/i18n):
- * `@alxia/language` reads the request's language among the catalogues', and
+ * `@softistx/alxia-language` reads the request's language among the catalogues', and
  * the routes declared after it read `language` and `t`, bound to it. Keys
  * are typed by the fallback's catalogue; messages are ICU — plurals,
  * selects, numbers — and a key missing in every language of the chain

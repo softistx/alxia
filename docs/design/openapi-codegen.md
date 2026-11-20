@@ -1,5 +1,7 @@
 # Typed routes from an OpenAPI document
 
+> Written when the packages were `@alxia/*`: read `@alxia/core` as `@softistx/alxia` and `@alxia/<name>` as `@softistx/alxia-<name>` (see the [migration guide](../../packages/core/docs/guide/migrating-from-alxia-scope.md)).
+
 > **Since 0.4:** this note's `@alxia/openapi-routes` shipped, and is now
 > `@alxia/openapi`; the document writer it calls `@alxia/openapi` is
 > retired. alxia is spec first. The old name left the repository at 0.5:

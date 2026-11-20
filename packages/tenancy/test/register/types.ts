@@ -1,5 +1,5 @@
 import { expectTypeOf } from 'bun:test';
-import { defineModule } from '@alxia/modules';
+import { defineModule } from '@softistx/alxia-modules';
 import type { Mongo } from '@softistx/mongo';
 import type { TenantStore } from '../../src';
 
@@ -19,7 +19,7 @@ const audit = defineModule({
 });
 const registered = [base, notes, audit] as const;
 
-declare module '@alxia/modules' {
+declare module '@softistx/alxia-modules' {
 	interface Register {
 		modules: typeof registered;
 	}

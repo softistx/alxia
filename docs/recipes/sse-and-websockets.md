@@ -11,7 +11,7 @@ need no library. **WebSockets** are two-way and carry messages both ways.
 Both are routes of the app: they run its middlewares, and both are typed.
 
 ```sh
-bun add @alxia/core zod
+bun add @softistx/alxia zod
 ```
 
 ## Server-sent events
@@ -24,7 +24,7 @@ app shuts down.
 
 ```ts
 // file: src/app.ts
-import { alxia, defineMiddleware, eventStream, responds, validate } from '@alxia/core';
+import { alxia, defineMiddleware, eventStream, responds, validate } from '@softistx/alxia';
 import { z } from 'zod';
 
 const Tick = z.object({ n: z.number() });
@@ -88,7 +88,7 @@ schema never checks it, and the `: keep-alive` is unchanged
 ([Comments](../../packages/core/docs/guide/server-sent-events.md#comments)).
 
 ```ts no-check
-import { sseComment } from '@alxia/core';
+import { sseComment } from '@softistx/alxia';
 
 yield sseComment('connected'); // `: connected`, then a blank line
 ```
@@ -163,4 +163,4 @@ test('a socket needs a server, and a token', async () => {
   when the app is stopped; `shutdownSignal(ctx)` for a long response of your own
 - [GraphQL subscriptions](graphql-api.md) are server-sent events too, or a
   socket with `ws: true` ([GraphQL over WebSocket](../../packages/graphql/docs/guide/websockets.md))
-- [`@alxia/core` troubleshooting](../../packages/core/docs/troubleshooting.md)
+- [`@softistx/alxia` troubleshooting](../../packages/core/docs/troubleshooting.md)

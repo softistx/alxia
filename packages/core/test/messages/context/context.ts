@@ -1,6 +1,6 @@
 // The mistakes a middleware form reports, one per line, in the order
 // `use-messages.spec.ts` reads them: each a single error naming the cause.
-import { alxia, compose, defineMiddleware, validate } from '@alxia/core';
+import { alxia, compose, defineMiddleware, validate } from '@softistx/alxia';
 import { z } from 'zod';
 
 const needsUser = defineMiddleware<{ user: { id: string } }>()(

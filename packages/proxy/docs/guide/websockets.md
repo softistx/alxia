@@ -4,8 +4,8 @@ This page covers `proxy.ws`: the handlers of a `ws()` route relayed to an
 upstream WebSocket, with what is passed, queued and closed.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { proxy } from '@alxia/proxy';
+import { alxia } from '@softistx/alxia';
+import { proxy } from '@softistx/alxia-proxy';
 
 const app = alxia().ws('/live/*', proxy.ws('ws://chat.internal:8080', { rewrite: '/live' }));
 ```
@@ -26,8 +26,8 @@ The route's middlewares run first, so a guard refuses an upgrade before any
 upstream is opened:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { proxy } from '@alxia/proxy';
+import { alxia } from '@softistx/alxia';
+import { proxy } from '@softistx/alxia-proxy';
 
 const app = alxia().ws(
 	'/live/*',
@@ -54,8 +54,8 @@ it is open:
    it chose none.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { proxy } from '@alxia/proxy';
+import { alxia } from '@softistx/alxia';
+import { proxy } from '@softistx/alxia-proxy';
 
 const app = alxia().ws('/graphql', proxy.ws('ws://graphql.internal:4000'));
 
@@ -99,8 +99,8 @@ A browser's `WebSocket` sees a failed handshake: an `error` event, then a
 the 502.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { proxy } from '@alxia/proxy';
+import { alxia } from '@softistx/alxia';
+import { proxy } from '@softistx/alxia-proxy';
 
 const app = alxia({ errors: 'problem' }).ws('/live', proxy.ws('ws://chat.internal:8080', { timeout: 5_000 }));
 // down: 502 application/problem+json; no 101 within 5 s: 504
@@ -114,8 +114,8 @@ reached, and is the 502 or the 504 at once. See
 [Several upstreams](upstreams.md#retries-only-a-request-no-upstream-received).
 
 ```ts
-import { alxia } from '@alxia/core';
-import { proxy } from '@alxia/proxy';
+import { alxia } from '@softistx/alxia';
+import { proxy } from '@softistx/alxia-proxy';
 
 const app = alxia().ws('/live', proxy.ws(['ws://chat-1.internal:8080', 'ws://chat-2.internal:8080']));
 ```
@@ -130,8 +130,8 @@ what the other side sends. Each direction is bounded by `maxBuffered`, 1 MiB
 by default:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { proxy } from '@alxia/proxy';
+import { alxia } from '@softistx/alxia';
+import { proxy } from '@softistx/alxia-proxy';
 
 const app = alxia().ws('/live', proxy.ws('ws://chat.internal:8080', { maxBuffered: 256 * 1024 }));
 ```

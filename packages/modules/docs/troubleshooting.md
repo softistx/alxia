@@ -122,9 +122,9 @@ type, which graxia's resolver map does not accept. Register it once (`Ctx` stand
 for your app's own context type):
 
 ```ts
-import type { Resolvers } from '@graxia/core';
+import type { Resolvers } from '@softistx/graxia';
 
-declare module '@alxia/modules' {
+declare module '@softistx/alxia-modules' {
 	interface Register {
 		resolvers: Resolvers<Ctx>;
 	}
@@ -138,7 +138,7 @@ calling `job.run(scope, now)`. No `scope` slot is registered, so `run` takes
 `never`. Register it once:
 
 ```ts
-declare module '@alxia/modules' {
+declare module '@softistx/alxia-modules' {
 	interface Register {
 		scope: Scope;
 	}

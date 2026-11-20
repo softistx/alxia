@@ -1,6 +1,6 @@
 /** `GET`: a stored file streamed to the client, with Range, ETag and 304. */
 
-import type { AnyReply } from '@alxia/core';
+import type { AnyReply } from '@softistx/alxia';
 import { type OpenedObject, S3Error } from '@softistx/s3';
 import type { MediaBucket } from './bucket';
 import { mediaHeaders } from './headers';

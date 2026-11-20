@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
-import { createSchema } from '@graxia/core';
+import { alxia } from '@softistx/alxia';
+import { createSchema } from '@softistx/graxia';
 import { chunked, send } from '../test/body';
 import { graphql } from './graphql';
 

@@ -5,8 +5,8 @@ a plugin: one line, no configuration, and nothing added to your
 dependencies.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { apiDocs } from '@alxia/openapi';
+import { alxia } from '@softistx/alxia';
+import { apiDocs } from '@softistx/alxia-openapi';
 import spec from '../openapi.yaml'; // Bun imports YAML, and bundles it
 
 export const app = alxia().plugin(apiDocs({ spec }));
@@ -74,8 +74,8 @@ app, as every route does. To keep them behind a login, give the guard to
 nothing else.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { apiDocs } from '@alxia/openapi';
+import { alxia } from '@softistx/alxia';
+import { apiDocs } from '@softistx/alxia-openapi';
 import spec from '../openapi.yaml';
 import { requireAdmin } from './auth'; // your own middleware
 
@@ -100,19 +100,19 @@ The page is one small HTML file, and the interface loads from
 each at the exact version this release of the package was written for, with
 a `sha384` integrity hash, so a changed file does not run. The browser needs
 to reach the CDN; the server does not. Upgrading the interface is a release
-of `@alxia/openapi`, not a surprise.
+of `@softistx/alxia-openapi`, not a surprise.
 
 ## With `secureHeaders`
 
 `secureHeaders` gives a page that needs scripts a problem: its default
 policy, `default-src 'none'`, blocks the CDN. `apiDocs` settles it on the
 page: **the docs page sets its own `Content-Security-Policy`**, and
-`secureHeaders` keeps a header a route set (as `@alxia/graphql`'s IDE does),
+`secureHeaders` keeps a header a route set (as `@softistx/alxia-graphql`'s IDE does),
 so the two work together with no option on either side, with or without
 `nonce: true`:
 
 ```ts
-import { secureHeaders } from '@alxia/secure-headers';
+import { secureHeaders } from '@softistx/alxia-secure-headers';
 
 const app = alxia()
 	.use(secureHeaders({ nonce: true }))
@@ -159,16 +159,16 @@ matchesSpec(app, operations, {
 ## Beside a GraphQL endpoint
 
 `apiDocs` is for the REST and OpenAPI side. A GraphQL API's explorer is
-[GraphiQL](https://github.com/softistx/alxia/tree/develop/packages/graphql/docs) (`@graxia/graphiql`),
-served by `@alxia/graphql` at the endpoint itself: open `/graphql` in a
+[GraphiQL](https://github.com/softistx/alxia/tree/develop/packages/graphql/docs) (`@softistx/graxia-graphiql`),
+served by `@softistx/alxia-graphql` at the endpoint itself: open `/graphql` in a
 browser. The two live in one app, behind the same middlewares:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { graphql } from '@alxia/graphql';
-import { apiDocs, matchesSpec } from '@alxia/openapi';
-import { secureHeaders } from '@alxia/secure-headers';
-import { createSchema } from '@graxia/core';
+import { alxia } from '@softistx/alxia';
+import { graphql } from '@softistx/alxia-graphql';
+import { apiDocs, matchesSpec } from '@softistx/alxia-openapi';
+import { secureHeaders } from '@softistx/alxia-secure-headers';
+import { createSchema } from '@softistx/graxia';
 import spec from '../openapi.yaml';
 import { operations } from './generated/alxia';
 

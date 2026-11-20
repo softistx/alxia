@@ -2,7 +2,7 @@
  * Moves a generated project's dependencies to their newest versions on the
  * registry, within what alxia accepts: a template ships the versions it was
  * written with, and React Router's lags behind its own releases. alxia's own
- * packages move within the ranges this `@alxia/create` was published with,
+ * packages move within the ranges this `@softistx/alxia-create` was published with,
  * and fall back on the same minor when the registry does not have the
  * version those ranges start at yet.
  */
@@ -29,7 +29,7 @@ export interface Bumped {
 	/** A package with no release within its range: its version is unchanged. */
 	readonly unmatched: string[];
 	/**
-	 * An `@alxia/*` package whose version the range starts at is not on the
+	 * An `@softistx/alxia*` package whose version the range starts at is not on the
 	 * registry yet, as just after a release: the newest of the same minor
 	 * was written instead.
 	 */
@@ -128,7 +128,7 @@ export function newestOfMinor(
 /**
  * Rewrites every dependency of `manifest` to `^` its newest version: within
  * `built[name]` for a package it names — alxia's, at the ranges this
- * `@alxia/create` was published with — else within the range alxia's peers
+ * `@softistx/alxia-create` was published with — else within the range alxia's peers
  * hold it to, else npm's `latest`. A dependency the template pins exactly
  * (`isExact`) is rewritten exactly, to the newest of its own minor, except
  * a `KEPT_EXACT` one, which keeps the template's version. A

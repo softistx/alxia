@@ -2,8 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { alxia } from '@alxia/core';
-import { secureHeaders } from '@alxia/secure-headers';
+import { alxia } from '@softistx/alxia';
+import { secureHeaders } from '@softistx/alxia-secure-headers';
 import { apiDocs, isApiDocsRoute } from './api-docs';
 import { matchesSpec } from './routes';
 

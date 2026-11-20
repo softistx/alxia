@@ -1,9 +1,13 @@
 // An app with a proxy, a mount and a relayed socket, behind exported
 // functions whose return types are inferred: a declaration build must be
-// able to name each one through `@alxia/proxy` and `@alxia/core` alone
+// able to name each one through `@softistx/alxia-proxy` and `@softistx/alxia` alone
 // (TS2883 otherwise).
-import { alxia, type BaseContext } from '@alxia/core';
-import { type ProxyOptions, type ProxyTargets, proxy } from '@alxia/proxy';
+import { alxia, type BaseContext } from '@softistx/alxia';
+import {
+	type ProxyOptions,
+	type ProxyTargets,
+	proxy,
+} from '@softistx/alxia-proxy';
 
 export function gateway() {
 	return alxia()

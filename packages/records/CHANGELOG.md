@@ -1,4 +1,6 @@
-# @alxia/records
+# @softistx/alxia-records
+
+> Released as `@alxia/records` up to 0.1.0; `@softistx/alxia-records` from 0.2.0.
 
 ## 0.1.0
 

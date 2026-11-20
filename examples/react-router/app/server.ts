@@ -2,11 +2,11 @@
 // default server. With it, alxia's middlewares run around every page and its
 // data. This example's routes read what it derives (`user`, `log`), so
 // here it is required.
-import { compress } from "@alxia/compress";
-import { responds, validate } from "@alxia/core";
-import { logger } from "@alxia/logger";
-import { createServer } from "@alxia/react-router";
-import { secureHeaders } from "@alxia/secure-headers";
+import { compress } from "@softistx/alxia-compress";
+import { responds, validate } from "@softistx/alxia";
+import { logger } from "@softistx/alxia-logger";
+import { createServer } from "@softistx/alxia-react-router";
+import { secureHeaders } from "@softistx/alxia-secure-headers";
 import { userContext } from "./context";
 import { userOf } from "./session.server";
 import { addTodo, NewTodo, Todo } from "./todos.server";
@@ -61,7 +61,7 @@ const server = createServer({
 export default server;
 
 // What alxiaOf(context) reads in the loaders, with no type argument.
-declare module "@alxia/react-router" {
+declare module "@softistx/alxia-react-router" {
   interface Register {
     server: typeof server;
   }

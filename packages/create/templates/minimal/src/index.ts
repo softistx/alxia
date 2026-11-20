@@ -1,4 +1,4 @@
-import { alxia } from "@alxia/core";
+import { alxia } from "@softistx/alxia";
 
 export const app = alxia().get("/", ({ reply }) =>
   reply(200, { hello: "world" }),

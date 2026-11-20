@@ -10,7 +10,7 @@ details of each way live on [Routes and validation](routes.md),
 [Groups and plugins](groups-and-plugins.md) and [Replies](replies.md).
 
 ```ts
-import { alxia, defineMiddleware, validate, withHeaders } from '@alxia/core';
+import { alxia, defineMiddleware, validate, withHeaders } from '@softistx/alxia';
 import { z } from 'zod';
 
 const sessions = new Map([['s1', { id: 'u1', name: 'Ada' }]]);
@@ -77,7 +77,7 @@ Three rules follow, each spec'd:
   after a route does not run for that route:
 
   ```ts
-  import { alxia, defineMiddleware } from '@alxia/core';
+  import { alxia, defineMiddleware } from '@softistx/alxia';
 
   const stamp = defineMiddleware(async ({ set }, next) => {
   	set.headers.set('x-stamp', '1');
@@ -160,7 +160,7 @@ middleware's 401 and a refusal's 400 included, and a `responds` of those
 schemas — written on the route, or made by `route(operation, …)` from a
 generated operation — checks each reply made after it with a status it
 declares. What is in `app.routes` is what a tool reading it sees:
-[`@alxia/openapi`](https://www.npmjs.com/package/@alxia/openapi)'s
+[`@softistx/alxia-openapi`](https://www.npmjs.com/package/@softistx/alxia-openapi)'s
 `matchesSpec` checks the routes against the document's operations.
 
 ### Which to reach for
@@ -222,7 +222,7 @@ sees.
 refusal a client gets first:
 
 ```ts
-import { alxia, defineMiddleware, validate } from '@alxia/core';
+import { alxia, defineMiddleware, validate } from '@softistx/alxia';
 import { z } from 'zod';
 
 const Post = z.object({ title: z.string().min(1) });
@@ -253,7 +253,7 @@ status it declares. A middleware's reply made before it, or with a status
 it does not declare, is sent as it is:
 
 ```ts
-import { responds } from '@alxia/core';
+import { responds } from '@softistx/alxia';
 
 const Created = z.object({ by: z.string(), title: z.string() });
 const Unauthorized = z.object({ error: z.literal('unauthorized') });
@@ -294,7 +294,7 @@ On a request no route matches, a `use()` middleware reads `route` as
 and the handler read `route` as a `string`.
 
 ```ts
-import { alxia, validate } from '@alxia/core';
+import { alxia, validate } from '@softistx/alxia';
 import { z } from 'zod';
 
 const app = alxia().get(
@@ -333,7 +333,7 @@ Two different maps:
 | `set.cookies` | the **response's** cookies, empty when the request starts | `set.cookies.set(…)` adds a `Set-Cookie`; `get` reads back only what this response set |
 
 ```ts
-import { alxia, defineMiddleware } from '@alxia/core';
+import { alxia, defineMiddleware } from '@softistx/alxia';
 
 const sessions = new Map([['s1', 'ada']]);
 
@@ -366,7 +366,7 @@ checked against what the `validate` gives, and refused when the shape
 differs ([Troubleshooting](../troubleshooting.md#-is-not-assignable-to-type-cookies-is-in-the-context-with-another-type-than-this-middleware-reads)).
 
 ```ts
-import { alxia, defineMiddleware, validate } from '@alxia/core';
+import { alxia, defineMiddleware, validate } from '@softistx/alxia';
 import { z } from 'zod';
 
 const timed = defineMiddleware(async (_ctx, next) => next({ start: performance.now() }));
@@ -395,7 +395,7 @@ middlewares before it read the request's cookies after `next()` too.
 Read what the middleware needs before calling `next()`, and keep it:
 
 ```ts
-import { defineMiddleware } from '@alxia/core';
+import { defineMiddleware } from '@softistx/alxia';
 
 const audit = defineMiddleware(async ({ query, route }, next) => {
 	const response = await next();
@@ -424,7 +424,7 @@ it reads beyond the base context. A route that does not give it there does
 not compile, with one error on that middleware naming the key:
 
 ```ts
-import { alxia, defineMiddleware, validate } from '@alxia/core';
+import { alxia, defineMiddleware, validate } from '@softistx/alxia';
 import { z } from 'zod';
 
 interface User {
@@ -572,7 +572,7 @@ before `use` neither runs them nor reads it. A socket runs them on its
 upgrade, as it runs its own.
 
 ```ts
-import { alxia, defineMiddleware } from '@alxia/core';
+import { alxia, defineMiddleware } from '@softistx/alxia';
 
 const tokens = new Map([['Bearer ada', { id: 'u1' }]]);
 
@@ -632,7 +632,7 @@ left in it once decoded, runs the middleware too. A route declared at a
 fixed path is still settled when it is declared, at no cost per request.
 
 ```ts
-import { alxia, defineMiddleware } from '@alxia/core';
+import { alxia, defineMiddleware } from '@softistx/alxia';
 
 const admin = defineMiddleware(({ request, reply }, next) =>
 	request.headers.get('x-admin') === 'yes' ? next() : reply(403, { error: 'forbidden' as const }),
@@ -670,7 +670,7 @@ handler's `reply` and checks its reply, and a middleware's after it whose
 status it declares.
 
 ```ts
-import { alxia, responds, validate } from '@alxia/core';
+import { alxia, responds, validate } from '@softistx/alxia';
 import { z } from 'zod';
 
 const Note = z.object({ id: z.number(), title: z.string() });
@@ -693,7 +693,7 @@ answering, it is the default 400. Every part, the 400, body parsers and
 The same values on every request, for every route after it.
 
 ```ts
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 
 const app = alxia()
 	.decorate({ config: { region: 'eu' } as const })
@@ -709,7 +709,7 @@ the context after it; a reply it returns ends the request, on every route
 after it.
 
 ```ts
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 
 const tokens = new Map([['Bearer ada', { id: 'u1', role: 'editor' as 'viewer' | 'editor' }]]);
 
@@ -738,7 +738,7 @@ the group's routes' paths ([Which chain a 405 runs](#which-chain-a-405-runs)).
 `use` in a group is how a subtree's context is added to:
 
 ```ts
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 
 const app = alxia()
 	.group('/admin', (admin) =>
@@ -814,7 +814,7 @@ what an earlier one added. A `Plugin` function given to `plugin`, `(app) =>
 app`, returns the app; `plugin` throws when it returns anything else.
 
 ```ts
-import { alxia, definePlugin } from '@alxia/core';
+import { alxia, definePlugin } from '@softistx/alxia';
 
 const auth = alxia().derive(({ request, reply }) => {
 	const id = request.headers.get('x-user');
@@ -844,7 +844,7 @@ when it rejected, to the answer the route boundary would give (an
 leaves the error on `ctx.error`.
 
 ```ts
-import { alxia, defineMiddleware, settle } from '@alxia/core';
+import { alxia, defineMiddleware, settle } from '@softistx/alxia';
 
 const timing = defineMiddleware(async (ctx, next) => {
 	const started = performance.now();
@@ -895,7 +895,7 @@ default 400 body); a body past its limit throws a `ContentTooLargeError`
 it in its own format; nobody answering, the default 400 or 413 does.
 
 ```ts
-import { alxia, defineMiddleware, refusalOf, validate } from '@alxia/core';
+import { alxia, defineMiddleware, refusalOf, validate } from '@softistx/alxia';
 import { z } from 'zod';
 
 const problems = defineMiddleware(async ({ reply }, next) => {
@@ -921,7 +921,7 @@ const app = alxia()
 The same `try`/`catch` answers a domain error:
 
 ```ts
-import { HttpError } from '@alxia/core';
+import { HttpError } from '@softistx/alxia';
 
 class NotFoundError extends Error {}
 
@@ -956,7 +956,7 @@ error it throws rejects the promise `behind` returned. It stands in place
 of `next()`. A cache serving a stale entry while it refreshes it uses it:
 
 ```ts
-import { alxia, defineMiddleware } from '@alxia/core';
+import { alxia, defineMiddleware } from '@softistx/alxia';
 
 const stale = new Map<string, string>();
 
@@ -989,7 +989,7 @@ that reads `refusalOf(error)`, or by the default. A declared
 middlewares after it do not run on it.
 
 ```ts
-import { alxia, validate } from '@alxia/core';
+import { alxia, validate } from '@softistx/alxia';
 import { z } from 'zod';
 
 const Note = z.object({ title: z.string() });

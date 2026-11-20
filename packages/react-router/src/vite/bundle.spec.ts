@@ -9,7 +9,8 @@ import { build, configFile, type Fixture, start } from '../../test/vite';
 import { bundledEnvironment } from './bundle';
 
 /** The fixture's own externals, which the configs below replace. */
-const EXTERNALS = "ssr: { external: ['@alxia/react-router', '@alxia/core'] }";
+const EXTERNALS =
+	"ssr: { external: ['@softistx/alxia-react-router', '@softistx/alxia'] }";
 
 /**
  * The bare specifiers `bundle` still imports, statement by statement:
@@ -78,8 +79,8 @@ describe('the ssr environment, as Vite resolves it with the plugin', () => {
 		const ssr = await ssrOf('build');
 		expect(ssr.resolve.noExternal).toBe(true);
 		expect(ssr.resolve.external).toEqual([
-			'@alxia/react-router',
-			'@alxia/core',
+			'@softistx/alxia-react-router',
+			'@softistx/alxia',
 		]);
 	});
 

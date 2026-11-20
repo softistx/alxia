@@ -3,7 +3,7 @@
  * declaration: the target checked and fixed, the rewrite and the rebase
  * resolved, so that a request reads nothing but its own path.
  */
-import type { RequestContext } from '@alxia/core';
+import type { RequestContext } from '@softistx/alxia';
 
 /**
  * What a `headers` callback reads: the request as the app received it, its

@@ -1,7 +1,7 @@
 /** The options of the Yoga endpoint that are gone are refused with the fix, where graphql() is declared. */
 import { describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
-import { createSchema } from '@graxia/core';
+import { alxia } from '@softistx/alxia';
+import { createSchema } from '@softistx/graxia';
 import { graphqlExecutor } from './executor';
 import { graphql } from './graphql';
 
@@ -13,7 +13,7 @@ const schema = createSchema()({
 const REMOVED = {
 	logging: 'onUnexpected',
 	requestId: 'never echoes the client',
-	cors: '@alxia/cors',
+	cors: '@softistx/alxia-cors',
 	sameOrigin: 'csrf: { sameOrigin: true }',
 } as const;
 

@@ -9,7 +9,7 @@ the package's bin write it for you.
 
 ## Revealing the default server
 
-From the app's root, once `@alxia/react-router` is installed:
+From the app's root, once `@softistx/alxia-react-router` is installed:
 
 ```sh
 bunx alxia-react-router reveal
@@ -28,7 +28,7 @@ declaration that types the loaders:
 
 ```ts
 // app/server.ts, as reveal writes it, less its comments
-import { createServer } from '@alxia/react-router';
+import { createServer } from '@softistx/alxia-react-router';
 // import { userAgentContext } from './context';
 
 const server = createServer({
@@ -41,7 +41,7 @@ const server = createServer({
 
 export default server;
 
-declare module '@alxia/react-router' {
+declare module '@softistx/alxia-react-router' {
 	interface Register {
 		server: typeof server;
 	}
@@ -75,14 +75,14 @@ React Router's own rendering entries, `app/entry.server.tsx` and
 
 ## By hand
 
-The example uses `@alxia/logger` and `@alxia/compress`
-(`bun add @alxia/logger @alxia/compress`); any middleware works the same way.
+The example uses `@softistx/alxia-logger` and `@softistx/alxia-compress`
+(`bun add @softistx/alxia-logger @softistx/alxia-compress`); any middleware works the same way.
 
 ```ts
 // app/server.ts
-import { compress } from '@alxia/compress';
-import { logger } from '@alxia/logger';
-import { createServer } from '@alxia/react-router';
+import { compress } from '@softistx/alxia-compress';
+import { logger } from '@softistx/alxia-logger';
+import { createServer } from '@softistx/alxia-react-router';
 
 const server = createServer({
 	configure: (app) =>
@@ -98,7 +98,7 @@ const server = createServer({
 
 export default server;
 
-declare module '@alxia/react-router' {
+declare module '@softistx/alxia-react-router' {
 	interface Register {
 		server: typeof server;
 	}
@@ -115,7 +115,7 @@ Every option is optional:
 | `getLoadContext(ctx, context)` | sets the app's own keys on React Router's provider, `ctx` typed by `configure`'s app |
 | `build`, `mode`, `client` | override what the plugin wires; see [Escape hatches](#escape-hatches) |
 | `precompressed` | `false` serves the client's files as they are, without their `.br` and `.gz` copies; see [Compressed](beside-the-pages.md#compressed) |
-| `listen` | `listen`'s options for `bun build/server/index.js`: `port`, `hostname`, `idleTimeout`, `maxRequestBodySize`, `tls`, `onListen`. A `port` or `hostname` given here wins over `PORT` and `HOST`; an `onListen` here, told `@alxia/core`'s `ListenInfo` — `url`, `routes`, `table`, `dev` — wins over the option below |
+| `listen` | `listen`'s options for `bun build/server/index.js`: `port`, `hostname`, `idleTimeout`, `maxRequestBodySize`, `tls`, `onListen`. A `port` or `hostname` given here wins over `PORT` and `HOST`; an `onListen` here, told `@softistx/alxia`'s `ListenInfo` — `url`, `routes`, `table`, `dev` — wins over the option below |
 | `onListen(server)` | called once the built server listens and its `SIGINT` and `SIGTERM` handlers are in place, in place of the `alxia listening on …` line (and, in dev, of the route table); a signal sent from then on runs the `onStop` hooks |
 
 A request goes through four layers, in order:
@@ -130,7 +130,7 @@ request no route matches. So a session or a guard in `configure` runs around
 every page and its data. It does not run around what is declared before it:
 the client's files, which sit between `beforeAll` and `configure`. What must
 see every request, the client's files included, goes in `beforeAll`: the
-logger, `@alxia/cors`, `@alxia/compress`, and the security headers of the
+logger, `@softistx/alxia-cors`, `@softistx/alxia-compress`, and the security headers of the
 assets (`secureHeaders` without a policy and without cache headers). The
 headers of the pages, the CSP with a nonce and `no-store`, go in `configure`
 with `pageHeaders`: see
@@ -143,7 +143,7 @@ to guard only some pages.
 
 ```ts
 // app/server.ts: a guard on everything, the assets included
-import { createServer } from '@alxia/react-router';
+import { createServer } from '@softistx/alxia-react-router';
 
 export default createServer({
 	beforeAll: (app) =>
@@ -171,7 +171,7 @@ rejects or outlasts `timeout` (1 000 ms by default); `undefined` or no
 return value counts as healthy, and the error is not logged. It is declared
 before `beforeAll`, the client's files and every middleware, so it renders
 nothing, reads no session and sets no cookie. It is liveness only: it is
-`@alxia/core`'s `health()` with `format: 'text'` and `ready: false`, and, as
+`@softistx/alxia`'s `health()` with `format: 'text'` and `ready: false`, and, as
 that one, left out by `matchesSpec`. For `/ready` and its checks mount
 `health()` yourself in `beforeAll`, on another `path`: it declares `/health`
 too, and the app refuses a route declared twice.
@@ -179,7 +179,7 @@ too, and the app refuses a route declared twice.
 ```ts
 createServer({
 	health: '/health',
-	beforeAll: (app) => app.plugin(health({ path: '/live' })), // `health` from @alxia/core
+	beforeAll: (app) => app.plugin(health({ path: '/live' })), // `health` from @softistx/alxia
 });
 ```
 
@@ -187,13 +187,13 @@ createServer({
 
 A proxy or a load balancer that terminates TLS asks the server over plain
 HTTP, at an address of its own, so React Router's `request.url` reads
-`http://10.0.0.5:3000/…`. Name the proxies with `proxy`, `@alxia/core`'s
+`http://10.0.0.5:3000/…`. Name the proxies with `proxy`, `@softistx/alxia`'s
 `trustProxy`:
 
 ```ts
 // app/server.ts
-import { trustProxy } from '@alxia/core';
-import { createServer } from '@alxia/react-router';
+import { trustProxy } from '@softistx/alxia';
+import { createServer } from '@softistx/alxia-react-router';
 
 export default createServer({
 	proxy: trustProxy({ trusted: ['10.0.0.0/8'], untrusted: 'refuse' }),
@@ -230,7 +230,7 @@ place of `app/server.ts`:
 
 ```ts
 // vite.config.ts
-import { alxia } from '@alxia/react-router/vite';
+import { alxia } from '@softistx/alxia-react-router/vite';
 import { reactRouter } from '@react-router/dev/vite';
 import { defineConfig } from 'vite';
 
@@ -248,7 +248,7 @@ to the default server.
 
 ```ts
 // app/server.ts: the client's files with headers of your own
-import { createServer } from '@alxia/react-router';
+import { createServer } from '@softistx/alxia-react-router';
 
 export default createServer({
 	client: false,
@@ -280,9 +280,9 @@ own, and the loaders get no alxia context in dev.
 
 ```ts
 // server.ts, beside build/
-import { alxia } from '@alxia/core';
-import { logger } from '@alxia/logger';
-import { reactRouter } from '@alxia/react-router';
+import { alxia } from '@softistx/alxia';
+import { logger } from '@softistx/alxia-logger';
+import { reactRouter } from '@softistx/alxia-react-router';
 import type { ServerBuild } from 'react-router';
 
 export const base = alxia()
@@ -315,10 +315,10 @@ bun run build && bun server.ts
 | `client` | the client build's folder, a path or a `file:` URL, served before the catch-all in `production` |
 | `precompressed` | `true` by default: serves the client's `.br` and `.gz` copies to a browser that accepts them; `false` serves the files as they are |
 
-`reactRouter()` goes through `app.plugin`, as `@alxia/graphql`'s `graphql(app, …)`
+`reactRouter()` goes through `app.plugin`, as `@softistx/alxia-graphql`'s `graphql(app, …)`
 does: that is how it knows the app's context type. A `HEAD` is handed to
 React Router as a `GET`, since React Router answers a `HEAD` of its own
 with no headers at all; the core then drops the body. In a monorepo where
 this package is linked rather than installed, add
-`ssr: { external: ['@alxia/react-router'] }` to `vite.config.ts`: see
+`ssr: { external: ['@softistx/alxia-react-router'] }` to `vite.config.ts`: see
 [the troubleshooting entry](../troubleshooting.md#alxiaof-this-request-has-no-alxia-context-).

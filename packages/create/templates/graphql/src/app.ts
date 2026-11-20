@@ -1,5 +1,5 @@
-import { health } from "@alxia/core";
-import { graphql } from "@alxia/graphql";
+import { health } from "@softistx/alxia";
+import { graphql } from "@softistx/alxia-graphql";
 import { base } from "./context";
 import { createLoaders } from "./loaders";
 import { schema } from "./schema";

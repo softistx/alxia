@@ -6,7 +6,7 @@ print, or — for a trap that prints nothing — the symptom.
 
 **Before it runs**
 
-- [`error: GET https://registry.npmjs.org/@alxia%2fcreate - 404`](#error-get-httpsregistrynpmjsorgalxia2fcreate---404)
+- [`error: GET https://registry.npmjs.org/@softistx%2falxia-create - 404`](#error-get-httpsregistrynpmjsorgsoftistx2falxia-create---404)
 - [`env: bun: No such file or directory`](#env-bun-no-such-file-or-directory)
 
 **The command line**
@@ -30,7 +30,7 @@ print, or — for a trap that prints nothing — the symptom.
 - [`create-alxia: warning: the registry did not answer for …; kept the versions the template ships.`](#create-alxia-warning-the-registry-did-not-answer-for--kept-the-versions-the-template-ships)
 - [`typescript: kept to ^6.0.3 || ^7.0.0, where the newest is 7.0.2; npm's latest, 8.0.0, is outside it`](#typescript-kept-to-603--700-where-the-newest-is-702-npms-latest-800-is-outside-it)
 - [`zod: no release within ^4.2.0; kept ^4.2.0`](#zod-no-release-within-420-kept-420)
-- [`@alxia/core: the registry has no release within ^0.3.1 yet; wrote ^0.3.0, the newest of ~0.3.0`](#alxiacore-the-registry-has-no-release-within-031-yet-wrote-030-the-newest-of-030)
+- [`@softistx/alxia: the registry has no release within ^0.3.1 yet; wrote ^0.3.0, the newest of ~0.3.0`](#softistxalxia-the-registry-has-no-release-within-031-yet-wrote-030-the-newest-of-030)
 - [`create-alxia: bun install failed; the files are written.`](#create-alxia-bun-install-failed-the-files-are-written)
 
 **After**
@@ -39,7 +39,7 @@ print, or — for a trap that prints nothing — the symptom.
 - [`error: Module not found "dist/server.js"`](#error-module-not-found-distserverjs)
 - [`error: Cannot find package '…' from '/app/dist/server.js'`](#error-cannot-find-package--from-appdistserverjs)
 - [`error: … is linked against glibc (DT_NEEDED libm.so.6), but this Bun build uses musl.`](#error--is-linked-against-glibc-dt_needed-libmso6-but-this-bun-build-uses-musl)
-- [The project's `@alxia/*` are older than npm's latest](#the-projects-alxia-are-older-than-npms-latest)
+- [The project's `@softistx/alxia*` are older than npm's latest](#the-projects-softistxalxia-are-older-than-npms-latest)
 
 **The `api` project's spec**
 
@@ -70,32 +70,32 @@ print, or — for a trap that prints nothing — the symptom.
 
 ## Before it runs
 
-### `error: GET https://registry.npmjs.org/@alxia%2fcreate - 404`
+### `error: GET https://registry.npmjs.org/@softistx%2falxia-create - 404`
 
-**When:** `bun create @alxia` (or `bunx @alxia/create`) is run against a
-registry that has no `@alxia/create`: a mirror or a company registry that
+**When:** `bunx @softistx/alxia-create` (or `npx @softistx/alxia-create`) is run against a
+registry that has no `@softistx/alxia-create`: a mirror or a company registry that
 does not proxy npm's. The URL is that registry's, not npmjs.org's.
 
-**Why:** `bun create @alxia` installs `@alxia/create` from the registry Bun
+**Why:** `bunx @softistx/alxia-create` installs `@softistx/alxia-create` from the registry Bun
 is configured with, then runs its bin.
 
 **Fix:** let the registry proxy npmjs.org, or point Bun at it for this one
 command:
 
 ```sh
-BUN_CONFIG_REGISTRY=https://registry.npmjs.org bun create @alxia my-app
+BUN_CONFIG_REGISTRY=https://registry.npmjs.org bunx @softistx/alxia-create my-app
 ```
 
 ### `env: bun: No such file or directory`
 
-**When:** `npm create @alxia` on a machine without Bun. On Linux it reads
+**When:** `npx @softistx/alxia-create` on a machine without Bun. On Linux it reads
 `/usr/bin/env: 'bun': No such file or directory`.
 
 **Why:** the bin starts with `#!/usr/bin/env bun`: it runs on Bun, and the
 projects it writes do too.
 
 **Fix:** install Bun 1.4.2 or later (`curl -fsSL https://bun.sh/install | bash`),
-then run `bun create @alxia`.
+then run `bunx @softistx/alxia-create`.
 
 ## The command line
 
@@ -105,7 +105,7 @@ then run `bun create @alxia`.
 prompt was answered with one.
 
 **Fix:** `--template minimal`, `--template api`, `--template graphql` or
-`--template react-router`. `bun create @alxia --help` lists them.
+`--template react-router`. `bunx @softistx/alxia-create --help` lists them.
 
 ### `create-alxia: --template needs a template: minimal, api, graphql or react-router.`
 
@@ -113,7 +113,7 @@ prompt was answered with one.
 The message names the option as typed: `-t needs a template` for `-t`,
 `--template= needs a template` for the empty form.
 
-**Fix:** name one: `bun create @alxia my-app --template minimal`.
+**Fix:** name one: `bunx @softistx/alxia-create my-app --template minimal`.
 
 ### `create-alxia: unknown option --yes.`
 
@@ -122,14 +122,14 @@ The message names the option as typed: `-t needs a template` for `-t`,
 answered, so it needs no `--yes`.
 
 **Fix:** drop it. With npm, options go after `--`, or npm reads them as
-its own: `npm create @alxia my-app -- --template api`.
+its own: `npx @softistx/alxia-create my-app -- --template api`.
 
 ### `create-alxia: one directory only, given a and b.`
 
 **When:** two arguments that are not options: often a template given
-without `--template`, as in `bun create @alxia my-app api`.
+without `--template`, as in `bunx @softistx/alxia-create my-app api`.
 
-**Fix:** `bun create @alxia my-app --template api`.
+**Fix:** `bunx @softistx/alxia-create my-app --template api`.
 
 ### `create-alxia: no directory given, and no terminal to ask in.`
 
@@ -138,7 +138,7 @@ terminal: a script, CI, a pipe.
 
 **Why:** the command asks only where it can; it does not guess a directory.
 
-**Fix:** give it: `bun create @alxia my-app --template api`.
+**Fix:** give it: `bunx @softistx/alxia-create my-app --template api`.
 
 ### `create-alxia: no --template given, and no terminal to ask in.`
 
@@ -153,7 +153,7 @@ terminal: a script, CI, a pipe.
 a pipe that closed — before the project was written.
 
 **Fix:** run the command again and answer, or give both on the command
-line: `bun create @alxia my-app --template api`. An empty answer takes the
+line: `bunx @softistx/alxia-create my-app --template api`. An empty answer takes the
 default in brackets.
 
 ## The directory
@@ -189,17 +189,17 @@ written is removed — the target directory is emptied when it was there,
 removed when it was not. A parent directory the command created for it, as
 `a/b` for `a/b/my-site`, stays.
 
-### `create-alxia: failed: the api template names @alxia/zod at workspace:, which this @alxia/create has no version for`
+### `create-alxia: failed: the api template names @softistx/alxia-zod at workspace:, which this @softistx/alxia-create has no version for`
 
 **When:** at once, before anything is written; the template and package
 vary.
 
-**Why:** a template names an `@alxia/*` package at `workspace:^`, which
+**Why:** a template names an `@softistx/alxia*` package at `workspace:^`, which
 the command replaces with the version it was published beside, and this
-release has none for that package. It is a broken `@alxia/create`
+release has none for that package. It is a broken `@softistx/alxia-create`
 release, not your setup.
 
-**Fix:** run the previous release, `bunx @alxia/create@<version>`, and
+**Fix:** run the previous release, `bunx @softistx/alxia-create@<version>`, and
 report it on [GitHub](https://github.com/softistx/alxia/issues).
 
 ### `create-alxia: warning: the registry did not answer for …; kept the versions the template ships.`
@@ -215,9 +215,9 @@ that is React Router's, whose TypeScript may be older than alxia accepts.
 
 **Fix:** once the registry answers, run the command again in an empty
 directory, or move the packages named within alxia's ranges by hand:
-`bun add -d typescript@^7 vite@^8`. The message can name an `@alxia/*`
+`bun add -d typescript@^7 vite@^8`. The message can name an `@softistx/alxia*`
 package too, on a mirror that does not hold alxia's: the range kept is the
-one this `@alxia/create` was published with, which that mirror cannot
+one this `@softistx/alxia-create` was published with, which that mirror cannot
 install either, so let it proxy npmjs.org. Behind a proxy, check `BUN_CONFIG_REGISTRY` or
 `npm_config_registry`, which the command reads.
 
@@ -231,25 +231,25 @@ the same line when it happens to them.
 project gets the newest version inside the range.
 
 **Fix:** nothing to do. The range widens in a release of alxia's packages
-once the major is tested, and the next `@alxia/create` takes it.
+once the major is tested, and the next `@softistx/alxia-create` takes it.
 
 ### `zod: no release within ^4.2.0; kept ^4.2.0`
 
 **When:** a notice: the registry answered for the package, but none of its
 releases is in the range alxia's packages accept — a registry mirror that
 holds only some versions, most often. The template's own version is kept.
-An `@alxia/*` package prints it too when the registry holds none of the
+An `@softistx/alxia*` package prints it too when the registry holds none of the
 range's minor, not even an older patch.
 
 **Fix:** check what the registry holds (`bun pm view zod versions`), let
 the mirror fetch the missing ones, or write a version within the range by
 hand after the project is created.
 
-### `@alxia/core: the registry has no release within ^0.3.1 yet; wrote ^0.3.0, the newest of ~0.3.0`
+### `@softistx/alxia: the registry has no release within ^0.3.1 yet; wrote ^0.3.0, the newest of ~0.3.0`
 
 **When:** a notice, not an error, right after an alxia release: the
-registry lists `@alxia/create`'s new version but not yet the
-`@alxia/core` (or `@alxia/react-router`) published beside
+registry lists `@softistx/alxia-create`'s new version but not yet the
+`@softistx/alxia` (or `@softistx/alxia-react-router`) published beside
 it. npm can take a few minutes to serve a version everywhere.
 
 **Why:** a project written with `^0.3.1` would fail its `bun install` with
@@ -257,7 +257,7 @@ it. npm can take a few minutes to serve a version everywhere.
 of the same minor instead; `^0.3.0` still takes 0.3.1.
 
 **Fix:** nothing to do. Once the registry serves the new version,
-`bun update @alxia/core` moves the project to it.
+`bun update @softistx/alxia` moves the project to it.
 
 ### `create-alxia: bun install failed; the files are written.`
 
@@ -282,7 +282,7 @@ behind in a clone where `package.json` moved on without it.
 
 **Fix:** run `bun install`, commit `bun.lock`, and build again. The other
 traps of the `react-router` image, a write refused to the `bun` user among them, are in
-[`@alxia/react-router`'s troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/troubleshooting.md#eacces-permission-denied-open-app).
+[`@softistx/alxia-react-router`'s troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/troubleshooting.md#eacces-permission-denied-open-app).
 
 ### `error: Module not found "dist/server.js"`
 
@@ -383,22 +383,22 @@ FROM oven/bun:1
 
 The image is about 200 MB larger.
 
-### The project's `@alxia/*` are older than npm's latest
+### The project's `@softistx/alxia*` are older than npm's latest
 
-**Symptom:** a fresh project declares `@alxia/core` at `^0.3.4` while npm
-has `0.4.0`, and the output said `@alxia/core: kept to ^0.3.1, where the
+**Symptom:** a fresh project declares `@softistx/alxia` at `^0.3.4` while npm
+has `0.4.0`, and the output said `@softistx/alxia: kept to ^0.3.1, where the
 newest is 0.3.4; npm's latest, 0.4.0, is outside it`.
 
-**Why:** alxia's packages move only within the ranges the `@alxia/create`
+**Why:** alxia's packages move only within the ranges the `@softistx/alxia-create`
 that ran was published with ([Versions](guide.md#versions)): a new minor
-is outside them, and a release of `@alxia/core` alone does not release a
-new `@alxia/create`.
+is outside them, and a release of `@softistx/alxia` alone does not release a
+new `@softistx/alxia-create`.
 
-**Fix:** `bunx @alxia/create@latest` for the newest `@alxia/create`, and in
+**Fix:** `bunx @softistx/alxia-create@latest` for the newest `@softistx/alxia-create`, and in
 an existing project
-`bun add @alxia/core@latest && bun add --dev @alxia/openapi@latest` (`api`) or
-`bun add @alxia/core@latest @alxia/react-router@latest` (`react-router`), reading
-[`@alxia/core`'s upgrading page](https://github.com/softistx/alxia/blob/develop/packages/core/docs/upgrading.md)
+`bun add @softistx/alxia@latest && bun add --dev @softistx/alxia-openapi@latest` (`api`) or
+`bun add @softistx/alxia@latest @softistx/alxia-react-router@latest` (`react-router`), reading
+[`@softistx/alxia`'s upgrading page](https://github.com/softistx/alxia/blob/develop/packages/core/docs/upgrading.md)
 for what a minor changed.
 
 ### A page test no longer finds its exact tag
@@ -510,7 +510,7 @@ of `src/generated/alxia.ts` has a route of its method and path (and, under
 ```
 
 For a route deliberately outside the spec, a health check say, see
-[`@alxia/openapi`'s troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/openapi/docs/troubleshooting.md#typeerror-matchesspec--routes-have-no-operation-).
+[`@softistx/alxia-openapi`'s troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/openapi/docs/troubleshooting.md#typeerror-matchesspec--routes-have-no-operation-).
 
 ### `ResponseValidationError: POST /todos: the 201 reply does not match its schema`
 
@@ -543,7 +543,7 @@ reply.created({ id: todo.id, title: todo.title, done: todo.done }) // Todo: { id
 ```
 
 The other forms of the error, and how to turn the check off, are in
-[`@alxia/core`'s troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/core/docs/troubleshooting.md#responsevalidationerror--the-200-reply-does-not-match-its-schema).
+[`@softistx/alxia`'s troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/core/docs/troubleshooting.md#responsevalidationerror--the-200-reply-does-not-match-its-schema).
 
 ### `ValidationError: createTodo (POST /todos): Too small: expected string to have >=1 characters`
 
@@ -717,7 +717,7 @@ EnvError: The environment is invalid:
   API_KEY: Invalid input: expected string, received undefined; expected string
 ```
 
-**Why:** `src/env.ts` calls `defineEnv` from `@alxia/env`, which checks each
+**Why:** `src/env.ts` calls `defineEnv` from `@softistx/alxia-env`, which checks each
 variable with its own Zod schema once, when the module is first imported,
 from `Bun.env` (the shell's, and the `.env` Bun loads). A value that fails
 stops the process, as the first request that read it would have failed
@@ -731,7 +731,7 @@ PORT=3000 bun dev
 ```
 
 A malformed `TRUSTED_PROXIES` stops the app the same way, through
-`@alxia/core`'s `parseTrustedProxies`, naming the entry. It is
+`@softistx/alxia`'s `parseTrustedProxies`, naming the entry. It is
 comma-separated CIDR ranges or addresses (`10.0.0.0/8,172.16.0.0/12`) or the
 keyword `cloudflare` (any case); unset or blank it declares no proxy:
 
@@ -776,7 +776,7 @@ If the request should not come through a proxy at all (a local `curl` with
 a copied `X-Forwarded-For`), drop the header. In a spec, `app.request` has
 no connection: give `fetch` a server whose `requestIP` names a proxy, as
 `src/proxy.spec.ts` does. See
-[Behind a proxy](guide.md#behind-a-proxy) and `@alxia/core`'s
+[Behind a proxy](guide.md#behind-a-proxy) and `@softistx/alxia`'s
 [`403 {"error":"untrusted_proxy"}`](https://github.com/softistx/alxia/blob/develop/packages/core/docs/troubleshooting.md#403-erroruntrusted_proxy).
 
 ## Biome

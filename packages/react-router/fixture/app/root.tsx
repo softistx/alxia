@@ -1,9 +1,9 @@
-import { alxiaOf } from '@alxia/react-router';
+import { alxiaOf } from '@softistx/alxia-react-router';
 import {
 	CspNonceMeta,
 	InlineScript,
 	useNonce,
-} from '@alxia/react-router/document';
+} from '@softistx/alxia-react-router/document';
 import { type ReactNode, useEffect, useRef, ViewTransition } from 'react';
 import {
 	isRouteErrorResponse,

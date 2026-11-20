@@ -1,4 +1,4 @@
-# @alxia/events documentation
+# @softistx/alxia-events documentation
 
 The [package README](../README.md) is the short version. This folder is the
 long one.

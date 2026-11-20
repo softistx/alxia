@@ -234,7 +234,7 @@ rather than on the first login.
 ([Algorithms and keys](guide/algorithms-and-keys.md#a-secret)):
 
 ```ts
-import { base64url } from '@alxia/jwt';
+import { base64url } from '@softistx/alxia-jwt';
 
 console.log(base64url(crypto.getRandomValues(new Uint8Array(32)))); // set it as JWT_SECRET
 ```

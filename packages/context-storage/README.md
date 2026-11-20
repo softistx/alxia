@@ -1,21 +1,23 @@
-# @alxia/context-storage
+# @softistx/alxia-context-storage
+
+> Moved from `@alxia/context-storage`: see the [migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md).
 
 The request's context, anywhere it runs — a service, a repository, a logger
-three calls down — without passing it: [alxia](https://www.npmjs.com/package/@alxia/core)'s
+three calls down — without passing it: [alxia](https://www.npmjs.com/package/@softistx/alxia)'s
 `hono/context-storage`, on `AsyncLocalStorage`, **typed by the app**. No
 dependency.
 
 ```sh
-bun add @alxia/context-storage @alxia/core
+bun add @softistx/alxia-context-storage @softistx/alxia
 bun add -d typescript
 ```
 
 ## Usage
 
 ```ts
-import { alxia } from '@alxia/core';
-import { contextStorage } from '@alxia/context-storage';
-import { session } from '@alxia/janus';
+import { alxia } from '@softistx/alxia';
+import { contextStorage } from '@softistx/alxia-context-storage';
+import { session } from '@softistx/alxia-janus';
 
 const base = alxia().decorate({ db }).use(session(auth, { required: true }));
 
@@ -41,12 +43,12 @@ The context holds through every `await`, timer and promise of the
 request, and never leaks into another's: twenty concurrent requests read
 twenty contexts.
 
-With `@alxia/core`'s `Register` naming `base`, `contextStorage()` needs no
+With `@softistx/alxia`'s `Register` naming `base`, `contextStorage()` needs no
 type argument: it reads the registered context, `AppContext`. Either way
 the app that mounts it must give that context, a compile error otherwise:
 
 ```ts
-declare module '@alxia/core' {
+declare module '@softistx/alxia' {
 	interface Register {
 		context: typeof base;
 	}
@@ -87,7 +89,7 @@ Pass it to `app.use` called: `use(contextStorage)`, uncalled, is refused by
 
 | export | |
 | --- | --- |
-| `contextStorage<App>()` | the middleware, given to `app.use`, with `context()` and `tryContext()` typed by `App` — by default the app `@alxia/core`'s `Register` names, `BaseContext` when none — and required of the app that mounts it |
+| `contextStorage<App>()` | the middleware, given to `app.use`, with `context()` and `tryContext()` typed by `App` — by default the app `@softistx/alxia`'s `Register` names, `BaseContext` when none — and required of the app that mounts it |
 | `StoredContext<App>` | what `context()` returns: `ContextOf<App>`, or `BaseContext` when `App` is no app |
 | `ContextStorageMiddleware<App>` | its type: a middleware with `context()` and `tryContext()` |
 | `getContext`, `tryGetContext`, `getRequestContext`, `tryGetRequestContext`, `runWithContext` | the store, untyped |

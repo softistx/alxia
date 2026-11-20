@@ -1,6 +1,6 @@
 // The base: what builds the context, and its registration. It imports no
 // route file, so its type never reads `Register`.
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 
 export interface User {
 	readonly id: string;
@@ -15,7 +15,7 @@ export const base = alxia()
 		return { user };
 	});
 
-declare module '@alxia/core' {
+declare module '@softistx/alxia' {
 	interface Register {
 		context: typeof base;
 	}

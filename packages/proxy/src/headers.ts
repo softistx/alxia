@@ -3,7 +3,7 @@
  * (RFC 9110 §7.6.1), the forwarding ones set, `Host` chosen, then the
  * app's own edits.
  */
-import { originalUrl, proxySecretHeader } from '@alxia/core';
+import { originalUrl, proxySecretHeader } from '@softistx/alxia';
 import type { HeaderEdit, Plan, ProxyContext } from './options';
 
 /** Headers that describe one connection, never forwarded. */

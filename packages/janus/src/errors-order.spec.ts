@@ -4,8 +4,8 @@
  * answered as janus says, never a 500.
  */
 import { describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
-import { createI18n } from '@alxia/i18n';
+import { alxia } from '@softistx/alxia';
+import { createI18n } from '@softistx/alxia-i18n';
 import { resources } from '@softistx/i18n';
 import { authOf } from '../test/app';
 import { janusErrors } from './errors';

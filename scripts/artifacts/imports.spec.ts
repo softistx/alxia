@@ -3,28 +3,30 @@ import { packageOf, undeclaredImports } from './imports';
 
 describe('packageOf', () => {
 	test('reads a scoped name and a plain one, without the subpath', () => {
-		expect(packageOf('@alxia/cache/memory')).toBe('@alxia/cache');
-		expect(packageOf('@alxia/cache')).toBe('@alxia/cache');
+		expect(packageOf('@softistx/alxia-cache/memory')).toBe(
+			'@softistx/alxia-cache',
+		);
+		expect(packageOf('@softistx/alxia-cache')).toBe('@softistx/alxia-cache');
 		expect(packageOf('lodash/fp')).toBe('lodash');
 	});
 });
 
 describe('undeclaredImports', () => {
-	const smtp = { name: '@alxia/i18n' };
+	const smtp = { name: '@softistx/alxia-i18n' };
 
 	test('refuses a sibling the manifest lists only as a devDependency', () => {
 		const manifest = {
 			...smtp,
-			devDependencies: { '@alxia/cache': 'workspace:^' },
+			devDependencies: { '@softistx/alxia-cache': 'workspace:^' },
 		};
 		expect(
 			undeclaredImports(manifest, [
 				[
 					'dist/index.js',
-					'import { MemoryCacheStore } from "@alxia/cache";\nexport { MemoryCacheStore };',
+					'import { MemoryCacheStore } from "@softistx/alxia-cache";\nexport { MemoryCacheStore };',
 				],
 			]),
-		).toEqual([['dist/index.js', '@alxia/cache']]);
+		).toEqual([['dist/index.js', '@softistx/alxia-cache']]);
 	});
 
 	test('passes the runtime, relative files, chunks and the package itself', () => {
@@ -38,7 +40,7 @@ describe('undeclaredImports', () => {
 						'import { lookup } from "node:dns";',
 						'import { readFileSync } from "fs";',
 						'import { reply } from "./chunks/reply-abc.js";',
-						'import { x } from "@alxia/i18n/i18n";',
+						'import { x } from "@softistx/alxia-i18n/i18n";',
 						'export { listen, Database, lookup, readFileSync, reply, x };',
 					].join('\n'),
 				],
@@ -51,14 +53,14 @@ describe('undeclaredImports', () => {
 			undeclaredImports(
 				{
 					...smtp,
-					peerDependencies: { '@alxia/core': '^0.1.0' },
+					peerDependencies: { '@softistx/alxia': '^0.1.0' },
 					dependencies: { a: '1' },
 					optionalDependencies: { b: '1' },
 				},
 				[
 					[
 						'dist/index.js',
-						'import "@alxia/core/build";\nimport "a";\nimport "b/sub";',
+						'import "@softistx/alxia/build";\nimport "a";\nimport "b/sub";',
 					],
 				],
 			),
@@ -79,38 +81,47 @@ describe('undeclaredImports', () => {
 	test('catches a dynamic import, a require and a re-export too', () => {
 		expect(
 			undeclaredImports(smtp, [
-				['dist/a.js', 'export * from "@alxia/cache";'],
-				['dist/b.js', 'export const load = () => import("@alxia/redis");'],
-				['dist/c.js', 'module.exports = require("@alxia/jwt");'],
+				['dist/a.js', 'export * from "@softistx/alxia-cache";'],
+				[
+					'dist/b.js',
+					'export const load = () => import("@softistx/alxia-redis");',
+				],
+				['dist/c.js', 'module.exports = require("@softistx/alxia-jwt");'],
 			]),
 		).toEqual([
-			['dist/a.js', '@alxia/cache'],
-			['dist/b.js', '@alxia/redis'],
-			['dist/c.js', '@alxia/jwt'],
+			['dist/a.js', '@softistx/alxia-cache'],
+			['dist/b.js', '@softistx/alxia-redis'],
+			['dist/c.js', '@softistx/alxia-jwt'],
 		]);
 	});
 
 	test('catches the type-only imports a declaration file holds', () => {
 		expect(
 			undeclaredImports(smtp, [
-				['dist/a.d.ts', "export type { CacheStore } from '@alxia/cache';"],
+				[
+					'dist/a.d.ts',
+					"export type { CacheStore } from '@softistx/alxia-cache';",
+				],
 				[
 					'dist/b.d.ts',
-					"import type { Job } from '@alxia/redis';\nexport type J = Job;",
+					"import type { Job } from '@softistx/alxia-redis';\nexport type J = Job;",
 				],
-				['dist/c.d.ts', "export type R = import('@alxia/jwt').Resolver;"],
+				[
+					'dist/c.d.ts',
+					"export type R = import('@softistx/alxia-jwt').Resolver;",
+				],
 				['dist/d.d.ts', "export type { Reply } from './protocol/reply';"],
-				['dist/e.d.ts', '/// <reference types="@alxia/janus" />'],
+				['dist/e.d.ts', '/// <reference types="@softistx/alxia-janus" />'],
 				[
 					'dist/f.d.ts',
 					"import type { Server } from 'bun';\nexport type S = Server;",
 				],
 			]),
 		).toEqual([
-			['dist/a.d.ts', '@alxia/cache'],
-			['dist/b.d.ts', '@alxia/redis'],
-			['dist/c.d.ts', '@alxia/jwt'],
-			['dist/e.d.ts', '@alxia/janus'],
+			['dist/a.d.ts', '@softistx/alxia-cache'],
+			['dist/b.d.ts', '@softistx/alxia-redis'],
+			['dist/c.d.ts', '@softistx/alxia-jwt'],
+			['dist/e.d.ts', '@softistx/alxia-janus'],
 		]);
 	});
 });

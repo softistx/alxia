@@ -1,5 +1,5 @@
 /**
- * The proxy's own refusals, in the shape `@alxia/media` answers with:
+ * The proxy's own refusals, in the shape `@softistx/alxia-media` answers with:
  * `{ "error": "<code>", ...extras }`, `limit` on a 413. The API's own
  * answers come back untouched; these are the ones the proxy gives before or
  * instead of the API's.

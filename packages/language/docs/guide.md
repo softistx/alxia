@@ -6,8 +6,8 @@ option and its default, the sources it reads and in which order, how an
 what it adds to the response.
 
 ```ts
-import { alxia } from '@alxia/core';
-import { language } from '@alxia/language';
+import { alxia } from '@softistx/alxia';
+import { language } from '@softistx/alxia-language';
 
 const greetings = { en: 'Hello', fr: 'Bonjour', 'pt-BR': 'Olá' };
 
@@ -52,7 +52,7 @@ type LanguageSource = 'query' | 'cookie' | 'path' | 'header';
 
 Both type parameters are inferred: `L` from `supported`, and `Ctx` from the
 type `resolve`'s parameter is annotated with. `RequiresOf<Ctx>`,
-`@alxia/core`'s, is what that annotation adds to `BaseContext` —
+`@softistx/alxia`'s, is what that annotation adds to `BaseContext` —
 `{ user: User }` — and `Empty` when `resolve` is absent or not annotated;
 see
 [Reading the app's context](#reading-the-apps-context).
@@ -242,8 +242,8 @@ and the middleware requires it, as a
 plugin does: an app that does not give `user` before it cannot use it.
 
 ```ts
-import { alxia, type BaseContext } from '@alxia/core';
-import { language } from '@alxia/language';
+import { alxia, type BaseContext } from '@softistx/alxia';
+import { language } from '@softistx/alxia-language';
 
 interface User {
 	readonly id: string;
@@ -325,7 +325,7 @@ by `match(tag, supported)`. The first rule that finds one wins:
 | none | `['en', 'fr']` | `de` | `undefined`: the next source decides |
 
 ```ts
-import { match } from '@alxia/language';
+import { match } from '@softistx/alxia-language';
 
 match('EN-gb', ['en', 'fr']);    // 'en'
 match('pt-PT', ['en', 'pt-BR']); // 'pt-BR'
@@ -349,7 +349,7 @@ language without `q` weighs 1; one with `q=0` (or a weight that is not a
 number) is refused and dropped; equal weights keep the header's order:
 
 ```ts
-import { parseAcceptLanguage } from '@alxia/language';
+import { parseAcceptLanguage } from '@softistx/alxia-language';
 
 parseAcceptLanguage('fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7');
 // [{ tag: 'fr-FR', q: 1 }, { tag: 'fr', q: 0.9 }, { tag: 'en-US', q: 0.8 }, { tag: 'en', q: 0.7 }]
@@ -363,7 +363,7 @@ supported language for — the user's most wanted language you speak, not
 the closest match of the first one:
 
 ```ts
-import { negotiate } from '@alxia/language';
+import { negotiate } from '@softistx/alxia-language';
 
 negotiate('de, fr-CA;q=0.8, en;q=0.5', ['en', 'fr', 'pt-BR']);       // 'fr'
 negotiate('de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7', ['en', 'fr']);     // 'en'
@@ -410,8 +410,8 @@ record keyed by the supported languages is indexed without a check, and a
 missing translation is a compile error:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { language } from '@alxia/language';
+import { alxia } from '@softistx/alxia';
+import { language } from '@softistx/alxia-language';
 
 const supported = ['en', 'fr'] as const;
 type Language = (typeof supported)[number];
@@ -429,7 +429,7 @@ const app = alxia()
 part of it, outside the route:
 
 ```ts
-import type { LanguageContext } from '@alxia/language';
+import type { LanguageContext } from '@softistx/alxia-language';
 
 const formatPrice = ({ language }: LanguageContext<Language>, cents: number) =>
 	new Intl.NumberFormat(language, { style: 'currency', currency: 'EUR' }).format(cents / 100);
@@ -462,7 +462,7 @@ rather than replacing it:
 ); // Vary: Accept-Language, Cookie, Accept-Encoding
 ```
 
-Behind [`@alxia/cache`](https://www.npmjs.com/package/@alxia/cache), give
+Behind [`@softistx/alxia-cache`](https://www.npmjs.com/package/@softistx/alxia-cache), give
 the cache the same headers, so it keys by them:
 `cache({ ttl: 60, vary: ['accept-language', 'cookie'] })`. A response that
 sets a cookie — a `persist` from the query — is not cached.
@@ -480,8 +480,8 @@ switcher made of `?lang=` links, remembered in a cookie; a route that saves
 the user's choice; and a browser's languages for everyone else:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { language, match } from '@alxia/language';
+import { alxia } from '@softistx/alxia';
+import { language, match } from '@softistx/alxia-language';
 
 export const supported = ['en', 'fr', 'pt-BR'] as const;
 export type Language = (typeof supported)[number];
@@ -553,7 +553,7 @@ describe('language', () => {
 });
 ```
 
-[`@alxia/i18n`](https://www.npmjs.com/package/@alxia/i18n) builds on this
+[`@softistx/alxia-i18n`](https://www.npmjs.com/package/@softistx/alxia-i18n) builds on this
 middleware — its options pass through — and adds `t()` bound to the request's
 language. When something does not behave as described here,
 [Troubleshooting](troubleshooting.md) starts from the symptom.

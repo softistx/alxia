@@ -6,7 +6,7 @@ import {
 	markFactory,
 	type Next,
 	type Reply,
-} from '@alxia/core';
+} from '@softistx/alxia';
 import { ipv6Network } from './ipv6-network';
 import { resolvePolicy } from './policy';
 import {
@@ -48,7 +48,7 @@ interface CountingOptions<Requires extends object> {
  * uses the limit must then give.
  *
  * `limit` and `windowMs` are required, unless the `store` declares its own
- * `policy` (`@alxia/redis`'s `redisStore` of a wired limit): they are then
+ * `policy` (`@softistx/alxia-redis`'s `redisStore` of a wired limit): they are then
  * read from it, and one that is given must equal it.
  */
 export type RateLimitOptions<Requires extends object = Empty> =

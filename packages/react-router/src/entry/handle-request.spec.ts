@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { reactRouter } from '@alxia/react-router';
-import { createEntry } from '@alxia/react-router/entry';
+import { reactRouter } from '@softistx/alxia-react-router';
+import { createEntry } from '@softistx/alxia-react-router/entry';
 import type {
 	EntryContext,
 	RouterContextProvider,

@@ -1,7 +1,7 @@
 # The document
 
 This page covers what the root route renders for the page's CSP nonce, from
-`@alxia/react-router/document`: the nonce on the server and in the browser,
+`@softistx/alxia-react-router/document`: the nonce on the server and in the browser,
 an inline script that carries it, the theme-boot recipe, and the page's
 language and text direction.
 
@@ -25,8 +25,8 @@ read it with `useNonce()`. Wrap the router in `entry.server.tsx`:
 
 ```tsx
 // app/entry.server.tsx
-import { nonceOf } from '@alxia/react-router';
-import { DocumentNonce } from '@alxia/react-router/document';
+import { nonceOf } from '@softistx/alxia-react-router';
+import { DocumentNonce } from '@softistx/alxia-react-router/document';
 
 const nonce = nonceOf(loadContext);
 
@@ -61,7 +61,7 @@ tests: reset modules between them, or render the server path with
 
 ## What React Router renders
 
-With `@alxia/react-router/entry`, `<Scripts>` and `<ScrollRestoration>` need
+With `@softistx/alxia-react-router/entry`, `<Scripts>` and `<ScrollRestoration>` need
 no `nonce`: they fall back to the nonce `<ServerRouter nonce>` put in React
 Router's framework context, and they suppress the hydration warning for the
 attribute the browser hides. `<Links>` falls back to it on the server too, but
@@ -69,7 +69,7 @@ does not suppress the warning, so pass it `useNonce()`:
 
 ```tsx
 // app/root.tsx
-import { useNonce } from '@alxia/react-router/document';
+import { useNonce } from '@softistx/alxia-react-router/document';
 
 export function Layout({ children }: { children: React.ReactNode }) {
 	const nonce = useNonce();
@@ -114,7 +114,7 @@ kit's `themeBootScript()`), kept as a constant.
 
 ```tsx
 // app/root.tsx
-import { CspNonceMeta, InlineScript } from '@alxia/react-router/document';
+import { CspNonceMeta, InlineScript } from '@softistx/alxia-react-router/document';
 import { themeBootScript } from '<your theme library>';
 
 const THEME_BOOT = themeBootScript();
@@ -161,7 +161,7 @@ nonce.
 
 ## The entry
 
-`@alxia/react-router/entry` is `entry.server.tsx` for an app on Bun. It is
+`@softistx/alxia-react-router/entry` is `entry.server.tsx` for an app on Bun. It is
 server only, and it renders with the web stream renderer
 (`renderToReadableStream`), so it needs neither `@react-router/node` nor
 `node:stream`. It imports `react`, `react-dom/server`, `react-router` and
@@ -174,7 +174,7 @@ templates install.
 export {
 	handleRequest as default,
 	streamTimeout,
-} from '@alxia/react-router/entry';
+} from '@softistx/alxia-react-router/entry';
 ```
 
 It does what React Router's revealed entry does:
@@ -200,7 +200,7 @@ To change something, build the entry:
 
 ```tsx
 // app/entry.server.tsx
-import { createEntry } from '@alxia/react-router/entry';
+import { createEntry } from '@softistx/alxia-react-router/entry';
 
 const entry = createEntry({
 	streamTimeout: 8_000,
@@ -259,26 +259,26 @@ on the server, and the page's inline scripts render with no nonce
 `createPageLanguage` gives the root the page's language for `<html lang>` and
 a route's `meta`, and `textDirection` the `dir` that goes with it. The server
 side, negotiating the request's language from a cookie and `Accept-Language`,
-is [`@alxia/language`](https://github.com/softistx/alxia/blob/develop/packages/language/README.md):
+is [`@softistx/alxia-language`](https://github.com/softistx/alxia/blob/develop/packages/language/README.md):
 
 ```ts
 // app/server.ts
-import { language } from '@alxia/language';
-import { createServer } from '@alxia/react-router';
+import { language } from '@softistx/alxia-language';
+import { createServer } from '@softistx/alxia-react-router';
 
 const server = createServer({
 	configure: (app) =>
 		app.use(language({ supported: ['en', 'fr', 'ar'], fallback: 'en', order: ['cookie', 'header'] })),
 });
 export default server;
-declare module '@alxia/react-router' {
+declare module '@softistx/alxia-react-router' {
 	interface Register { server: typeof server }
 }
 ```
 
 ```ts
 // app/language.ts: one instance, imported by the root and the routes
-import { createPageLanguage } from '@alxia/react-router/document';
+import { createPageLanguage } from '@softistx/alxia-react-router/document';
 
 export const { pageLanguage, metaLanguage, chooseLanguage, useChosenLanguage } =
 	createPageLanguage({ languages: ['en', 'fr', 'ar'], fallback: 'en' });
@@ -286,8 +286,8 @@ export const { pageLanguage, metaLanguage, chooseLanguage, useChosenLanguage } =
 
 ```tsx
 // app/root.tsx
-import { type AlxiaArgs, withAlxia } from '@alxia/react-router';
-import { textDirection } from '@alxia/react-router/document';
+import { type AlxiaArgs, withAlxia } from '@softistx/alxia-react-router';
+import { textDirection } from '@softistx/alxia-react-router/document';
 import { useRouteLoaderData } from 'react-router';
 import { metaLanguage, pageLanguage, useChosenLanguage } from './language';
 import type { Route } from './+types/root';

@@ -6,7 +6,7 @@ import {
 	type jobsOf,
 	type migrationsOf,
 	resolversOf,
-} from '@alxia/modules';
+} from '@softistx/alxia-modules';
 
 // Type-level regression for typed manifest slots: the host registers them
 // once, and the readers return those types with no cast.
@@ -22,7 +22,7 @@ interface Scope {
 }
 type Duration = `${number}${'s' | 'm' | 'h'}`;
 
-declare module '@alxia/modules' {
+declare module '@softistx/alxia-modules' {
 	interface Register {
 		migration: Migration;
 		collection: CollectionConfig;
@@ -106,7 +106,7 @@ defineModule({
 
 // A stand-in for graxia 0.12's schema types, so this package needs no graxia
 // dependency. It mirrors packages/core/src/schema/types.ts of softistx/graxia
-// (`@graxia/core`, dist/schema/types.d.ts): when that shape changes, update
+// (`@softistx/graxia`, dist/schema/types.d.ts): when that shape changes, update
 // this copy. Known simplifications: `info` is `unknown`, a scalar is the
 // `{ serialize }` shape instead of `GraphQLScalarType`, and `SchemaOptions`
 // has no `typeDefs`.

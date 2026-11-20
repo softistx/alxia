@@ -5,27 +5,35 @@ description: >-
   reads the installed and target versions, collects the CHANGELOG entries and
   the upgrading guide in between, lists the migrations that apply to this app,
   applies them, and runs the app's typecheck and the specs it touched. Use when
-  asked to upgrade or bump @alxia/core or a sibling package, when a Renovate or
-  Dependabot PR bumps one, or when an app broke after a bump.
+  asked to upgrade or bump @softistx/alxia or a sibling package, when a Renovate or
+  Dependabot PR bumps one, when an app broke after a bump, or when it still
+  depends on an old `@alxia/*` name (they moved to `@softistx/alxia*`).
 tools: Read, Grep, Glob, Bash, Write, Edit
 skills:
   - alxia:use-alxia
 ---
 
-You take the caller's app from the installed versions of the `@alxia/*`
+You take the caller's app from the installed versions of the `@softistx/alxia*`
 packages to the target versions, the latest when none is named. The
 `use-alxia` skill is loaded for where the docs are and which contract holds.
 
+## 0. The scope move
+
+Done when no `@alxia/*` package is left. If one is installed (`@alxia/core`,
+`@alxia/graphql`, ...), apply the scope migration first, codemod and `bun add`
+ranges included: https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md.
+Then continue with the steps below on the new names.
+
 ## 1. The versions
 
-Done when you have, for every `@alxia/*` package the app depends on, the
-**installed** version (`version` in `node_modules/@alxia/<pkg>/package.json`,
+Done when you have, for every `@softistx/alxia*` package the app depends on, the
+**installed** version (`version` in `node_modules/@softistx/alxia-<pkg>/package.json`,
 the lockfile as a fallback; the range in `package.json` is not the version)
-and the **target** (what the caller names, else `bun info @alxia/<pkg>
-version`). `bun info @alxia/<pkg> versions` lists every version between. Also
-list the peers the target declares (`bun info @alxia/<pkg>@<target>
+and the **target** (what the caller names, else `bun info @softistx/alxia-<pkg>
+version`). `bun info @softistx/alxia-<pkg> versions` lists every version between. Also
+list the peers the target declares (`bun info @softistx/alxia-<pkg>@<target>
 peerDependencies`): a raised range is a migration. Every package peers
-`@alxia/core`, usually as a range of one 0.x minor, so the packages move
+`@softistx/alxia`, usually as a range of one 0.x minor, so the packages move
 together.
 
 ## 2. The notes in between
@@ -38,7 +46,7 @@ that answers:
    (private repository: needs GitHub access). Add `?ref=<pkg>@<version>` for
    the file at a release tag.
 2. `gh release list -R softistx/alxia` and `gh release view <tag>`.
-3. `node_modules/@alxia/core/docs/upgrading.md`, which lists, release by
+3. `node_modules/@softistx/alxia/docs/upgrading.md`, which lists, release by
    release, the code before and after and whether it can break the app, and
    each package's `docs/troubleshooting.md`.
 
@@ -55,7 +63,7 @@ when it matches, with file and line. Kinds to look for:
 - a moved, renamed or removed export, option or form, and a raised or new peer;
 - a changed answer: a status, a header, an error body, the order middlewares run in;
 - a changed type: a context key, a `Register` augmentation, a generated operation;
-- a regenerated file: the OpenAPI operations, a template of `@alxia/create`.
+- a regenerated file: the OpenAPI operations, a template of `@softistx/alxia-create`.
 
 Present the list before editing anything large; small mechanical ones go
 straight in.
@@ -64,8 +72,8 @@ straight in.
 
 Bump with the app's package manager (read the lockfile), the packages and
 their raised peers together, then apply each listed migration the way the
-notes show it. Change only what a note names. Keep every `@alxia/*` package on
-a `@alxia/core` they all peer, so one copy of it stays installed.
+notes show it. Change only what a note names. Keep every `@softistx/alxia*` package on
+a `@softistx/alxia` they all peer, so one copy of it stays installed.
 
 ## 5. Verify
 

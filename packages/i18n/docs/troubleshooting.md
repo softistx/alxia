@@ -91,14 +91,14 @@ catalogues have, so it needs a catalogue. The types refuse it when they can
 see the keys of `resources`; they cannot when `fallback` comes from the
 environment through a cast, or `resources` is typed `Record<string, …>`.
 With `languages` and no `resources` (`createI18n<Key>({ languages, fallback })`),
-the message is `@alxia/language`'s instead, `language(): the fallback "de" is not supported`:
+the message is `@softistx/alxia-language`'s instead, `language(): the fallback "de" is not supported`:
 add the fallback to `languages`.
 
 **Fix:** give the fallback a catalogue, and keep `resources` a literal so
 the compiler checks it next time:
 
 ```ts
-import { createI18n } from '@alxia/i18n';
+import { createI18n } from '@softistx/alxia-i18n';
 
 const en = { home: { title: 'Welcome' } };
 const de = { home: { title: 'Willkommen' } };
@@ -119,7 +119,7 @@ in force.
 fallback you will keep:
 
 ```ts
-import { createI18n } from '@alxia/i18n';
+import { createI18n } from '@softistx/alxia-i18n';
 
 const i18n = createI18n<'home.title'>({ fallback: 'en' });
 
@@ -156,7 +156,7 @@ error TS2589: Type instantiation is excessively deep and possibly infinite.
 ```
 
 **When:** a function generic over its catalogues hands them to
-`createI18n`, then uses the plugin, with `@alxia/i18n` 0.1.1 or earlier:
+`createI18n`, then uses the plugin, with `@softistx/alxia-i18n` 0.1.1 or earlier:
 
 ```ts
 function translatedWith<const C extends Catalogues, const Fallback extends keyof C & string>(
@@ -172,7 +172,7 @@ With `C` a type parameter, the keys stay deferred, and some checks then
 unfold them forever. A tsconfig whose `types` leaves out `bun` is one
 setting that triggers them.
 
-**Fix:** upgrade `@alxia/i18n`: `KeyOf` now reads nine levels deep at most.
+**Fix:** upgrade `@softistx/alxia-i18n`: `KeyOf` now reads nine levels deep at most.
 
 ### `Argument of type '"cart.itmes"' is not assignable to parameter of type '"cart.items"'`
 
@@ -251,10 +251,10 @@ error TS2353: Object literal may only specify known properties, and 'supported' 
 ```
 
 **When:** `createI18n({ resources, fallback: 'en', supported: ['en'] })`,
-the way `@alxia/language` is called.
+the way `@softistx/alxia-language` is called.
 
 **Why:** the languages supported are `resources`' keys; `createI18n()`
-passes them to `@alxia/language` itself. Through a cast, `supported` is
+passes them to `@softistx/alxia-language` itself. Through a cast, `supported` is
 ignored.
 
 **Fix:** leave it out. To support fewer languages, pass fewer catalogues:
@@ -341,7 +341,7 @@ alxia().plugin(auth).use(i18n);
 ```
 
 More on this message in
-[`@alxia/language`'s troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/language/docs/troubleshooting.md#property-user-is-missing-in-type-basecontext--empty-but-required-in-type--user-user--null-).
+[`@softistx/alxia-language`'s troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/language/docs/troubleshooting.md#property-user-is-missing-in-type-basecontext--empty-but-required-in-type--user-user--null-).
 
 ### `user` is in the context with another type than this middleware reads
 
@@ -366,7 +366,7 @@ resolve: ({ user }: { user: User | null }) => user?.language ?? undefined,
 ```
 
 More on this message in
-[`@alxia/language`'s troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/language/docs/troubleshooting.md#types-of-property-user-are-incompatible).
+[`@softistx/alxia-language`'s troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/language/docs/troubleshooting.md#types-of-property-user-are-incompatible).
 
 ### `the plugin's resolve reads its context as any: annotate what it reads, or leave it unannotated`
 
@@ -392,7 +392,7 @@ and add the plugin or middleware that gives it first; or leave it unannotated wh
 reads only the request.
 
 More on this message in
-[`@alxia/core`'s troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/core/docs/troubleshooting.md#the-plugins--reads-its-context-as-any-annotate-what-it-reads-or-leave-it-unannotated).
+[`@softistx/alxia`'s troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/core/docs/troubleshooting.md#the-plugins--reads-its-context-as-any-annotate-what-it-reads-or-leave-it-unannotated).
 
 ## Messages
 
@@ -445,7 +445,7 @@ language's message; or fill a partial catalogue from the fallback's, nested
 `@softistx/i18n` lacks the English shared keys:
 
 ```ts
-import { createI18n } from '@alxia/i18n';
+import { createI18n } from '@softistx/alxia-i18n';
 import { resources as shared } from '@softistx/i18n';
 
 const en = { ...shared.en, home: { title: 'Welcome' } };
@@ -469,8 +469,8 @@ instance it is called on: two `createI18n()` have two chains.
 after `app.use(i18n)`, before the `t()` it should affect:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { createI18n } from '@alxia/i18n';
+import { alxia } from '@softistx/alxia';
+import { createI18n } from '@softistx/alxia-i18n';
 
 const en = { home: { title: 'Welcome' } };
 const fr = { home: { soon: 'Bientôt' } };
@@ -516,7 +516,7 @@ routes that translate after `.use(i18n)`, and move what a middleware before
 it renders into a middleware declared after it:
 
 ```ts
-import { alxia, defineMiddleware } from '@alxia/core';
+import { alxia, defineMiddleware } from '@softistx/alxia';
 
 alxia()
 	.use(i18n)
@@ -589,7 +589,7 @@ translate('errors.not-found', undefined, 'fr');
 
 ### A cache serves one language to every visitor
 
-**When:** behind a CDN, a reverse proxy, or `@alxia/cache`, the first
+**When:** behind a CDN, a reverse proxy, or `@softistx/alxia-cache`, the first
 visitor's language is served to everyone after.
 
 **Why:** the response depends on `Accept-Language` and the language
@@ -605,7 +605,7 @@ alxia()
 ```
 
 A middleware that sets `Vary` with `headers.set` replaces the
-middleware's: see `@alxia/language`'s [troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/language/docs/troubleshooting.md#a-cache-serves-one-language-to-every-visitor),
+middleware's: see `@softistx/alxia-language`'s [troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/language/docs/troubleshooting.md#a-cache-serves-one-language-to-every-visitor),
 which also covers a response in the wrong language — `curl` getting the
 fallback, a `?lang=` that does not stick, a `404` on `/fr/products`.
 

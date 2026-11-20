@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { type CacheOptions, cache } from './cache';
 
 /** A `/me` behind the cache, answering whoever the credential names, with `cacheControl` when given. */

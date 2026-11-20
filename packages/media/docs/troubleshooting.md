@@ -25,13 +25,13 @@ TypeScript error.
 - [`TypeError: defineMediaKind(…): renditions type … is not an exact content type`](#typeerror-definemediakind-renditions-type--is-not-an-exact-content-type)
 - [`TypeError: defineMediaKind(…): cacheControl must be a non-empty Cache-Control value on one line`](#typeerror-definemediakind-cachecontrol-must-be-a-non-empty-cache-control-value-on-one-line)
 - [`TypeError: defineMediaKind(…): keepOriginal: false needs renditions, or nothing would be stored`](#typeerror-definemediakind-keeporiginal-false-needs-renditions-or-nothing-would-be-stored)
-- [`TypeError: @alxia/media: keyPrefix gave …`](#typeerror-alxiamedia-keyprefix-gave-)
+- [`TypeError: @softistx/alxia-media: keyPrefix gave …`](#typeerror-softistxalxia-media-keyprefix-gave-)
 - [One tenant sees another tenant's picture through a CDN](#one-tenant-sees-another-tenants-picture-through-a-cdn)
-- [`TypeError: @alxia/media: an authorize callback answers true, false or { code, status }`](#typeerror-alxiamedia-an-authorize-callback-answers-true-false-or--code-status-)
+- [`TypeError: @softistx/alxia-media: an authorize callback answers true, false or { code, status }`](#typeerror-softistxalxia-media-an-authorize-callback-answers-true-false-or--code-status-)
 - [`TypeError: withImageRendition(): quality is the WebP quality …`](#typeerror-withimagerendition-quality-is-the-webp-quality-)
 - [`TypeError: withImageRendition(): crop must be "query" or a function of the request`](#typeerror-withimagerendition-crop-must-be-query-or-a-function-of-the-request)
 - [`@softistx/image needs Bun 1.4.1 or later, where Bun.Image exists`](#softistximage-needs-bun-141-or-later-where-bunimage-exists)
-- [`Error: @alxia/media/image needs @softistx/image, an optional peer that is not installed: bun add @softistx/image`](#error-alxiamediaimage-needs-softistximage-an-optional-peer-that-is-not-installed-bun-add-softistximage)
+- [`Error: @softistx/alxia-media/image needs @softistx/image, an optional peer that is not installed: bun add @softistx/image`](#error-softistxalxia-mediaimage-needs-softistximage-an-optional-peer-that-is-not-installed-bun-add-softistximage)
 - [`error: Could not resolve: "@softistx/image". Maybe you need to "bun install"?`](#error-could-not-resolve-softistximage-maybe-you-need-to-bun-install)
 - [`TypeError: withImageRendition(): format must be "png" or "webp", got …`](#typeerror-withimagerendition-format-must-be-png-or-webp-got-)
 - [`TypeError: withImageRendition(): give sizes …, full …, or both`, and `full must be { fit: "inside", maxSide }`](#typeerror-withimagerendition-give-sizes--full--or-both-and-full-must-be--fit-inside-maxside-)
@@ -52,7 +52,7 @@ TypeScript error.
 - [`415 unsupported_type` for a GIF or a HEIC sent to an image kind](#415-unsupported_type-for-a-gif-or-a-heic-sent-to-an-image-kind)
 - [`TypeError: <kind>: renditions made the size …, which sizes does not list`](#typeerror-kind-renditions-made-the-size--which-sizes-does-not-list)
 - [`TypeError: <kind>: renditions made a …, which renditions.types does not list`](#typeerror-kind-renditions-made-a--which-renditionstypes-does-not-list)
-- [`Error: @alxia/media: <kind>/<key> was gone right after its upload`](#error-alxiamedia-kindkey-was-gone-right-after-its-upload)
+- [`Error: @softistx/alxia-media: <kind>/<key> was gone right after its upload`](#error-softistxalxia-media-kindkey-was-gone-right-after-its-upload)
 
 **Reads**
 
@@ -74,7 +74,7 @@ TypeScript error.
 
 **Why:** `@softistx/s3` before 0.13.1 and `@softistx/image` before 0.6.1 were never published on npmjs, which is the only registry of `@softistx`. The 401 comes from `npm.softistx.com` itself, which apps no longer hold a token for.
 
-**Fix:** drop the `@softistx` scope entry from `bunfig.toml` (or `.npmrc`) and bump to `@softistx/s3` `^0.13.1` and, for `@alxia/media/image`, `@softistx/image` `^0.6.1`.
+**Fix:** drop the `@softistx` scope entry from `bunfig.toml` (or `.npmrc`) and bump to `@softistx/s3` `^0.13.1` and, for `@softistx/alxia-media/image`, `@softistx/image` `^0.6.1`.
 
 ## Startup
 
@@ -91,7 +91,7 @@ already in a bucket, name it after their folder.
 `Infinity` or a string read from the environment. Convert it first:
 
 ```ts
-import { defineMediaKind } from '@alxia/media';
+import { defineMediaKind } from '@softistx/alxia-media';
 
 export const scans = defineMediaKind({
 	name: 'scans',
@@ -121,7 +121,7 @@ A private kind has no `authorizeRead`. The types refuse it too, unless the
 input was cast. Give the check, or say that anyone may read the files:
 
 ```ts
-import { defineMediaKind } from '@alxia/media';
+import { defineMediaKind } from '@softistx/alxia-media';
 
 export const logos = defineMediaKind({
 	name: 'logos',
@@ -144,7 +144,7 @@ their first-bytes check and the others are taken as declared. `sniff: false`
 checks none:
 
 ```ts
-import { defineMediaKind } from '@alxia/media';
+import { defineMediaKind } from '@softistx/alxia-media';
 
 export const exports_ = defineMediaKind({
 	name: 'exports',
@@ -273,7 +273,7 @@ Rendition keys carry no extension by default (`<key>/256`).
 **Fix:** declare `withImageRendition({ ..., keyExtension: true })` (see the
 guide, "Keeping the file extension on rendition keys").
 
-### `TypeError: @alxia/media: keyPrefix gave …`
+### `TypeError: @softistx/alxia-media: keyPrefix gave …`
 
 The `keyPrefix` hook returned something other than folders of letters,
 digits and `. _ = -` joined by `/` (`''` and `undefined` mean none). It is
@@ -290,7 +290,7 @@ that reads a header or the host is invisible to a shared cache, which keeps the
 first tenant's answer under the URL. **Fix:** make the kind private, add
 `Vary` on the header, or put the tenant in the URL.
 
-### `TypeError: @alxia/media: an authorize callback answers true, false or { code, status }`
+### `TypeError: @softistx/alxia-media: an authorize callback answers true, false or { code, status }`
 
 An `authorize*` callback returned an object whose `code` is not snake_case
 (`in_use`, not `In Use`), or whose `status` is not a whole number from 400 to
@@ -318,9 +318,9 @@ called on an older Bun, or on Node: the pictures are decoded and encoded by
 `Bun.Image`, which Bun 1.4.1 added. Upgrade Bun (`bun upgrade`) and run the
 server with it; in a Dockerfile, use an `oven/bun` image of 1.4.1 or later.
 
-### `Error: @alxia/media/image needs @softistx/image, an optional peer that is not installed: bun add @softistx/image`
+### `Error: @softistx/alxia-media/image needs @softistx/image, an optional peer that is not installed: bun add @softistx/image`
 
-`@alxia/media/image` imports `@softistx/image` when it is itself imported, so
+`@softistx/alxia-media/image` imports `@softistx/image` when it is itself imported, so
 the app fails at startup, not at the first upload. Install the peer. It is public on
 npmjs:
 
@@ -328,12 +328,12 @@ npmjs:
 bun add @softistx/image
 ```
 
-An app that imports only `@alxia/media` never needs it.
+An app that imports only `@softistx/alxia-media` never needs it.
 
 ### `error: Could not resolve: "@softistx/image". Maybe you need to "bun install"?`
 
 Bun's own message, from `bun build` bundling a server that imports
-`@alxia/media/image` without the peer installed: the subpath imports it by a
+`@softistx/alxia-media/image` without the peer installed: the subpath imports it by a
 literal specifier, so the bundler looks for it and puts it in the bundle.
 Install it as in the entry above and build again.
 
@@ -471,7 +471,7 @@ size to them.
 The same, for the type: `make` returned a `contentType` that is not in
 `renditions.types`. Add it, so a read serves it as that type.
 
-### `Error: @alxia/media: <kind>/<key> was gone right after its upload`
+### `Error: @softistx/alxia-media: <kind>/<key> was gone right after its upload`
 
 The upload's `500`: the file was stored, then the bucket did not have it when
 it was read back for its renditions. Something else deletes in that folder

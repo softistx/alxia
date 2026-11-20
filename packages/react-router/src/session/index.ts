@@ -1,5 +1,5 @@
 /**
- * `@alxia/react-router/session`: the session of a BFF, the app that renders
+ * `@softistx/alxia-react-router/session`: the session of a BFF, the app that renders
  * pages over a GraphQL API and keeps the API's session token in its own
  * cookie. The subpath may import `react-router` and `/errors`' files,
  * nothing else.

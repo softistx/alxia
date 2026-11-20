@@ -1,4 +1,6 @@
-# @alxia/access
+# @softistx/alxia-access
+
+> Released as `@alxia/access` up to 0.2.4; `@softistx/alxia-access` from 0.3.0.
 
 ## 0.2.4
 

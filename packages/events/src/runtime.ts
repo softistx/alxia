@@ -1,4 +1,4 @@
-import type { Tenant, TenantStore } from '@alxia/tenancy';
+import type { Tenant, TenantStore } from '@softistx/alxia-tenancy';
 import type { WorkOptions } from '@softistx/redis';
 import { deliver } from './deliver';
 import { dispatchPending, type Send } from './dispatch';

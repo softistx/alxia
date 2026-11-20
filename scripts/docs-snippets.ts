@@ -14,9 +14,9 @@
  * `Register` once.
  *
  * The project resolves what a consumer's would: `.docs-check/node_modules`
- * links every `@alxia/*` package (its `exports`, so `dist/`: build first) and
+ * links every `@softistx/alxia*` package (its `exports`, so `dist/`: build first) and
  * the dependencies the workspace installed under `packages/*`, `zod`,
- * `@graxia/core`, `@nxgt/*` among them. A name installed at several copies
+ * `@softistx/graxia`, `@nxgt/*` among them. A name installed at several copies
  * links to the one of the package that takes it as a peer, so a doc shares
  * that package's `graphql` (`linksOf`). A doc that holds an
  * `openapi-codegen.config.ts` or a `codegen.ts` has its code generated first,
@@ -25,7 +25,7 @@
  *
  * Every package's README (its npm page) and guides (`docs/**`), and the
  * design notes, are checked too, as fragments: each `ts` fence that names
- * no file must parse and import only names its `@alxia/*` package
+ * no file must parse and import only names its `@softistx/alxia*` package
  * declares (`docs-snippets/syntax.ts`); `ts no-check` leaves one alone.
  *
  * The fences are read by `docs-snippets/fences.ts`, the project written by

@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, test } from 'bun:test';
-import { alxia } from '@alxia/core';
+import { alxia } from '@softistx/alxia';
 import { defineCache } from '@softistx/redis';
 import { z } from 'zod';
 import { useRedis } from '../test/server';
@@ -42,7 +42,7 @@ describe('redis', () => {
 
 describe('redisCacheStore', () => {
 	test('two apps share kept responses, and forget them by tag', async () => {
-		const { cache } = await import('@alxia/cache');
+		const { cache } = await import('@softistx/alxia-cache');
 		const { redisCacheStore } = await import('./cache-store');
 		let runs = 0;
 		const make = () => {
@@ -71,7 +71,7 @@ describe('redisCacheStore', () => {
 	});
 
 	test('with redis(): ctx.cache and ctx.caches; invalidate(path) forgets every variant', async () => {
-		const { cache } = await import('@alxia/cache');
+		const { cache } = await import('@softistx/alxia-cache');
 		const { redisCacheStore } = await import('./cache-store');
 		const pages = cache({
 			ttl: 60,

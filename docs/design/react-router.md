@@ -1,5 +1,7 @@
 # alxia as the server of a React Router app
 
+> Written when the packages were `@alxia/*`: read `@alxia/core` as `@softistx/alxia` and `@alxia/<name>` as `@softistx/alxia-<name>` (see the [migration guide](../../packages/core/docs/guide/migrating-from-alxia-scope.md)).
+
 Status: **shipped** — slices 1–4 merged as #70, #71, #72 and #74 (and #73, paths Bun.serve refuses); revised for zero config on 2026-10-03, below. Approved by the owner on 2026-10-03, with the recommended
 option of every decision below: a Vite plugin for dev (1a), the package's
 `alxiaContext` read through `alxiaOf` (2a), both prerequisites in core and

@@ -153,7 +153,7 @@ describe('react-router dev, with app/server.ts', () => {
 			async (root) => {
 				await Bun.write(
 					join(root, 'app', 'not-a-server.ts'),
-					"import { alxia } from '@alxia/core';\nexport default alxia();\n",
+					"import { alxia } from '@softistx/alxia';\nexport default alxia();\n",
 				);
 			},
 		);
@@ -161,7 +161,7 @@ describe('react-router dev, with app/server.ts', () => {
 			const response = await fetch(`${other.base}/`, { headers: browser });
 			expect(response.status).toBe(500);
 			expect(await response.text()).toContain(
-				'app/not-a-server.ts must export createServer() from @alxia/react-router as its default export',
+				'app/not-a-server.ts must export createServer() from @softistx/alxia-react-router as its default export',
 			);
 		} finally {
 			await other.close();

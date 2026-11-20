@@ -1,13 +1,15 @@
-# @alxia/janus
+# @softistx/alxia-janus
 
-Identities, sessions and permissions for [alxia](https://www.npmjs.com/package/@alxia/core),
+> Moved from `@alxia/janus`: see the [migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md).
+
+Identities, sessions and permissions for [alxia](https://www.npmjs.com/package/@softistx/alxia),
 on `@softistx/janus`: your process,
 your database. The user typed in the context, the session cookie kept and
 renewed, janus's refusals answered with their status and a safe body. No
 dependency.
 
 ```sh
-bun add @alxia/janus @softistx/janus @alxia/core
+bun add @softistx/alxia-janus @softistx/janus @softistx/alxia
 bun add -d typescript
 ```
 
@@ -17,13 +19,13 @@ It mirrors `@softistx/janus-hono`:
 the same cookie, the same rules, the same bodies.
 
 A BFF that calls a janus API, rather than running `@softistx/janus` itself, wants
-[`@alxia/react-router/session`](https://www.npmjs.com/package/@alxia/react-router).
+[`@softistx/alxia-react-router/session`](https://www.npmjs.com/package/@softistx/alxia-react-router).
 
 ## Usage
 
 ```ts
-import { alxia, validate } from '@alxia/core';
-import { janusErrors, session } from '@alxia/janus';
+import { alxia, validate } from '@softistx/alxia';
+import { janusErrors, session } from '@softistx/alxia-janus';
 import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 import { z } from 'zod';
 
@@ -123,8 +125,8 @@ Anonymous is a 401, nothing loaded a 404, a denial a 403, each typed. Scope
 it with `group`:
 
 ```ts
-import { alxia } from '@alxia/core';
-import { byParam, janusErrors, permission, session } from '@alxia/janus';
+import { alxia } from '@softistx/alxia';
+import { byParam, janusErrors, permission, session } from '@softistx/alxia-janus';
 import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 import { createMemoryRelations, defineModel, permissions } from '@softistx/janus/permissions';
 import { z } from 'zod';
@@ -169,7 +171,7 @@ middleware added. The guard then requires it: an app that does not give it
 before the guard cannot use it.
 
 ```ts
-import type { BaseContext } from '@alxia/core';
+import type { BaseContext } from '@softistx/alxia';
 
 const byTenant = permission(
 	access,
@@ -203,7 +205,7 @@ on every app: annotate what it reads, or leave it unannotated.
 | `PermissionOptions`, `OptionsArgs` | its options: `subject`, `ctx`; and the rest of its arguments, the options required exactly when the permission has a condition; both take what `subject` and `ctx` read beyond `BaseContext` as their last two, defaulted, parameters |
 | `bodyOf`, `statusOf` | a refusal's body and status |
 | `UnauthenticatedBody`, `JanusErrorBody`, `PermissionRefusedBody` | their types |
-| `UnauthenticatedProblem`, `JanusErrorProblem`, `PermissionRefusedProblem` | the same answers under `@alxia/core`'s `alxia({ errors: 'problem' })`: RFC 9457 problems, `janusErrors()`'s with its `code` and body as extensions |
+| `UnauthenticatedProblem`, `JanusErrorProblem`, `PermissionRefusedProblem` | the same answers under `@softistx/alxia`'s `alxia({ errors: 'problem' })`: RFC 9457 problems, `janusErrors()`'s with its `code` and body as extensions |
 | `Auth`, `UserOfAuth`, `ObjectData`, `Awaitable` | the part of `janus()` this package calls, the users it knows, an object as the application loads it, a value or its promise |
 
 ## Documentation

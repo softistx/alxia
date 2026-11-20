@@ -1,7 +1,7 @@
 /**
- * A registry on localhost that answers for the packed `@alxia/*` tarballs
- * and passes every other request to npm's: `bun create @alxia` then runs
- * the `@alxia/create` this checkout packed, and the project it writes
+ * A registry on localhost that answers for the packed `@softistx/alxia*` tarballs
+ * and passes every other request to npm's: `bunx @softistx/alxia-create` then runs
+ * the `@softistx/alxia-create` this checkout packed, and the project it writes
  * installs this checkout's packages, by the ranges it declares, as it would
  * from npm once they are published.
  */

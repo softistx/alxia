@@ -28,7 +28,7 @@ export type Install = {
 /**
  * The install each name links to. A name the workspace installed at one copy
  * links to it. One installed at several (a devDependency on graphql 17 beside
- * `@alxia/graphql`'s 16) links to the copy of the package that takes it as a
+ * `@softistx/alxia-graphql`'s 16) links to the copy of the package that takes it as a
  * peer: that package resolves it from its own `node_modules`, and a doc that
  * imported another copy would hold two `graphql` modules, whose
  * `GraphQLError`s are not each other's. Two peers on different copies are no
@@ -80,15 +80,12 @@ async function installsOf(): Promise<Install[]> {
 			});
 		};
 		for (const name of readdirSync(installed)) {
-			if (
-				name.startsWith('.') ||
-				name === '@alxia' ||
-				name === '@types' ||
-				name === 'typescript'
-			)
+			if (name.startsWith('.') || name === '@types' || name === 'typescript')
 				continue;
 			if (name.startsWith('@')) {
 				for (const inner of readdirSync(join(installed, name))) {
+					// The workspace's own packages are linked from their manifests.
+					if (name === '@softistx' && /^alxia(-|$)/.test(inner)) continue;
 					add(`${name}/${inner}`);
 				}
 			} else add(name);
@@ -101,7 +98,7 @@ async function installsOf(): Promise<Install[]> {
 export async function linkModules(): Promise<void> {
 	const modules = join(WORK, 'node_modules');
 	rmSync(modules, { recursive: true, force: true });
-	mkdirSync(join(modules, '@alxia'), { recursive: true });
+	mkdirSync(join(modules, '@softistx'), { recursive: true });
 	const link = (target: string, name: string): void => {
 		const path = join(modules, name);
 		if (existsSync(path)) return;

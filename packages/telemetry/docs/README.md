@@ -1,4 +1,4 @@
-# @alxia/telemetry documentation
+# @softistx/alxia-telemetry documentation
 
 The [package README](../README.md) is the short version. This folder is
 the long one: the span each request gets and what it records, how a trace

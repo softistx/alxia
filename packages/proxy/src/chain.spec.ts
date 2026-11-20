@@ -4,9 +4,9 @@
  * callbacks.
  */
 import { describe, expect, test } from 'bun:test';
-import { alxia, type BaseContext } from '@alxia/core';
-import { bearer, createJwt, type JwtClaims } from '@alxia/jwt';
-import { rateLimit } from '@alxia/rate-limit';
+import { alxia, type BaseContext } from '@softistx/alxia';
+import { bearer, createJwt, type JwtClaims } from '@softistx/alxia-jwt';
+import { rateLimit } from '@softistx/alxia-rate-limit';
 import { upstream } from '../test/upstream';
 import { proxy } from './index';
 

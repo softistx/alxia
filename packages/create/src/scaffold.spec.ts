@@ -34,9 +34,9 @@ describe('create-alxia: the project written', () => {
 		).toMatchObject({
 			name: 'my-api',
 			dependencies: {
-				'@alxia/core': ALXIA['@alxia/core'],
-				'@alxia/env': ALXIA['@alxia/env'],
-				'@alxia/openapi': ALXIA['@alxia/openapi'],
+				'@softistx/alxia': ALXIA['@softistx/alxia'],
+				'@softistx/alxia-env': ALXIA['@softistx/alxia-env'],
+				'@softistx/alxia-openapi': ALXIA['@softistx/alxia-openapi'],
 				zod: '^4.6.5',
 			},
 			devDependencies: {
@@ -115,8 +115,8 @@ describe('create-alxia: the project written', () => {
 			'NODE_ENV=production bun build/server/index.js',
 		);
 		expect(manifest.dependencies).toEqual({
-			'@alxia/core': ALXIA['@alxia/core'],
-			'@alxia/react-router': ALXIA['@alxia/react-router'],
+			'@softistx/alxia': ALXIA['@softistx/alxia'],
+			'@softistx/alxia-react-router': ALXIA['@softistx/alxia-react-router'],
 			'@react-router/node': '^8.5.0',
 			'@react-router/serve': '^8.5.0',
 			isbot: '^5.2.2',
@@ -139,28 +139,28 @@ describe('create-alxia: the project written', () => {
 		expect(await Bun.file(join(dir, '_bunfig.toml')).exists()).toBe(false);
 	});
 
-	test('an @alxia/* version npm has not propagated yet: the newest of its minor, still within its range', async () => {
+	test('an @softistx/alxia* version npm has not propagated yet: the newest of its minor, still within its range', async () => {
 		// Fixed ranges, not this checkout's: at x.y.0 nothing older shares the minor.
 		const published = {
-			'@alxia/core': '^0.3.1',
-			'@alxia/env': ALXIA['@alxia/env'],
-			'@alxia/graphql': ALXIA['@alxia/graphql'],
-			'@alxia/openapi': ALXIA['@alxia/openapi'],
-			'@alxia/react-router': '^0.2.0',
+			'@softistx/alxia': '^0.3.1',
+			'@softistx/alxia-env': ALXIA['@softistx/alxia-env'],
+			'@softistx/alxia-graphql': ALXIA['@softistx/alxia-graphql'],
+			'@softistx/alxia-openapi': ALXIA['@softistx/alxia-openapi'],
+			'@softistx/alxia-react-router': '^0.2.0',
 		};
 		project.registry.stop();
 		project.registry = fakeRegistry({
 			...VERSIONS,
 			// 0.3.1 published a minute ago, not on this registry yet.
-			'@alxia/core': ['0.2.9', '0.3.0'],
+			'@softistx/alxia': ['0.2.9', '0.3.0'],
 		});
 		const { io, out, err } = ask();
 		const target = join(project.root, 'my-api');
 		expect(await write(target, 'api', published, io)).toBe(true);
 		const manifest = await json(join(target, 'package.json'));
-		expect(manifest.dependencies['@alxia/core']).toBe('^0.3.0');
+		expect(manifest.dependencies['@softistx/alxia']).toBe('^0.3.0');
 		expect(out).toContain(
-			'  @alxia/core: the registry has no release within ^0.3.1 yet; wrote ^0.3.0, the newest of ~0.3.0',
+			'  @softistx/alxia: the registry has no release within ^0.3.1 yet; wrote ^0.3.0, the newest of ~0.3.0',
 		);
 		expect(err).toEqual([]);
 	});
@@ -175,7 +175,7 @@ describe('create-alxia: the project written', () => {
 			),
 		).toBe(0);
 		expect(err[0]).toBe(
-			'create-alxia: warning: the registry did not answer for @alxia/core, @alxia/env, @alxia/openapi, zod, @biomejs/biome, @nxgt/httpyz, @nxgt/openapi-httpyz, @types/bun, typescript; kept the versions the template ships.',
+			'create-alxia: warning: the registry did not answer for @softistx/alxia, @softistx/alxia-env, @softistx/alxia-openapi, zod, @biomejs/biome, @nxgt/httpyz, @nxgt/openapi-httpyz, @types/bun, typescript; kept the versions the template ships.',
 		);
 		expect(
 			(await json(join(project.root, 'my-api', 'package.json'))).devDependencies

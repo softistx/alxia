@@ -25,7 +25,7 @@ export const VIEW_TRANSITION_EDITS: ReadonlyArray<readonly [string, string]> = [
 	// so the root hands it the nonce `useNonce()` reads in the browser.
 	[
 		'import type { Route } from "./+types/root";\n',
-		'import { useNonce } from "@alxia/react-router/document";\n\nimport type { Route } from "./+types/root";\n',
+		'import { useNonce } from "@softistx/alxia-react-router/document";\n\nimport type { Route } from "./+types/root";\n',
 	],
 	[
 		'export function Layout({ children }: { children: React.ReactNode }) {\n',

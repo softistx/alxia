@@ -1,6 +1,6 @@
 # Roadmap
 
-What `@alxia/react-router` gives an app, and what is coming. This page is
+What `@softistx/alxia-react-router` gives an app, and what is coming. This page is
 a direction, not a commitment: the version something shipped in is the only
 number on it. Every release, with each change it made, is in
 [`CHANGELOG.md`](https://github.com/softistx/alxia/blob/develop/packages/react-router/CHANGELOG.md).
@@ -13,14 +13,14 @@ number on it. Every release, with each change it made, is in
   the same cache headers. See [the client's
   files](guide/beside-the-pages.md#compressed).
 
-- **`@alxia/react-router/session/react`: the page's hooks around the session
+- **`@softistx/alxia-react-router/session/react`: the page's hooks around the session
   flows.** `useSignOut`, `useLinkParam`, `useLinkFragment` (a mail link's parameter, read once and optionally dropped
   from the address bar, or with `live: true` following the URL) and `useCodeField` /
   `useOnRefusal` (a one-code field that clears and refocuses on each refusal),
   so an app stops carrying its own copies. See the
   [session guide](guide/session.md#the-pages-hooks).
 
-- **`@alxia/react-router/subscription`: GraphQL subscriptions for the
+- **`@softistx/alxia-react-router/subscription`: GraphQL subscriptions for the
   browser of a BFF.** `createSubscriptionProxy` gives a resource route's
   `loader` and `action` that relay a subscription over SSE: the server holds
   each allowed document, the bearer comes from the session, the route refuses
@@ -28,7 +28,7 @@ number on it. Every release, with each change it made, is in
   upstream with the client and passes a 429 on with `retryAfter`. See the
   [subscriptions guide](guide/subscriptions.md).
 
-- **`@alxia/react-router/subscription/react`: a subscription kept alive in
+- **`@softistx/alxia-react-router/subscription/react`: a subscription kept alive in
   the page.** `useLiveSubscription` reconnects with a growing wait, stops on
   a 401 or another refusal repeating cannot change, honours a 429's
   `retryAfter`, drops events older than the highest version per key and reads
@@ -36,20 +36,20 @@ number on it. Every release, with each change it made, is in
   streams that carry the whole state. See the
   [subscriptions guide](guide/subscriptions.md#keep-it-alive-in-the-page).
 
-- **`@alxia/react-router/lists`: hooks for lists whose state is the URL.**
+- **`@softistx/alxia-react-router/lists`: hooks for lists whose state is the URL.**
   `useSearchChange` (set or delete search parameters and drop the cursor),
   `useSameRouteLoading` (another search of the same page is loading) and
   `usePagedRows` (append the pages a load-more asks of the same loader, start
   over on a new first page, keep the rows when a page fails). See the
   [lists guide](guide/lists.md).
 
-- **`@alxia/react-router/navigation`: focus and fade on navigation.**
+- **`@softistx/alxia-react-router/navigation`: focus and fade on navigation.**
   `useFocusOnNavigate` (focus the page heading after a client `PUSH` or `POP`
   that changed the pathname, not on a reload) and `useRouteTransition` (a
   `transitioning` flag only when the pathname changes). See the
   [navigation guide](guide/navigation.md).
 
-- **`@alxia/react-router/oidc`: a relying party of an external OpenID Connect
+- **`@softistx/alxia-react-router/oidc`: a relying party of an external OpenID Connect
   issuer.** `oidcClient` gives `signIn`, `callback`, `requireOidcUser` and
   `logout`: authorization code with PKCE, state and nonce in a `__Host-`
   challenge cookie, discovery, the id token validated against the issuer's keys
@@ -60,7 +60,7 @@ number on it. Every release, with each change it made, is in
   `use_dpop_nonce` retry and `user.dpop` for calls to a resource). See the
   [OIDC guide](guide/oidc.md).
 
-- **`@alxia/react-router/oauth`: the consent screen of an OAuth server.**
+- **`@softistx/alxia-react-router/oauth`: the consent screen of an OAuth server.**
   `oauthConsent` gives a route's `loader` and `action` over the three
   janus-oauth GraphQL calls (passed in as functions): the sign-in round trip,
   `no-store`, the expired state, the step-up refusal and a callback address
@@ -70,13 +70,15 @@ number on it. Every release, with each change it made, is in
   the grants newest first with their scopes mapped, and a revoke that answers
   revoked, already revoked or step-up. See the [OAuth guide](guide/oauth.md).
 
-- **`@alxia/react-router/media`: files relayed through the app's own address.**
+- **`@softistx/alxia-react-router/media`: files relayed through the app's own address.**
   A BFF serves and receives an API's media (images, audio, PDFs) on its own
   origin, streamed both ways, so the page needs no separate media host and no
-  extra image source. It builds on `@alxia/media`, the package that defines
+  extra image source. It builds on `@softistx/alxia-media`, the package that defines
   media kinds and mounts the API's upload and download routes with per-kind
   access rules, byte ranges and cache validators
   ([#600](https://github.com/softistx/alxia/issues/600)).
+
+- **Moving to the `@softistx` scope.** The package is now `@softistx/alxia-react-router` (it was `@alxia/react-router`). Same code and API; replace the dependency and the imports ([migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md)). The old name is deprecated.
 
 ## Next
 
@@ -116,7 +118,7 @@ Nothing queued; see Later.
 - **The pages in the OpenAPI document.** Documents and single-fetch data
   are not something a generated client calls, so `isReactRouterRoute`
   leaves the catch-all out of `matchesSpec`'s check.
-- **A runtime dependency.** The package declares none: `@alxia/core` and
+- **A runtime dependency.** The package declares none: `@softistx/alxia` and
   `react-router` are peers.
 - **A `react-router-serve` of its own.** `bun build/server/index.js` is the
   server; there is no separate command to serve a build.

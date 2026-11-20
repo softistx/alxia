@@ -1,4 +1,4 @@
-# @alxia/rate-limit documentation
+# @softistx/alxia-rate-limit documentation
 
 The [package README](../README.md) is the short version. This folder is
 the long one: the options, defaults and behaviours with an example each,

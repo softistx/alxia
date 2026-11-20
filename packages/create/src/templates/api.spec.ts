@@ -38,9 +38,9 @@ describe('the api template', () => {
 				'bun run generate --check && bun run check:ci && bun run typecheck && bun run test',
 		});
 		expect(Object.keys(manifest.dependencies ?? {})).toEqual([
-			'@alxia/core',
-			'@alxia/env',
-			'@alxia/openapi',
+			'@softistx/alxia',
+			'@softistx/alxia-env',
+			'@softistx/alxia-openapi',
 			'zod',
 		]);
 		expect(Object.keys(manifest.devDependencies ?? {})).toEqual([
@@ -116,7 +116,7 @@ describe('the api template', () => {
 		const pinned = (await read('templates/api/package.json')).devDependencies[
 			'@nxgt/openapi-codegen'
 		];
-		// @alxia/create's own devDependency, which this spec runs --check with.
+		// @softistx/alxia-create's own devDependency, which this spec runs --check with.
 		expect(pinned).toBe(
 			(await read('package.json')).devDependencies['@nxgt/openapi-codegen'],
 		);
@@ -126,7 +126,7 @@ describe('the api template', () => {
 		expect(pinned).toBe(installed.version);
 	});
 
-	test("api's @nxgt/httpyz and @nxgt/openapi-httpyz ranges are @alxia/create's own devDependencies, which this spec runs with", async () => {
+	test("api's @nxgt/httpyz and @nxgt/openapi-httpyz ranges are @softistx/alxia-create's own devDependencies, which this spec runs with", async () => {
 		const read = (file: string) =>
 			Bun.file(join(import.meta.dir, '..', '..', file)).json();
 		const template = (await read('templates/api/package.json')).devDependencies;
