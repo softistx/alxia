@@ -136,8 +136,9 @@ export const plugins = [fromEnvelop([useDepthLimit({ maxDepth: 8 })])];
 `fromEnvelop` refuses the old plugin at boot, since it relies on Yoga's
 `onResponse` hook; wrapping it is not a way around. If the app renames error
 codes with `mapCode`, pass the same `mapCode` to `janusGraxia` and
-`janusGraxiaMaskError`: from 0.37.0 they map the codes of every result (janus
-denials, already-coded errors, each subscription event and `@defer` payload).
+`janusGraxiaMaskError`: from 0.37.0 `janusGraxia` maps the codes of every
+result (janus denials, already-coded errors, each subscription event and
+`@defer` payload), and `janusGraxiaMaskError` those of the errors graxia masks.
 See janus-graphql's
 [graxia guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-graphql/docs/guide/graxia.md).
 
