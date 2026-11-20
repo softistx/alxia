@@ -71,10 +71,10 @@ again from the new schema and commit the result.
 
 A schema that graphql's own `graphql()` or `execute()` also runs (a second
 endpoint, a script, a spec that skips graxia) needs `incremental: false`.
-graphql refuses a schema that declares `@defer` and `@stream`: "The provided
-schema unexpectedly contains experimental directives (@defer or @stream)…".
-Its result has that error and no `data`, so every spec that reads `data`
-fails at once. With `incremental: false` that schema serves no `@defer` or
+On a schema that declares `@defer` and `@stream`, graphql's `graphql()` and
+`execute()` throw "The provided schema unexpectedly contains experimental
+directives (@defer or @stream)…", so every spec that runs that schema fails
+at once. With `incremental: false` that schema serves no `@defer` or
 `@stream`. See graxia's [schema guide](https://github.com/softistx/graxia/blob/develop/packages/core/docs/guide/schema.md).
 
 ```ts
