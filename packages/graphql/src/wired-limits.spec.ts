@@ -72,3 +72,11 @@ describe('maxNesting', () => {
 		);
 	});
 });
+
+describe('a bad graxia option', () => {
+	test('throws before any route is declared: no GET answers', async () => {
+		const app = alxia();
+		expect(() => graphql(app, { schema, shutdownTimeout: -1 })).toThrow();
+		expect((await app.request('/graphql')).status).toBe(404);
+	});
+});

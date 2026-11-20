@@ -105,8 +105,9 @@ export const app = base.plugin((app) => graphql(app, { schema, ws: true }));
 ```
 
 The upgrade names `graphql-transport-ws` in its `101` when the client
-offers it; a client that offers only another subprotocol is closed with
-`4406 Subprotocol not acceptable` ([Troubleshooting](../troubleshooting.md#4406-subprotocol-not-acceptable)).
+offers it; a client that offers only another subprotocol is refused before
+the upgrade with an HTTP `400` and `SUBPROTOCOL_REQUIRED`
+([Troubleshooting](../troubleshooting.md#the-sec-websocket-protocol-header-must-offer-graphql-transport-ws-400-subprotocol_required)).
 
 ## The context of an operation over the socket
 

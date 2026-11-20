@@ -3,7 +3,7 @@
 `@alxia/graphql` used to mount GraphQL Yoga. It now runs on
 [graxia](https://github.com/softistx/graxia) (`@graxia/core`): the same
 `graphql(app, options)` call and the same typed context, on a different
-engine. This is a **major** release. Plan it as a migration, not a bump: the
+engine. This is a **breaking** release (a `0.x` minor, so `^0.16` does not take it). Plan it as a migration, not a bump: the
 checklist at the end is the order to follow.
 
 ## Why
@@ -118,7 +118,7 @@ Many Yoga plugins have a graxia option now: depth, aliases and cost limits
 | Option | Now |
 | --- | --- |
 | `maxTokens`, `maxNesting` | `limits: { tokens, nesting }`; the old names still work, marked `@deprecated`, and are removed in the next minor. A bad value is no longer rejected at declaration. |
-| `parseCache` | `caches: { parse: { max, ttlMs } }` or `caches: false`; the old name still maps, with no byte budget. |
+| `parseCache` | `caches: { parse: { maxBytes, max, ttlMs } }` or `caches: false`; the old name still maps (`maxBytes`, `max`, `ttl`). |
 | `maskedErrors` | `maskErrors` (the old name still maps, deprecated). Masking is on by default. |
 | `bodyLimit` | still `bodyLimit`, graxia's `limits.bodyBytes`; `0` or a fraction is a `GraxiaConfigError`, also when it comes from an earlier `bodyLimit()` of the app. |
 | `batching` | `batching: true` is 10 operations, or `{ limit }`. |

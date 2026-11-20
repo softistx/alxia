@@ -56,7 +56,7 @@ routes on `base` and returns it.
 | `sandbox` | `SandboxOptions` | — | Apollo Sandbox's options, when `ide` is `'apollo-sandbox'`. |
 | `ws` | `boolean \| { path?, keepAlive? }` | `false` | GraphQL over WebSocket too, served by graxia, no extra install: see [GraphQL over WebSocket](websockets.md). |
 | `limits` | `{ tokens?, nesting?, bodyBytes? }` | `tokens: 15_000`, `nesting: 1_000` | `tokens` is the most tokens a document may hold and `nesting` the most levels of `{`, `(` and `[`; a longer or deeper one is refused as `GRAPHQL_PARSE_FAILED` before the parser recurses into it. `false` for no cap. Replaces `maxTokens` and `maxNesting`, which still work but are deprecated; a bad value is not rejected where `graphql()` is declared: see [Cap what a request costs](production.md#cap-what-a-request-costs). |
-| `caches` | `false \| { parse?: { max?, ttlMs? } \| false }` | `parse: { max: 1_024 }` | The cache of parsed documents, bounded by entries and age, not by bytes. `false` parses every request. Replaces `parseCache`, which still maps but takes no byte budget. |
+| `caches` | `false \| { parse?: { maxBytes?, max?, ttlMs? } \| false }` | `parse: { maxBytes: 64 MiB, max: 1_024 }` | The cache of parsed documents, bounded by the estimated bytes of its sources (`maxBytes`), its entries and their age. `false` parses every request. Replaces `parseCache`, which still maps (`maxBytes`, `max`, `ttl`). |
 | `bodyLimit` | `number` | the app's earlier `bodyLimit()`, else `1_048_576` (1 MiB) | The most bytes a `POST` body may hold: graxia's `limits.bodyBytes`. Past it graxia answers `413` with `extensions.code: 'BODY_TOO_LARGE'`, whether the size is declared or counted. A positive whole number of bytes, else a `GraxiaConfigError` (it extends `Error`) with the message `limits.bodyBytes must be a positive integer`, thrown where `graphql()` is declared, before any route. A `multipart` upload needs a larger one: see [Cap what a request costs](production.md#cap-what-a-request-costs). |
 | `cors`, `logging`, `requestId` | removed | — | Throw a `TypeError` naming the fix: `@alxia/cors` for CORS, graxia's `onUnexpected` and `@alxia/logger` for logs, graxia's `x-request-id` for the id: see [troubleshooting](../troubleshooting.md#graphqlapp--logging--requestid-or-cors-throws-a-typeerror). |
 | `telemetry` | graxia's `telemetry` option | `{ operationSpans: false }` | graxia makes no operation span of its own, so `@alxia/telemetry`'s is the operation's only one; graxia's parse, validate and execute spans nest under it. `false` turns graxia's telemetry off altogether: see [graxia's own spans](#graxias-own-spans). |
@@ -203,9 +203,11 @@ and its step spans (`graphql.parse`, `graphql.validate`, `graphql.execute`)
 are children of that span, which is active when the request arrives. With
 no span active (no `@alxia/telemetry` in front), graxia spans the request
 and the operation itself, as usual. Pass `telemetry: { resolverSpans: true }`
-(or any other graxia telemetry option) to add resolver spans, or
-`telemetry: false` to turn graxia's telemetry off altogether, step spans
-included. See graxia's telemetry guide for the options.
+(or any other graxia telemetry option) to add resolver spans: the
+`operationSpans: false` default stays under the object you pass, and
+`operationSpans: true` brings graxia's operation span back (and doubles
+`@alxia/telemetry`'s). `telemetry: false` turns graxia's telemetry off
+altogether, step spans included. See graxia's telemetry guide for the options.
 
 ## Errors, health and shutdown
 

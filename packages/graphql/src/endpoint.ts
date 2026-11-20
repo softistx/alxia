@@ -38,17 +38,17 @@ export function declareEndpoint(
 	if (!(Number.isInteger(bodyBytes) && bodyBytes > 0)) {
 		throw new GraxiaConfigError('limits.bodyBytes must be a positive integer');
 	}
+	// `Alxia<never, string>` has no typed route methods for a path given at run
+	// time; the three used here are the app's own `get`, `post` and `ws`.
 	const route = app as unknown as {
 		get(path: string, handler: unknown): unknown;
 		post(path: string, ...rest: unknown[]): unknown;
 		ws(path: string, ...rest: unknown[]): unknown;
 	};
-	let mounted: Mounted | undefined;
-	route.get(path, function graphql(ctx: never) {
-		if (mounted === undefined) throw new Error('GraphQL endpoint not mounted');
-		return mounted.handler(ctx);
-	});
-	mounted = mount(bodyBytes);
+	// Built before any route is declared: graxia refuses a bad option here
+	// (`shutdownTimeout: -1`), and the app stays as it was.
+	const mounted = mount(bodyBytes);
+	route.get(path, mounted.handler);
 	route.post(path, { bodyLimit: HOST_LIMIT_OFF }, mounted.handler);
 	if (mounted.socket !== undefined) {
 		route.ws(

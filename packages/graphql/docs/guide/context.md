@@ -147,7 +147,7 @@ schema you give it:
 
 ```ts
 import { alxia } from '@alxia/core';
-import { graphql, type GraphQLContext } from '@alxia/graphql';
+import { graphql, type GraphQLContext, type GraphQLContextInit } from '@alxia/graphql';
 import { bearer, createJwt } from '@alxia/jwt';
 import { createSchema } from '@graxia/core';
 import { z } from 'zod';
@@ -195,7 +195,7 @@ const app = base.plugin((app) =>
 	graphql(app, {
 		schema,
 		// annotate the argument: see below
-		context: ({ serverContext }: { serverContext: ServerContext<(typeof base)['~context']> }) => ({
+		context: ({ serverContext }: GraphQLContextInit<typeof base>) => ({
 			loaders: { user: async (id: string) => serverContext.users.get(id) ?? null },
 		}),
 	}),
@@ -205,7 +205,7 @@ const app = base.plugin((app) =>
 Without the `context` option, the same schema is refused: the error ends in
 `missing loaders`.
 
-**Annotate the argument when the function reads it.** TypeScript infers
+**Annotate the argument when the function reads it** with `GraphQLContextInit<typeof base>` (the `ContextInit` of the app's `serverContext`, no `['~context']` to write). TypeScript infers
 `UserContext` from what the function returns only when the function does
 not depend on its parameter's contextual type. `({ serverContext }) => …`
 unannotated leaves `UserContext` as `Empty`, and the schema is refused
@@ -214,7 +214,7 @@ takes no argument, or annotates it, is inferred:
 
 ```ts
 context: () => ({ loaders: createLoaders() }),                                  // inferred
-context: ({ serverContext }: { serverContext: ServerContext<(typeof base)['~context']> }) => ({ loaders: …(serverContext.users) }), // inferred
+context: ({ serverContext }: GraphQLContextInit<typeof base>) => ({ loaders: …(serverContext.users) }), // inferred
 context: ({ serverContext }) => ({ loaders: …(serverContext.users) }),                                                          // `missing loaders`
 ```
 

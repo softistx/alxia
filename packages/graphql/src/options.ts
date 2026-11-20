@@ -14,9 +14,9 @@ import { rejectRemoved } from './removed';
 
 export type { RemovedOptions } from './removed';
 
-/** The cache sizes of the parse cache (graxia weighs by entries and ttl, not bytes). */
+/** The cache sizes of the parse cache: graxia's `caches.parse`. */
 export interface ParseCacheOptions {
-	/** Ignored by graxia, which has no byte budget. Kept for source compatibility. */
+	/** graxia's `caches.parse.maxBytes`: the estimated bytes of sources kept (64 MiB by default). */
 	readonly maxBytes?: number;
 	readonly max?: number;
 	/** Milliseconds. */
@@ -73,6 +73,9 @@ function cachesOf(
 	}
 	return {
 		parse: {
+			...(parseCache.maxBytes === undefined
+				? {}
+				: { maxBytes: parseCache.maxBytes }),
 			...(parseCache.max === undefined ? {} : { max: parseCache.max }),
 			...(parseCache.ttl === undefined ? {} : { ttlMs: parseCache.ttl }),
 		},
@@ -87,6 +90,18 @@ function subscriptionsOf(ws: Wiring['ws']): Subscriptions {
 		sse: true,
 		ws: { keepAliveMs: keepAlive === false ? 0 : Math.ceil(keepAlive) },
 	};
+}
+
+/**
+ * @alxia/telemetry spans the operations; graxia's own operation span would
+ * double it, so only its step spans (parse, validate, execute) stay, as
+ * children of the active host span. The default is merged under a given
+ * `telemetry` object, so one that sets only `resolvers` keeps it; `false`
+ * turns every span off.
+ */
+function telemetryOf(telemetry: GraxiaOptions['telemetry']) {
+	if (telemetry === false) return false;
+	return { operationSpans: false, ...telemetry };
 }
 
 export function graxiaOptions(options: object, wiring: Wiring): GraxiaOptions {
@@ -105,6 +120,7 @@ export function graxiaOptions(options: object, wiring: Wiring): GraxiaOptions {
 		plugins = [],
 		limits,
 		caches,
+		telemetry,
 		...rest
 	} = options as GraxiaOptions &
 		LegacyOptions &
@@ -114,11 +130,8 @@ export function graxiaOptions(options: object, wiring: Wiring): GraxiaOptions {
 			bodyLimit?: unknown;
 		};
 	return {
-		// @alxia/telemetry spans the operations; graxia's own operation span would
-		// double it, so only its step spans (parse, validate, execute) stay, as
-		// children of the active host span.
-		telemetry: { operationSpans: false },
 		...rest,
+		telemetry: telemetryOf(telemetry),
 		path: false,
 		plugins: [
 			...plugins,

@@ -103,12 +103,23 @@ describe('graphqlExecutor', () => {
 		expect(result.errors?.[0]?.message).toContain('nested');
 	});
 
+	test('dispose releases the instance: a later call rejects', async () => {
+		const own = graphqlExecutor({ schema });
+		expect(
+			(await own({ query: '{ me }' }, { viewer: 'a' })).data,
+		).toBeDefined();
+		await own.dispose();
+		await expect(own({ query: '{ me }' }, { viewer: 'a' })).rejects.toThrow();
+	});
+
 	test('refuses a subscription', async () => {
 		const result = await execute(
 			{ query: 'subscription { tick }' },
 			{ viewer: null },
 		);
-		expect(result.errors?.[0]?.message).toContain('subscription');
+		expect(result.errors?.[0]?.extensions?.['code']).toBe(
+			'SUBSCRIPTION_NOT_SUPPORTED',
+		);
 		expect(result.data).toBeUndefined();
 	});
 

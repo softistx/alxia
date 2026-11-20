@@ -36,20 +36,20 @@ symptom. Coming from the Yoga-based releases, read
 
 - [`200 {"errors":[{"message":"Unexpected error.", … "code":"INTERNAL_SERVER_ERROR"}}]}`](#200-errorsmessageunexpected-error--codeinternal_server_error)
 - [`403 CSRF_HEADER_REQUIRED` from the test client](#403-csrf_header_required-from-the-test-client)
-- [`PersistedQueryNotFound` or `PersistedQueryOnly`](#persistedquerynotfound-or-persistedqueryonly)
+- [`PersistedQueryNotFound` or `PersistedQueryNotSupported`](#persistedquerynotfound-or-persistedquerynotsupported)
 - [`405 {"error":"method_not_allowed"}` on `OPTIONS /graphql`](#405-errormethod_not_allowed-on-options-graphql)
 - [`405 {"errors":[{"message":"Can only perform a mutation operation from a POST request."}]}`](#405-errorsmessagecan-only-perform-a-mutation-operation-from-a-post-request)
 - [`406` with an empty body](#406-with-an-empty-body)
 - [`413 … "code":"BODY_TOO_LARGE"` on `POST /graphql`](#413--codebody_too_large-on-post-graphql)
 - [`415 … "code":"UNSUPPORTED_MEDIA_TYPE"`](#415--codeunsupported_media_type)
-- [`graphqlExecutor runs queries and mutations, not a subscription.`](#graphqlexecutor-runs-queries-and-mutations-not-a-subscription)
+- [`Subscriptions are served over server-sent events …` from `graphqlExecutor`](#subscriptions-are-served-over-server-sent-events-send-accept-textevent-stream-or-websocket-graphql-transport-ws)
 - [`The operation was aborted.` from `graphqlExecutor`](#the-operation-was-aborted-from-graphqlexecutor)
 - [`Syntax Error: Document contains more than 15000 tokens. Parsing aborted.`](#syntax-error-document-contains-more-than-15000-tokens-parsing-aborted)
 - [`Syntax Error: Document is nested more than 1000 levels deep. Parsing aborted.`](#syntax-error-document-is-nested-more-than-1000-levels-deep-parsing-aborted)
 - [`Syntax Error: Document is nested too deeply to parse.`](#syntax-error-document-is-nested-too-deeply-to-parse)
 - [`{"errors":[{"message":"Must provide a query string."}]}`](#errorsmessagemust-provide-a-query-string)
 - [A WebSocket closes with 4400 after the first message](#a-websocket-closes-with-4400-after-the-first-message)
-- [`4406 Subprotocol not acceptable`](#4406-subprotocol-not-acceptable)
+- [`The Sec-WebSocket-Protocol header must offer "graphql-transport-ws".`](#the-sec-websocket-protocol-header-must-offer-graphql-transport-ws-400-subprotocol_required)
 
 **Traps**
 
@@ -303,11 +303,11 @@ graxia checks where `graphql()` is declared.
 graphql(app, { schema, bodyLimit: 5 * 1024 * 1024 });
 ```
 
-### `graphqlExecutor runs queries and mutations, not a subscription.`
+### `Subscriptions are served over server-sent events (send "Accept: text/event-stream") or WebSocket (graphql-transport-ws).`
 
 **When:** `graphqlExecutor(...)` is given a document whose operation is a
 subscription; the answer is `{ errors: [{ extensions: { code:
-'SUBSCRIPTION_NOT_SUPPORTED' } }] }`.
+'SUBSCRIPTION_NOT_SUPPORTED' } }] }`, graxia's refusal.
 
 **Why:** the executor answers once, with the endpoint's JSON body. A
 subscription streams.
@@ -316,7 +316,7 @@ subscription streams.
 `ws: true`), and use the executor for queries and mutations
 ([guide](guide/executor.md)).
 
-### `Too many attempts, try again later` (`RATE_LIMITED`, 429)
+### `Too many requests, try again later.` (`RATE_LIMITED`, 429)
 
 **When:** an operation selects a field given to `fieldRateLimit` more often
 than its limit allows; nothing executed. `extensions.retryAfter` and the
@@ -332,7 +332,7 @@ spent.
 **Fix:** wait, or raise the limit. A client that really needs several
 selections sends them over several requests.
 
-### `<field> may be selected once per operation` (`FIELD_SELECTED_ONCE`, 400)
+### `<field> may be selected once per operation.` (`FIELD_SELECTED_ONCE`, 400)
 
 **When:** a field declared `{ limit, single: true }` is written more than once
 in the executed operation, with another response key or other arguments;
@@ -341,45 +341,58 @@ counts once.
 
 **Fix:** select the field once per operation.
 
-### `TypeError: fieldRateLimit({ fields }): fields maps each field name to count to its limit, and holds at least one`
+### `GraxiaConfigError: fieldRateLimit: fields must be an object with at least one field name`
 
 **When:** `fieldRateLimit` is declared with no `fields`, or with none inside.
 
 **Fix:** name the fields to count: `fieldRateLimit({ fields: { signIn: limit } })`.
 
-### `TypeError: fieldRateLimit({ fields: { signIn } }): a limit has a consume(key, cost) method, or is { limit, single? }`
+### `GraxiaConfigError: fieldRateLimit: fields.signIn must be a limit ({ consume }) or { limit, single? }`
 
 **When:** a field's value is neither a limit nor `{ limit, single? }`, a
-`RateLimitStore` passed as it is, say.
+`RateLimitStore` passed as it is, say. The name in the message is the field's.
 
 **Fix:** adapt the store with `limitFromStore(store, { limit, windowMs })`, or
 give an object with `consume(key, cost)`.
 
-### `TypeError: fieldRateLimit: ipv6Prefix must be a whole number from 0 to 128`
+### `GraxiaConfigError: fieldRateLimit: ipv6Prefix must be an integer from 0 to 128`
 
 **When:** `ipv6Prefix` is not a whole number from 0 to 128.
 
 **Fix:** use `64` for a subscriber's network, or leave it out to count each address.
 
-### `TypeError: fieldRateLimit: ipv6Prefix applies to the default key, and a key of your own was given`
+### `GraxiaConfigError: fieldRateLimit: ipv6Prefix only applies to the default key; reduce the address inside key() instead`
 
 **When:** `fieldRateLimit` is given both `ipv6Prefix` and `key`.
 
 **Fix:** drop one, or group the address in your own key with `ipv6Network` from `@alxia/rate-limit`.
 
-### `TypeError: fieldRateLimit: code is a non-empty string`
+### `GraxiaConfigError: fieldRateLimit: code must be a non-empty string`
 
 **When:** `code` is an empty string or not a string.
 
 **Fix:** give the `extensions.code` you want, or leave it out for `RATE_LIMITED`.
 
-### `TypeError: limitFromStore: limit must be a whole number of 1 or more` and `… differs from the store's policy …`
+### `GraxiaConfigError: limitFromStore: limit must be an integer of 1 or more`
 
 **When:** `limitFromStore` is given a `limit` or `windowMs` that is not a whole
-number of 1 or more, none with a store that has no policy, or numbers that
-differ from the store's own `policy`.
+number of 1 or more (the message names the one at fault).
 
-**Fix:** give whole numbers, or leave the policy out for a store that has one.
+**Fix:** give whole numbers of 1 or more.
+
+### `GraxiaConfigError: limitFromStore: no policy; pass { limit, windowMs } or give the store a policy`
+
+**When:** the store has no `policy` and `limitFromStore` was not given both
+`limit` and `windowMs`.
+
+**Fix:** pass `{ limit, windowMs }`, or use a store that carries its policy.
+
+### `GraxiaConfigError: limitFromStore: limit 5 differs from the store policy's limit 3`
+
+**When:** the numbers given disagree with the store's own `policy` (`limit` or
+`windowMs`, the message names it and both values).
+
+**Fix:** leave the policy out for a store that has one, or give the same numbers.
 
 ### `The operation was aborted.` from `graphqlExecutor`
 
@@ -525,20 +538,25 @@ that replaced the list does not accept it, and `false` sends none.
 graphqlClient(app, { csrfHeader: 'x-my-app' });
 ```
 
-### `PersistedQueryNotFound` or `PersistedQueryOnly`
+### `PersistedQueryNotFound` or `PersistedQueryNotSupported`
 
-**When:** `query({ persisted: hash })` answers `PersistedQueryNotFound`
-(`PERSISTED_QUERY_NOT_IN_LIST`), or a call with a document answers
-`PersistedQueryOnly` (`CANNOT_SEND_PQ_ID_AND_BODY`); `PersistedQueryKeyNotFound`
-when no id was found.
+**When:** a request that sends a persisted-query hash is answered
+`PersistedQueryNotFound` (`PERSISTED_QUERY_NOT_FOUND`: the hash is unknown and
+no query text came with it) or `PersistedQueryNotSupported`
+(`PERSISTED_QUERY_NOT_SUPPORTED`: `trustedDocuments.apq` is off). Related
+refusals on the same path: `provided sha does not match query`
+(`PROVIDED_SHA_DOESNT_MATCH`), `Persisted document <id> not found.` for a
+`documentId` the manifest lacks (`PERSISTED_QUERY_NOT_FOUND`) and, in `strict`
+mode, `Only persisted documents are allowed.` (`PERSISTED_QUERY_ONLY`) for a
+plain document.
 
-**Why:** the app's `usePersistedOperations` does not know the hash, refuses
-every document (`allowArbitraryOperations: false`), or reads the id from an
-extension other than `persistedQuery.sha256Hash` (its default, which
-`persisted` sends).
+**Why:** graxia's `trustedDocuments` does not know the hash, and has no
+automatic persisted queries to learn it from.
 
-**Fix:** register the hash, send no document, or send the app's own extension:
-`query({ extensions: { documentId } })`.
+**Fix:** send the request again with the query text beside the hash (when
+`apq` is on, the server stores it), put the document in the trusted manifest
+and send its `documentId`, or turn `apq` on. For a plain document in `strict`
+mode, send a `documentId`, or set `trustedDocuments.mode` to `"mixed"`.
 
 ### `405 {"error":"method_not_allowed"}` on `OPTIONS /graphql`
 
@@ -635,10 +653,10 @@ text. Yoga's `graphql-ws` decoded a binary frame; graxia does not.
 **Fix:** send the message as a text frame: `socket.send(JSON.stringify(message))`.
 `graphql-ws`'s `createClient` already does.
 
-### `4406 Subprotocol not acceptable`
+### `The Sec-WebSocket-Protocol header must offer "graphql-transport-ws".` (400, `SUBPROTOCOL_REQUIRED`)
 
-**When:** a socket opens on an endpoint with `ws` on, then closes at once
-with this code and reason.
+**When:** a socket opens on an endpoint with `ws` on and the upgrade is
+refused with a plain HTTP `400` and this code, before any socket exists.
 
 **Why:** the client offered no subprotocol, or only one the endpoint does
 not serve. `ws` serves `graphql-transport-ws`, the protocol of
@@ -709,8 +727,10 @@ span, and graxia makes its own request and operation spans instead. If you
 passed `telemetry: false`, graxia makes none at all.
 
 **Fix:** put `use(telemetry({ … }))` before `graphql()`, pass
-`telemetry: { operationSpans: false, resolverSpans: true }` for resolver
-spans, and leave `telemetry: false` out. See
+`telemetry: { resolverSpans: true }` for resolver spans (the
+`operationSpans: false` default stays under an object you pass; set
+`operationSpans: true` yourself to bring graxia's operation span back), and
+leave `telemetry: false` out. See
 [graxia's own spans](guide/endpoint.md#graxias-own-spans).
 
 ### The logger, CORS or secure headers miss the endpoint

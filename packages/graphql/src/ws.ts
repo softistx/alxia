@@ -3,6 +3,9 @@
  * alxia owns `Bun.serve`'s websocket handler, so the route's middleware asks
  * `graxia.upgrade` for the socket's data through a stand-in server that only
  * captures it, and each socket's events are handed to `graxia.websocket`.
+ * graxia's `maxPayloadBytes` (1 MiB) is applied by `graxia.serve`, which
+ * alxia does not use: a message is bounded by Bun's `maxPayloadLength` (16 MiB
+ * by default), as the WebSocket guide says.
  */
 import type { BaseContext, NextFunction, RoutePath, Socket } from '@alxia/core';
 import type { Graxia } from '@graxia/core';
