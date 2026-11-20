@@ -1,5 +1,11 @@
 # @alxia/react-router
 
+## 0.82.0
+
+### Minor Changes
+
+- [#860](https://github.com/softistx/alxia/pull/860) [`ce9ab90`](https://github.com/softistx/alxia/commit/ce9ab90ded301a4763c3085a650f6e8d3df3f171) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `@alxia/react-router/oidc`: `oidcClient({ revokeOnLogout: true })` makes `logout` revoke the refresh token and the access token at the issuer's `revocation_endpoint` (RFC 7009), with the token endpoint's client authentication and DPoP proof. A stalled endpoint is aborted after `revokeTimeoutMs` (3000 ms by default). A failure never blocks the sign-out and goes to the new `onRevokeError` hook (`OidcError` code `revoke-failed`). Off by default. `oidcClient` throws a `TypeError` at construction when `revokeTimeoutMs` is not a positive finite number.
+
 ## 0.81.0
 
 ### Minor Changes
