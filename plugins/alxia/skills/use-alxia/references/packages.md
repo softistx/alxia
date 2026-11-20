@@ -96,6 +96,7 @@ A zero-dependency, type-safe HTTP framework for Bun: routes validated with any S
   - `node_modules/@alxia/core/docs/guide/server-sent-events.md`: Server-sent events
   - `node_modules/@alxia/core/docs/guide/serving.md`: Serving
   - `node_modules/@alxia/core/docs/guide/static-files.md`: Static files
+  - `node_modules/@alxia/core/docs/guide/time.md`: Calendar days in a time zone
   - `node_modules/@alxia/core/docs/guide/types.md`: The app's type
   - `node_modules/@alxia/core/docs/guide/websockets.md`: WebSockets
   - `node_modules/@alxia/core/docs/guide/writing-a-plugin.md`: Writing a plugin
