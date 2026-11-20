@@ -1,6 +1,11 @@
-import { createSchema } from "graphql-yoga";
+import { createSchema } from "@graxia/core";
 import typeDefs from "../schema.graphql" with { type: "text" };
 import type { Context } from "./context";
+import type { Resolvers } from "./generated/resolvers";
 import { resolvers } from "./resolvers";
 
-export const schema = createSchema<Context>({ typeDefs, resolvers });
+// Curried: the context type is written once, `resolvers` infers.
+export const schema = createSchema<Context, Resolvers>()({
+  typeDefs,
+  resolvers,
+});

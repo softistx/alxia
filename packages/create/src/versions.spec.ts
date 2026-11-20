@@ -13,7 +13,7 @@ const versionOf = async (dir: string): Promise<string> =>
 describe('PEER_RANGES', () => {
 	// Kept twice on purpose: the published @alxia/create cannot read a
 	// sibling's manifest. A widened peer fails here until it is widened there.
-	test.todo("is each package's own peer range (#870: templates move to graxia)", async () => {
+	test("is each package's own peer range", async () => {
 		const reactRouter = await peersOf('react-router');
 		const graphqlPeers = await peersOf('graphql');
 		const ranges: Record<string, string> = { ...PEER_RANGES };
@@ -23,7 +23,7 @@ describe('PEER_RANGES', () => {
 			'react-router': reactRouter['react-router'] as string,
 			vite: reactRouter['vite'] as string,
 			graphql: graphqlPeers['graphql'] as string,
-			'graphql-yoga': graphqlPeers['graphql-yoga'] as string,
+			'@graxia/core': graphqlPeers['@graxia/core'] as string,
 		});
 		for (const dir of ['react-router', 'zod', 'graphql']) {
 			expect((await peersOf(dir))['typescript']).toBe(PEER_RANGES.typescript);
