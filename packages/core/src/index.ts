@@ -159,6 +159,7 @@ export type {
 	StaticOptions,
 	StaticReply,
 } from './static/types';
+export { dayIn, startOfDayIn } from './time/days';
 export type { Jsonify, Simplify } from './types/json';
 export type {
 	CheckedPath,
