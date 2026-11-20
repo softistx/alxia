@@ -6,6 +6,7 @@ export {
 	type FieldRateLimitOptions,
 	type FieldRule,
 	fieldRateLimit,
+	type GraxiaErrorCode,
 	limitFromStore,
 } from '@graxia/core';
 export { type BoundedStreamOptions, boundedStream } from './bounded-stream';

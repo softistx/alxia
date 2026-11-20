@@ -115,23 +115,22 @@ export function graphql<
 	const { path = '/graphql' as Path, ws = false, bodyLimit } = options;
 	if (typeof ws === 'object') checkKeepAlive(ws);
 	const devs: DevOfRequest = new WeakMap();
-	const graxia = createGraxia(
-		graxiaOptions(options, {
-			devs,
-			ws: ws === false ? false : ws === true ? {} : ws,
-			bodyLimit,
-		}) as never,
-	);
-	app.onStop(() => graxia.dispose());
-	const handler = graphqlHandler(graxia, devs);
-	declareEndpoint(
-		app as never,
-		path,
-		handler,
-		bodyLimit,
-		ws === false
-			? undefined
-			: graphqlSocket(graxia, path, ws === true ? {} : ws),
-	);
+	declareEndpoint(app as never, path, bodyLimit, (bodyBytes) => {
+		const graxia = createGraxia(
+			graxiaOptions(options, {
+				devs,
+				ws: ws === false ? false : ws === true ? {} : ws,
+				bodyLimit: bodyBytes,
+			}) as never,
+		);
+		app.onStop(() => graxia.dispose());
+		return {
+			handler: graphqlHandler(graxia, devs) as never,
+			socket:
+				ws === false
+					? undefined
+					: graphqlSocket(graxia, path, ws === true ? {} : ws),
+		};
+	});
 	return app as never;
 }

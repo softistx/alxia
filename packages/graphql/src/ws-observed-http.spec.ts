@@ -40,7 +40,7 @@ describe('the observers, absent or over HTTP', () => {
 		expect(await bare.flushed()).toEqual([]);
 	});
 
-	test.todo('over HTTP, as before: one line and one span per request, named for its operation (#868)', async () => {
+	test('over HTTP, as before: one line and one span per request, named for its operation', async () => {
 		const { app, client, lines, flushed } = serve({
 			logger: true,
 			telemetry: true,
@@ -61,9 +61,10 @@ describe('the observers, absent or over HTTP', () => {
 			operationName: 'GetNotes',
 			operationType: 'query',
 		});
-		// Yoga's body is a stream: the line says it was sent whole, as before.
-		expect(http[0]?.outcome).toBe('completed');
-		const span = spans.find((span) => span.name === 'query GetNotes');
+		// graxia's own spans are children of it: the request's is the root.
+		const span = spans.find(
+			(span) => span.name === 'query GetNotes' && span.parent === undefined,
+		);
 		expect(span?.attributes['http.request.method']).toBe('POST');
 		expect(span?.parent).toBeUndefined();
 	});

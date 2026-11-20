@@ -117,18 +117,22 @@ describe('graphqlClient', () => {
 		client.query(typed, { variables: { name: 1 } });
 	});
 
-	test.todo('the HTTP status: 400 for an operation name the document lacks (#868)', async () => {
-		const result = await graphqlClient(app).query(HELLO, {
+	test('the HTTP status: 200 under application/json, 400 under graphql-response+json, for an operation name the document lacks', async () => {
+		const asked = {
 			operationName: 'Nope',
 			variables: { name: 'Ada' },
+		};
+		const plain = await graphqlClient(app).query(HELLO, asked);
+		expect(plain.status).toBe(200);
+		const result = await graphqlClient(app).query(HELLO, {
+			...asked,
+			headers: { accept: 'application/graphql-response+json' },
 		});
 		expect(result.status).toBe(400);
-		expect(result.errors?.[0]?.extensions?.['code']).toBe(
-			'OPERATION_RESOLUTION_FAILURE',
-		);
+		expect(result.errors?.[0]?.extensions?.['code']).toBe('BAD_USER_INPUT');
 	});
 
-	test.todo('the HTTP status: 413 over the body limit, with no JSON to read (#868)', async () => {
+	test('the HTTP status: 413 over the body limit, with no JSON to read', async () => {
 		const result = await graphqlClient(app).query(
 			`{ hello(name: "${'x'.repeat(600)}") }`,
 		);

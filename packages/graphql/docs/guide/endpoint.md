@@ -58,7 +58,7 @@ routes on `base` and returns it.
 | `maxTokens` | `number \| false` | `15_000` | The most tokens a document may hold; a longer one is refused as `GRAPHQL_PARSE_FAILED`. `false` for no cap. Anything but a positive whole number throws where `graphql()` is declared: see [Cap what a request costs](production.md#cap-what-a-request-costs). |
 | `maxNesting` | `number \| false` | `1_000` | The most levels of `{`, `(` and `[` a document may nest; a deeper one is refused as `GRAPHQL_PARSE_FAILED` before the parser recurses into it, instead of overflowing the stack as a 500. `false` for no limit. Anything but a positive whole number throws where `graphql()` is declared: see [Cap what a request costs](production.md#cap-what-a-request-costs). |
 | `parseCache` | `false \| { maxBytes?, max?, ttl? }` | 64 MiB, 1 024 documents, 3 600 000 ms | The cache of parsed documents, one per endpoint, bounded by estimated bytes. `false` parses every request. Cannot be given with Yoga's `parserAndValidationCache`, which replaces it. |
-| `bodyLimit` | `number` | the app's earlier `bodyLimit()`, else `1_048_576` (1 MiB) | The most bytes a `POST` body may hold; past it core answers a 413, in the app's error format. A whole number of bytes, else core's `TypeError` where `graphql()` is declared. A `multipart` upload needs a larger one: see [Cap what a request costs](production.md#cap-what-a-request-costs). |
+| `bodyLimit` | `number` | the app's earlier `bodyLimit()`, else `1_048_576` (1 MiB) | The most bytes a `POST` body may hold: graxia's `limits.bodyBytes`. Past it graxia answers `413` with `extensions.code: 'BODY_TOO_LARGE'`, whether the size is declared or counted. A positive whole number of bytes, else a `GraxiaConfigError` (it extends `Error`) with the message `limits.bodyBytes must be a positive integer`, thrown where `graphql()` is declared, before any route. A `multipart` upload needs a larger one: see [Cap what a request costs](production.md#cap-what-a-request-costs). |
 | `cors`, `logging`, `requestId` | removed | — | Throw a `TypeError` naming the fix: `@alxia/cors` for CORS, graxia's `onUnexpected` and `@alxia/logger` for logs, graxia's `x-request-id` for the id: see [troubleshooting](../troubleshooting.md#graphqlapp--logging--requestid-or-cors-throws-a-typeerror). |
 | `telemetry` | graxia's `telemetry` option | `false` | Temporary, until graxia#137. graxia's own spans are off, so `@alxia/telemetry`'s is the operation's only one. `telemetry: { … }` brings back graxia's parse, validate and resolver spans, and doubles the operation spans: see [graxia's own spans](#graxias-own-spans). |
 | every other option | | graxia's | `plugins`, `context`, `maskedErrors`, `batching`… given to graxia's `createGraxia`, which this package wraps: see [Plugins and options](yoga.md). |
@@ -211,8 +211,10 @@ does not validate, is an entry of `errors[]` in graxia's answer — inside a
 `200`, as the GraphQL over HTTP specification has it — whatever
 `@alxia/core`'s `errors` option says. `alxia({ errors: 'problem' })`
 applies to the HTTP layer around the endpoint: `@alxia/jwt`'s 401 before
-it, a body past its `bodyLimit` (413), a middleware's 500, a `PUT` at its
-path (405) — each an `application/problem+json` problem
+it, a middleware's 500, a `PUT` at its
+path (405) — each an `application/problem+json` problem. A refusal graxia
+builds (a body past `bodyLimit` is `413 BODY_TOO_LARGE`) keeps graxia's JSON
+format and its `extensions.code`
 ([core's errors guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/errors.md#graphql)).
 
 ```text
