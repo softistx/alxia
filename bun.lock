@@ -142,7 +142,7 @@
         "@graphql-codegen/cli": "7.4.3",
         "@graphql-codegen/typescript": "6.1.0",
         "@graphql-codegen/typescript-resolvers": "6.1.0",
-        "@graxia/core": "^0.7.0",
+        "@graxia/core": "^0.8.0",
         "@nxgt/httpyz": "^0.5.0",
         "@nxgt/openapi-codegen": "0.11.0",
         "@nxgt/openapi-httpyz": "^0.3.3",
@@ -215,18 +215,18 @@
         "@alxia/telemetry": "workspace:^",
         "@envelop/core": "^6.0.1",
         "@envelop/depth-limit": "^7.2.1",
-        "@graxia/core": "^0.7.0",
-        "@graxia/envelop": "0.1.0",
-        "@graxia/graphiql": "^0.2.0",
-        "@softistx/telemetry": "^0.4.0",
+        "@graxia/core": "^0.8.0",
+        "@graxia/envelop": "0.1.2",
+        "@graxia/graphiql": "^0.2.2",
+        "@softistx/telemetry": "^0.5.0",
         "@types/bun": "^1.4.4",
         "dataloader": "^2.2.3",
         "graphql": "^17.1.0",
       },
       "peerDependencies": {
         "@alxia/core": "workspace:^",
-        "@graxia/core": "^0.7.0",
-        "@graxia/graphiql": "^0.2.0",
+        "@graxia/core": "^0.8.0",
+        "@graxia/graphiql": "^0.2.2",
         "graphql": "^17.1.0",
         "typescript": "^6.0.3 || ^7.0.0",
       },
@@ -497,13 +497,13 @@
       "version": "0.9.2",
       "devDependencies": {
         "@alxia/core": "workspace:^",
-        "@softistx/telemetry": "^0.4.0",
+        "@softistx/telemetry": "^0.5.0",
         "@types/bun": "^1.4.4",
         "zod": "^4.6.5",
       },
       "peerDependencies": {
         "@alxia/core": "workspace:^",
-        "@softistx/telemetry": "^0.3.0 || ^0.4.0",
+        "@softistx/telemetry": "^0.3.0 || ^0.4.0 || ^0.5.0",
         "typescript": "^6.0.3 || ^7.0.0",
       },
     },
@@ -849,11 +849,11 @@
 
     "@graphql-typed-document-node/core": ["@graphql-typed-document-node/core@3.2.0", "", { "peerDependencies": { "graphql": "^0.8.0 || ^0.9.0 || ^0.10.0 || ^0.11.0 || ^0.12.0 || ^0.13.0 || ^14.0.0 || ^15.0.0 || ^16.0.0 || ^17.0.0" } }, "sha512-mB9oAsNCm9aM3/SOv4YtBMqZbYj10R7dkq8byBqxGY/ncFwhf2oQzMV+LCRlWoDSEBJ3COiR1yeDvMtsoOsuFQ=="],
 
-    "@graxia/core": ["@graxia/core@0.7.0", "", { "peerDependencies": { "@softistx/telemetry": "^0.4.1", "graphql": "^17.1.0", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["@softistx/telemetry", "typescript"] }, "sha512-GOlSbgHyg9vc5OCtWMjqypnGweQghx9A77aNrdT2kOctIYvcpQkfOZLNuG0zDlPZpQvas0uhGHARFLcZlSpC2A=="],
+    "@graxia/core": ["@graxia/core@0.8.0", "", { "peerDependencies": { "@softistx/telemetry": "^0.4.1", "graphql": "^17.1.0", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["@softistx/telemetry", "typescript"] }, "sha512-fq06wUzXlrvuYfjdCO+mc9YRRyalYySXefZLBoROL5CRrVStYWH5Wfh/gokbyxIQ4IC3VnrISFPY/bP+SR9+iA=="],
 
-    "@graxia/envelop": ["@graxia/envelop@0.1.0", "", { "peerDependencies": { "@envelop/core": "^5.6.1 || ^6.0.1", "@graxia/core": "^0.6.0", "graphql": "^17.1.0", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["typescript"] }, "sha512-dqHG420mMAyo8E3EUPkWA6vc7QHTVnvrJSXOq/kkGWqKrv8PPki3As9vORZIlGKK6fhDpZguCpTUwqxQIRmDtA=="],
+    "@graxia/envelop": ["@graxia/envelop@0.1.2", "", { "peerDependencies": { "@envelop/core": "^5.6.1 || ^6.0.1", "@graxia/core": "^0.8.0", "graphql": "^17.1.0", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["typescript"] }, "sha512-GTxWIPCmobbC4ifrVN8h8TJxUqZn6TVa496zFlu1V3nH+PNcsyWcA5iHyrlg2Meqb72zMhV50+CT4YMkbM4e5Q=="],
 
-    "@graxia/graphiql": ["@graxia/graphiql@0.2.0", "", { "peerDependencies": { "@graxia/core": "^0.6.3", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["typescript"] }, "sha512-nDEtEF+y9WwRgFATLm52JuJSqDEOcyQpxxaCxfJQZmVJziy5aKqRK32KNOuWIu3Rr+hrl4jUf8stD0T6Mg0p+w=="],
+    "@graxia/graphiql": ["@graxia/graphiql@0.2.2", "", { "peerDependencies": { "@graxia/core": "^0.8.0", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["typescript"] }, "sha512-t05u61Qn1hJU9yasaPmgO7FqUPty/JZFFsYQ7BQTHp/6Ejk66fp3KQhnZFV9E+M+q7S8hCYmQ8MZcDPMws58AQ=="],
 
     "@inquirer/ansi": ["@inquirer/ansi@2.1.0", "", {}, "sha512-63GU5AD9KhNbWM0jlhHoMJTEFck2upFOPxHlnCKf3xYTV3rjTUUQfodihmTnfYQzMLS29oy8lK/gA1eJgu4bhA=="],
 
@@ -1039,7 +1039,7 @@
 
     "@softistx/s3": ["@softistx/s3@0.13.1", "", { "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-W+IuhMQieaNjKuSe3wvrlC2EcFHEBrgE6OJI5XLautMay/Kig43H1893hJ/jdbJIdeVqF2p87ZlLaCUj4+uL7w=="],
 
-    "@softistx/telemetry": ["@softistx/telemetry@0.4.2", "", { "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["typescript"] }, "sha512-AuHHBqpYYbjInw9P1KWP37zINPKpkYy62AqutaiFWGC9E5/ScjqJiyqYd5h4m0zcbIyZg+PPklfjpV1L4riRXQ=="],
+    "@softistx/telemetry": ["@softistx/telemetry@0.5.0", "", { "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["typescript"] }, "sha512-XhQ1OnTI4eJFJS11W5wFEpUzv8bEjq/L48ulCCy6u+VM69HmMiduDl4MYPOUEBHDytBeBpzChzwvJLsBrQOeJQ=="],
 
     "@tailwindcss/node": ["@tailwindcss/node@4.3.5", "", { "dependencies": { "@jridgewell/remapping": "^2.3.5", "enhanced-resolve": "^5.24.5", "jiti": "^2.7.0", "lightningcss": "1.33.0", "magic-string": "^1.1.0", "source-map-js": "^1.2.1", "tailwindcss": "4.3.5" } }, "sha512-yT53FzV4ke0cr/BguDxhWMpm5MJu1O2muzk+tKw6lKHjODAsYArBbWwFbJiaksfzFv1tpkO9QHGzmfs1hJT66g=="],
 
@@ -1864,10 +1864,6 @@
     "@graphql-tools/wrap/@graphql-tools/utils": ["@graphql-tools/utils@12.1.0", "", { "dependencies": { "@graphql-typed-document-node/core": "^3.1.1", "@whatwg-node/promise-helpers": "^2.0.0", "cross-inspect": "1.0.1", "tslib": "^2.4.0" }, "peerDependencies": { "graphql": "^14.0.0 || ^15.0.0 || ^16.0.0 || ^17.0.0" } }, "sha512-+mOuIX7u83/BHG0L9JviMzKid1j35cxOWhLoox47TXHAJ6Tnn30RgrmEQPmk1FhmaQbhJEcwYBDVyieUvZopJw=="],
 
     "@graphql-tools/wrap/@whatwg-node/promise-helpers": ["@whatwg-node/promise-helpers@1.3.2", "", { "dependencies": { "tslib": "^2.6.3" } }, "sha512-Nst5JdK47VIl9UcGwtv2Rcgyn5lWtZ0/mhRQ4G8NN2isxpq2TO30iqHzmwoJycjWuyUfg3GFXqP/gFHXeV57IA=="],
-
-    "@graxia/envelop/@graxia/core": ["@graxia/core@0.6.3", "", { "peerDependencies": { "@softistx/telemetry": "^0.4.1", "graphql": "^17.1.0", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["@softistx/telemetry", "typescript"] }, "sha512-L+gxztWwdGynK8762g40NmFoE9Ei9Y1LwRJiuFSBNFW7VkSrvAM74q7mLlsll7ilmW84jBOg8m//joN1wDm3TA=="],
-
-    "@graxia/graphiql/@graxia/core": ["@graxia/core@0.6.3", "", { "peerDependencies": { "@softistx/telemetry": "^0.4.1", "graphql": "^17.1.0", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["@softistx/telemetry", "typescript"] }, "sha512-L+gxztWwdGynK8762g40NmFoE9Ei9Y1LwRJiuFSBNFW7VkSrvAM74q7mLlsll7ilmW84jBOg8m//joN1wDm3TA=="],
 
     "@tailwindcss/oxide-wasm32-wasi/@emnapi/core": ["@emnapi/core@1.11.3", "", { "dependencies": { "@emnapi/wasi-threads": "1.2.3", "tslib": "^2.4.0" }, "bundled": true }, "sha512-zLpS5asjEb7lq8jYLq37N6XKaE41DIexlY1rF/z4/tIl3wo13Sqm28fRyfIsKZD+NZ8mM5RoKkpW/rBcuoSZSg=="],
 

@@ -13,7 +13,7 @@ bun add -d typescript
 bun add @graxia/envelop @envelop/depth-limit # optional: Envelop plugins
 ```
 
-`@graxia/core` (`^0.7.0`, the first release with stable refusal codes), `@graxia/graphiql` and `graphql` (17.1 or later) are peers:
+`@graxia/core` (`^0.8.0`), `@graxia/graphiql` (`^0.2.2`) and `graphql` (17.1 or later) are peers:
 the package declares no dependency. `@graxia/graphiql` serves the IDE and is
 required. CSRF protection is graxia's default (on): a `GET` needs one of the
 `x-graphql-csrf`, `graphql-require-preflight`, `apollo-require-preflight` or
@@ -181,7 +181,7 @@ carries `operationName` and `operationType`, and behind
 `use(telemetry({ … }))` its span is named `query GetNotes`, with
 OpenTelemetry's `graphql.operation.name` and `graphql.operation.type`. A
 batched body is one line and one span, `batch`, with every name. graxia's
-own telemetry is off by default, so an operation is one span; see
+own operation span is off by default (`telemetry: { operationSpans: false }`), so an operation is one span, with graxia's parse, validate and execute spans under it; see
 [graxia's own spans](https://github.com/softistx/alxia/blob/develop/packages/graphql/docs/guide/endpoint.md#graxias-own-spans).
 
 ```ts
