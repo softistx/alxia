@@ -174,10 +174,10 @@ const app = alxia()
   `subscription OnNote`, with `graphql.operation.name` and
   `graphql.operation.type`, an error when answered with errors. No span
   lasts as long as the socket.
-- Under `@defer` and `@stream` an operation lasts until its last payload
-  (`hasNext: false`), not its first: it ends with errors when a deferred
-  fragment or a streamed item failed, and when its client leaves mid-stream it
-  ends there, once.
+- Under `@defer` and `@stream` over a socket, an operation lasts until its
+  last payload (`hasNext: false`), not its first, and ends with errors when a
+  deferred fragment or a streamed item failed. It ends once, with the outcome
+  so far, when its client leaves.
 - An error is an operation answered with errors: a resolver that threw
   (in `errors[]`), a document that does not validate, a subscription that
   failed. A message that does not parse names no operation, and is not

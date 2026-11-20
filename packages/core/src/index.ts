@@ -12,6 +12,7 @@ export { originalUrl } from './app/original-url';
 export { proxySecretHeader } from './app/secret-header';
 export { errorFormat, isDev, shutdownSignal } from './app/served';
 export {
+	isOperationObserved,
 	type OperationObserver,
 	type OperationOutcome,
 	onOperation,

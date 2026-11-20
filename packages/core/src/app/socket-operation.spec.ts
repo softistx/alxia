@@ -8,6 +8,7 @@ import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { alxia } from './alxia';
 import type { OperationReport } from './operation';
 import {
+	isOperationObserved,
 	type OperationObserver,
 	type OperationOutcome,
 	onOperation,
@@ -130,5 +131,6 @@ describe('the operations of a socket', () => {
 		expect(seen).toEqual([]);
 		startOperation({}, { type: 'query' })('ok');
 		expect(onOperation({}, observer)).toBe(false);
+		expect(isOperationObserved({})).toBe(false);
 	});
 });

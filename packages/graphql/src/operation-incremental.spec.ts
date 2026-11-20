@@ -6,7 +6,7 @@
  */
 import { afterEach, describe, expect, test } from 'bun:test';
 import { alxia, type OperationOutcome, onOperation } from '@alxia/core';
-import { createSchema } from '@graxia/core';
+import { createSchema, definePlugin } from '@graxia/core';
 import { createClient } from '../test/ws-client';
 import { graphql } from './graphql';
 
@@ -15,7 +15,7 @@ const events: string[] = [];
 const schema = createSchema()({
 	typeDefs: /* GraphQL */ `
 		type Query { user: User, letters: [String!]! }
-		type User { name: String!, slow: String, broken: String }
+		type User { name: String!, slow: String, broken: String, hang: String }
 	`,
 	resolvers: {
 		Query: {
@@ -38,6 +38,7 @@ const schema = createSchema()({
 				events.push('slow-resolved');
 				return 'late';
 			},
+			hang: () => new Promise<string>(() => {}),
 			broken: async () => {
 				await Bun.sleep(60);
 				events.push('broken-resolved');
@@ -54,7 +55,7 @@ afterEach(async () => {
 	events.length = 0;
 });
 
-function serve() {
+function serve(options: Record<string, unknown> = {}) {
 	const ends: OperationOutcome[] = [];
 	const app = alxia()
 		.use(async (ctx, next) => {
@@ -64,7 +65,7 @@ function serve() {
 			});
 			return next();
 		})
-		.plugin((app) => graphql(app, { schema, ws: true }));
+		.plugin((app) => graphql(app, { schema, ws: true, ...options } as never));
 	const server = app.listen({ port: 0, signals: false });
 	stop = () => app.stop(true);
 	const url = new URL('/graphql', server.url);
@@ -135,5 +136,82 @@ describe('an operation under @defer and @stream', () => {
 		await client.dispose();
 		await Bun.sleep(30);
 		expect(ends).toHaveLength(1);
+	});
+
+	test('a client that leaves during a hung deferred chunk ends it promptly, once', async () => {
+		const { client, ends } = serve();
+		const stopStream = client.subscribe(
+			{ query: '{ user { name ... @defer { hang } } }' },
+			{ next: () => {}, error: () => {}, complete: () => {} },
+		);
+		await Bun.sleep(50);
+		expect(ends).toEqual([]);
+		stopStream();
+		await Bun.sleep(100);
+		expect(ends).toEqual(['ok']);
+		await client.dispose();
+		await Bun.sleep(30);
+		expect(ends).toEqual(['ok']);
+	});
+
+	test('an error chunk, then the client leaves: errors, once', async () => {
+		const { client, ends } = serve();
+		let stopStream = () => {};
+		await new Promise<void>((resolve) => {
+			stopStream = client.subscribe(
+				{
+					query: '{ user { name ... @defer { broken } ... @defer { hang } } }',
+				},
+				{
+					next: (result) => {
+						if (JSON.stringify(result).includes('errors')) resolve();
+					},
+					error: () => resolve(),
+					complete: () => resolve(),
+				},
+			);
+		});
+		expect(ends).toEqual([]);
+		stopStream();
+		await Bun.sleep(100);
+		expect(ends).toEqual(['errors']);
+		await client.dispose();
+	});
+
+	test('the legacy format ends the same way', async () => {
+		const { client, ends } = serve({ incremental: { format: 'legacy' } });
+		await finished(client, '{ user { name ... @defer { broken } } }');
+		await Bun.sleep(30);
+		expect(ends).toEqual(['errors']);
+		await client.dispose();
+	});
+
+	test('subsequentResults that rejects ends with errors', async () => {
+		const failing = definePlugin({
+			name: 'failing-incremental',
+			onExecute: ({ executeFn, setExecuteFn }) => {
+				setExecuteFn(async (args) => {
+					const result = await executeFn(args);
+					if (
+						typeof result !== 'object' ||
+						result === null ||
+						!('initialResult' in result)
+					)
+						return result;
+					const source = result.subsequentResults;
+					return {
+						...result,
+						subsequentResults: Object.assign(Object.create(source), {
+							next: () => Promise.reject(new Error('source failed')),
+						}),
+					} as never;
+				});
+			},
+		});
+		const { client, ends } = serve({ plugins: [failing] });
+		await finished(client, '{ user { name ... @defer { slow } } }');
+		await Bun.sleep(30);
+		expect(ends).toEqual(['errors']);
+		await client.dispose();
 	});
 });
