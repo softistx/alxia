@@ -146,6 +146,27 @@ Many Yoga plugins have a graxia option now: depth, aliases and cost limits
 (`maskErrors`), CORS stays in `@alxia/cors`. See
 [Plugins and options](guide/plugins.md).
 
+## Traps in graxia plugins
+
+- **Refuse with `respond`, never `throw`.** In `onRequest` and `onParams`,
+  `respond(new Response(null, { status: 401 }))` answers; a `throw` is an
+  unexpected failure and answers 500. `onResponse` has no `respond`: it
+  replaces the response with `setResponse`.
+- **Per-operation checks go in `onParams`.** `onRequest` runs for every
+  request that reaches the endpoint, the GraphiQL page's `GET` included, so a
+  check there blocks the IDE too.
+- **An after-hook's `result` can be `undefined`.** The function an `onExecute`
+  hook returns receives `{ result, setResult }` with `result` typed
+  `ExecutionOutput | undefined`: test it before reading it.
+- **`exactOptionalPropertyTypes` and `ResponseInit`.** `headers: undefined` is
+  refused, so build the init conditionally:
+
+```ts
+// file: src/refuse.ts
+export const refuse = (headers?: Headers): Response =>
+	new Response(null, { status: 401, ...(headers ? { headers } : {}) });
+```
+
 ## Options
 
 | Option | Now |
@@ -196,7 +217,9 @@ GraphiQL comes from `@graxia/graphiql`, a required peer; `ide`, `graphiql` and
   `@graxia/core` (or a `GraphQLError`) for what a client may read.
 - `extensions.http.status` and `extensions.http.headers` on an error set the
   HTTP response again, as under Yoga (`@graxia/core` 0.10, graxia#147), for a
-  single operation answered as plain JSON. `errorHttp: false` turns it off:
+  single operation answered as plain JSON; a subscription that fails before
+  its first event is not covered yet
+  <!-- Temporary, until graxia#150 -->. `errorHttp: false` turns it off:
   the media type decides and `extensions` are untouched. The app's layers still
   answer an auth error before.
 - Server code reading `error.extensions['http']` needs index access once
