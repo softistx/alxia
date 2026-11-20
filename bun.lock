@@ -18,7 +18,7 @@
         "@alxia/compress": "^0.3.20",
         "@alxia/core": "^0.25.0",
         "@alxia/logger": "^0.6.17",
-        "@alxia/react-router": "^0.81.0",
+        "@alxia/react-router": "^0.82.0",
         "@alxia/secure-headers": "^0.5.10",
         "@react-router/serve": "^8.5.0",
         "isbot": "^5.2.2",
@@ -380,7 +380,7 @@
     },
     "packages/react-router": {
       "name": "@alxia/react-router",
-      "version": "0.81.0",
+      "version": "0.82.0",
       "bin": {
         "alxia-react-router": "./dist/cli/index.js",
       },
@@ -502,13 +502,13 @@
       "version": "0.9.2",
       "devDependencies": {
         "@alxia/core": "workspace:^",
-        "@softistx/telemetry": "^0.4.0",
+        "@softistx/telemetry": "^0.5.0",
         "@types/bun": "^1.4.4",
         "zod": "^4.6.5",
       },
       "peerDependencies": {
         "@alxia/core": "workspace:^",
-        "@softistx/telemetry": "^0.3.0 || ^0.4.0",
+        "@softistx/telemetry": "^0.3.0 || ^0.4.0 || ^0.5.0",
         "typescript": "^6.0.3 || ^7.0.0",
       },
     },
@@ -1801,6 +1801,8 @@
     "@alxia/graphql/graphql": ["graphql@16.15.0", "", {}, "sha512-32kz9FecohDiC/tgcViwnRXM7HFBVTPiW7pHO+DikKOI5KjhU/jNULOReXsrFqt2WAYbE9xFXsTffJw6iTO8qw=="],
 
     "@alxia/graphql/graphql-yoga": ["graphql-yoga@6.1.0", "", { "dependencies": { "@envelop/core": "^6.0.1", "@envelop/instrumentation": "^2.0.1", "@graphql-hive/logger": "^1.1.1", "@graphql-tools/executor": "^4.1.2", "@graphql-tools/schema": "^11.0.0", "@graphql-tools/utils": "^13.1.1", "@graphql-yoga/subscription": "^6.0.0", "@whatwg-node/fetch": "^0.12.0", "@whatwg-node/promise-helpers": "^2.0.2", "@whatwg-node/server": "^0.13.3", "lru-cache": "^10.0.0", "tslib": "^2.8.1" }, "peerDependencies": { "graphql": "^16.0.0 || ^17.0.0" } }, "sha512-YID0cgrgx3oyh5fJA98414kU3x9cx88ZXGascBGrBkpibQkKRkkb4okMMCLx9n5HCMLiBdaWaFbi31D/7JvqPw=="],
+
+    "@alxia/telemetry/@softistx/telemetry": ["@softistx/telemetry@0.5.0", "", { "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["typescript"] }, "sha512-XhQ1OnTI4eJFJS11W5wFEpUzv8bEjq/L48ulCCy6u+VM69HmMiduDl4MYPOUEBHDytBeBpzChzwvJLsBrQOeJQ=="],
 
     "@babel/core/semver": ["semver@6.3.2", "", { "bin": { "semver": "bin/semver.js" } }, "sha512-GYrCADwpu6yV5OAvchkQ27Z5wwMxWAEMg5NNWjyHh/5DboFFqbdbvYNIvZouQpxXyeMPoTOh0vdPYKlf0ZswdQ=="],
 
