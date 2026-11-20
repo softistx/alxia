@@ -165,7 +165,7 @@ holds `@alxia/logger`, `@alxia/compress`, `@alxia/secure-headers`, an
 - **The catch-all works** through `app.fetch` and `listen` alike. Each
   method is registered at `/*` (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`),
   and the handler answers `reply(response.status, response.body, {
-  headers })`, as `@alxia/graphql` hands Yoga's response back. These all
+  headers })`, as `@alxia/graphql` hands graxia's response back. These all
   came back as React Router sent them:
   - documents;
   - single-fetch data (`/_.data`, `/login.data`);

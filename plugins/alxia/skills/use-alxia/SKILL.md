@@ -45,7 +45,7 @@ Start with `@alxia/core`; every other package peers it.
 | OpenAPI spec first: routes bound to the operations of a written document, checked against it | `@alxia/openapi` |
 | Zod 4 coercions for query and path | `@alxia/zod` |
 | Environment variables, validated and typed, secrets redacted | `@alxia/env` |
-| GraphQL with Yoga (subscriptions, GraphiQL) | `@alxia/graphql` |
+| GraphQL on graxia (subscriptions, GraphiQL) | `@alxia/graphql` |
 | A React Router framework app served by the API | `@alxia/react-router` |
 | CORS | `@alxia/cors` |
 | Secure headers (HSTS, CSP, ...) | `@alxia/secure-headers` |

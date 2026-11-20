@@ -69,7 +69,7 @@ app.listen(3000); // in a test, in process: await app.request('/users/1')
 | --- | --- |
 | [`@alxia/core`](packages/core) | routes on `Bun.serve`, validated with any Standard Schema; replies typed by status; middlewares, groups and plugins; cookies, server-sent events and WebSockets, typed; static files and Bun's HTML bundles |
 | [`@alxia/zod`](packages/zod) | Zod 4: query and path coercions (`zq.int()`, `zq.array()`…) |
-| [`@alxia/graphql`](packages/graphql) | GraphQL with Yoga and its plugins: behind the app's middlewares, resolvers reading its typed context, subscriptions over SSE, GraphiQL or Apollo Sandbox |
+| [`@alxia/graphql`](packages/graphql) | GraphQL on graxia and its plugins: behind the app's middlewares, resolvers reading its typed context, subscriptions over SSE, GraphiQL or Apollo Sandbox |
 | [`@alxia/react-router`](packages/react-router) | a React Router app served by alxia, under Bun: server rendering behind the app's middlewares, loaders reading its typed context, `/api` routes beside the pages; one Vite plugin, no server file needed, for the dev server and a runnable build |
 | [`@alxia/openapi`](packages/openapi) | OpenAPI spec first: the routes bound to the operations `@nxgt/openapi-codegen` generates from the document, and a test that every operation has its route (`matchesSpec`, and with `strict: true` no other). Named `@alxia/openapi-routes` until 0.4 |
 | [`@alxia/cors`](packages/cors) | CORS: a middleware that answers preflights before routing and adds its headers to every response |
@@ -103,7 +103,7 @@ Adapters to the [nxgt](https://github.com/softistx) suite:
 | [`@alxia/janus`](packages/janus) | identities, sessions and permissions on `@softistx/janus`: the user typed, the cookie renewed, refusals typed |
 
 Not one package declares a dependency: what one needs at runtime — `zod`,
-`graphql-yoga`, `@nxgt/*`, `@alxia/core` — is a peer, the app's own copy.
+`@graxia/core`, `@nxgt/*`, `@alxia/core` — is a peer, the app's own copy.
 
 ## Examples
 

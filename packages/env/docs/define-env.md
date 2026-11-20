@@ -98,12 +98,12 @@ with its types:
 ```ts
 import { alxia } from '@alxia/core';
 import { type GraphQLContext, graphql } from '@alxia/graphql';
-import { createSchema } from 'graphql-yoga';
+import { createSchema } from '@graxia/core';
 import { env } from './env';
 
 const base = alxia().decorate({ env });
 
-const schema = createSchema<GraphQLContext<typeof base>>({
+const schema = createSchema<GraphQLContext<typeof base>>()({
 	typeDefs: /* GraphQL */ `type Query { port: Int! }`,
 	resolvers: { Query: { port: (_, __, { env }) => env.PORT } }, // number
 });

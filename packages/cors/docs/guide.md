@@ -294,7 +294,7 @@ Declare `cors()` after `logger()` and `secureHeaders()` so they see the
 preflight's `204` and the headers it adds, and before `compress()`, which
 compresses what comes back through it.
 
-`@alxia/graphql` leaves GraphQL Yoga's own CORS off by default, so the
+`@alxia/graphql` sets no CORS header of its own (graxia never does), so the
 GraphQL endpoint follows this middleware like any other route.
 
 ## A realistic setup

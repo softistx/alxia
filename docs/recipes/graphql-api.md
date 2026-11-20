@@ -8,16 +8,18 @@ cleanly when it is stopped, with the same tests, middlewares, probes and
 Dockerfile as any alxia app.
 
 In alxia the GraphQL endpoint is a route. [`@alxia/graphql`](../../packages/graphql)
-mounts [GraphQL Yoga](https://the-guild.dev/graphql/yoga-server) at
-`/graphql`, **behind the app's middlewares**, and a resolver reads what they
-added, typed. Yoga's plugins, options and ecosystem are yours whole.
+mounts [graxia](https://github.com/softistx/graxia/tree/develop/packages/core#readme)
+(`@graxia/core`, on graphql 17) at `/graphql`, **behind the app's
+middlewares**, and a resolver reads what they added, typed. graxia's plugins
+and options are yours whole, and Envelop's plugins run through `fromEnvelop`
+from `@graxia/envelop`.
 
 `bun create @alxia my-graph --template graphql` writes the project below,
 with a development token in place of a JWT. This recipe goes on to the
 production parts: a real token, authorisation, the drain and the probes.
 
 ```sh
-bun add @alxia/core @alxia/graphql @alxia/jwt @alxia/logger graphql graphql-yoga
+bun add @alxia/core @alxia/graphql @alxia/jwt @alxia/logger @graxia/core @graxia/graphiql graphql
 bun add -d @graphql-codegen/cli @graphql-codegen/typescript @graphql-codegen/typescript-resolvers typescript
 ```
 
@@ -103,7 +105,7 @@ give the endpoint `@alxia/jwt`'s `bearer()`: a 401 before GraphQL runs
 
 ```ts
 // file: src/store.ts
-import { createPubSub } from 'graphql-yoga';
+import { createPubSub } from '@graxia/core';
 
 export interface UserRecord {
 	id: string;
@@ -186,7 +188,7 @@ export const base = alxia({ errors: 'problem', ...(hops > 0 && { ip: forwardedIp
 	.decorate({ db })
 	.use(viewerOf);
 
-// A resolver's context: Yoga's, the base's (`db`, `viewer`) and the
+// A resolver's context: graxia's (`signal`), the base's (`db`, `viewer`) and the
 // per-request `loaders` that `src/app.ts`'s `context` option builds
 // ([section 4](#4-batching-with-dataloader-n1)). The generated `Resolvers`
 // takes it (codegen.ts: `contextType`).
@@ -251,18 +253,19 @@ export const resolvers: Resolvers = {
 };
 ```
 
-`createSchema<Context>` takes the schema text and the resolvers. A schema
+`createSchema<Context>()` from `@graxia/core` takes the context type, then
+the schema text and the resolvers. A schema
 whose resolvers read a context the app does not build does not compile, so
 renaming `viewer` in the middleware finds every resolver that read it.
 
 ```ts
 // file: src/schema.ts
-import { createSchema } from 'graphql-yoga';
+import { createSchema } from '@graxia/core';
 import typeDefs from '../schema.graphql' with { type: 'text' };
 import type { Context } from './context';
 import { resolvers } from './resolvers';
 
-export const schema = createSchema<Context>({ typeDefs, resolvers });
+export const schema = createSchema<Context>()({ typeDefs, resolvers });
 ```
 
 ## 4. Batching with DataLoader (N+1)
@@ -318,13 +321,13 @@ import { schema } from './schema';
 // GET and POST /graphql, behind the base's middlewares. Subscriptions are
 // served over server-sent events. GraphiQL answers a browser's GET in the
 // app's dev alone (NODE_ENV=development, the dev script's); deployed, none.
+// A GET needs the `x-graphql-csrf` header (CSRF prevention is on).
 // `logger()` goes first: one line per request, naming the operation.
 export const app = base.fork().use(logger()).plugin((app) =>
 	graphql(app, {
 		schema,
 		// The loaders, anew for each request: never share their cache.
 		context: () => ({ loaders: createLoaders() }),
-		logging: false, // Yoga's logger, quiet here
 	}),
 );
 ```
@@ -384,24 +387,22 @@ const app = base.fork().use(tracing).use(logger()).plugin((app) => graphql(app, 
 | Where it fails | The answer | Who answers |
 | --- | --- | --- |
 | a guard before the endpoint, such as `.use(bearer({ jwt }))` | `401`, `application/problem+json` under `errors: 'problem'` | the middleware, before GraphQL runs |
-| a resolver, no viewer | `200 { "errors": [{ "extensions": { "code": "UNAUTHENTICATED" } }] }` | Yoga, GraphQL's own format |
-| a resolver, not allowed | `200 { "errors": [{ "extensions": { "code": "FORBIDDEN" } }] }` | Yoga |
+| a resolver, no viewer | `200 { "errors": [{ "extensions": { "code": "UNAUTHENTICATED" } }] }` | graxia, GraphQL's own format |
+| a resolver, not allowed | `200 { "errors": [{ "extensions": { "code": "FORBIDDEN" } }] }` | graxia |
 
 GraphQL's errors stay GraphQL's: they travel in `errors[]`, inside a 200, as
 the GraphQL over HTTP specification has it, and clients such as Apollo read
 the `code`. `errors: 'problem'` changes the HTTP layer around the endpoint
-alone: a 413, a 500 from a middleware, a 405. To put a resolver's error on
-an HTTP status too, give the extension `http: { status: 401 }`.
+alone: a 413, a 500 from a middleware, a 405.
 
 ### WebSocket clients
 
 Apollo Client's `GraphQLWsLink` and urql's `subscriptionExchange` subscribe
-over WebSocket, with `graphql-ws`. Add the optional peer and `ws: true`;
-server-sent events stay served at the same path:
-
-```sh
-bun add graphql-ws
-```
+over WebSocket, with the `graphql-ws` client library. graxia serves the
+`graphql-transport-ws` protocol itself, so the server installs nothing: add
+`ws: true`; server-sent events stay served at the same path. A browser page
+on another origin must be listed in `csrf: { sameOrigin: { allowedOrigins } }`,
+since graxia refuses a socket from an origin it does not know:
 
 ```ts no-check
 graphql(app, { schema, ws: true }); // ws://localhost:3000/graphql too
@@ -549,7 +550,7 @@ who may ask how often, and the defaults that help a developer help an
 attacker. Seven points, each a few lines. Add the packages the snippets use:
 
 ```sh
-bun add @alxia/rate-limit @envelop/depth-limit @graphql-yoga/plugin-csrf-prevention @graphql-yoga/plugin-persisted-operations
+bun add @alxia/rate-limit
 ```
 
 ### Rate limit the endpoint
@@ -580,65 +581,51 @@ export const limitTo = (max: number) =>
 **One HTTP request is not one operation.** A client may send an array of
 operations in a single `POST` when `batching` is on, and a document may ask
 for a hundred fields, or the same expensive field a hundred times under
-aliases. The limit counts the request: keep `batching` off, or give it a
-small `limit`, and bound the cost of one operation with the next point.
+aliases. The limit counts the request: keep `batching` off (its default), or
+give it a small `limit`, and bound the cost of one operation with the next
+point.
 
 ### Limit depth and complexity
 
-`useDepthLimit` from `@envelop/depth-limit` refuses a document nested deeper
-than `maxDepth` before it executes
-([Yoga's plugins](../../packages/graphql/docs/guide/yoga.md#plugins) shows
-it beside the others). Depth is one dimension: aliases, list sizes and
-fragments multiply the work at a depth that is allowed, so give every list
-argument a maximum in the schema, and add a cost plugin when a client
-may write its own documents.
+graxia refuses a document before it executes when it nests deeper than
+`limits.depth` (12 by default), uses more than `limits.aliases` aliases (30),
+`limits.directives` directives (50) or `limits.rootFields` root fields (20), or
+costs more than `limits.cost.max` (5 000). All are on by default; size them
+from your own clients' largest legitimate operation. Depth is one dimension:
+aliases, list sizes and fragments multiply the work at a depth that is
+allowed, so give every list argument a maximum in the schema.
 
 ```ts
-// file: src/depth.ts
-import { useDepthLimit } from '@envelop/depth-limit';
-
-// A document nested deeper than `maxDepth` is refused at validation, before
-// a resolver runs: a 200 with `errors`, GraphQL's own format.
-export const depthLimit = (maxDepth: number) => useDepthLimit({ maxDepth });
+// file: src/operation-limits.ts
+// A document past a limit is refused at validation, before a resolver runs:
+// a 400 whose error carries `extensions.limit` and `extensions.fix`.
+export const operationLimits = { depth: 8, aliases: 10, rootFields: 10 };
 ```
 
-### Introspection off in production
+### Introspection and suggestions off in production
 
 Introspection hands anyone the whole schema, the fields you meant to keep
-quiet included. GraphiQL needs it, so it follows the same switch: on in
-development, off everywhere else. `isDev(context)` is the `ide`'s own test
-(`alxia({ dev })`, else `NODE_ENV=development`), and the plugin adds
-graphql-js's rule that refuses `__schema` and `__type` otherwise.
-
-```ts
-// file: src/introspection.ts
-import { isDev } from '@alxia/core';
-import { NoSchemaIntrospectionCustomRule } from 'graphql';
-import type { Plugin } from 'graphql-yoga';
-
-export const introspectionOnlyInDev: Plugin = {
-	onValidate({ addValidationRule, context }) {
-		if (!isDev(context)) addValidationRule(NoSchemaIntrospectionCustomRule);
-	},
-};
-```
+quiet included, and "Did you mean…" hints leak field names from a typo. Both
+are on for development, where GraphiQL needs them, and off when
+`NODE_ENV=production` (the template's `start` script sets it). The production
+app below says so itself, with `introspection: false` and `suggestions:
+false`, so it holds whatever the environment says.
 
 This hides the schema from a client that asks, not from one that guesses
-field names: it is not authorisation. Yoga's error suggestions ("Did you
-mean…") also leak names; the plugin `@escape.tech/graphql-armor-block-field-suggestions`
-removes them.
+field names: it is not authorisation.
 
 ### Masked errors
 
-Yoga masks errors by default (`maskedErrors: true`): an `Error` a resolver
-throws reaches the client as `Unexpected error.`, with its message and stack
-kept on the server. Leave it on. To tell the client something, throw a
-`GraphQLError`, whose message is shown, with an `extensions.code` the client
-can switch on; `extensions.http.status` puts the same refusal on the HTTP
-status too (the [layers of an auth error](#auth-errors-in-three-layers)).
+graxia always masks errors: an `Error` a resolver throws reaches the client
+as `Unexpected error.` with a correlation id, and the original goes to
+`onUnexpected` on the server. Leave it so. To tell the client something,
+throw `exposedError(code, message)` from `@graxia/core`, or a `GraphQLError`
+(shown as it is, so never put a secret in its message), with an
+`extensions.code` the client can switch on.
 
 ```ts
 // file: src/errors.ts
+import { exposedError } from '@graxia/core';
 import { GraphQLError } from 'graphql';
 
 // What a client may read: a stable `code`, and a message meant for people.
@@ -646,86 +633,76 @@ export function invalid(message: string, field: string): GraphQLError {
 	return new GraphQLError(message, { extensions: { code: 'BAD_USER_INPUT', field } });
 }
 
-export function notFound(what: string): GraphQLError {
-	return new GraphQLError(`No ${what}`, { extensions: { code: 'NOT_FOUND', http: { status: 404 } } });
+export function notFound(what: string): Error {
+	return exposedError('NOT_FOUND', `No ${what}`);
 }
 ```
 
 ### Cap the body
 
-Yoga reads the whole body of a `POST` before it parses it, so a megabyte of
-JSON costs a megabyte of memory. Core's `bodyLimit(bytes)` caps every route
-declared after it. A declared `Content-Length` over the limit is refused right
-where `bodyLimit()` stands, so the middlewares after it (an auth, a logger)
-never run for it; any other body is counted as it arrives, and reading stops
-at the limit. A query is a few kilobytes: 100 KiB is generous. A mutation
-that takes a file by `multipart` needs a larger limit on a route of its own.
+A `POST` of a megabyte of JSON costs a megabyte of memory. Core's
+`bodyLimit(bytes)` caps every route declared after it. A declared
+`Content-Length` over the limit is refused right where `bodyLimit()` stands,
+so the middlewares after it (an auth, a logger) never run for it; any other
+body is counted as it arrives, and reading stops at the limit. A query is a
+few kilobytes: 100 KiB is generous. A mutation that takes a file by
+`multipart` needs a larger limit on a route of its own.
 
-Put the call before `graphql(...)`, as in [Together](#together). Yoga reads
-the body itself and would report a body it could not read as `400`, `POST
-body sent invalid JSON.`; `@alxia/graphql` throws core's `ContentTooLargeError`
-again instead, so a client gets the 413 a plain route answers, in the app's
-error format (`application/problem+json` under `errors: 'problem'`), with a
+Put the call before `graphql(...)`, as in [Together](#together). A client
+gets the 413 a plain route answers, in the app's error format
+(`application/problem+json` under `errors: 'problem'`), with a
 `Content-Length` or without one (a chunked body). A middleware that formats
-the 413 itself must stand before `bodyLimit()`. Whatever else Yoga cannot
-parse is still its 400, and its parser's own error is never sent
-(`extensions.originalError` is removed).
+the 413 itself must stand before `bodyLimit()`. A body graxia cannot parse is
+its own 400, with a stable `extensions.code` (`BODY_NOT_JSON`, `PARAMS_INVALID`),
+and its parser's own error is never sent.
 
 ### CSRF for a cookie-authenticated API
 
 A bearer token in a header cannot be sent by another site's form. A
 **cookie** can: a page on another origin may make the browser `POST` the
 cookie to `/graphql`. `SameSite=Lax` on the cookie is the first line (a
-cross-site `POST` does not carry it); two more close the rest.
+cross-site `POST` does not carry it); graxia closes the rest, and its CSRF
+prevention is **on by default**.
 
-- Yoga's CSRF prevention plugin refuses a request without a custom header
-  (`x-graphql-yoga-csrf` by default): a browser cannot add one to a request
-  across origins without a CORS preflight, which `@alxia/cors` answers only
-  for the origins you named.
-- Require `application/json` on a `POST`, which an HTML form cannot send. Yoga
-  also accepts a form-encoded `POST` and a `GET` query, the two a form or a
-  link can make, so this is a middleware before the endpoint.
+- A request a browser can send cross-site without a preflight (a `GET`, or a
+  `POST` that is a form or plain text) is refused with a 403 unless it carries
+  a custom header, `x-graphql-csrf` among the names it accepts by default
+  (`csrf.requireHeader` sets your own list): a browser
+  cannot add one to a request across origins without a CORS preflight, which
+  `@alxia/cors` answers only for the origins you named. A JSON `POST` needs
+  none, and a `POST` that is not JSON is a 415.
+- `csrf: { sameOrigin: true }` goes further for a cookie-authenticated
+  endpoint: a request whose `Origin` is not the endpoint's own is refused with
+  a 403, unless it is in `csrf.sameOrigin.allowedOrigins`. A request with no
+  `Origin` is not a browser's and passes.
 
 ```ts
 // file: src/csrf.ts
-import { defineMiddleware, HttpError } from '@alxia/core';
-import { useCSRFPrevention } from '@graphql-yoga/plugin-csrf-prevention';
-
-export const csrf = useCSRFPrevention({ requestHeaders: ['x-csrf'] });
-
-// A POST that is not JSON is refused with a 415 before Yoga reads it.
-export const jsonOnly = defineMiddleware(async ({ request }, next) => {
-	if (request.method === 'POST' && !request.headers.get('content-type')?.startsWith('application/json')) {
-		throw new HttpError(415, { error: 'unsupported_media_type' });
-	}
-	return next();
-});
+// The header a client sends on a GET: graxia's default names (`x-graphql-csrf`
+// among them) are replaced by this one, and a foreign `Origin` is refused.
+export const csrf = {
+	requireHeader: ['x-csrf'],
+	sameOrigin: true,
+};
 ```
 
 ### Persisted operations, briefly
 
 A client that sends only the hash of an operation it registered at build
-time cannot send any other: the strongest limit on what it can ask. Yoga's
-[persisted operations plugin](https://the-guild.dev/graphql/yoga-server/docs/features/persisted-operations)
-works as it does elsewhere, since it is a Yoga plugin in the route:
+time cannot send any other: the strongest limit on what it can ask. graxia's
+[trusted documents](https://github.com/softistx/graxia/blob/develop/packages/core/docs/guide/trusted-documents.md)
+take a manifest, an id to document map that Relay and GraphQL Code Generator
+write, and run only those documents when `mode` is `'strict'` (the default
+when `NODE_ENV=production`):
 
 ```ts
 // file: src/persisted.ts
-import { usePersistedOperations } from '@graphql-yoga/plugin-persisted-operations';
-import type { Plugin } from 'graphql-yoga';
-
 // Hash to document: from a file the build wrote, here a literal.
-export const operations = new Map([
-	['5f1bb2a0c2a0', '{ notes { text } }'],
-]);
+export const operations = { '5f1bb2a0c2a0': '{ notes { text } }' };
 
-// `allowArbitraryOperations: false` refuses any document that was not
-// registered, the point of it. Apollo's `extensions.persistedQuery.sha256Hash`
-// names the operation.
-export const persisted: Plugin = usePersistedOperations({
-	allowArbitraryOperations: false,
-	getPersistedOperation: (hash) => operations.get(hash) ?? null,
-});
+// `strict` refuses any document that was not registered, the point of it.
+// A client sends `documentId`, or Apollo's `extensions.persistedQuery`.
+export const persisted = { manifest: operations, mode: 'strict' } as const;
 ```
 
 ### Together
@@ -734,25 +711,25 @@ export const persisted: Plugin = usePersistedOperations({
 // file: src/production.ts
 import { logger } from '@alxia/logger';
 import { base } from './context';
-import { csrf, jsonOnly } from './csrf';
-import { depthLimit } from './depth';
-import { introspectionOnlyInDev } from './introspection';
+import { csrf } from './csrf';
 import { limitTo } from './limits';
 import { createLoaders } from './loaders';
+import { operationLimits } from './operation-limits';
 import { schema } from './schema';
 import { graphql } from '@alxia/graphql';
 
 export const production = base.fork()
 	.use(logger())
 	.use(limitTo(120)) // the probes above it are not counted
-	.use(jsonOnly)
 	.bodyLimit(100 * 1024) // a body past 100 KiB is refused (a 413), for the routes below
 	.plugin((app) =>
 		graphql(app, {
 			schema,
 			context: () => ({ loaders: createLoaders() }),
-			logging: false,
-			plugins: [depthLimit(8), introspectionOnlyInDev, csrf],
+			csrf,
+			limits: operationLimits,
+			introspection: false,
+			suggestions: false,
 		}),
 	);
 ```
@@ -767,11 +744,9 @@ import { describe, expect, test } from 'bun:test';
 import { alxia } from '@alxia/core';
 import { graphql } from '@alxia/graphql';
 import { graphqlClient } from '@alxia/graphql/testing';
-import { createSchema } from 'graphql-yoga';
+import { createSchema } from '@graxia/core';
 import { base } from './context';
 import { invalid, notFound } from './errors';
-import { introspectionOnlyInDev } from './introspection';
-import { depthLimit } from './depth';
 import { jwt } from './jwt';
 import { limitTo } from './limits';
 import { createLoaders } from './loaders';
@@ -785,7 +760,7 @@ const client = (app: { fetch: typeof production.fetch }) => graphqlClient(app, {
 // A schema with what the real one lacks: a field that throws, a refusal for
 // the client, and a type that contains itself.
 const node = { name: 'root', get child(): unknown { return node; } };
-const tiny = createSchema({
+const tiny = createSchema()({
 	typeDefs: /* GraphQL */ `
 		type Query { hello: String! boom: String! missing: String! bad: String! tree: Node! }
 		type Node { name: String! child: Node! }
@@ -807,7 +782,6 @@ describe('rate limit', () => {
 			graphql(app, {
 				schema,
 				context: () => ({ loaders: createLoaders() }),
-				logging: false,
 				batching: { limit: 5 },
 			}),
 		);
@@ -840,35 +814,38 @@ describe('rate limit', () => {
 
 describe('depth', () => {
 	test('a document nested deeper than the limit is refused before it runs', async () => {
-		const app = alxia().plugin((app) => graphql(app, { schema: tiny, logging: false, plugins: [depthLimit(2)] }));
-		const deep = await client(app).query('{ tree { child { child { child { name } } } } }');
-		expect(deep.errors?.[0]?.message).toContain('exceeds maximum operation depth');
-		const shallow = await client(app).query('{ tree { name } }');
+		const app = alxia().plugin((app) => graphql(app, { schema: tiny, limits: { depth: 2 } }));
+		const deep = await graphqlClient(app, { headers: { 'x-graphql-csrf': '1' } }).query('{ tree { child { child { child { name } } } } }');
+		expect(deep.errors?.[0]?.extensions?.['code']).toBe('GRAPHQL_VALIDATION_FAILED');
+		expect(deep.errors?.[0]?.message).toContain('exceeds the limit of 2');
+		const shallow = await graphqlClient(app, { headers: { 'x-graphql-csrf': '1' } }).query('{ tree { name } }');
 		expect(shallow.data).toEqual({ tree: { name: 'root' } });
 	});
 });
 
 describe('introspection', () => {
 	const query = '{ __schema { queryType { name } } }';
+	const ask = (introspection: boolean) =>
+		graphqlClient(
+			alxia().plugin((app) => graphql(app, { schema: tiny, introspection })),
+			{ headers: { 'x-graphql-csrf': '1' } },
+		).query(query);
 
-	test('is refused outside development, and answers in it', async () => {
-		const plugins = [introspectionOnlyInDev];
-		const deployed = alxia().plugin((app) => graphql(app, { schema: tiny, logging: false, plugins }));
-		const refused = await client(deployed).query(query);
-		expect(refused.errors?.[0]?.message).toContain('introspection');
-		const dev = alxia({ dev: true }).plugin((app) => graphql(app, { schema: tiny, logging: false, plugins }));
-		expect((await client(dev).query(query)).data).toEqual({ __schema: { queryType: { name: 'Query' } } });
+	test('is refused when it is off, and answers when it is on', async () => {
+		const refused = await ask(false);
+		expect(refused.errors?.[0]?.extensions?.['code']).toBe('GRAPHQL_VALIDATION_FAILED');
+		expect((await ask(true)).data).toEqual({ __schema: { queryType: { name: 'Query' } } });
 	});
 
 	test('the real app refuses it too', async () => {
 		const refused = await client(production).query(query);
-		expect(refused.errors?.[0]?.message).toContain('introspection');
+		expect(refused.errors?.[0]?.extensions?.['code']).toBe('GRAPHQL_VALIDATION_FAILED');
 	});
 });
 
 describe('errors', () => {
-	const app = alxia().plugin((app) => graphql(app, { schema: tiny, logging: false }));
-	const ask = (field: string) => client(app).query(`{ ${field} }`);
+	const app = alxia().plugin((app) => graphql(app, { schema: tiny }));
+	const ask = (field: string) => graphqlClient(app, { headers: { 'x-graphql-csrf': '1' } }).query(`{ ${field} }`);
 
 	test('an Error is masked, a GraphQLError reaches the client with its extensions', async () => {
 		const masked = await ask('boom');
@@ -880,10 +857,9 @@ describe('errors', () => {
 		});
 	});
 
-	test('extensions.http.status is the HTTP status too', async () => {
-		const { status, errors } = await ask('missing');
-		expect(status).toBe(404);
-		expect(errors?.[0]?.extensions?.['code']).toBe('NOT_FOUND');
+	test('exposedError reaches the client with its code', async () => {
+		const { errors } = await ask('missing');
+		expect(errors?.[0]).toMatchObject({ message: 'No thing', extensions: { code: 'NOT_FOUND' } });
 	});
 });
 
@@ -894,8 +870,8 @@ describe('the body, and CSRF', () => {
 		expect(data).toBeUndefined();
 	});
 
-	test('a request with no CSRF header is refused, a form is a 415, JSON with the header runs', async () => {
-		// A GET carries no content type, so the CSRF plugin asks for its header: the client sends none of its own.
+	test('a GET with no CSRF header is refused, a form is a 415, JSON with the header runs', async () => {
+		// A GET carries no content type, so graxia asks for the header: the client sends none of its own.
 		const get = { method: 'GET' } as const;
 		expect((await graphqlClient(production).query('{ me { name } }', get)).status).toBe(403);
 		expect((await client(production).query('{ me { name } }', get)).data).toEqual({ me: null });
@@ -907,24 +883,39 @@ describe('the body, and CSRF', () => {
 		expect(form.status).toBe(415);
 		expect((await client(production).query('{ me { name } }')).data).toEqual({ me: null });
 	});
+
+	test('a request from another origin is refused', async () => {
+		const refused = await production.request('/graphql', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json', origin: 'https://evil.example', 'x-csrf': '1' },
+			body: JSON.stringify({ query: '{ me { name } }' }),
+		});
+		expect(refused.status).toBe(403);
+	});
 });
 
 describe('persisted operations', () => {
-	test('a registered hash runs on alxia, an arbitrary document does not', async () => {
+	test('a registered id runs on alxia, an arbitrary document does not', async () => {
 		const app = base.fork().plugin((app) =>
-			graphql(app, { schema, context: () => ({ loaders: createLoaders() }), logging: false, plugins: [persisted] }),
+			graphql(app, { schema, context: () => ({ loaders: createLoaders() }), trustedDocuments: persisted }),
 		);
-		const [hash] = [...operations.keys()];
-		if (hash === undefined) throw new Error('no operation');
-		// The hash alone, over POST and over GET: no document is sent.
-		for (const method of ['POST', 'GET'] as const) {
-			const known = await client(app).query<{ notes: unknown[] }>({ persisted: hash, method });
-			expect(known.data).toEqual({ notes: [] });
-		}
-		const unknown = await client(app).query({ persisted: 'not-registered' });
-		expect(unknown.errors?.[0]?.message).toBe('PersistedQueryNotFound');
-		const arbitrary = await client(app).query('{ notes { text } }');
-		expect(arbitrary.errors?.[0]?.message).toMatch(/persisted/i);
+		const [documentId] = Object.keys(operations);
+		if (documentId === undefined) throw new Error('no operation');
+		const post = (body: object) =>
+			app.request('/graphql', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json', 'x-graphql-csrf': '1' },
+				body: JSON.stringify(body),
+			});
+		// The id alone, over POST and over GET: no document is sent.
+		const known = await post({ documentId });
+		expect(await known.json()).toEqual({ data: { notes: [] } });
+		const get = await app.request(`/graphql?documentId=${documentId}`, { headers: { 'x-graphql-csrf': '1' } });
+		expect(await get.json()).toEqual({ data: { notes: [] } });
+		const unknown = await (await post({ documentId: 'not-registered' })).json();
+		expect(unknown.errors[0].extensions.code).toBe('PERSISTED_QUERY_NOT_FOUND');
+		const arbitrary = await (await post({ query: '{ notes { text } }' })).json();
+		expect(arbitrary.errors[0].extensions.code).toBe('PERSISTED_QUERY_ONLY');
 	});
 });
 ```
@@ -936,7 +927,7 @@ describe('persisted operations', () => {
 - [The typed context](../../packages/graphql/docs/guide/context.md):
   `GraphQLContext`, headers and cookies from a resolver, a token with
   `@alxia/jwt`
-- [Yoga's plugins and options](../../packages/graphql/docs/guide/yoga.md):
+- [Plugins and options](../../packages/graphql/docs/guide/yoga.md):
   masked errors, batching, subscriptions, depth limits, response caching
 - [Harden it for production](../../packages/graphql/docs/guide/production.md):
   the guide page of [section 7](#7-harden-it-for-production)

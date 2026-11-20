@@ -159,7 +159,7 @@ matchesSpec(app, operations, {
 ## Beside a GraphQL endpoint
 
 `apiDocs` is for the REST and OpenAPI side. A GraphQL API's explorer is
-[Yoga's GraphiQL](https://github.com/softistx/alxia/tree/develop/packages/graphql/docs),
+[GraphiQL](https://github.com/softistx/alxia/tree/develop/packages/graphql/docs) (`@graxia/graphiql`),
 served by `@alxia/graphql` at the endpoint itself: open `/graphql` in a
 browser. The two live in one app, behind the same middlewares:
 
@@ -168,11 +168,11 @@ import { alxia } from '@alxia/core';
 import { graphql } from '@alxia/graphql';
 import { apiDocs, matchesSpec } from '@alxia/openapi';
 import { secureHeaders } from '@alxia/secure-headers';
-import { createSchema } from 'graphql-yoga';
+import { createSchema } from '@graxia/core';
 import spec from '../openapi.yaml';
 import { operations } from './generated/alxia';
 
-const schema = createSchema({
+const schema = createSchema()({
 	typeDefs: /* GraphQL */ `type Query { hello: String! }`,
 	resolvers: { Query: { hello: () => 'world' } },
 });

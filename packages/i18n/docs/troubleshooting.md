@@ -465,7 +465,7 @@ request that `use(i18n)` did not run on (a route declared before it), it
 does nothing. It also affects only the `t()` calls after it, and only the
 instance it is called on: two `createI18n()` have two chains.
 
-**Fix:** call it from a middleware, a `derive` or Yoga's `context` declared
+**Fix:** call it from a middleware, a `derive` or the GraphQL `context` option declared
 after `app.use(i18n)`, before the `t()` it should affect:
 
 ```ts
