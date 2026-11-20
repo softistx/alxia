@@ -1,5 +1,11 @@
 # @alxia/create
 
+## 0.8.3
+
+### Patch Changes
+
+- [#906](https://github.com/softistx/alxia/pull/906) [`9c6db5f`](https://github.com/softistx/alxia/commit/9c6db5f1f834add0649303a4599dda1be47bb3dd) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Widen the `@graxia/core` peer to `^0.10.0 || ^0.11.0 || ^0.12.0`; the scaffolded app starts on `@graxia/core` `^0.12.0`.
+
 ## 0.8.2
 
 ### Patch Changes
