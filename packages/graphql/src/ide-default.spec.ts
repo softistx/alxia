@@ -1,7 +1,7 @@
 /**
- * Until the dev flag reaches graxia (#866), the default IDE follows
- * `NODE_ENV=development` alone: an unset or other `NODE_ENV` serves no page,
- * and `graphiql: false` adds no GraphiQL plugin whatever the environment.
+ * The default IDE follows the serving app's dev flag, `alxia({ dev })` else
+ * `NODE_ENV=development`, per request: an unset or other `NODE_ENV` serves no
+ * page, and `graphiql: false` adds no GraphiQL plugin whatever the flag.
  */
 import { afterEach, describe, expect, test } from 'bun:test';
 import { alxia } from '@alxia/core';
@@ -20,38 +20,50 @@ afterEach(() => {
 	else Bun.env.NODE_ENV = original;
 });
 
-const page = async (options: object) => {
-	const response = await alxia()
+const page = async (options: object, dev?: boolean) => {
+	const response = await alxia(dev === undefined ? {} : { dev })
 		.plugin((app) => graphql(app, { schema, ...options }))
 		.request('/graphql', html);
-	return { status: response.status, text: await response.text() };
+	return await response.text();
 };
 
 describe('the default IDE', () => {
-	test('NODE_ENV unset: no page', async () => {
+	test('NODE_ENV unset, production or test: no page', async () => {
 		delete Bun.env.NODE_ENV;
-		expect((await page({})).text).not.toContain('GraphiQL');
-	});
-
-	test('NODE_ENV=production or test: no page', async () => {
+		expect(await page({})).not.toContain('GraphiQL');
 		for (const env of ['production', 'test']) {
 			Bun.env.NODE_ENV = env;
-			expect((await page({})).text).not.toContain('GraphiQL');
+			expect(await page({})).not.toContain('GraphiQL');
 		}
 	});
 
 	test('NODE_ENV=development: GraphiQL', async () => {
 		Bun.env.NODE_ENV = 'development';
-		expect((await page({})).text).toContain('GraphiQL');
+		expect(await page({})).toContain('GraphiQL');
 	});
 
-	test("ide: 'graphiql' serves it whatever NODE_ENV", async () => {
-		delete Bun.env.NODE_ENV;
-		expect((await page({ ide: 'graphiql' })).text).toContain('GraphiQL');
-	});
-
-	test('graphiql: false adds no plugin, even in development', async () => {
+	test('alxia({ dev }) wins over NODE_ENV, both ways', async () => {
 		Bun.env.NODE_ENV = 'development';
-		expect((await page({ graphiql: false })).text).not.toContain('GraphiQL');
+		expect(await page({}, false)).not.toContain('GraphiQL');
+		Bun.env.NODE_ENV = 'production';
+		expect(await page({}, true)).toContain('GraphiQL');
+	});
+
+	test("ide: 'graphiql' serves it whatever the flag", async () => {
+		delete Bun.env.NODE_ENV;
+		expect(await page({ ide: 'graphiql' }, false)).toContain('GraphiQL');
+	});
+
+	test('graphiql: false adds no plugin, even in dev', async () => {
+		expect(await page({ graphiql: false }, true)).not.toContain('GraphiQL');
+	});
+
+	test('the flag is read for each request, not once', async () => {
+		const app = alxia({ dev: true }).plugin((app) => graphql(app, { schema }));
+		for (let i = 0; i < 3; i++) {
+			expect(await (await app.request('/graphql', html)).text()).toContain(
+				'GraphiQL',
+			);
+		}
 	});
 });

@@ -49,6 +49,14 @@ guard's reply. By default the IDE is off outside dev; give `ide:
 'graphiql'` only where you mean to publish it. Before 0.5, GraphiQL was
 on in every mode.
 
+The default follows the app's own dev flag, the one `isDev(ctx)` reads
+(`alxia({ dev })`, else `NODE_ENV=development`), not `NODE_ENV` alone, and it
+is read for each request: `alxia({ dev: false })` serves no page under
+`NODE_ENV=development`, and `alxia({ dev: true })` serves it under
+`NODE_ENV=production`. Apollo Sandbox, chosen with `ide: 'apollo-sandbox'`,
+is served in every mode, like `ide: 'graphiql'`; pick it with a condition of
+your own to keep it out of production.
+
 ## GraphiQL
 
 The default, in dev. `graphiql` takes Yoga's `GraphiQLOptions` — not `true` or

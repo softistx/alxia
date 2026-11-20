@@ -884,11 +884,13 @@ graphql(app, { schema, ide: false });
 **When:** a browser's `GET` at the endpoint gets a JSON result, or
 `Must provide query string.`, where GraphiQL used to open.
 
-**Why:** without `ide`, GraphiQL is served in the serving app's dev alone,
-on only under `NODE_ENV=development`; `bun test` sets `NODE_ENV=test`.
+**Why:** without `ide`, GraphiQL is served in the serving app's dev alone:
+`alxia({ dev })`, else `NODE_ENV=development`. An explicit `dev: false`
+turns it off even under `NODE_ENV=development`, and `bun test` sets
+`NODE_ENV=test`.
 
-**Fix:** run the `dev` script with `NODE_ENV=development`, or give the IDE
-explicitly where it must open:
+**Fix:** run the `dev` script with `NODE_ENV=development` (or give
+`alxia({ dev: true })`), or give the IDE explicitly where it must open:
 
 ```ts
 graphql(app, { schema, ide: 'graphiql' });

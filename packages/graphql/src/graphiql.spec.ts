@@ -22,7 +22,7 @@ const served = (
 	);
 
 describe("graphql()'s ide", () => {
-	test.todo('by default, GraphiQL in dev, and no page outside it (#866)', async () => {
+	test('by default, GraphiQL in dev, and no page outside it', async () => {
 		const dev = await served(true).request('/graphql', html);
 		expect(dev.headers.get('content-type')).toContain('text/html');
 		expect(await dev.text()).toContain('GraphiQL');
@@ -41,7 +41,7 @@ describe("graphql()'s ide", () => {
 });
 
 describe("GraphiQL's policy", () => {
-	test.todo('its pinned files alone, for scripts, styles, fonts and the workers it fetches; framed by no one (#866)', async () => {
+	test('its pinned files alone, for scripts, styles, fonts and the workers it fetches; framed by no one', async () => {
 		const page = await served(true).request('/graphql', html);
 		const body = await page.text();
 		const files = body.match(

@@ -162,7 +162,7 @@ describe('graphql', () => {
 });
 
 describe('ide', () => {
-	test.todo('apollo-sandbox: a browser gets the Sandbox, at the address the browser used (#866)', async () => {
+	test('apollo-sandbox: a browser gets the Sandbox, at the address the browser used', async () => {
 		const sandboxed = alxia({ prefix: '/api' })
 			.decorate({ users })
 			.derive(() => ({ viewer: null as string | null }))
@@ -195,7 +195,7 @@ describe('ide', () => {
 		expect(await query.json()).toEqual({ data: { me: null } });
 	});
 
-	test.todo('apollo-sandbox without options: the page with its defaults (#866)', async () => {
+	test('apollo-sandbox without options: the page with its defaults', async () => {
 		const sandboxed = alxia()
 			.decorate({ users })
 			.derive(() => ({ viewer: null as string | null }))
