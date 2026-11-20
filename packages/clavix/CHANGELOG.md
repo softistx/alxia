@@ -1,5 +1,13 @@
 # @alxia/clavix
 
+## 0.1.7
+
+### Patch Changes
+
+- Updated dependencies [[`8df9e9f`](https://github.com/softistx/alxia/commit/8df9e9f978d118244b40bb9ada63d52fe7248a08), [`8df9e9f`](https://github.com/softistx/alxia/commit/8df9e9f978d118244b40bb9ada63d52fe7248a08)]:
+  - @alxia/core@0.27.0
+  - @alxia/jwt@0.8.2
+
 ## 0.1.6
 
 ### Patch Changes
