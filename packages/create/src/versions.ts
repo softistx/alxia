@@ -37,7 +37,7 @@ export const PEER_RANGES = {
 	'react-router': '^8.0.0',
 	vite: '^7.0.0 || ^8.0.0',
 	graphql: '^17.1.0',
-	'@graxia/core': '^0.10.0 || ^0.11.0',
+	'@graxia/core': '^0.10.0 || ^0.11.0 || ^0.12.0',
 	'@graxia/graphiql': '^0.2.4',
 } as const;
 

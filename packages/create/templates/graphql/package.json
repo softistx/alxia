@@ -19,7 +19,7 @@
     "@alxia/core": "workspace:^",
     "@alxia/env": "workspace:^",
     "@alxia/graphql": "workspace:^",
-    "@graxia/core": "^0.11.0",
+    "@graxia/core": "^0.12.0",
     "@graxia/graphiql": "^0.2.4",
     "dataloader": "^2.2.3",
     "graphql": "^17.1.0",
