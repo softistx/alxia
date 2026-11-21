@@ -402,8 +402,9 @@ rewrite manifests in place; never commit what they write.
 `workflow_dispatch`, not on pull requests:
 
 - **nxgt versions**: `bun run nxgt:outdated`
-  (`scripts/check-nxgt-versions.ts`, spec'd beside it) lists each `@nxgt/*`
-  devDependency of `packages/*` whose locked version is behind npm's
+  (`scripts/check-nxgt-versions.ts`, spec'd beside it) lists each `@nxgt/*` and
+  `@softistx/*` devDependency of `packages/*` (the workspace's own
+  `@softistx/alxia*` excluded) whose locked version is behind npm's
   `latest`, and whether its peer range admits that release (`^0.3.1` does
   not admit `0.4.0`: the bump widens it). Exit 0 when all are current, 1
   when something is behind, 2 when the registry did not answer, which is
@@ -467,7 +468,7 @@ writes the newest release of the same minor, whose `^` range still takes
 the new one.
 Merging to `develop` opens a "Version packages" PR; merging it publishes
 nothing (see "Publishing" below). @softistx/* is public on npmjs, like `@softistx/alxia*`: `bun install` and `verify:artifacts` need no token for it. Floor,
-newest and `nxgt:outdated` checks are scoped to `@nxgt/*` and skip it (the janus floor is its lock's version). Registry configuration lives in
+newest checks are scoped to `@nxgt/*` and skip it (the janus floor is its lock's version); `nxgt:outdated` tracks `@softistx/*` too. Registry configuration lives in
 `bunfig.toml`, never in `.npmrc`; publishing reads `$NPM_TOKEN`. Every
 package is public and MIT, with its own copy of `LICENSE`.
 

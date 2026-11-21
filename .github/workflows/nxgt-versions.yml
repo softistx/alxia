@@ -1,8 +1,10 @@
-name: nxgt versions
+name: nxgt and softistx versions
 
 # The adapters — @softistx/alxia-i18n, @softistx/alxia-janus, @softistx/alxia-redis, @softistx/alxia-telemetry —
-# peer the @nxgt/* package they wrap and install it as a devDependency, and
-# their specs run only the version bun.lock holds: a new @nxgt/* release is
+# peer the @nxgt/* package they wrap and install it as a devDependency (so do
+# the create package and its template for @softistx/* tools such as
+# openapi-codegen), and their specs run only the version bun.lock holds: a new
+# @nxgt/* or @softistx/* release is
 # tested by nobody here until the lock is bumped, and a new 0.x minor is not
 # admitted by a ^0.x.y peer until the range is widened. This asks npm every
 # week instead of relying on someone remembering. Copied from nxgt-data,
@@ -37,12 +39,12 @@ permissions:
 
 jobs:
   check:
-    name: '@nxgt/* devDependencies at npm latest'
+    name: '@nxgt/* and @softistx/* devDependencies at npm latest'
     runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     timeout-minutes: 5
     env:
       GH_TOKEN: ${{ github.token }}
-      TITLE: '@nxgt/* devDependencies behind npm latest'
+      TITLE: '@nxgt/* and @softistx/* devDependencies behind npm latest'
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -88,5 +90,5 @@ jobs:
         run: |
           number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 500 --json number,title --jq "map(select(.title == env.TITLE))[0].number // empty")
           if [ -n "$number" ]; then
-            gh issue close "$number" --repo "$GITHUB_REPOSITORY" --comment "Every @nxgt/* devDependency is at npm latest: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            gh issue close "$number" --repo "$GITHUB_REPOSITORY" --comment "Every @nxgt/* and @softistx/* devDependency is at npm latest: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           fi

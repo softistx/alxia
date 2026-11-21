@@ -3,7 +3,7 @@ import { read, report, type Tracked, tracked } from './check-nxgt-versions';
 import { lock, manifests } from './test/check-nxgt-versions-helpers';
 
 describe('tracked', () => {
-	test('lists the @nxgt/* devDependencies, with who names them, their peer ranges and what is locked', () => {
+	test('lists the external @nxgt/* and @softistx/* devDependencies, with who names them, their peer ranges and what is locked', () => {
 		expect(tracked(manifests, lock)).toEqual([
 			{
 				name: '@nxgt/i18n',
@@ -20,10 +20,37 @@ describe('tracked', () => {
 		]);
 	});
 
-	test('skips a workspace: devDependency and anything outside @nxgt/', () => {
+	test('tracks an external @softistx/* devDependency, a legacy @nxgt/* one, and skips an in-repo @softistx/alxia-* sibling whatever its spec', () => {
+		const fixtures = new Map([
+			[
+				'packages/create',
+				{
+					name: '@softistx/alxia-create',
+					devDependencies: {
+						'@softistx/openapi-codegen': '0.13.0',
+						'@softistx/alxia-redis': '^1.0.0',
+						'@nxgt/httpyz': '^1.0.0',
+					},
+				},
+			],
+			['packages/redis', { name: '@softistx/alxia-redis' }],
+		]);
+		const found = tracked(fixtures, {
+			'@softistx/openapi-codegen': ['@softistx/openapi-codegen@0.13.0'],
+			'@nxgt/httpyz': ['@nxgt/httpyz@1.0.0'],
+		});
+		expect(found.map(({ name }) => name)).toEqual([
+			'@nxgt/httpyz',
+			'@softistx/openapi-codegen',
+		]);
+		expect(found[1]?.locked).toEqual(['0.13.0']);
+	});
+
+	test('skips a workspace: devDependency and anything outside @nxgt/ and @softistx/', () => {
 		const names = tracked(manifests, lock).map((one) => one.name);
 		expect(names).not.toContain('@nxgt/local');
 		expect(names).not.toContain('@softistx/alxia');
+		expect(names).not.toContain('@softistx/alxia-redis');
 		expect(names).not.toContain('zod');
 	});
 
@@ -83,21 +110,42 @@ describe('read', () => {
 		const { manifests: found, lockPackages } = await read();
 		const packages: Tracked[] = tracked(found, lockPackages);
 		expect(packages.map(({ name, dirs }) => [name, dirs])).toEqual([
-			// di, i18n, mongo, redis and telemetry moved to @softistx: only the
-			// @nxgt/* packages still on npm are tracked.
-			// @softistx/alxia-react-router's is a devDependency (its /errors spec checks
-			// that the client's ApiError fits ApiErrorLike) and an optional peer
-			// (useLiveSubscription takes the client's subscription transport).
+			// The @nxgt/* packages still on npm, then every @softistx/* one from
+			// outside this repository (the adapters' wrapped packages, the create
+			// package's tools).
+			// @softistx/alxia-react-router's @nxgt/graphql-client is a devDependency
+			// (its /errors spec checks that the client's ApiError fits ApiErrorLike)
+			// and an optional peer (useLiveSubscription takes the client's
+			// subscription transport).
 			['@nxgt/graphql-client', ['packages/react-router']],
 			['@nxgt/httpyz', ['packages/create']],
 			['@nxgt/openapi-httpyz', ['packages/create']],
+			['@softistx/di', ['packages/di']],
+			['@softistx/graxia', ['packages/create', 'packages/graphql']],
+			['@softistx/graxia-envelop', ['packages/graphql']],
+			['@softistx/graxia-graphiql', ['packages/create', 'packages/graphql']],
+			['@softistx/i18n', ['packages/i18n', 'packages/janus']],
+			['@softistx/image', ['packages/media']],
+			['@softistx/janus', ['packages/janus', 'packages/react-router']],
+			['@softistx/mongo', ['packages/events', 'packages/tenancy']],
+			['@softistx/openapi-codegen', ['packages/create']],
+			['@softistx/redis', ['packages/events', 'packages/redis']],
+			['@softistx/s3', ['packages/media']],
+			['@softistx/telemetry', ['packages/graphql', 'packages/telemetry']],
 		]);
+		expect(packages.map(({ name }) => name)).toContain(
+			'@softistx/openapi-codegen',
+		);
 		for (const one of packages) {
 			expect(one.locked.length).toBeGreaterThan(0);
-			// The api template's generator and test client are @softistx/alxia-create's
-			// tools, not peers; the GraphQL client is react-router's optional peer.
-			const peerless = one.dirs.includes('packages/create');
-			expect(one.peers.length).toBe(peerless ? 0 : 1);
+			// A tool of the create package or an envelop plugin has no peer range;
+			// an adapter's wrapped package has one.
+			expect(one.peers.length).toBeLessThanOrEqual(1);
+			if (one.dirs.length === 1 && !one.dirs.includes('packages/create')) {
+				expect(one.peers.length).toBe(
+					one.name === '@softistx/graxia-envelop' ? 0 : 1,
+				);
+			}
 		}
 	});
 

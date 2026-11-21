@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 /**
- * Lists every `@nxgt/*` devDependency whose locked version is behind npm's
+ * Lists every `@nxgt/*` and `@softistx/*` devDependency from outside this
+ * repository whose locked version is behind npm's
  * `latest`, and says whether the package's peer range admits that release.
  *
  * The adapters here — `@softistx/alxia-i18n`, `@softistx/alxia-janus`, `@softistx/alxia-redis`,
@@ -36,9 +37,9 @@ import { ROOT } from './artifacts/packages';
 import { latestOnRegistry } from './artifacts/registry';
 import { type Manifest, readManifests } from './newest-peers';
 
-const SCOPE = '@nxgt/';
+const SCOPES = ['@nxgt/', '@softistx/'] as const;
 
-/** An `@nxgt/*` package from outside this repository, as the specs run it. */
+/** An `@nxgt/*` or `@softistx/*` package from outside this repository, as the specs run it. */
 export interface Tracked {
 	readonly name: string;
 	/** The directories, from the root, whose devDependencies name it. */
@@ -61,19 +62,29 @@ export interface Behind {
 }
 
 /**
- * The `@nxgt/*` devDependencies of the packages, keyed by directory, with the
- * peer ranges they declare and the versions `bun.lock`'s `packages` resolves
- * them to. Pure. `@softistx/alxia*` siblings are outside the scope, and a
- * `workspace:` spec is skipped all the same.
+ * The `@nxgt/*` and `@softistx/*` devDependencies of the packages, keyed by
+ * directory, with the peer ranges they declare and the versions `bun.lock`'s
+ * `packages` resolves them to. Pure. The workspace's own packages (the
+ * `@softistx/alxia*` siblings, whatever their spec) and `workspace:` specs are
+ * skipped.
  */
 export function tracked(
 	manifests: ReadonlyMap<string, Manifest>,
 	lockPackages: Readonly<Record<string, unknown>>,
 ): Tracked[] {
+	const own = new Set(
+		[...manifests.values()].flatMap(({ name }) => (name ? [name] : [])),
+	);
 	const found = new Map<string, { dirs: string[]; peers: Set<string> }>();
 	for (const [dir, manifest] of manifests) {
 		for (const [name, spec] of Object.entries(manifest.devDependencies ?? {})) {
-			if (!name.startsWith(SCOPE) || spec.startsWith('workspace:')) continue;
+			if (
+				!SCOPES.some((scope) => name.startsWith(scope)) ||
+				own.has(name) ||
+				spec.startsWith('workspace:')
+			) {
+				continue;
+			}
 			const one = found.get(name) ?? { dirs: [], peers: new Set() };
 			one.dirs.push(dir);
 			const peer = manifest.peerDependencies?.[name];
@@ -107,7 +118,7 @@ export function tracked(
  * The tracked packages whose oldest locked version is below `latest`, or that
  * `bun.lock` does not hold at all. Pure. A package missing from `latest`
  * throws: not knowing is not "current". A prerelease `latest`, which no
- * `@nxgt/*` package publishes, would read as not admitted: semver keeps
+ * `@nxgt/*` or `@softistx/*` package publishes, would read as not admitted: semver keeps
  * prereleases out of a range that does not name one.
  */
 export function behind(
@@ -175,7 +186,9 @@ export async function check(
 		if (lines.length === 0) {
 			return {
 				code: 0,
-				lines: [`${packages.length} @nxgt/* devDependencies, all current`],
+				lines: [
+					`${packages.length} @nxgt/* and @softistx/* devDependencies, all current`,
+				],
 			};
 		}
 		return { code: 1, lines: lines.map((line) => `- ${line}`) };
