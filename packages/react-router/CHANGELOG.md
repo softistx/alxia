@@ -2,6 +2,12 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.83.1
+
+### Patch Changes
+
+- [#924](https://github.com/softistx/alxia/pull/924) [`9e81713`](https://github.com/softistx/alxia/commit/9e81713c5cb4e1b609aa429b454fd482a0d37f32) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Accepts `@nxgt/graphql-client` 0.8.
+
 ## 0.83.0
 
 ### Minor Changes
