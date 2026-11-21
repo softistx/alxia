@@ -26,6 +26,7 @@
 import { appendFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { $ } from 'bun';
+import { npmHeaders } from './npm-auth';
 
 /** One NDJSON event `changesets/action@v2` reads from `$CHANGESETS_OUTPUT`. */
 export function changesetsGitTagEvent(
@@ -106,6 +107,7 @@ export function inDependencyOrder(pkgs: Pkg[]): Pkg[] {
 async function isPublished(name: string, version: string): Promise<boolean> {
 	const res = await fetch(
 		`${REGISTRY}/${name.replace('/', '%2F')}/${version}`,
+		{ headers: npmHeaders() },
 	).catch(() => null);
 	return res?.ok === true;
 }

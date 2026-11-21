@@ -75,18 +75,18 @@ describe('manifestShapeProblems', () => {
 });
 
 describe('accessProblems', () => {
-	test('accepts a scoped package published as public', () => {
+	test('accepts a scoped package published as restricted', () => {
 		expect(
 			accessProblems({
 				name: '@softistx/alxia',
-				publishConfig: { access: 'public' },
+				publishConfig: { access: 'restricted' },
 			}),
 		).toEqual([]);
 	});
 
 	test('refuses a scoped package with no publishConfig', () => {
 		expect(accessProblems({ name: '@softistx/alxia' })).toEqual([
-			'@softistx/alxia: publishConfig.access is not "public"; bun publish would publish this scoped package as restricted',
+			'@softistx/alxia: publishConfig.access is not "restricted"; the org is on npm Teams and publishes its packages as restricted',
 		]);
 	});
 });

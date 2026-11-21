@@ -5,6 +5,7 @@
  * installs this checkout's packages, by the ranges it declares, as it would
  * from npm once they are published.
  */
+import { npmHeaders } from '../npm-auth';
 
 /** What the registry serves: each package's manifest and tarball. */
 export interface Served {
@@ -45,7 +46,7 @@ export async function startRegistry(
 			const packument = packuments.get(decodeURIComponent(pathname.slice(1)));
 			if (packument) return Response.json(packument);
 			const answer = await fetch(`${upstream}${pathname}${search}`, {
-				headers: { accept: request.headers.get('accept') ?? '*/*' },
+				headers: npmHeaders({ accept: request.headers.get('accept') ?? '*/*' }),
 			});
 			// fetch already decoded the body: send it without its encoding.
 			return new Response(await answer.arrayBuffer(), {

@@ -50,11 +50,10 @@ import { type Tarball, tarballProblems } from './tarball';
  *     `@softistx/alxia-create` reads its devDependencies at runtime as the versions of
  *     the projects it writes. One left over resolves to nothing outside this
  *     workspace.
- *   - a **scoped package without `publishConfig.access: "public"`**.
+ *   - a **scoped package without `publishConfig.access: "restricted"`**.
  *     `scripts/publish.ts` runs `bun publish`, which never reads the
- *     changeset config's `access`, and npm publishes a scoped package as
- *     restricted by default: refused on a free organisation, private on a
- *     paid one.
+ *     changeset config's `access`: the manifest states it (the org is on
+ *     npm Teams).
  */
 export async function manifestProblems(
 	tarballs: readonly Tarball[],
@@ -110,15 +109,15 @@ export function workspaceProblems(manifest: Record<string, unknown>): string[] {
 	);
 }
 
-/** A scoped package that `bun publish` would publish as restricted. */
+/** A scoped package whose `publishConfig.access` is not "restricted". */
 export function accessProblems(manifest: Record<string, unknown>): string[] {
 	const name = manifest.name as string;
 	const access = (manifest.publishConfig as Record<string, unknown> | undefined)
 		?.access;
-	return name.startsWith('@') && access !== 'public'
+	return name.startsWith('@') && access !== 'restricted'
 		? [
-				`${name}: publishConfig.access is not "public"; bun publish would ` +
-					'publish this scoped package as restricted',
+				`${name}: publishConfig.access is not "restricted"; the org is on ` +
+					'npm Teams and publishes its packages as restricted',
 			]
 		: [];
 }
