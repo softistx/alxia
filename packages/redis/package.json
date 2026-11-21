@@ -44,7 +44,7 @@
 		"@softistx/alxia-cache": "workspace:^",
 		"@softistx/alxia": "workspace:^",
 		"@softistx/alxia-rate-limit": "workspace:^",
-		"@softistx/redis": "^0.24.0",
+		"@softistx/redis": "^0.24.1",
 		"@types/bun": "^1.4.4",
 		"zod": "^4.6.5"
 	},

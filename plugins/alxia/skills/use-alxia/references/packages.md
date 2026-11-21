@@ -211,7 +211,7 @@ Translations for alxia on @softistx/i18n: t() bound to the request's language, k
 Identities and sessions for alxia on @softistx/janus: the user typed in the context, the session cookie kept and renewed, a typed 401
 
 - Entry points: `@softistx/alxia-janus`
-- Peers: `@softistx/alxia` `^`, `@softistx/janus` `>=0.38.1 <0.78.0`, `typescript` `^6.0.3 || ^7.0.0`
+- Peers: `@softistx/alxia` `^`, `@softistx/janus` `>=0.38.1 <0.81.0`, `typescript` `^6.0.3 || ^7.0.0`
 - Read first: `node_modules/@softistx/alxia-janus/README.md` (its API section)
 - Shipped docs:
   - `node_modules/@softistx/alxia-janus/docs/README.md`: @softistx/alxia-janus documentation
