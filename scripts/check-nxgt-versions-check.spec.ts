@@ -18,7 +18,7 @@ describe('check', () => {
 			),
 		).toEqual({
 			code: 0,
-			lines: ['2 @nxgt/* devDependencies, all current'],
+			lines: ['2 @nxgt/* and @softistx/* devDependencies, all current'],
 		});
 	});
 

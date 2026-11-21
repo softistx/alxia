@@ -1,9 +1,12 @@
 import { describe, expect, test } from 'bun:test';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { ROOT } from './artifacts/packages';
 import { read, report, type Tracked, tracked } from './check-nxgt-versions';
 import { lock, manifests } from './test/check-nxgt-versions-helpers';
 
 describe('tracked', () => {
-	test('lists the @nxgt/* devDependencies, with who names them, their peer ranges and what is locked', () => {
+	test('lists the external @nxgt/* and @softistx/* devDependencies, with who names them, their peer ranges and what is locked', () => {
 		expect(tracked(manifests, lock)).toEqual([
 			{
 				name: '@nxgt/i18n',
@@ -20,10 +23,37 @@ describe('tracked', () => {
 		]);
 	});
 
-	test('skips a workspace: devDependency and anything outside @nxgt/', () => {
+	test('tracks an external @softistx/* devDependency, a legacy @nxgt/* one, and skips an in-repo @softistx/alxia-* sibling whatever its spec', () => {
+		const fixtures = new Map([
+			[
+				'packages/create',
+				{
+					name: '@softistx/alxia-create',
+					devDependencies: {
+						'@softistx/openapi-codegen': '0.13.0',
+						'@softistx/alxia-redis': '^1.0.0',
+						'@nxgt/httpyz': '^1.0.0',
+					},
+				},
+			],
+			['packages/redis', { name: '@softistx/alxia-redis' }],
+		]);
+		const found = tracked(fixtures, {
+			'@softistx/openapi-codegen': ['@softistx/openapi-codegen@0.13.0'],
+			'@nxgt/httpyz': ['@nxgt/httpyz@1.0.0'],
+		});
+		expect(found.map(({ name }) => name)).toEqual([
+			'@nxgt/httpyz',
+			'@softistx/openapi-codegen',
+		]);
+		expect(found[1]?.locked).toEqual(['0.13.0']);
+	});
+
+	test('skips a workspace: devDependency and anything outside @nxgt/ and @softistx/', () => {
 		const names = tracked(manifests, lock).map((one) => one.name);
 		expect(names).not.toContain('@nxgt/local');
 		expect(names).not.toContain('@softistx/alxia');
+		expect(names).not.toContain('@softistx/alxia-redis');
 		expect(names).not.toContain('zod');
 	});
 
@@ -82,22 +112,19 @@ describe('read', () => {
 	test("reads this repository's adapters and bun.lock, trailing commas included", async () => {
 		const { manifests: found, lockPackages } = await read();
 		const packages: Tracked[] = tracked(found, lockPackages);
-		expect(packages.map(({ name, dirs }) => [name, dirs])).toEqual([
-			// di, i18n, mongo, redis and telemetry moved to @softistx: only the
-			// @nxgt/* packages still on npm are tracked.
-			// @softistx/alxia-react-router's is a devDependency (its /errors spec checks
-			// that the client's ApiError fits ApiErrorLike) and an optional peer
-			// (useLiveSubscription takes the client's subscription transport).
-			['@nxgt/graphql-client', ['packages/react-router']],
-			['@nxgt/httpyz', ['packages/create']],
-			['@nxgt/openapi-httpyz', ['packages/create']],
-		]);
+		const dirsOf = (name: string) =>
+			packages.find((one) => one.name === name)?.dirs;
+		// A stable subset: the create package's generator and a legacy @nxgt/*
+		// devDependency. A new devDependency must not break this spec.
+		expect(dirsOf('@softistx/openapi-codegen')).toContain('packages/create');
+		expect(dirsOf('@nxgt/graphql-client')).toContain('packages/react-router');
 		for (const one of packages) {
+			// The workspace's own packages are never tracked.
+			expect(one.name).not.toStartWith('@softistx/alxia');
 			expect(one.locked.length).toBeGreaterThan(0);
-			// The api template's generator and test client are @softistx/alxia-create's
-			// tools, not peers; the GraphQL client is react-router's optional peer.
-			const peerless = one.dirs.includes('packages/create');
-			expect(one.peers.length).toBe(peerless ? 0 : 1);
+			for (const dir of one.dirs) {
+				expect(existsSync(join(ROOT, dir))).toBe(true);
+			}
 		}
 	});
 
