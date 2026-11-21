@@ -2,6 +2,12 @@
 
 > Released as `@alxia/create` up to 0.8.5; `@softistx/alxia-create` from 0.9.0.
 
+## 0.9.1
+
+### Patch Changes
+
+- [#919](https://github.com/softistx/alxia/pull/919) [`2969c72`](https://github.com/softistx/alxia/commit/2969c7250e6d9ac49cd72869d130460f30f4076a) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The API template uses @softistx/openapi-codegen 0.13.0, whose generated alxia.ts imports @softistx/alxia.
+
 ## 0.9.0
 
 ### Minor Changes
