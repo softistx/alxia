@@ -3,7 +3,7 @@ import { alxia, defineMiddleware, validate } from '@softistx/alxia';
 import { z } from 'zod';
 import { matchesSpec } from './routes';
 
-// Two operations as `@nxgt/openapi-codegen` writes them, served by routes
+// Two operations as `@softistx/openapi-codegen` writes them, served by routes
 // that take middlewares: the checks read the routes, whatever guards them.
 const zPet = z.object({ id: z.number(), name: z.string() });
 const zUnauthorized = z.object({ error: z.literal('unauthorized') });

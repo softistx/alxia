@@ -90,7 +90,6 @@ describe('read', () => {
 			// (useLiveSubscription takes the client's subscription transport).
 			['@nxgt/graphql-client', ['packages/react-router']],
 			['@nxgt/httpyz', ['packages/create']],
-			['@nxgt/openapi-codegen', ['packages/create']],
 			['@nxgt/openapi-httpyz', ['packages/create']],
 		]);
 		for (const one of packages) {

@@ -8,7 +8,7 @@ operations generated from it, and a client is generated from the same file.
 - `openapi.yaml`: the API's operations, `GET /todos`, `POST /todos` and
   `GET /todos/{id}`, their bodies, parameters and replies.
 - `src/generated/`: what `bun run generate` writes from it, with
-  [`@nxgt/openapi-codegen`](https://www.npmjs.com/package/@nxgt/openapi-codegen)
+  [`@softistx/openapi-codegen`](https://www.npmjs.com/package/@softistx/openapi-codegen)
   (`openapi-codegen.config.ts`). `alxia.ts` holds each operation as the
   data `app.route()` takes. Never edit it: change `openapi.yaml`, then
   generate.
@@ -61,11 +61,11 @@ A new route starts in `openapi.yaml`:
 `src/generated/` is committed, so the project builds with no generation
 step, in Docker too. `bun run verify` runs `bun run generate --check`
 first: it fails when `src/generated/` is not what `openapi.yaml` gives.
-`@nxgt/openapi-codegen` is pinned exactly, since another release may
+`@softistx/openapi-codegen` is pinned exactly, since another release may
 write the files differently: after moving it, run `bun run generate`.
 
 A client in another project is generated from the same `openapi.yaml`,
-with the generator of its choice: `@nxgt/openapi-codegen` writes types,
+with the generator of its choice: `@softistx/openapi-codegen` writes types,
 Zod validators and the operations a typed client reads.
 
 ## Environment

@@ -61,7 +61,7 @@ retired. The releases below are this package's, under its former name,
   servers alone — with Scalar's AI agent, MCP, developer tools and
   telemetry off, and `matchesSpec` leaves its routes out.
 - **The spec-first `@alxia/openapi`.** The OpenAPI document is the source:
-  `@nxgt/openapi-codegen`'s `alxia` option generates the operations,
+  `@softistx/openapi-codegen`'s `alxia` option generates the operations,
   `@alxia/core`'s `app.route(operation, ...middlewares, handler)` binds
   them, and `implemented` and `matchesSpec` check the app against them.
   The package that was `@alxia/openapi-routes` now carries this name.
@@ -96,6 +96,6 @@ are these checks.
   the document does not declare; `exclude` leaves out the ones it should
   not, such as a health check.
 - **The generated shape.** Both take the `operations` object
-  `@nxgt/openapi-codegen`'s `alxia` option writes, or a list of operations,
+  `@softistx/openapi-codegen`'s `alxia` option writes, or a list of operations,
   typed as `@alxia/core`'s `RouteOperation`; `prefix` looks them up under
   the app's prefix.

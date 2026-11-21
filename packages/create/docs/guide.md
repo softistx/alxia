@@ -225,7 +225,7 @@ app checks its own refusals against it like any other reply.
 ### `openapi-codegen.config.ts`
 
 ```ts
-import { defineConfig } from "@nxgt/openapi-codegen";
+import { defineConfig } from "@softistx/openapi-codegen";
 
 export default defineConfig({
   input: "openapi.yaml",
@@ -258,7 +258,7 @@ restores the schema as written.
 ### `src/generated/`
 
 `bun run generate` runs `nxgt-openapi generate`, the bin of
-[`@nxgt/openapi-codegen`](https://www.npmjs.com/package/@nxgt/openapi-codegen):
+[`@softistx/openapi-codegen`](https://www.npmjs.com/package/@softistx/openapi-codegen):
 
 ```
 openapi.yaml → src/generated: 5 written, 0 unchanged
@@ -304,19 +304,19 @@ file and exits 1
 style, and `bun run check` would otherwise rewrite the files and make
 `generate --check` fail.
 
-`@nxgt/openapi-codegen` is a devDependency pinned exactly, since another
+`@softistx/openapi-codegen` is a devDependency pinned exactly, since another
 release may write the files differently. The command keeps the version
 the template ships, never moving it to a newer patch ([Versions](#versions)),
 so `bun run verify` passes in a fresh project whatever a later release
 writes. Moving it is a change to review:
 
 ```sh
-bun add --dev --exact @nxgt/openapi-codegen@latest
+bun add --dev --exact @softistx/openapi-codegen@latest
 bun run generate
 git diff src/generated
 ```
 
-What the generator does not write, in 0.11.0, and how the app does it
+What the generator does not write, in 0.13.0, and how the app does it
 instead:
 
 - **`security`**: no middleware is generated from it. Authentication is
@@ -1349,8 +1349,8 @@ template pins exactly:
 | `graphql` | `^17.1.0`, `@softistx/alxia-graphql`'s and `@softistx/graxia`'s |
 | `@softistx/graxia` | `^0.15.0`, `@softistx/alxia-graphql`'s |
 | `@softistx/graxia-graphiql` | `^0.3.0`, `@softistx/alxia-graphql`'s: it serves the IDE |
-| `@graphql-codegen/cli`, `@graphql-codegen/typescript`, `@graphql-codegen/typescript-resolvers` | none: the template's exact versions, 7.4.3, 6.1.0 and 6.1.0, are kept, for the reason `@nxgt/openapi-codegen`'s are: `generate --check` |
-| `@nxgt/openapi-codegen` | none: the template's exact version, `0.11.0`, is kept. Any release may write `src/generated/` differently, and `bun run verify` checks it with `generate --check` |
+| `@graphql-codegen/cli`, `@graphql-codegen/typescript`, `@graphql-codegen/typescript-resolvers` | none: the template's exact versions, 7.4.3, 6.1.0 and 6.1.0, are kept, for the reason `@softistx/openapi-codegen`'s are: `generate --check` |
+| `@softistx/openapi-codegen` | none: the template's exact version, `0.13.0`, is kept. Any release may write `src/generated/` differently, and `bun run verify` checks it with `generate --check` |
 | anything else: `react`, `isbot`, Tailwind, `@types/*` | no alxia range: npm's `latest` |
 
 The command prints each move, and each newer major it left out:

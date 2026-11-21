@@ -19,7 +19,7 @@ openapi.yaml ──generate──▶ src/generated/  ──▶ route(operation, 
 
 ```sh
 bun add @softistx/alxia @softistx/alxia-env zod
-bun add -d @softistx/alxia-openapi @nxgt/openapi-codegen @nxgt/httpyz @nxgt/openapi-httpyz typescript
+bun add -d @softistx/alxia-openapi @softistx/openapi-codegen @nxgt/httpyz @nxgt/openapi-httpyz typescript
 ```
 
 ## 1. The contract
@@ -173,7 +173,7 @@ refuse. `validationErrors: false` tells the generator not to declare another:
 
 ```ts
 // file: openapi-codegen.config.ts
-import { defineConfig } from '@nxgt/openapi-codegen';
+import { defineConfig } from '@softistx/openapi-codegen';
 
 export default defineConfig({
 	input: 'openapi.yaml',

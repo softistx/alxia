@@ -17,7 +17,7 @@ export const app = alxia().route(operations.getTodo, ({ params, reply }) =>
 | Step | Who | What it gives |
 | --- | --- | --- |
 | [1. Write the document](#1-write-the-document) | you | the contract: operations, bodies, replies, alxia's 400 |
-| [2. Generate](#2-generate-the-operations) | `@nxgt/openapi-codegen` 0.11.0, `alxia: true` | `src/generated/alxia.ts`: each operation as `{ method, path, schema }` |
+| [2. Generate](#2-generate-the-operations) | `@softistx/openapi-codegen` 0.11.0, `alxia: true` | `src/generated/alxia.ts`: each operation as `{ method, path, schema }` |
 | [3. Bind the routes](#3-bind-the-routes) | `@softistx/alxia`'s `app.route()` | the handlers, typed by the spec, with their middlewares |
 | [4. Check](#4-check-the-app-against-the-spec) | `@softistx/alxia-openapi`'s `matchesSpec` | a failing test while an operation has no route |
 | [5. A client](#5-a-client-from-the-same-document) | `@nxgt/openapi-httpyz`, or any OpenAPI client | the other side of the contract |
@@ -100,7 +100,7 @@ const app = alxia().use(async (_ctx, next) => {
 
 ```ts
 // openapi-codegen.config.ts
-import { defineConfig } from '@nxgt/openapi-codegen';
+import { defineConfig } from '@softistx/openapi-codegen';
 
 export default defineConfig({
 	input: 'openapi.yaml',
@@ -161,7 +161,7 @@ files are not what the document gives, so drift fails CI:
 }
 ```
 
-Pin `@nxgt/openapi-codegen` exactly (`bun add -d --exact @nxgt/openapi-codegen`):
+Pin `@softistx/openapi-codegen` exactly (`bun add -d --exact @softistx/openapi-codegen`):
 another release may write the files differently, and `--check` would then
 fail until you generate again. Keep your linter and formatter off
 `src/generated/`.
@@ -279,7 +279,7 @@ calling the check at startup. Prefixes are in [matching.md](matching.md#under-a-
 ## 5. A client from the same document
 
 alxia generates no client: the document is the contract, and any OpenAPI
-client works against it. The same run of `@nxgt/openapi-codegen` already
+client works against it. The same run of `@softistx/openapi-codegen` already
 wrote `operations.ts`, the table [`@nxgt/openapi-httpyz`](https://www.npmjs.com/package/@nxgt/openapi-httpyz)
 binds onto an [`@nxgt/httpyz`](https://www.npmjs.com/package/@nxgt/httpyz)
 client, and `paths.ts`, in openapi-typescript's shape, for a client that

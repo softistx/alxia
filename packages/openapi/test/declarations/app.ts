@@ -12,7 +12,7 @@ import {
 } from '@softistx/alxia-openapi';
 import { z } from 'zod';
 
-// As `@nxgt/openapi-codegen` writes them with its `alxia` option.
+// As `@softistx/openapi-codegen` writes them with its `alxia` option.
 const getPet = {
 	method: 'GET',
 	path: '/pets/:petId',

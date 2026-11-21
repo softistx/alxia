@@ -32,7 +32,7 @@ export async function pack(
 
 /**
  * An optional peer is installed only by whoever asks for it, so ask for each
- * one: `@nxgt/openapi-codegen`'s lint then loads because Redocly is installed
+ * one: `@softistx/openapi-codegen`'s lint then loads because Redocly is installed
  * on purpose, not because another package's peer happened to hoist it. One on
  * no registry is left out, as the manifest check allows.
  */

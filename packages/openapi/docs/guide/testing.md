@@ -1,6 +1,6 @@
 # Testing with the generated client
 
-The same run of `@nxgt/openapi-codegen` that writes `alxia.ts` writes
+The same run of `@softistx/openapi-codegen` that writes `alxia.ts` writes
 `operations.ts`, the table [`@nxgt/openapi-httpyz`](https://www.npmjs.com/package/@nxgt/openapi-httpyz)
 binds onto an [`@nxgt/httpyz`](https://www.npmjs.com/package/@nxgt/httpyz)
 client. The client takes a `fetch`: give it `app.fetch`, and a test calls the
