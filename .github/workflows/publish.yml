@@ -26,6 +26,8 @@ jobs:
     timeout-minutes: 25
     # No `environment: npm`: its develop-only branch policy blocks tag refs.
     # NPM_TOKEN is the softistx organisation secret.
+    env:
+      NPM_SOFTISTX_READ_TOKEN: ${{ secrets.NPM_TOKEN }}
     steps:
       - name: Checkout the tagged commit
         uses: actions/checkout@v4

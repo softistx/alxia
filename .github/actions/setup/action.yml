@@ -40,9 +40,8 @@ runs:
         restore-keys: |
           bun-${{ runner.os }}-
     - name: Install dependencies
-      # @softistx/alxia* are public on npmjs and need no authentication to install;
-      # only the release job authenticates for them, through bunfig.toml
-      # reading NPM_TOKEN. @softistx/* are public on npmjs too.
+      # @softistx is read with a token (plugins#233): bunfig.toml reads
+      # $NPM_SOFTISTX_READ_TOKEN, which each job sets from the NPM_TOKEN secret.
       #
       # No Biome step: ci.yml runs the Biome bun.lock resolved, `bunx biome ci`.
       run: bun i --frozen-lockfile
