@@ -7,6 +7,16 @@
  */
 import { npmHeaders } from '../npm-auth';
 
+/** Credentials go to npmjs only, never to another upstream. */
+function authFor(
+	upstream: string,
+	headers: Record<string, string>,
+): Record<string, string> {
+	return new URL(upstream).hostname === 'registry.npmjs.org'
+		? npmHeaders(headers)
+		: headers;
+}
+
 /** What the registry serves: each package's manifest and tarball. */
 export interface Served {
 	readonly manifest: Record<string, unknown>;
@@ -46,7 +56,9 @@ export async function startRegistry(
 			const packument = packuments.get(decodeURIComponent(pathname.slice(1)));
 			if (packument) return Response.json(packument);
 			const answer = await fetch(`${upstream}${pathname}${search}`, {
-				headers: npmHeaders({ accept: request.headers.get('accept') ?? '*/*' }),
+				headers: authFor(upstream, {
+					accept: request.headers.get('accept') ?? '*/*',
+				}),
 			});
 			// fetch already decoded the body: send it without its encoding.
 			return new Response(await answer.arrayBuffer(), {

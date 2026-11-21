@@ -467,10 +467,10 @@ version just published while `@softistx/alxia-create` is already visible: it the
 writes the newest release of the same minor, whose `^` range still takes
 the new one.
 Merging to `develop` opens a "Version packages" PR; merging it publishes
-nothing (see "Publishing" below). @softistx/* is restricted on npmjs (the org is on npm Teams), like `@softistx/alxia*`: `bun install` and `verify:artifacts` read an npm token of the org from `NPM_TOKEN`. Floor,
+nothing (see "Publishing" below). @softistx/* is restricted on npmjs (the org is on npm Teams), like `@softistx/alxia*`: `bun install` reads the org's read-only token from `NPM_SOFTISTX_READ_TOKEN` (`bunfig.toml`), and `verify:artifacts` and publishing read `NPM_TOKEN`. Floor,
 newest checks are scoped to `@nxgt/*` and skip it (the janus floor is its lock's version); `nxgt:outdated` tracks `@softistx/*` too. Registry configuration lives in
 `bunfig.toml`, never in `.npmrc`; publishing reads `$NPM_TOKEN`. Every
-package is public and MIT, with its own copy of `LICENSE`.
+package is MIT-licensed and restricted on npm, with its own copy of `LICENSE`.
 
 ### Publishing
 

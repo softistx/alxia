@@ -77,7 +77,7 @@ Start with `@softistx/alxia`; every other package peers it.
 The peers each package adds, with their versions, are in
 `references/packages.md` and in each README. The packages need `typescript`
 6 or 7. Every `@softistx/*` peer (janus, mongo, redis, image, i18n, di, telemetry, s3…)
-is restricted on npmjs (npm Teams): `@softistx/*` and `@softistx/alxia*` install from npm with no scope entry, with an org member's npm token (`NPM_TOKEN`).
+is restricted on npmjs (npm Teams): `@softistx/*` and `@softistx/alxia*` install from npm with no scope entry, with an org member's read-only npm token (`NPM_SOFTISTX_READ_TOKEN`).
 
 ## 2. The wiring path
 

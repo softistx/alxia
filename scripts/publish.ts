@@ -104,15 +104,32 @@ export function inDependencyOrder(pkgs: Pkg[]): Pkg[] {
 }
 
 /** Already on the registry at this exact version? Then there is nothing to do. */
-async function isPublished(name: string, version: string): Promise<boolean> {
-	const res = await fetch(
+export async function isPublished(
+	name: string,
+	version: string,
+	fetcher: typeof fetch = fetch,
+): Promise<boolean> {
+	const res = await fetcher(
 		`${REGISTRY}/${name.replace('/', '%2F')}/${version}`,
 		{ headers: npmHeaders() },
-	).catch(() => null);
-	return res?.ok === true;
+	);
+	// The packages are restricted: npm answers 404 for a version never published.
+	if (res.status === 404) return false;
+	if (!res.ok) throw new Error(`${name}: npm answered ${res.status}`);
+	return true;
+}
+
+/** In CI an empty NPM_TOKEN would read every restricted package as 404. */
+export function requireTokenInCi(
+	env: Record<string, string | undefined> = process.env,
+): void {
+	if (env.CI && !env.NPM_TOKEN) {
+		throw new Error('NPM_TOKEN is empty in CI: refusing to publish');
+	}
 }
 
 async function main(): Promise<void> {
+	requireTokenInCi();
 	const packages = inDependencyOrder(await readPackages());
 	let published = 0;
 	let failed = 0;
