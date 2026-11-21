@@ -149,7 +149,7 @@ document from an app's route schemas, is retired; its changelog is
 
 ### Patch Changes
 
-- [#250](https://github.com/softistx/alxia/pull/250) [`cce71d9`](https://github.com/softistx/alxia/commit/cce71d92bca59c681590cde49c3f62d851677652) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Docs: the generator notes describe `@nxgt/openapi-codegen` 0.11.0, the version the `api` template pins. Cookie parameters, named server-sent events and the `ignored` warnings are unchanged since 0.7.0; the guide adds that `readOnly` and `writeOnly` properties are now left out of request bodies and replies by default (`readOnly` / `writeOnly: 'keep'` restores them).
+- [#250](https://github.com/softistx/alxia/pull/250) [`cce71d9`](https://github.com/softistx/alxia/commit/cce71d92bca59c681590cde49c3f62d851677652) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Docs: the generator notes describe `@softistx/openapi-codegen` 0.11.0, the version the `api` template pins. Cookie parameters, named server-sent events and the `ignored` warnings are unchanged since 0.7.0; the guide adds that `readOnly` and `writeOnly` properties are now left out of request bodies and replies by default (`readOnly` / `writeOnly: 'keep'` restores them).
 
 ## 0.6.8
 
@@ -252,13 +252,13 @@ document from an app's route schemas, is retired; its changelog is
 
 ### Patch Changes
 
-- [#135](https://github.com/softistx/alxia/pull/135) [`3c00925`](https://github.com/softistx/alxia/commit/3c00925eead5f8409d23f1920ac07f92fbe72c00) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Docs: the generator notes now describe `@nxgt/openapi-codegen` 0.7.0, which validates cookie parameters as `cookies` and generates named server-sent events with JSON data.
+- [#135](https://github.com/softistx/alxia/pull/135) [`3c00925`](https://github.com/softistx/alxia/commit/3c00925eead5f8409d23f1920ac07f92fbe72c00) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Docs: the generator notes now describe `@softistx/openapi-codegen` 0.7.0, which validates cookie parameters as `cookies` and generates named server-sent events with JSON data.
 
 ## 0.4.0
 
 ### Minor Changes
 
-- [#134](https://github.com/softistx/alxia/pull/134) [`c503098`](https://github.com/softistx/alxia/commit/c503098a652439d816a56f2d731b61015d8237bd) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `@alxia/openapi` is now alxia's spec-first toolkit, the package that was `@alxia/openapi-routes`: `implemented(app, operations)` and `matchesSpec(app, operations)` check an app's routes against the operations `@nxgt/openapi-codegen`'s `alxia` option generates from the OpenAPI document, bound with `@alxia/core`'s `route(operation, ...middlewares, handler)`. Its exports are `@alxia/openapi-routes` 0.2's, unchanged: change the import. The `@alxia/openapi` of 0.3 and before, which wrote an OpenAPI document from an app's route schemas (`openapi`, `docs`, `toJsonSchema`, `Converter` and the rest), is retired: alxia is OpenAPI spec first, so the document is the source and is written, not generated from the app. This version follows 0.3.0, the last of the retired package, so that npm's `latest` is the new one. See `@alxia/core`'s upgrading guide.
+- [#134](https://github.com/softistx/alxia/pull/134) [`c503098`](https://github.com/softistx/alxia/commit/c503098a652439d816a56f2d731b61015d8237bd) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `@alxia/openapi` is now alxia's spec-first toolkit, the package that was `@alxia/openapi-routes`: `implemented(app, operations)` and `matchesSpec(app, operations)` check an app's routes against the operations `@softistx/openapi-codegen`'s `alxia` option generates from the OpenAPI document, bound with `@alxia/core`'s `route(operation, ...middlewares, handler)`. Its exports are `@alxia/openapi-routes` 0.2's, unchanged: change the import. The `@alxia/openapi` of 0.3 and before, which wrote an OpenAPI document from an app's route schemas (`openapi`, `docs`, `toJsonSchema`, `Converter` and the rest), is retired: alxia is OpenAPI spec first, so the document is the source and is written, not generated from the app. This version follows 0.3.0, the last of the retired package, so that npm's `latest` is the new one. See `@alxia/core`'s upgrading guide.
 
 ### Patch Changes
 

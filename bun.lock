@@ -138,7 +138,6 @@
         "@graphql-codegen/typescript": "6.1.0",
         "@graphql-codegen/typescript-resolvers": "6.1.0",
         "@nxgt/httpyz": "^0.5.0",
-        "@nxgt/openapi-codegen": "0.11.0",
         "@nxgt/openapi-httpyz": "^0.3.3",
         "@softistx/alxia": "workspace:^",
         "@softistx/alxia-env": "workspace:^",
@@ -147,6 +146,7 @@
         "@softistx/alxia-react-router": "workspace:^",
         "@softistx/graxia": "^0.15.0",
         "@softistx/graxia-graphiql": "^0.3.0",
+        "@softistx/openapi-codegen": "0.13.0",
         "@types/bun": "^1.4.4",
         "dataloader": "^2.2.3",
         "graphql": "^17.1.0",
@@ -854,8 +854,6 @@
 
     "@nxgt/httpyz": ["@nxgt/httpyz@0.5.0", "", { "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-mEJofa6wB3s9FAPFlKO5FxHMIuZLTEIg3KafWMc7TDOBxy1LWKZiXI5O5LH7ISxgsCYoFekJlZe0fxlrPgQx8g=="],
 
-    "@nxgt/openapi-codegen": ["@nxgt/openapi-codegen@0.11.0", "", { "peerDependencies": { "@nxgt/zod": "^0.1.3", "@redocly/openapi-core": "^2.52.1", "typescript": "^6.0.3 || ^7.0.0", "zod": "^4.5.4" }, "optionalPeers": ["@nxgt/zod", "@redocly/openapi-core"], "bin": { "nxgt-openapi": "dist/cli.js" } }, "sha512-/WwsXNkKO3QxEP6hAWk+mcnh3eIqG88xqO5UU8a+6j3gFTwnbNHzPRS8SuwpyVc6YWqo/zg5oshtQ7iNsO4FGg=="],
-
     "@nxgt/openapi-httpyz": ["@nxgt/openapi-httpyz@0.3.3", "", { "peerDependencies": { "@nxgt/httpyz": "^0.5.0", "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-VzMGAXIf/uUpYPZhgfrKE+L0qyQrNA9aGAeUTYDdlVhiMa6I1La3sTuv6/f7mzsIN3wxdxk+I79Oh26YD+0A/A=="],
 
     "@oxc-project/types": ["@oxc-project/types@0.156.0", "", {}, "sha512-1Duyg48TdJNdyhEB8Xn1L36bT9Pv6GUtlKjHxOys8xkaF/rQq3XJE+bAurSK/AgIz5mGFsb77cn9Pb20+WCScw=="],
@@ -1035,6 +1033,8 @@
     "@softistx/janus": ["@softistx/janus@0.77.0", "", { "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-jng1dkFpSH7Do4Zi579lm4D1izxMjycrcayuc7BmSVuY9fITB2VC+3C7UQg0mxftZtc+/YwkxkKprSRtPl8Blw=="],
 
     "@softistx/mongo": ["@softistx/mongo@0.30.1", "", { "peerDependencies": { "mongodb": ">=7.0.0 <8", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" } }, "sha512-rOrAkDQmobpNI1b/+oDSO0PVEVcIqBo+Ly6qwj4AuvFpfgZ4MOXfDWc7suZdaETbcwEqKUhNJzY9uaxya1+/tw=="],
+
+    "@softistx/openapi-codegen": ["@softistx/openapi-codegen@0.13.0", "", { "peerDependencies": { "@redocly/openapi-core": "^2.52.1", "@softistx/zod": "^0.3.0", "typescript": "^6.0.3 || ^7.0.0", "zod": "^4.5.4" }, "optionalPeers": ["@redocly/openapi-core", "@softistx/zod"], "bin": { "nxgt-openapi": "dist/cli.js" } }, "sha512-QSJC1M2h3kt6LG3haTlSbpmPgh+4FISKekwDZX1s1NLQUOZac3Ih5Mm726BojWhcVwSm2cFYK1p03hKwtayl0w=="],
 
     "@softistx/redis": ["@softistx/redis@0.24.0", "", { "peerDependencies": { "redis-memory-server": ">=0.17.1 <0.18", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" }, "optionalPeers": ["redis-memory-server"] }, "sha512-47PjZUfHWbiURqWi00V2Hfc0RxLFOJ5FGDnf8cd8+pgSE2CpvDtA7YFtdfPfh75hz1iwanP50POkfG3v3I0mYA=="],
 

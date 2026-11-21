@@ -1,7 +1,7 @@
 import { alxia, eventStream } from '@softistx/alxia';
 import { z } from 'zod';
 
-// alxia.ts as `@nxgt/openapi-codegen` writes it with `alxia: true`.
+// alxia.ts as `@softistx/openapi-codegen` writes it with `alxia: true`.
 export const zPet = z.object({ id: z.number(), name: z.string() });
 export const zNotFound = z.object({ title: z.string() });
 export const zHit = z.object({ id: z.string() });

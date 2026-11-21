@@ -228,7 +228,7 @@ not in `app.routes` yet.
 
 ## What it cannot see
 
-- **An operation the generator left out.** `@nxgt/openapi-codegen` skips an
+- **An operation the generator left out.** `@softistx/openapi-codegen` skips an
   operation alxia cannot route or validate yet — a `TRACE`, a binary body,
   JSON Lines, server-sent events with text data — with an `ignored` warning,
   and it is not in `operations`. Read the generator's warnings: the check only

@@ -73,7 +73,7 @@ The packages moved from the `@alxia` scope to `@softistx` (`@alxia/core` is now 
 | [`@softistx/alxia-zod`](packages/zod) | Zod 4: query and path coercions (`zq.int()`, `zq.array()`…) |
 | [`@softistx/alxia-graphql`](packages/graphql) | GraphQL on graxia and its plugins: behind the app's middlewares, resolvers reading its typed context, subscriptions over SSE, GraphiQL or Apollo Sandbox |
 | [`@softistx/alxia-react-router`](packages/react-router) | a React Router app served by alxia, under Bun: server rendering behind the app's middlewares, loaders reading its typed context, `/api` routes beside the pages; one Vite plugin, no server file needed, for the dev server and a runnable build |
-| [`@softistx/alxia-openapi`](packages/openapi) | OpenAPI spec first: the routes bound to the operations `@nxgt/openapi-codegen` generates from the document, and a test that every operation has its route (`matchesSpec`, and with `strict: true` no other). Named `@alxia/openapi-routes` until 0.4 |
+| [`@softistx/alxia-openapi`](packages/openapi) | OpenAPI spec first: the routes bound to the operations `@softistx/openapi-codegen` generates from the document, and a test that every operation has its route (`matchesSpec`, and with `strict: true` no other). Named `@alxia/openapi-routes` until 0.4 |
 | [`@softistx/alxia-cors`](packages/cors) | CORS: a middleware that answers preflights before routing and adds its headers to every response |
 | [`@softistx/alxia-secure-headers`](packages/secure-headers) | HSTS, CSP, nosniff and the rest |
 | [`@softistx/alxia-rate-limit`](packages/rate-limit) | a rate limit: a 429 past it, with its headers; pluggable stores |

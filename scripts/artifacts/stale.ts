@@ -33,7 +33,7 @@ async function newestMtime(dir: string, skip?: RegExp): Promise<number> {
  * stale; a fixtures file the build does emit, `TEST_CODE` refuses. And
  * `bun test` rewrites a snapshot file's mtime: CI runs the tests *between*
  * the build and this script, so counting them made a green pipeline fail
- * with `@nxgt/openapi-codegen: src/ is 57s newer than dist/`. Measured on
+ * with `@softistx/openapi-codegen: src/ is 57s newer than dist/`. Measured on
  * nxgt-http, 2026-09-22. `TEST_CODE` in `tarball.ts` names the same files as
  * the tarball holds them; a new kind of test file belongs in both.
  */

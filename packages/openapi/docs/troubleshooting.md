@@ -19,7 +19,7 @@ it to fail prints nothing; those are under [Traps](#traps), by symptom.
 - [The page is blank, and the console reports a blocked script](#the-page-is-blank-and-the-console-reports-a-blocked-script)
 - [`matchesSpec(): … routes have no operation: GET /docs, …`](#matchesspec--routes-have-no-operation-get-docs-)
 
-**Generator** (`@nxgt/openapi-codegen` 0.11.0)
+**Generator** (`@softistx/openapi-codegen` 0.11.0)
 
 - [`alxia.ts leaves it out. … [ignored]`](#alxiats-leaves-it-out--ignored)
 - [A cookie parameter is missing from `types.ts` and the client files](#a-cookie-parameter-is-missing-from-typests-and-the-client-files)
@@ -484,7 +484,7 @@ hand-written operation, write its path `/pets/:petId`.
 
 **Symptom:** a route the spec declares is missing, and the check passes.
 
-**Why:** the operation is not in `operations`. `@nxgt/openapi-codegen`
+**Why:** the operation is not in `operations`. `@softistx/openapi-codegen`
 leaves out what alxia cannot route or validate yet — a `TRACE`, a binary
 body, JSON Lines, events with text data — with an `ignored` warning
 ([one of them](#alxiats-leaves-it-out--ignored)). The check only knows the

@@ -4,7 +4,7 @@
 
 OpenAPI spec first for [`@softistx/alxia`](https://www.npmjs.com/package/@softistx/alxia).
 The OpenAPI document is the source:
-[`@nxgt/openapi-codegen`](https://www.npmjs.com/package/@nxgt/openapi-codegen)'s
+[`@softistx/openapi-codegen`](https://www.npmjs.com/package/@softistx/openapi-codegen)'s
 `alxia` option generates each operation as `{ method, path, schema }`,
 `@softistx/alxia`'s `app.route(operation, ...middlewares, handler)` binds a
 handler to it, and this package's `implemented` and `matchesSpec` check
@@ -14,12 +14,12 @@ fails a test, not a client.
 
 ```sh
 bun add -d @softistx/alxia-openapi typescript
-bun add -d --exact @nxgt/openapi-codegen
+bun add -d --exact @softistx/openapi-codegen
 bun add zod
 ```
 
 `@softistx/alxia` and `typescript` are its peers; `@softistx/alxia` is the app's
-own dependency. `@nxgt/openapi-codegen` writes the operations, and the code
+own dependency. `@softistx/openapi-codegen` writes the operations, and the code
 it writes imports `zod` (4.5.4 or later) at runtime. For a check at startup
 rather than in a test, install `@softistx/alxia-openapi` without `-d`.
 
@@ -32,7 +32,7 @@ operation — then point the generator at it:
 
 ```ts
 // openapi-codegen.config.ts
-import { defineConfig } from '@nxgt/openapi-codegen';
+import { defineConfig } from '@softistx/openapi-codegen';
 
 export default defineConfig({
 	input: 'openapi.yaml',
@@ -211,7 +211,7 @@ would reveal the schema.
   alxia's `{ error: 'validation', issues }` in the spec.
 - The generator does not turn `security` into a middleware: write one with
   `defineMiddleware` and give it to `route(operation, auth, handler)`.
-- In `@nxgt/openapi-codegen` 0.11.0, a `cookie` parameter is validated as
+- In `@softistx/openapi-codegen` 0.11.0, a `cookie` parameter is validated as
   `cookies` by `alxia.ts` alone: the client files leave it out with an
   `ignored` warning, since a client does not set cookies. A cookie that is a
   list or an object fails the run.

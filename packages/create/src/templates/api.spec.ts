@@ -46,7 +46,7 @@ describe('the api template', () => {
 		expect(Object.keys(manifest.devDependencies ?? {})).toEqual([
 			'@biomejs/biome',
 			'@nxgt/httpyz',
-			'@nxgt/openapi-codegen',
+			'@softistx/openapi-codegen',
 			'@nxgt/openapi-httpyz',
 			'@types/bun',
 			'typescript',
@@ -98,7 +98,7 @@ describe('the api template', () => {
 	test('bun run check:ci passes on the project and its build: no error, warning or info', () =>
 		expectBiomeClean(dir, 'dist/server.js'));
 
-	test('its src/generated/ is what its @nxgt/openapi-codegen writes from openapi.yaml', async () => {
+	test('its src/generated/ is what its @softistx/openapi-codegen writes from openapi.yaml', async () => {
 		// The version this repository installs, the one the template pins.
 		const result = await $`${process.execPath} run generate --check`
 			.cwd(dir)
@@ -110,18 +110,21 @@ describe('the api template', () => {
 		expect(result.exitCode).toBe(0);
 	});
 
-	test('api pins @nxgt/openapi-codegen exactly, at the version that wrote its src/generated/', async () => {
+	test('api pins @softistx/openapi-codegen exactly, at the version that wrote its src/generated/', async () => {
 		const read = (file: string) =>
 			Bun.file(join(import.meta.dir, '..', '..', file)).json();
 		const pinned = (await read('templates/api/package.json')).devDependencies[
-			'@nxgt/openapi-codegen'
+			'@softistx/openapi-codegen'
 		];
 		// @softistx/alxia-create's own devDependency, which this spec runs --check with.
 		expect(pinned).toBe(
-			(await read('package.json')).devDependencies['@nxgt/openapi-codegen'],
+			(await read('package.json')).devDependencies['@softistx/openapi-codegen'],
 		);
 		const installed = await Bun.file(
-			Bun.resolveSync('@nxgt/openapi-codegen/package.json', import.meta.dir),
+			Bun.resolveSync(
+				'@softistx/openapi-codegen/package.json',
+				import.meta.dir,
+			),
 		).json();
 		expect(pinned).toBe(installed.version);
 	});

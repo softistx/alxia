@@ -44,7 +44,7 @@ print, or — for a trap that prints nothing — the symptom.
 **The `api` project's spec**
 
 - [`openapi.yaml → src/generated: out of date, run nxgt-openapi generate`](#openapiyaml--srcgenerated-out-of-date-run-nxgt-openapi-generate)
-- [`src/generated/` changes after moving `@nxgt/openapi-codegen`](#srcgenerated-changes-after-moving-nxgtopenapi-codegen)
+- [`src/generated/` changes after moving `@softistx/openapi-codegen`](#srcgenerated-changes-after-moving-softistxopenapi-codegen)
 - [`TypeError: matchesSpec(): 1 operation has no route: DELETE /todos/:id (deleteTodo)`](#typeerror-matchesspec-1-operation-has-no-route-delete-todosid-deletetodo)
 - [`ResponseValidationError: POST /todos: the 201 reply does not match its schema`](#responsevalidationerror-post-todos-the-201-reply-does-not-match-its-schema)
 - [`ValidationError: createTodo (POST /todos): Too small: expected string to have >=1 characters`](#validationerror-createtodo-post-todos-too-small-expected-string-to-have-1-characters)
@@ -454,14 +454,14 @@ git add openapi.yaml src/generated
 A change made by hand in `src/generated/` is lost: make it in
 `openapi.yaml`.
 
-### `src/generated/` changes after moving `@nxgt/openapi-codegen`
+### `src/generated/` changes after moving `@softistx/openapi-codegen`
 
 **Symptom:** `bun run verify` fails with
 `openapi.yaml → src/generated: out of date, run nxgt-openapi generate`
-right after `bun add --dev --exact @nxgt/openapi-codegen@…`, with no
+right after `bun add --dev --exact @softistx/openapi-codegen@…`, with no
 change to `openapi.yaml`.
 
-**When:** the generator moved to another minor, `0.11.x` to `0.12.0`. A new
+**When:** the generator moved to another minor, `0.13.x` to `0.14.0`. A new
 project never hits it: the command keeps the template's version
 ([Versions](guide.md#versions)).
 
@@ -480,8 +480,8 @@ bun run verify
 
 The diff is what the new release writes differently; `bun run verify`
 tells whether the app still compiles and passes against it. To stay
-where you were, pin the previous version again, `0.11.0` after a move to `0.12.0`:
-`bun add --dev --exact @nxgt/openapi-codegen@0.11.0`.
+where you were, pin the previous version again, `0.13.0` after a move to `0.14.0`:
+`bun add --dev --exact @softistx/openapi-codegen@0.13.0`.
 
 ### `TypeError: matchesSpec(): 1 operation has no route: DELETE /todos/:id (deleteTodo)`
 

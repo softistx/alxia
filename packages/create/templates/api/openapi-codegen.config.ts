@@ -1,4 +1,4 @@
-import { defineConfig } from "@nxgt/openapi-codegen";
+import { defineConfig } from "@softistx/openapi-codegen";
 
 // `bun run generate` writes src/generated/ from openapi.yaml; `alxia` adds
 // alxia.ts, the operations src/routes/todos.ts binds. The 400 is alxia's own,
