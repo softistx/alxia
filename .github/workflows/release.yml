@@ -32,6 +32,8 @@ jobs:
     # one waited on, and the concurrency group above never cancels one under
     # way — this only stops a run that has hung.
     timeout-minutes: 25
+    env:
+      NPM_SOFTISTX_READ_TOKEN: ${{ secrets.NPM_TOKEN }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
