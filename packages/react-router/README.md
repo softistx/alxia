@@ -1158,7 +1158,7 @@ for the rules, the options and the errors.
 ### Keep it alive in the page: `useLiveSubscription`
 
 `@softistx/alxia-react-router/subscription/react` is the browser side. It wraps
-`useSubscription` of `@nxgt/graphql-client/react` (an optional peer, `^0.7.0`,
+`useSubscription` of `@nxgt/graphql-client/react` (an optional peer, `>=0.7.0 <0.9.0`,
 under a `GraphQLProvider`) and owns what a long-lived stream needs: reconnect
 with a growing wait (1 s doubling to 30 s), a stop on a 401 or any 4xx repeating
 cannot change, a 429's `retryAfter` honoured, events older than the highest
