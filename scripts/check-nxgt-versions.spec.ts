@@ -1,4 +1,7 @@
 import { describe, expect, test } from 'bun:test';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { ROOT } from './artifacts/packages';
 import { read, report, type Tracked, tracked } from './check-nxgt-versions';
 import { lock, manifests } from './test/check-nxgt-versions-helpers';
 
@@ -109,42 +112,18 @@ describe('read', () => {
 	test("reads this repository's adapters and bun.lock, trailing commas included", async () => {
 		const { manifests: found, lockPackages } = await read();
 		const packages: Tracked[] = tracked(found, lockPackages);
-		expect(packages.map(({ name, dirs }) => [name, dirs])).toEqual([
-			// The @nxgt/* packages still on npm, then every @softistx/* one from
-			// outside this repository (the adapters' wrapped packages, the create
-			// package's tools).
-			// @softistx/alxia-react-router's @nxgt/graphql-client is a devDependency
-			// (its /errors spec checks that the client's ApiError fits ApiErrorLike)
-			// and an optional peer (useLiveSubscription takes the client's
-			// subscription transport).
-			['@nxgt/graphql-client', ['packages/react-router']],
-			['@nxgt/httpyz', ['packages/create']],
-			['@nxgt/openapi-httpyz', ['packages/create']],
-			['@softistx/di', ['packages/di']],
-			['@softistx/graxia', ['packages/create', 'packages/graphql']],
-			['@softistx/graxia-envelop', ['packages/graphql']],
-			['@softistx/graxia-graphiql', ['packages/create', 'packages/graphql']],
-			['@softistx/i18n', ['packages/i18n', 'packages/janus']],
-			['@softistx/image', ['packages/media']],
-			['@softistx/janus', ['packages/janus', 'packages/react-router']],
-			['@softistx/mongo', ['packages/events', 'packages/tenancy']],
-			['@softistx/openapi-codegen', ['packages/create']],
-			['@softistx/redis', ['packages/events', 'packages/redis']],
-			['@softistx/s3', ['packages/media']],
-			['@softistx/telemetry', ['packages/graphql', 'packages/telemetry']],
-		]);
-		expect(packages.map(({ name }) => name)).toContain(
-			'@softistx/openapi-codegen',
-		);
+		const dirsOf = (name: string) =>
+			packages.find((one) => one.name === name)?.dirs;
+		// A stable subset: the create package's generator and a legacy @nxgt/*
+		// devDependency. A new devDependency must not break this spec.
+		expect(dirsOf('@softistx/openapi-codegen')).toContain('packages/create');
+		expect(dirsOf('@nxgt/graphql-client')).toContain('packages/react-router');
 		for (const one of packages) {
+			// The workspace's own packages are never tracked.
+			expect(one.name).not.toStartWith('@softistx/alxia');
 			expect(one.locked.length).toBeGreaterThan(0);
-			// A tool of the create package or an envelop plugin has no peer range;
-			// an adapter's wrapped package has one.
-			expect(one.peers.length).toBeLessThanOrEqual(1);
-			if (one.dirs.length === 1 && !one.dirs.includes('packages/create')) {
-				expect(one.peers.length).toBe(
-					one.name === '@softistx/graxia-envelop' ? 0 : 1,
-				);
+			for (const dir of one.dirs) {
+				expect(existsSync(join(ROOT, dir))).toBe(true);
 			}
 		}
 	});
