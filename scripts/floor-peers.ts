@@ -1,4 +1,11 @@
 #!/usr/bin/env bun
+import {
+	followPins,
+	type Manifest,
+	readExamples,
+	readManifests,
+	write,
+} from './newest-peers';
 /**
  * Rewrites the workspace to build against the oldest version of each
  * `@nxgt/*` and `@softistx/graxia*` peer the packages accept: the lowest stable release its range
@@ -18,13 +25,7 @@
  *
  *   bun scripts/floor-peers.ts
  */
-import {
-	followPins,
-	type Manifest,
-	readExamples,
-	readManifests,
-	write,
-} from './newest-peers';
+import { npmHeaders } from './npm-auth';
 
 const SCOPES = ['@nxgt/', '@softistx/graxia'];
 
@@ -43,7 +44,7 @@ export function floorOf(range: string, versions: readonly string[]): string {
 /** Every version npm lists for `name`, prereleases included. */
 export async function publishedVersions(name: string): Promise<string[]> {
 	const response = await fetch(`https://registry.npmjs.org/${name}`, {
-		headers: { accept: 'application/vnd.npm.install-v1+json' },
+		headers: npmHeaders({ accept: 'application/vnd.npm.install-v1+json' }),
 	});
 	if (!response.ok) {
 		throw new Error(`npm answered ${response.status} for ${name}.`);

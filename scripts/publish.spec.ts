@@ -6,7 +6,9 @@ import {
 	appendChangesetsOutput,
 	changesetsGitTagEvent,
 	inDependencyOrder,
+	isPublished,
 	readPackages,
+	requireTokenInCi,
 } from './publish';
 
 describe('changesets/action@v2 output', () => {
@@ -59,6 +61,53 @@ describe('changesets/action@v2 output', () => {
 				packageName: '@softistx/alxia-shared',
 			},
 		]);
+	});
+});
+
+describe('isPublished', () => {
+	const answer = (status: number) =>
+		(async () => new Response('{}', { status })) as unknown as typeof fetch;
+
+	test('a 404 means not published, a 200 means published', async () => {
+		expect(await isPublished('@a/b', '1.0.0', answer(404))).toBe(false);
+		expect(await isPublished('@a/b', '1.0.0', answer(200))).toBe(true);
+	});
+
+	test('401, 403 and 500 throw instead of reading as not published', async () => {
+		for (const status of [401, 403, 500]) {
+			await expect(
+				isPublished('@a/b', '1.0.0', answer(status)),
+			).rejects.toThrow(`npm answered ${status}`);
+		}
+	});
+
+	test('sends NPM_TOKEN as a bearer when set', async () => {
+		let auth: string | null = 'unset';
+		const spy = (async (_u: string, init?: RequestInit) => {
+			auth = new Headers(init?.headers).get('authorization');
+			return new Response('{}', { status: 404 });
+		}) as unknown as typeof fetch;
+		const before = process.env.NPM_TOKEN;
+		process.env.NPM_TOKEN = 't0k';
+		try {
+			await isPublished('@a/b', '1.0.0', spy);
+		} finally {
+			if (before === undefined) delete process.env.NPM_TOKEN;
+			else process.env.NPM_TOKEN = before;
+		}
+		expect(auth).toBe('Bearer t0k');
+	});
+});
+
+describe('requireTokenInCi', () => {
+	test('refuses an empty token in CI only', () => {
+		expect(() => requireTokenInCi({ CI: 'true', NPM_TOKEN: '' })).toThrow(
+			'NPM_TOKEN is empty',
+		);
+		expect(() =>
+			requireTokenInCi({ CI: 'true', NPM_TOKEN: 'x' }),
+		).not.toThrow();
+		expect(() => requireTokenInCi({})).not.toThrow();
 	});
 });
 

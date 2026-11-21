@@ -14,6 +14,7 @@
  * `@softistx/*` one, and never a pair whose new name is not live.
  */
 import { $ } from 'bun';
+import { npmHeaders } from './npm-auth';
 
 /** Old name to new name. */
 export const MOVED: readonly (readonly [old: string, next: string])[] = [
@@ -175,7 +176,7 @@ export const realNpm: Npm = {
 		return out.exitCode === 0 && version !== '' ? version : null;
 	},
 	async deprecations(name) {
-		const res = await fetch(registry(name));
+		const res = await fetch(registry(name), { headers: npmHeaders() });
 		if (res.status === 404) return [];
 		if (!res.ok) throw new Error(`${name}: npm answered ${res.status}`);
 		const doc = (await res.json()) as {
