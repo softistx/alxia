@@ -74,6 +74,7 @@ a loader, a message React Router or the browser prints, or an error from
 - [`403 {"error":"proxy_secret_required"}` on `/mcp` or `/oauth/token` of the API](#403-errorproxy_secret_required-on-mcp-or-oauthtoken-of-the-api)
 - [Approving a consent request answers 400 `Bad consent request`](#approving-a-consent-request-answers-400-bad-consent-request)
 - [Every consent request shows the expired state with `requireBinding`](#every-consent-request-shows-the-expired-state-with-requirebinding)
+- [`buildWorker(): the precache is N files, X MB, past the Y MB cap`](#buildworker-the-precache-is-n-files-x-mb-past-the-y-mb-cap)
 - [`startWorker(): no precache list. …`](#startworker-no-precache-list-)
 - [`TypeError: startWorker(): contract is required: …`](#typeerror-startworker-contract-is-required-)
 - [`error: Could not resolve: "workbox-core". Maybe you need to "bun install"?`](#error-could-not-resolve-workbox-core-maybe-you-need-to-bun-install)
@@ -1571,6 +1572,24 @@ mcpRelay({ api: 'https://api.example.com', secret })
 
 **Fix:** pass a positive number of milliseconds, or leave `timeout` out for the 60 000 ms default.
 
+### `buildWorker(): the precache is N files, X MB, past the Y MB cap`
+
+```text
+buildWorker(): the precache is 388 files, 9.7 MB, past the 4.0 MB cap.
+```
+
+**Why:** a worker precaches the app shell, and the build refuses a precache
+past `maxPrecacheBytes` (4 MiB by default): a heavy precache keeps the worker
+installing for seconds on a phone. A missing `precacheFiles` entry fails the
+build too, naming the file.
+
+**Fix:** trim `precacheAssets`, `precacheFiles` or `precacheRoutes`
+(`'shell'` is the default, `'root'` is lighter), or raise the cap:
+
+```ts
+alxia({ worker: { maxPrecacheBytes: 6 * 1024 * 1024 } });
+```
+
 ### `startWorker(): no precache list. …`
 
 **Why:** the full message ends "Build this worker with `alxia()` from
@@ -2922,8 +2941,9 @@ worker never caches that request.
 so the client has every route from its first load.
 
 The same page also shows when `precacheRoutes` leaves the route out of the
-precache (`'root'`, a filter) and the route was never visited online: widen
-`precacheRoutes` to include it, or visit it once online.
+precache (the default `'shell'`, `'root'`, a filter) and the route was never
+visited online: set `precacheRoutes` to include it (`'all'` is a heavy
+precache), or visit it once online.
 
 ### An update waits an hour
 

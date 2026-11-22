@@ -49,8 +49,21 @@ describe('precacheList routes', () => {
 		expect(urlsOf(precacheList(manifest, 'root'))).toEqual(ROOT_ONLY);
 	});
 
-	test('"all" is the default', () => {
-		expect(precacheList(manifest, 'all')).toEqual(precacheList(manifest));
+	test('"shell" is the default: the entry and the root CSS, no route code', () => {
+		expect(precacheList(manifest, 'shell')).toEqual(precacheList(manifest));
+		expect(urlsOf(precacheList(manifest))).toEqual([
+			'/assets/manifest-1b32458e.js',
+			'/assets/entry.client-C6tFBwru.js',
+			'/assets/components-pAxSvuNu.js',
+			'/assets/jsx-runtime-Bf2OMTa7.js',
+			'/assets/root-D7Kccl1i.css',
+		]);
+	});
+
+	test('"all" adds every route', () => {
+		expect(urlsOf(precacheList(manifest, 'all'))).toContain(
+			'/assets/home-AbCdEf12.js',
+		);
 	});
 
 	test('a RegExp over the route ids adds the matching routes to the root', () => {
@@ -77,7 +90,7 @@ describe('precacheList routes', () => {
 
 describe('precacheList', () => {
 	test("the manifest, the entry and every route's module, imports and CSS, once each", () => {
-		expect(precacheList(manifest)).toEqual(
+		expect(precacheList(manifest, 'all')).toEqual(
 			[
 				'/assets/manifest-1b32458e.js',
 				'/assets/entry.client-C6tFBwru.js',
@@ -138,6 +151,14 @@ describe('assetPrecache', () => {
 		expect(assetPrecache(['a-12345678.woff2'], /\.woff2$/, '/static/')).toEqual(
 			[{ url: '/static/a-12345678.woff2', revision: null }],
 		);
+	});
+});
+
+describe('directories', () => {
+	test('assetPrecache never lists a directory', () => {
+		expect(assetPrecache(['icons/', 'a-12345678.woff2'], /./)).toEqual([
+			{ url: '/assets/a-12345678.woff2', revision: null },
+		]);
 	});
 });
 

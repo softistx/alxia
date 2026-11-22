@@ -1,11 +1,11 @@
 /**
- * What the service worker precaches, read from a build: every script and
- * stylesheet React Router's manifest names (the client entry and each
- * route's module, imports and CSS), and the manifest itself, so a client
- * navigation offline to a route never visited still finds its code. Only
- * hashed `/assets/` files: a new build names new files, so each precaches
- * under its own URL, revision `null`. Chunks only a component loads on
- * demand stay out: a cache-first route stores them the first time they load.
+ * What the service worker precaches, read from a build: by default the app
+ * shell only (the manifest, the client entry with its imports and CSS, and
+ * the root route's CSS). Every route's code (`routes: 'all'`) is about 10 MB
+ * for a real app, and the worker stays "installing" for 15 to 30 seconds. Only
+ * hashed `/assets/` files, never a directory: a new build names new files, so
+ * each precaches under its own URL, revision `null`. Everything else is
+ * stored by the cache-first route the first time it loads.
  *
  * Dependency-free: a build script runs it at build time.
  */
@@ -39,12 +39,14 @@ export function parseBrowserManifest(source: string): BrowserManifest {
 }
 
 /**
- * Which routes' code the list holds: `"all"` (the default), `"root"` (the
- * root route alone), a RegExp or a predicate over the route ids of
- * `app/routes.ts` (`root`, `routes/items`, …). The client entry, its imports
- * and the `root` route are always kept, since every page renders inside them.
+ * Which routes' code the list holds: `"shell"` (the default: the root
+ * route's CSS only), `"root"` (the root route's module, imports and CSS),
+ * `"all"`, a RegExp or a predicate over the route ids of `app/routes.ts`
+ * (`root`, `routes/items`, …; they add the matching routes to the root
+ * route). The client entry and its imports are always kept.
  */
 export type PrecacheRoutes =
+	| 'shell'
 	| 'all'
 	| 'root'
 	| RegExp
@@ -52,7 +54,7 @@ export type PrecacheRoutes =
 
 function keepsRoute(routes: PrecacheRoutes, id: string): boolean {
 	if (id === 'root' || routes === 'all') return true;
-	if (routes === 'root') return false;
+	if (routes === 'root' || routes === 'shell') return false;
 	if (typeof routes === 'function') return routes(id);
 	routes.lastIndex = 0; // a /g or /y regex remembers its last match
 	return routes.test(id);
@@ -60,16 +62,19 @@ function keepsRoute(routes: PrecacheRoutes, id: string): boolean {
 
 /**
  * The hashed scripts and stylesheets the routes need, the manifest's own file
- * first. `routes` narrows which routes' code is kept (all of them by default).
+ * first. `routes` narrows which routes' code is kept (the shell by default).
  */
 export function precacheList(
 	manifest: BrowserManifest,
-	routes: PrecacheRoutes = 'all',
+	routes: PrecacheRoutes = 'shell',
 ): PrecacheEntry[] {
 	const urls = new Set<string>([manifest.url]);
-	const parts = Object.entries(manifest.routes)
+	const parts: ManifestModule[] = Object.entries(manifest.routes)
 		.filter(([id]) => keepsRoute(routes, id))
-		.map(([, part]) => part);
+		.map(([id, part]) =>
+			// The shell takes the root route's stylesheets, not its code.
+			routes === 'shell' && id === 'root' ? { css: part.css ?? [] } : part,
+		);
 	for (const part of [manifest.entry, ...parts]) {
 		for (const url of [
 			...(part.module ? [part.module] : []),
@@ -80,7 +85,7 @@ export function precacheList(
 		}
 	}
 	return [...urls]
-		.filter((url) => HASHED_ASSET.test(url))
+		.filter((url) => !url.endsWith('/') && HASHED_ASSET.test(url))
 		.map((url) => ({ url, revision: null }));
 }
 
@@ -96,6 +101,7 @@ export function assetPrecache(
 ): PrecacheEntry[] {
 	return assetFiles
 		.filter((file) => {
+			if (file.endsWith('/')) return false; // a directory is no file to fetch
 			include.lastIndex = 0; // a /g or /y regex remembers its last match
 			return include.test(file);
 		})

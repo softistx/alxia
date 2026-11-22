@@ -133,10 +133,13 @@ Nothing queued; see Later.
 
 ### Unreleased
 
-- **`precacheRoutes` for the worker.** `alxia({ worker: { precacheRoutes } })`
-  and `buildWorker` precache every route (`"all"`, the default), only the
-  client entry and the root route (`"root"`), or those plus the routes a
-  RegExp or predicate keeps. `injectedPrecache()` is exported from
+- **A light worker precache.** `alxia({ worker: { precacheRoutes } })` and
+  `buildWorker` precache the app shell by default (`"shell"`: the client
+  entry and the root route's CSS), the root route's code (`"root"`), every
+  route (`"all"`, about 10 MB for a real app), or the root plus the routes a
+  RegExp or predicate keeps. `precacheFiles` adds files such as the manifest
+  icons, `maxPrecacheBytes` (4 MiB) fails the build past a cap, and a
+  directory is never listed. `injectedPrecache()` is exported from
   `/pwa/worker`. See the [PWA guide](guide/pwa.md#with-buildworker).
 - **`useStepUpRunner` in `@alxia/react-router/session/react`.** `run(request)`
   posts a sensitive action and resolves with its outcome or `'cancelled'`;
