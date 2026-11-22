@@ -2,6 +2,12 @@
 
 > Released as `@alxia/graphql` up to 0.18.5; `@softistx/alxia-graphql` from 0.19.0.
 
+## 0.20.1
+
+### Patch Changes
+
+- [#946](https://github.com/softistx/alxia/pull/946) [`41d3e1b`](https://github.com/softistx/alxia/commit/41d3e1bf6285a5a21cd3259715e558585e9a4cbf) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Accept `@softistx/graxia` 0.17: the peer range is now `^0.16.0 || ^0.17.0`.
+
 ## 0.20.0
 
 ### Minor Changes
