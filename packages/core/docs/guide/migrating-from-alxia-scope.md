@@ -83,13 +83,13 @@ and `@alxia/react-router/vite` is `@softistx/alxia-react-router/vite`. `bun crea
    an alxia package (in a library of yours) get the same range by hand.
 
 3. **An app on `@softistx/alxia-graphql` moves graxia in the same change.** The package now peers on
-   `@softistx/graxia` `^0.15.0` and `@softistx/graxia-graphiql` `^0.3.0`, the renamed `@graxia/core` and
+   `@softistx/graxia` `^0.16.0` and `@softistx/graxia-graphiql` `^0.4.0`, the renamed `@graxia/core` and
    `@graxia/graphiql`. Follow
    [graxia's guide](https://github.com/softistx/graxia/blob/develop/packages/core/docs/guide/migrating-from-graxia-scope.md)
    (the same kind of codemod) and install them together:
 
    ```sh
-   bun add @softistx/alxia-graphql@^0.19.0 @softistx/graxia@^0.15.0 @softistx/graxia-graphiql@^0.3.0
+   bun add @softistx/alxia-graphql@^0.19.0 @softistx/graxia@^0.16.0 @softistx/graxia-graphiql@^0.4.0
    ```
 
 4. Run your typecheck and tests. An error that names a package (a missing peer, for example) now prints

@@ -26,16 +26,16 @@ bun add graphql@^17.1.0
 
 | Before | After |
 | --- | --- |
-| `graphql-yoga` | `@softistx/graxia` `^0.15.0` (0.10 sets the HTTP status from errors again) |
+| `graphql-yoga` | `@softistx/graxia` `^0.16.0` (0.10 sets the HTTP status from errors again) |
 | `graphql-ws` (for `ws`) | nothing: graxia speaks `graphql-transport-ws` |
-| bundled GraphiQL of Yoga | `@softistx/graxia-graphiql` `^0.3.0` (required) |
+| bundled GraphiQL of Yoga | `@softistx/graxia-graphiql` `^0.4.0` (required) |
 | Envelop plugins | not a peer: install `@softistx/graxia-envelop` yourself to use Envelop plugins |
 
 `@softistx/graxia-graphiql` peers on exactly one core minor, so install the one that matches:
 
 | `@softistx/graxia` | `@softistx/graxia-graphiql` |
 | --- | --- |
-| 0.15 | 0.3.0 |
+| 0.16 | 0.4.0 |
 
 Before the move to the `@softistx` scope, the packages were `@graxia/core` and `@graxia/graphiql`:
 core 0.10 to 0.14 paired with graphiql 0.2.4 to 0.2.8 (one graphiql patch per core minor).
