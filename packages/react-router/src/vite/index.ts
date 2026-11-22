@@ -41,7 +41,7 @@ export interface AlxiaOptions {
 	 * The service worker, bundled into `build/client/service-worker.js` after
 	 * `react-router build`, with its precache list: a file relative to Vite's
 	 * root, or options (`file`, `contract`, `offline`, `precacheRoutes`,
-	 * `precacheAssets`, `minify`). By default `app/service-worker.ts` when it exists, and
+	 * `precacheAssets`, `precacheFiles`, `maxPrecacheBytes`, `minify`). By default `app/service-worker.ts` when it exists, and
 	 * nothing without it; `false` builds none. Needs Bun.
 	 */
 	readonly worker?: false | string | AlxiaWorkerOptions;

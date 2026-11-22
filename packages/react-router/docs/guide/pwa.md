@@ -251,9 +251,9 @@ export default defineConfig({
 | left out | `app/service-worker.ts`, when it exists |
 | a string | another file, relative to Vite's root; the build fails when it is not there |
 | `false` | no worker is built |
-| an object | `file` (as the string), `contract`, `offline`, `precacheRoutes`, `precacheAssets` and `minify`, as in `buildWorker`'s table below |
+| an object | `file` (as the string), `contract`, `offline`, `precacheRoutes`, `precacheAssets`, `precacheFiles`, `maxPrecacheBytes` and `minify`, as in `buildWorker`'s table below |
 
-To keep the first-visit download to the shell, precache only the client
+The default precaches the app shell only. To go lighter still, precache the client
 entry and the root route; the other routes' chunks are cached when visited:
 
 ```ts
@@ -387,8 +387,8 @@ export const precache = [
 ];
 ```
 
-`precacheList(manifest, routes?)` (`routes` is a `PrecacheRoutes`: `'all'` by default, `'root'`, a RegExp or a predicate over route ids) returns the manifest's own file first, then the
-entry's and every route's module, imports and CSS, each once, as
+`precacheList(manifest, routes?)` (`routes` is a `PrecacheRoutes`: `'shell'` by default, `'all'`, `'root'`, a RegExp or a predicate over route ids) returns the manifest's own file first, then the
+entry's and, by default, only the root route's CSS (every route's module, imports and CSS with `'all'`), each once, as
 `{ url, revision: null }`: a hashed name needs no revision. Only `/assets/`
 files named `name-<8 hash characters>.js` or `.css` are kept, so a sprite or
 an unhashed script is left out. `assetPrecache(files, include, base?)` adds

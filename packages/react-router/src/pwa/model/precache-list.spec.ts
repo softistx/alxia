@@ -90,7 +90,7 @@ describe('precacheList routes', () => {
 
 describe('precacheList', () => {
 	test("the manifest, the entry and every route's module, imports and CSS, once each", () => {
-		expect(precacheList(manifest)).toEqual(
+		expect(precacheList(manifest, 'all')).toEqual(
 			[
 				'/assets/manifest-1b32458e.js',
 				'/assets/entry.client-C6tFBwru.js',

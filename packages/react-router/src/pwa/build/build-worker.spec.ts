@@ -62,7 +62,7 @@ describe('buildWorker precache size', () => {
 	test('the default is the shell: fewer files than "all", and no directory', async () => {
 		const shell = await worker();
 		const all = await worker({ precacheRoutes: 'all' });
-		expect(shell.precache.length).toBeLessThanOrEqual(all.precache.length);
+		expect(shell.precache.length).toBeLessThan(all.precache.length);
 		expect(shell.precache.some(({ url }) => url.endsWith('/'))).toBe(false);
 	});
 
