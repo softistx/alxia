@@ -2,6 +2,12 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.84.0
+
+### Minor Changes
+
+- [#932](https://github.com/softistx/alxia/pull/932) [`1543355`](https://github.com/softistx/alxia/commit/154335583c5b15795cde931f28d3e4e307eeeea8) Thanks [@SteveGT96](https://github.com/SteveGT96)! - **Breaking (0.x minor):** the optional peer `@nxgt/graphql-client >=0.7.0 <0.9.0` is replaced by `@softistx/graphql-client ^0.9.0`, so 0.7 and 0.8 are no longer accepted. Consumers of `/subscription/react` install the new package (`bun add @softistx/graphql-client`, and remove `@nxgt/graphql-client`) and change their imports from `@nxgt/graphql-client` and `@nxgt/graphql-client/react` to `@softistx/graphql-client` and `@softistx/graphql-client/react`. The API is unchanged.
+
 ## 0.83.1
 
 ### Patch Changes
