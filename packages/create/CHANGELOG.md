@@ -2,6 +2,12 @@
 
 > Released as `@alxia/create` up to 0.8.5; `@softistx/alxia-create` from 0.9.0.
 
+## 0.9.3
+
+### Patch Changes
+
+- [#946](https://github.com/softistx/alxia/pull/946) [`41d3e1b`](https://github.com/softistx/alxia/commit/41d3e1bf6285a5a21cd3259715e558585e9a4cbf) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Accept `@softistx/graxia` 0.17: a new `graphql` project declares `@softistx/graxia` `^0.17.0` and `@softistx/graxia-graphiql` `^0.4.1`.
+
 ## 0.9.2
 
 ### Patch Changes
