@@ -15,7 +15,7 @@ bun add -d typescript
 bun add @softistx/graxia-envelop @envelop/depth-limit # install yourself to use Envelop plugins
 ```
 
-`@softistx/graxia` (`^0.16.0`), `@softistx/graxia-graphiql` (`^0.4.0`) and `graphql` (17.1 or later) are peers:
+`@softistx/graxia` (`^0.16.0 || ^0.17.0`), `@softistx/graxia-graphiql` (`^0.4.0`) and `graphql` (17.1 or later) are peers:
 the package declares no dependency. `@softistx/graxia-graphiql` serves the IDE and is
 required. CSRF protection is graxia's default (on): a `GET` needs one of the
 `x-graphql-csrf`, `graphql-require-preflight`, `apollo-require-preflight` or

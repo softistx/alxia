@@ -144,8 +144,8 @@
         "@softistx/alxia-graphql": "workspace:^",
         "@softistx/alxia-openapi": "workspace:^",
         "@softistx/alxia-react-router": "workspace:^",
-        "@softistx/graxia": "^0.16.0",
-        "@softistx/graxia-graphiql": "^0.4.0",
+        "@softistx/graxia": "^0.17.0",
+        "@softistx/graxia-graphiql": "^0.4.1",
         "@softistx/openapi-codegen": "0.13.0",
         "@types/bun": "^1.4.4",
         "dataloader": "^2.2.3",
@@ -216,9 +216,9 @@
         "@softistx/alxia": "workspace:^",
         "@softistx/alxia-logger": "workspace:^",
         "@softistx/alxia-telemetry": "workspace:^",
-        "@softistx/graxia": "^0.16.0",
-        "@softistx/graxia-envelop": "^0.2.1",
-        "@softistx/graxia-graphiql": "^0.4.0",
+        "@softistx/graxia": "^0.17.0",
+        "@softistx/graxia-envelop": "^0.2.2",
+        "@softistx/graxia-graphiql": "^0.4.1",
         "@softistx/telemetry": "^0.5.0",
         "@types/bun": "^1.4.4",
         "dataloader": "^2.2.3",
@@ -226,7 +226,7 @@
       },
       "peerDependencies": {
         "@softistx/alxia": "workspace:^",
-        "@softistx/graxia": "^0.16.0",
+        "@softistx/graxia": "^0.16.0 || ^0.17.0",
         "@softistx/graxia-graphiql": "^0.4.0",
         "graphql": "^17.1.0",
         "typescript": "^6.0.3 || ^7.0.0",
@@ -1020,11 +1020,11 @@
 
     "@softistx/graphql-client": ["@softistx/graphql-client@0.9.0", "", { "dependencies": { "@graphql-typed-document-node/core": "^3.2.0", "@nxgt/httpyz": "^0.5.0" }, "peerDependencies": { "@types/react": "^19.0.0", "graphql": "^16.11.0 || ^17.0.0", "react": "^19.0.0", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["@types/react", "react"] }, "sha512-wEOCpgzsfWmH9NU1WSKnx32BtnyBNfmJfRP6SbczJFjKoVvRBjHDCaZvnb0vvYbKprE5ocfIu349lVm8NVAGWg=="],
 
-    "@softistx/graxia": ["@softistx/graxia@0.16.0", "", { "peerDependencies": { "@softistx/telemetry": "^0.5.0", "graphql": "^17.1.0", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["@softistx/telemetry", "typescript"] }, "sha512-yGaEenbv4HzJiGgjCFqLM2aeeiJZ9nR/D2EDRfwFYedy2Ivzmcf9j5HUlCA7RvjXUEXm7gcaj5XfbxuxDwzEmg=="],
+    "@softistx/graxia": ["@softistx/graxia@0.17.0", "", { "peerDependencies": { "@softistx/telemetry": "^0.5.0", "graphql": "^17.1.0", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["@softistx/telemetry", "typescript"] }, "sha512-QwS0rU6MNnlHYlUS9y3jDN4tmYBAej4v95XhScy3Ec6LCP8U3HFZPhdefd2aVcBogOYzrXQau/IBZD6zoBbOGQ=="],
 
-    "@softistx/graxia-envelop": ["@softistx/graxia-envelop@0.2.1", "", { "peerDependencies": { "@envelop/core": "^5.6.1 || ^6.0.1", "@softistx/graxia": "^0.16.0", "graphql": "^17.1.0", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["typescript"] }, "sha512-+Iv98srQ0Pkdp5G2e56fde3pfm9XsdgcIS6fFZ1sRQFCdOlJmLjrBlL6TSzZGyTn9PDhktZPk+V5InDFKd4LXg=="],
+    "@softistx/graxia-envelop": ["@softistx/graxia-envelop@0.2.2", "", { "peerDependencies": { "@envelop/core": "^5.6.1 || ^6.0.1", "@softistx/graxia": "^0.17.0", "graphql": "^17.1.0", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["typescript"] }, "sha512-w3du9rozeiW840kOKyUfm9r6+zdQmkv6RkZuYh1bAam9q0FWI/TxrcamyA/JY0eQ6TzSbFXGL5PGT1OvxHoOyw=="],
 
-    "@softistx/graxia-graphiql": ["@softistx/graxia-graphiql@0.4.0", "", { "peerDependencies": { "@softistx/graxia": "^0.16.0", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["typescript"] }, "sha512-29eXjGuP5cElTO+BaGsbqgh8xZuEYUvYI0zTcgGIediUdNFJp0CFi2/3+09h+U5UOLA51mBlAdgd2mECADXfrQ=="],
+    "@softistx/graxia-graphiql": ["@softistx/graxia-graphiql@0.4.1", "", { "peerDependencies": { "@softistx/graxia": "^0.17.0", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["typescript"] }, "sha512-SdO+Ee5XPElg4njwPfbX7A2H+BF6/tiYxYTK3yFKZrChc2YwF67d6SkB7djtPhnifU9AWiIIdUhxZDJu6vv+Bg=="],
 
     "@softistx/i18n": ["@softistx/i18n@3.2.1", "", { "dependencies": { "@formatjs/icu-messageformat-parser": "^3.5.20", "intl-messageformat": "^12.1.2", "lodash": "^4.18.1" }, "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-J953DgsHW/yRPAMB4YnwU4HIVAejdrKnAPwC7BHLHWUAF2b+OARXycSAzfpGVm1ycV00qYxq6O8FFqkNcMbkxg=="],
 
