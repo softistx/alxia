@@ -1,5 +1,5 @@
 /**
- * The shape of an API's refusal, as `@nxgt/graphql-client`'s `ApiError`
+ * The shape of an API's refusal, as `@softistx/graphql-client`'s `ApiError`
  * carries it, declared structurally: `/errors` never imports the client, so
  * an app needs it only if it calls the API through it. `api-error.spec.ts`
  * holds the two in step.
@@ -65,7 +65,7 @@ export const isNamed = (error: unknown, name: string): error is Error =>
 	error instanceof Error && error.name === name;
 
 /**
- * Whether `error` is an `ApiError` of `@nxgt/graphql-client`, by the test
+ * Whether `error` is an `ApiError` of `@softistx/graphql-client`, by the test
  * that client's `isApiError` makes (an `Error` named `ApiError` with an
  * `errors` array), plus a numeric `status`, which `ApiErrorLike` promises.
  * It holds across two copies of the client.
@@ -180,14 +180,14 @@ export function valuesOf(
 		: extensions;
 }
 
-/** `@nxgt/graphql-client`'s `ApiStatusError`, as far as the failure reads it. */
+/** `@softistx/graphql-client`'s `ApiStatusError`, as far as the failure reads it. */
 export interface StatusErrorLike extends Error {
 	status: number;
 	statusText?: string | undefined;
 	body?: unknown;
 }
 
-/** `@nxgt/graphql-client`'s `ApiUnavailableError`, as far as the failure reads it. */
+/** `@softistx/graphql-client`'s `ApiUnavailableError`, as far as the failure reads it. */
 export interface UnavailableErrorLike extends Error {
 	reason: string;
 }

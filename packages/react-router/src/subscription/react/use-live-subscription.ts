@@ -1,5 +1,5 @@
-import type { GraphQLDocument } from '@nxgt/graphql-client';
-import { useSubscription } from '@nxgt/graphql-client/react';
+import type { GraphQLDocument } from '@softistx/graphql-client';
+import { useSubscription } from '@softistx/graphql-client/react';
 import { useEffect, useRef, useState } from 'react';
 import { createLiveController, type LiveStatus } from './controller';
 

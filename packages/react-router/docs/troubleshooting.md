@@ -7,6 +7,7 @@ a loader, a message React Router or the browser prints, or an error from
 
 **Thrown or printed**
 
+- [`GET https://registry.npmjs.org/@softistx/… - 401`, or `404` on a `@softistx` package](#get-httpsregistrynpmjsorgsoftistx---401-or-404-on-a-softistx-package)
 - [`docs/flows/…: <what is wrong with the front-matter>`](#docsflows-what-is-wrong-with-the-front-matter)
 - [`The returned state is not the one this sign-in sent.` and the other `OidcError` messages (`/oidc`)](#the-returned-state-is-not-the-one-this-sign-in-sent-and-the-other-oidcerror-messages-oidc)
 - [`capture file x.1440.light.webp is missing from docs/flows/captures/`](#capture-file-x1440lightwebp-is-missing-from-docsflowscaptures)
@@ -1955,7 +1956,7 @@ export const failed = (error: unknown) =>
 Logged as an error by `apiCallFailure`, and the loader gets a 503 `Response`
 with no body (the reason is in the log line).
 
-**Why:** `@nxgt/graphql-client` could not get an answer: `unreachable` is a
+**Why:** `@softistx/graphql-client` could not get an answer: `unreachable` is a
 refused connection or a DNS failure, `timeout` is a call past the deadline the
 app gave it, and `invalid-response` is an answer that is no GraphQL response
 (a 2xx with no `data`, garbled JSON). The log line's second argument is the
@@ -2252,6 +2253,25 @@ stepUpSteps({
 	onSignedOut: 'sign-in',
 });
 ```
+
+### `GET https://registry.npmjs.org/@softistx/… - 401`, or `404` on a `@softistx` package
+
+`bun add @softistx/alxia-react-router` (or any `@softistx` package) fails
+with a 401, or with `404 Not Found`, although the package exists.
+
+**Why:** the `@softistx` scope is restricted on npmjs: it is read with a
+token, and a request without one is answered as if the package did not exist.
+
+**Fix:** give Bun the token in `bunfig.toml`, from an environment variable
+(here `NPM_TOKEN`, any name works) rather than the file:
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://registry.npmjs.org", token = "$NPM_TOKEN" }
+```
+
+Export the variable before `bun install`; an unset one is simply omitted, so
+the install fails again with the same error.
 
 ### `docs/flows/…: <what is wrong with the front-matter>`
 

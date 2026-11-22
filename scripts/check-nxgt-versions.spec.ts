@@ -117,7 +117,9 @@ describe('read', () => {
 		// A stable subset: the create package's generator and a legacy @nxgt/*
 		// devDependency. A new devDependency must not break this spec.
 		expect(dirsOf('@softistx/openapi-codegen')).toContain('packages/create');
-		expect(dirsOf('@nxgt/graphql-client')).toContain('packages/react-router');
+		expect(dirsOf('@softistx/graphql-client')).toContain(
+			'packages/react-router',
+		);
 		for (const one of packages) {
 			// The workspace's own packages are never tracked.
 			expect(one.name).not.toStartWith('@softistx/alxia');

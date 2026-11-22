@@ -27,7 +27,7 @@ import is `react-router`, never `@softistx/alxia`, so a page can import it
 
 | export | what it is |
 | --- | --- |
-| `ApiErrorLike`, `isApiErrorLike(error)` | the shape of `@nxgt/graphql-client`'s `ApiError`, and the test for it |
+| `ApiErrorLike`, `isApiErrorLike(error)` | the shape of `@softistx/graphql-client`'s `ApiError`, and the test for it |
 | `isStaleVersion(error)` | whether `error` is an API's refusal of an out-of-date update: an `ApiErrorLike` with status 409 whose `code` ends with `.errors.stale-version`; false for any other value |
 | `ApiErrorEntryLike`, `ApiErrorExtensionsLike`, `ApiErrorParamsLike`, `ApiFieldErrorLike` | one error of the response, its `extensions`, their `params`, and one refused field |
 | `waitMinutes(extensions)` | the minutes of a throttle's wait: `minutes` (at least one), else `retryAfter` rounded up to minutes |
@@ -54,7 +54,7 @@ import is `react-router`, never `@softistx/alxia`, so a page can import it
 
 ## Recognising an API error
 
-The subpath does not depend on `@nxgt/graphql-client`. `isApiErrorLike` tests
+The subpath does not depend on `@softistx/graphql-client`. `isApiErrorLike` tests
 an `Error` named `ApiError` that has an `errors` array, like the client's
 `isApiError`, plus a numeric `status`, which `ApiErrorLike` promises. It holds
 when two copies of the client are installed.
@@ -956,7 +956,7 @@ throw, and logs it:
 | anything else | the same error | none |
 
 It recognises the client's errors by their `name`, never with `instanceof`, so
-it imports nothing from `@nxgt/graphql-client` and holds across two copies of
+it imports nothing from `@softistx/graphql-client` and holds across two copies of
 it. Pass `requestId` from the response (`requestIdOf(response)`), and the id
 rides on the `ApiError` and on the `Response`, where `routeError` reads it.
 `passedThrough` replaces the statuses that keep their own (401, 403 and 404),
@@ -969,11 +969,11 @@ throws never replaces the outcome: the error or `Response` is returned as if
 the line had been written.
 
 An app writes one `execute` that sends the call and ends in `apiCallFailure`.
-The example uses `@nxgt/graphql-client`; `operationName` reads a document
+The example uses `@softistx/graphql-client`; `operationName` reads a document
 structurally, so `graphql` is not imported by the subpath.
 
 ```ts
-import { createGraphQLClient } from '@nxgt/graphql-client';
+import { createGraphQLClient } from '@softistx/graphql-client';
 import {
 	apiCallFailure,
 	operationName,

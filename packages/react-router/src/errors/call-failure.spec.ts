@@ -3,7 +3,7 @@ import {
 	type ApiError,
 	ApiStatusError,
 	ApiUnavailableError,
-} from '@nxgt/graphql-client';
+} from '@softistx/graphql-client';
 import { parse } from 'graphql';
 import { refusal } from '../../test/errors/refusal';
 import { apiCallFailure, operationName } from './call-failure';
