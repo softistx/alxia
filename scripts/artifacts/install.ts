@@ -4,6 +4,9 @@ import type { Pkg } from './packages';
 import { onRegistry } from './registry';
 import { readTarball, type Tarball } from './tarball';
 
+/** The repository's bunfig.toml: its @softistx scope reads with the read token. */
+const REPO_BUNFIG = join(import.meta.dir, '..', '..', 'bunfig.toml');
+
 export type Packed = {
 	tarballs: Tarball[];
 	/** Each package's name to `file:<its tarball>`. */
@@ -82,6 +85,10 @@ export async function installAsConsumer(
 		join(workdir, 'package.json'),
 		`${JSON.stringify(probe, null, 2)}\n`,
 	);
+	// The probe sits outside the repository, so it does not see its bunfig.toml.
+	// Without that file, the restricted @softistx scope is read anonymously and
+	// its packages 404. A laptop hides this through ~/.bunfig.toml, but CI does not.
+	await Bun.write(join(workdir, 'bunfig.toml'), Bun.file(REPO_BUNFIG));
 
 	console.log('Installing them as a consumer would…');
 	const install = await $`bun install`.cwd(workdir).quiet().nothrow();
