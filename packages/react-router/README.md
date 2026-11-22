@@ -751,7 +751,7 @@ With `app/service-worker.ts` in the app, `react-router build` writes
 client build, with the precache list written in, and there is no script to
 add. It needs Bun (`bun --bun react-router build`, or a `bunfig.toml` with
 `[run] bun = true`). `alxia({ worker: 'app/pwa/worker.ts' })` names another file
-and `alxia({ worker: false })` builds none.
+and `alxia({ worker: false })` builds none. `alxia({ worker: { precacheRoutes: 'root' } })` precaches only the client entry and the root route, leaving the other routes' code to be cached when visited (`"all"` by default; a `RegExp` or `(routeId) => boolean` adds routes).
 
 The worker bundles Workbox, whose six packages are optional peers:
 

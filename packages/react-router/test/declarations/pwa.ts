@@ -23,6 +23,7 @@ import {
 } from '@softistx/alxia-react-router/pwa/react';
 import { noCache } from '@softistx/alxia-react-router/pwa/server';
 import {
+	injectedPrecache,
 	startWorker,
 	type WorkerOptions,
 } from '@softistx/alxia-react-router/pwa/worker';
@@ -78,3 +79,5 @@ export const start = () => startWorker(worker);
 // The /pwa/build function: its result type is named from /pwa/build.
 export const built = () =>
 	buildWorker({ file: 'app/service-worker.ts', precacheAssets: /x/ });
+
+export const injected = injectedPrecache();

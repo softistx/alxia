@@ -5,5 +5,6 @@
  * `routing`, `strategies`, optional peers) are its only package imports.
  */
 
+export { injectedPrecache } from './injected';
 export type { ExpirationOptions, WorkerOptions } from './plan';
 export { startWorker } from './start-worker';

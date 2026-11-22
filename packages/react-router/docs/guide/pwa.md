@@ -123,6 +123,8 @@ network; `clientsClaim()` makes a first install control the open pages at
 once; an update waits until the page posts `SKIP_WAITING`; and on `activate`
 the caches the contract no longer owns (`obsoleteCaches`) are deleted.
 
+`injectedPrecache()` (from `/pwa/worker`) returns the list the build wrote in, or `undefined`: an app can filter it and pass the result as `precache`.
+
 The precache list is the `precache` option, or else
 `globalThis.__ALXIA_PRECACHE__`, which the build writes into the bundle (a
 worker bundled some other way passes `precache`, or defines that global in its
@@ -249,7 +251,7 @@ export default defineConfig({
 | left out | `app/service-worker.ts`, when it exists |
 | a string | another file, relative to Vite's root; the build fails when it is not there |
 | `false` | no worker is built |
-| an object | `file` (as the string), `contract`, `offline`, `precacheAssets` and `minify`, as in `buildWorker`'s table below |
+| an object | `file` (as the string), `contract`, `offline`, `precacheRoutes`, `precacheAssets` and `minify`, as in `buildWorker`'s table below |
 
 The object form takes the options of [`buildWorker`](#with-buildworker), but
 `root` and `client`, which the plugin knows. Its `contract` must be the same
@@ -299,7 +301,7 @@ console.log(
 
 Run it as `bun scripts/build-worker.ts` after `react-router build`. The list is
 the offline page, revisioned by its content (a changed page installs a new
-worker), then every route's code, then the `precacheAssets` files. A new build
+worker), then the routes' code (every route by default, see `precacheRoutes`), then the `precacheAssets` files. A new build
 changes the list, so the worker's bytes, so the browser installs it.
 
 | option | default | |
@@ -309,6 +311,7 @@ changes the list, so the worker's bytes, so the browser installs it.
 | `client` | `build/client` | the client build, relative to `root` |
 | `contract` | `SERVICE_WORKER_URL`, `OFFLINE_URL` | `{ serviceWorkerUrl, offlineUrl }`: where the worker is written and which offline page is precached. Pass the same object `startWorker` gets (the app's contract), or the build and the worker can disagree |
 | `offline` | `true` | precache the offline page, which must exist in the client build ([`public/offline.html`](#the-offline-page)) |
+| `precacheRoutes` | `"all"` | which routes' code is precached: `"all"`, `"root"` (the client entry and the `root` route, with their imports and CSS, the manifest, the offline page and `precacheAssets`), or a `RegExp` or `(routeId) => boolean` over the route ids (`routes/items`), which adds the matching routes to the entry and `root`, always kept. The other routes' chunks are cached when first visited, so an app with many routes keeps a short first-visit download. A navigation offline to a route not precached and never visited shows the offline page |
 | `precacheAssets` | none | a regex over the names in `build/client/assets`, such as fonts; `fontPrecachePattern(['inter-latin', …])` from `/pwa` builds the font one |
 | `minify` | `true` | |
 
@@ -318,7 +321,7 @@ Its errors are in [the troubleshooting page](../troubleshooting.md#buildworker-e
 
 ### The parts
 
-A worker precaches the code of every route, so a client navigation offline to
+By default a worker precaches the code of every route (`precacheRoutes: "all"`), so a client navigation offline to
 a route never visited still finds its modules. Set
 `routeDiscovery: { mode: 'initial' }` in `react-router.config.ts` as well,
 or the navigation asks `/__manifest` for the route and shows the offline page
