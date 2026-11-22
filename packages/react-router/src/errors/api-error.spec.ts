@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { ApiError } from '@nxgt/graphql-client';
+import { ApiError } from '@softistx/graphql-client';
 import {
 	type ApiErrorLike,
 	attemptsLeftOf,
@@ -21,7 +21,7 @@ const refusal = new ApiError(
 );
 
 describe('ApiErrorLike', () => {
-	test('is what @nxgt/graphql-client builds: the assignment is the type check', () => {
+	test('is what @softistx/graphql-client builds: the assignment is the type check', () => {
 		const like: ApiErrorLike = refusal;
 		expect(like.code).toBe('todos.errors.title-taken');
 		expect(like.status).toBe(409);

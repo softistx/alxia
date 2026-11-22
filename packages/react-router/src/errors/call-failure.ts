@@ -34,7 +34,7 @@ export interface CallFailureOptions {
  * `requestId` and on a `Response` as `x-request-id`, where `routeError` reads
  * it.
  *
- * It recognises `@nxgt/graphql-client`'s errors by their `name`, never with
+ * It recognises `@softistx/graphql-client`'s errors by their `name`, never with
  * `instanceof`, so it needs no import of the client and holds across two
  * copies of it.
  */

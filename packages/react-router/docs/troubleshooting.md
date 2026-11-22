@@ -1955,7 +1955,7 @@ export const failed = (error: unknown) =>
 Logged as an error by `apiCallFailure`, and the loader gets a 503 `Response`
 with no body (the reason is in the log line).
 
-**Why:** `@nxgt/graphql-client` could not get an answer: `unreachable` is a
+**Why:** `@softistx/graphql-client` could not get an answer: `unreachable` is a
 refused connection or a DNS failure, `timeout` is a call past the deadline the
 app gave it, and `invalid-response` is an answer that is no GraphQL response
 (a 2xx with no `data`, garbled JSON). The log line's second argument is the

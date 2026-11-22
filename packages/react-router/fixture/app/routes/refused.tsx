@@ -12,7 +12,7 @@ const apiErrors = createApiErrors<'en'>({
 	unavailable: () => 'Unavailable',
 });
 
-/** An API's refusal, in the shape `@nxgt/graphql-client`'s `ApiError` has. */
+/** An API's refusal, in the shape `@softistx/graphql-client`'s `ApiError` has. */
 function refusal(status: number) {
 	return Object.assign(new Error('Nothing here'), {
 		name: 'ApiError',

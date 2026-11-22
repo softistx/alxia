@@ -381,13 +381,13 @@
         "alxia-react-router": "./dist/cli/index.js",
       },
       "devDependencies": {
-        "@nxgt/graphql-client": "^0.8.0",
         "@react-router/dev": "^8.5.0",
         "@softistx/alxia": "workspace:^",
         "@softistx/alxia-compress": "workspace:^",
         "@softistx/alxia-openapi": "workspace:^",
         "@softistx/alxia-proxy": "workspace:^",
         "@softistx/alxia-secure-headers": "workspace:^",
+        "@softistx/graphql-client": "^0.9.0",
         "@softistx/janus": "^0.80.0",
         "@types/bun": "^1.4.4",
         "@types/react": "^19.3.0",
@@ -411,9 +411,9 @@
         "zod": "^4.2.0",
       },
       "peerDependencies": {
-        "@nxgt/graphql-client": ">=0.7.0 <0.9.0",
         "@softistx/alxia": "workspace:^",
         "@softistx/alxia-proxy": "workspace:^",
+        "@softistx/graphql-client": "^0.9.0",
         "isbot": "^5.0.0",
         "jose": "^6.0.0",
         "react": "^19.0.0",
@@ -430,8 +430,8 @@
         "workbox-strategies": "^7.0.0",
       },
       "optionalPeers": [
-        "@nxgt/graphql-client",
         "@softistx/alxia-proxy",
+        "@softistx/graphql-client",
         "isbot",
         "jose",
         "react",
@@ -850,8 +850,6 @@
 
     "@nodelib/fs.walk": ["@nodelib/fs.walk@1.2.8", "", { "dependencies": { "@nodelib/fs.scandir": "2.1.5", "fastq": "^1.6.0" } }, "sha512-oGB+UxlgWcgQkgwo8GcEGwemoTFt3FIO9ababBmaGwXIoBKZ+GTy0pP185beGg7Llih/NSHSV2XAs1lnznocSg=="],
 
-    "@nxgt/graphql-client": ["@nxgt/graphql-client@0.8.0", "", { "dependencies": { "@graphql-typed-document-node/core": "^3.2.0", "@nxgt/httpyz": "^0.5.0" }, "peerDependencies": { "@types/react": "^19.0.0", "graphql": "^16.11.0 || ^17.0.0", "react": "^19.0.0", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["@types/react", "react"] }, "sha512-QXu2aP5z3QXVr/DmBHKP5dN2xhooo8+bsMQ/53VQ92nTobGyLhvwODaPlIota+PjqJvDX8Ik/eSW8CzDQFR3FA=="],
-
     "@nxgt/httpyz": ["@nxgt/httpyz@0.5.0", "", { "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-mEJofa6wB3s9FAPFlKO5FxHMIuZLTEIg3KafWMc7TDOBxy1LWKZiXI5O5LH7ISxgsCYoFekJlZe0fxlrPgQx8g=="],
 
     "@nxgt/openapi-httpyz": ["@nxgt/openapi-httpyz@0.3.3", "", { "peerDependencies": { "@nxgt/httpyz": "^0.5.0", "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-VzMGAXIf/uUpYPZhgfrKE+L0qyQrNA9aGAeUTYDdlVhiMa6I1La3sTuv6/f7mzsIN3wxdxk+I79Oh26YD+0A/A=="],
@@ -1019,6 +1017,8 @@
     "@softistx/alxia-zod": ["@softistx/alxia-zod@workspace:packages/zod"],
 
     "@softistx/di": ["@softistx/di@0.3.1", "", { "peerDependencies": { "typescript": "^6.0.3" } }, "sha512-JmtHWJMUZ+4nhmCsGdLm+3M41Bgbs7TRdXlkYZRz5lUHxjRH5xZW3+9n1RRO9HuH8YyCiRbI57CcEDfApUZ5+w=="],
+
+    "@softistx/graphql-client": ["@softistx/graphql-client@0.9.0", "", { "dependencies": { "@graphql-typed-document-node/core": "^3.2.0", "@nxgt/httpyz": "^0.5.0" }, "peerDependencies": { "@types/react": "^19.0.0", "graphql": "^16.11.0 || ^17.0.0", "react": "^19.0.0", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["@types/react", "react"] }, "sha512-wEOCpgzsfWmH9NU1WSKnx32BtnyBNfmJfRP6SbczJFjKoVvRBjHDCaZvnb0vvYbKprE5ocfIu349lVm8NVAGWg=="],
 
     "@softistx/graxia": ["@softistx/graxia@0.15.0", "", { "peerDependencies": { "@softistx/telemetry": "^0.5.0", "graphql": "^17.1.0", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["@softistx/telemetry", "typescript"] }, "sha512-qcQgoydTyabEMtQ13d/yJpzEWuBVMGPnWbFVt6AFDyB4P1lIqlKOO+E7iPhwWg262FCL5me9Xmm0HmA3DKi+ug=="],
 

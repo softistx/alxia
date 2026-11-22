@@ -3,7 +3,7 @@
  * subscription kept alive in the browser (reconnect with a growing wait,
  * end classification, version dedupe, a debounced revalidate), and the pure
  * rules behind it. It pairs with `createSubscriptionProxy` from
- * `@softistx/alxia-react-router/subscription`. `react` and `@nxgt/graphql-client` are
+ * `@softistx/alxia-react-router/subscription`. `react` and `@softistx/graphql-client` are
  * its only imports.
  */
 export { BACKOFF_MAX_MS, BACKOFF_MIN_MS, backoffDelay } from './backoff';

@@ -1,9 +1,9 @@
-import { ApiError } from '@nxgt/graphql-client';
+import { ApiError } from '@softistx/graphql-client';
 import { createApiErrors, createApiMessages } from '../../src/errors';
 import { CATALOGUE } from './catalogue';
 import { format, type Lang } from './format';
 
-/** A real `ApiError`, as `@nxgt/graphql-client` builds one from a response's `errors`. */
+/** A real `ApiError`, as `@softistx/graphql-client` builds one from a response's `errors`. */
 export function refusal(
 	code: string | undefined,
 	message: string,
