@@ -26,7 +26,7 @@ bun add graphql@^17.1.0
 
 | Before | After |
 | --- | --- |
-| `graphql-yoga` | `@softistx/graxia` `^0.16.0` (0.10 sets the HTTP status from errors again) |
+| `graphql-yoga` | `@softistx/graxia` `^0.16.0 \|\| ^0.17.0` (0.10 sets the HTTP status from errors again) |
 | `graphql-ws` (for `ws`) | nothing: graxia speaks `graphql-transport-ws` |
 | bundled GraphiQL of Yoga | `@softistx/graxia-graphiql` `^0.4.0` (required) |
 | Envelop plugins | not a peer: install `@softistx/graxia-envelop` yourself to use Envelop plugins |
