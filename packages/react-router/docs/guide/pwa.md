@@ -253,6 +253,31 @@ export default defineConfig({
 | `false` | no worker is built |
 | an object | `file` (as the string), `contract`, `offline`, `precacheRoutes`, `precacheAssets` and `minify`, as in `buildWorker`'s table below |
 
+To keep the first-visit download to the shell, precache only the client
+entry and the root route; the other routes' chunks are cached when visited:
+
+```ts
+// vite.config.ts
+import { alxia } from '@softistx/alxia-react-router/vite';
+import { reactRouter } from '@react-router/dev/vite';
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+	plugins: [reactRouter(), alxia({ worker: { precacheRoutes: 'root' } })],
+});
+```
+
+`startWorker` can also filter the list the build wrote in:
+
+```ts
+// app/service-worker.ts
+import { injectedPrecache, startWorker } from '@softistx/alxia-react-router/pwa/worker';
+
+startWorker({
+	precache: (injectedPrecache() ?? []).filter(({ url }) => !url.endsWith('.css')),
+});
+```
+
 The object form takes the options of [`buildWorker`](#with-buildworker), but
 `root` and `client`, which the plugin knows. Its `contract` must be the same
 object `startWorker` gets: the build reads the worker's URL and the offline
