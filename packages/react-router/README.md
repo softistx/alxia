@@ -38,6 +38,18 @@ own app, and make four changes.
 bun add @softistx/alxia @softistx/alxia-react-router
 ```
 
+The `@softistx` scope is restricted on npmjs and is read with a token. Point
+Bun at it in `bunfig.toml`, with the token in an environment variable (here
+`NPM_TOKEN`):
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://registry.npmjs.org", token = "$NPM_TOKEN" }
+```
+
+A 401 or 404 on install means the token is missing
+([troubleshooting](docs/troubleshooting.md#get-httpsregistrynpmjsorgsoftistx---401-or-404-on-a-softistx-package)).
+
 **2. Add the plugin** to `vite.config.ts`. It can go anywhere in `plugins`:
 
 ```diff
@@ -97,7 +109,7 @@ client's files and the app's middlewares. So does React Router's prerendering.
 optional peer, for `/vite`; `react` 19 is an optional peer, for `/pwa/react`, `/fetcher`, `/lists`, `/navigation` and `/oauth/react`; `jose` 6 is an optional peer, for `/oidc`. The six `workbox-*`
 packages (`workbox-core`, `workbox-expiration`, `workbox-navigation-preload`,
 `workbox-precaching`, `workbox-routing`, `workbox-strategies`) are optional
-peers too, for `/pwa/worker` (the [PWA section](#installable-and-offline-pwa) has the install line). `@softistx/alxia-proxy` is an optional peer, for `/mcp` (`bun add @softistx/alxia-proxy`); `/mcp` also reads `@softistx/alxia`'s `MCP_RELAY_PATHS`. `react-hook-form` (7.55 or later) is an optional peer: `SectionForm`, the form `useSectionSave` and `useRowSave` take from `/fetcher`, is the shape of its `useForm()` result. `/errors` imports `react-router`, a required peer that is already installed. The package declares no dependency.
+peers too, for `/pwa/worker` (the [PWA section](#installable-and-offline-pwa) has the install line). `@softistx/alxia-proxy` is an optional peer, for `/mcp` (`bun add @softistx/alxia-proxy`); `/mcp` also reads `@softistx/alxia`'s `MCP_RELAY_PATHS`. `react-hook-form` (7.55 or later) is an optional peer: `SectionForm`, the form `useSectionSave` and `useRowSave` take from `/fetcher`, is the shape of its `useForm()` result. `@softistx/graphql-client` (`^0.9.0`) is an optional peer, for `/subscription/react` (`bun add @softistx/graphql-client`). `/errors` imports `react-router`, a required peer that is already installed. The package declares no dependency.
 
 Its `typescript` peer is 6 or 7. The template's TypeScript 5.9 typechecks,
 but `bun add` warns about it; `bun add -d typescript@^6` silences the
