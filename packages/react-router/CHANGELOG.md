@@ -2,6 +2,12 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.86.0
+
+### Minor Changes
+
+- [#942](https://github.com/softistx/alxia/pull/942) [`92e54bf`](https://github.com/softistx/alxia/commit/92e54bfe1e5022fc5a8549225903c06feccc8968) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The service worker precaches the app shell by default (`precacheRoutes: 'shell'`: the manifest, the client entry and the root stylesheets, plus the offline page and your fonts), not every route's code. A real app precached about 390 files (about 10 MB) and its worker stayed "installing" for 15 to 30 seconds; route chunks are now cached the first time they load. Pass `precacheRoutes: 'all'` to keep the old list. New: `maxPrecacheBytes` (4 MiB by default) fails the build past a cap, `precacheFiles` precaches files such as the manifest icons, and a directory such as `/assets/icons/` is never listed.
+
 ## 0.85.0
 
 ### Minor Changes
