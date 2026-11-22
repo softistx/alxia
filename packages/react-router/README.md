@@ -1824,6 +1824,7 @@ From `@softistx/alxia-react-router/pwa/worker` (the six `workbox-*` packages, op
 | --- | --- |
 | `startWorker(options)` | the worker's strategies: the precache route, `NetworkOnly` for a page load with the precached offline page as its fallback, `CacheFirst` for hashed bundles, `StaleWhileRevalidate` for other static files (both storing only what `isStorable` accepts), the obsolete caches swept on `activate`, and `SKIP_WAITING` applied |
 | `WorkerOptions` | `contract` (required), `caching`, `assets`, `static`, `navigationPreload`, `precache` |
+| `injectedPrecache()` | the precache list the build wrote into the worker, or `undefined`; filter it and pass the result as `WorkerOptions.precache` |
 | `ExpirationOptions` | `{ maxEntries?, maxAgeSeconds? }` |
 
 From `@softistx/alxia-react-router/pwa/build` (Bun; Node's built-ins its only imports):
@@ -1831,7 +1832,7 @@ From `@softistx/alxia-react-router/pwa/build` (Bun; Node's built-ins its only im
 | export | |
 | --- | --- |
 | `buildWorker(options)` | bundles the worker into `build/client/service-worker.js` with its precache list (the offline page by its content, every route's code, `precacheAssets`), after `react-router build` |
-| `BuildWorkerOptions` | `file` (required), `root`, `client`, `contract`, `offline`, `precacheAssets`, `minify` |
+| `BuildWorkerOptions` | `file` (required), `root`, `client`, `contract`, `offline`, `precacheRoutes`, `precacheAssets`, `minify` |
 | `WorkerBuild` | `{ file, precache, precacheBytes, bytes }` |
 
 From `@softistx/alxia-react-router/errors` (`react-router` is its only package import, and never `@softistx/alxia`):
