@@ -883,11 +883,11 @@ subscribe: () => boundedStream(source, { idleMs: 90_000, totalMs: 600_000, check
 other than the one installed, or the install holds two copies of core.
 
 **Why:** each `@softistx/graxia-graphiql` release peers on exactly one core minor
-(0.3.0 on core 0.15; under the former `@graxia/*` names, 0.2.4 on core 0.10 up
+(0.4.0 on core 0.16; under the former `@graxia/*` names, 0.2.4 on core 0.10 up
 to 0.2.8 on 0.14).
 
 **Fix:** install the graphiql that matches your core, for example
-`bun add @softistx/graxia-graphiql@^0.3.0` with `@softistx/graxia` 0.15.
+`bun add @softistx/graxia-graphiql@^0.4.0` with `@softistx/graxia` 0.15.
 
 ### The IDE page is blank
 
