@@ -2,6 +2,12 @@
 
 > Released as `@alxia/graphql` up to 0.18.5; `@softistx/alxia-graphql` from 0.19.0.
 
+## 0.20.0
+
+### Minor Changes
+
+- [#944](https://github.com/softistx/alxia/pull/944) [`0f005d6`](https://github.com/softistx/alxia/commit/0f005d6c4af6630916a15585efc9fcdfbd11b08e) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Move to `@softistx/graxia` 0.16 and `@softistx/graxia-graphiql` 0.4: the peer ranges are now `^0.16.0` and `^0.4.0` (each graphiql release peers on one core minor), and the `@softistx/graxia-envelop` devDependency is `^0.2.1`. The migration guide and the troubleshooting page name the new pair.
+
 ## 0.19.0
 
 ### Minor Changes

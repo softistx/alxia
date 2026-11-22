@@ -2,6 +2,12 @@
 
 > Released as `@alxia/create` up to 0.8.5; `@softistx/alxia-create` from 0.9.0.
 
+## 0.9.2
+
+### Patch Changes
+
+- [#944](https://github.com/softistx/alxia/pull/944) [`0f005d6`](https://github.com/softistx/alxia/commit/0f005d6c4af6630916a15585efc9fcdfbd11b08e) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The `graphql` template uses `@softistx/graxia` `^0.16.0` and `@softistx/graxia-graphiql` `^0.4.0`, and the scaffold's peer ranges follow.
+
 ## 0.9.1
 
 ### Patch Changes
