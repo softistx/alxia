@@ -44,7 +44,7 @@ describe('revisionOf', () => {
 describe('workerPrecache', () => {
 	const offline = { url: '/offline.html', revision: 'r' };
 
-	test('lists the offline page, the routes code, then the included assets', () => {
+	test('lists the offline page, the shell code (no route chunk), then the included assets', () => {
 		const list = workerPrecache({
 			manifestSource,
 			assetFiles: ['font-b-aaaaaaaa.woff2', 'font-a-aaaaaaaa.woff2', 'x.js'],
@@ -56,12 +56,29 @@ describe('workerPrecache', () => {
 			'/assets/manifest-abcd1234.js',
 			'/assets/entry-aaaaaaaa.js',
 			'/assets/chunk-bbbbbbbb.js',
-			'/assets/home-cccccccc.js',
-			'/assets/home-dddddddd.css',
 			'/assets/font-a-aaaaaaaa.woff2',
 			'/assets/font-b-aaaaaaaa.woff2',
 		]);
 		expect(list[0]).toEqual(offline);
+	});
+
+	test("routes: 'all' lists every route's code", () => {
+		const urls = workerPrecache({
+			manifestSource,
+			assetFiles: [],
+			routes: 'all',
+		}).map(({ url }) => url);
+		expect(urls).toContain('/assets/home-cccccccc.js');
+		expect(urls).toContain('/assets/home-dddddddd.css');
+	});
+
+	test('never lists a directory', () => {
+		const list = workerPrecache({
+			manifestSource,
+			assetFiles: [],
+			files: [{ url: '/assets/icons/', revision: 'r' }],
+		});
+		expect(list.some(({ url }) => url.endsWith('/'))).toBe(false);
 	});
 
 	test('has no offline page when none is given', () => {

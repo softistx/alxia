@@ -326,7 +326,7 @@ console.log(
 
 Run it as `bun scripts/build-worker.ts` after `react-router build`. The list is
 the offline page, revisioned by its content (a changed page installs a new
-worker), then the routes' code (every route by default, see `precacheRoutes`), then the `precacheAssets` files. A new build
+worker), then the app shell's code (see `precacheRoutes`), the `precacheFiles` and the `precacheAssets` files. A new build
 changes the list, so the worker's bytes, so the browser installs it.
 
 | option | default | |
@@ -336,7 +336,9 @@ changes the list, so the worker's bytes, so the browser installs it.
 | `client` | `build/client` | the client build, relative to `root` |
 | `contract` | `SERVICE_WORKER_URL`, `OFFLINE_URL` | `{ serviceWorkerUrl, offlineUrl }`: where the worker is written and which offline page is precached. Pass the same object `startWorker` gets (the app's contract), or the build and the worker can disagree |
 | `offline` | `true` | precache the offline page, which must exist in the client build ([`public/offline.html`](#the-offline-page)) |
-| `precacheRoutes` | `"all"` | which routes' code is precached: `"all"`, `"root"` (the client entry and the `root` route, with their imports and CSS, the manifest, the offline page and `precacheAssets`), or a `RegExp` or `(routeId) => boolean` over the route ids (`routes/items`), which adds the matching routes to the entry and `root`, always kept. The other routes' chunks are cached when first visited, so an app with many routes keeps a short first-visit download. A navigation offline to a route not precached and never visited shows the offline page |
+| `precacheRoutes` | `"shell"` | which routes' code is precached: `"shell"` (the manifest, the client entry with its imports and CSS, and the `root` route's CSS: about 0.7 MB of code beside the CSS and fonts), `"all"` (every route: about 10 MB for a real app, and a worker still installing 15 to 30 seconds), `"root"` (the client entry and the `root` route, with their imports and CSS, the manifest, the offline page and `precacheAssets`), or a `RegExp` or `(routeId) => boolean` over the route ids (`routes/items`), which adds the matching routes to the entry and `root`, always kept. The other routes' chunks are cached when first visited, so an app with many routes keeps a short first-visit download. A navigation offline to a route not precached and never visited shows the offline page |
+| `precacheFiles` | none | other files of the client build to precache, root-relative (`['/pwa-192x192.png']`), revisioned by their content; a missing one fails the build |
+| `maxPrecacheBytes` | 4 MiB | the build fails when the precache weighs more, before compression |
 | `precacheAssets` | none | a regex over the names in `build/client/assets`, such as fonts; `fontPrecachePattern(['inter-latin', …])` from `/pwa` builds the font one |
 | `minify` | `true` | |
 
@@ -346,8 +348,7 @@ Its errors are in [the troubleshooting page](../troubleshooting.md#buildworker-e
 
 ### The parts
 
-By default a worker precaches the code of every route (`precacheRoutes: "all"`), so a client navigation offline to
-a route never visited still finds its modules. Set
+By default a worker precaches the app shell only; a route's code is cached the first time it loads. To open a route never visited while offline, pass `precacheRoutes: "all"` (a heavy precache) and set
 `routeDiscovery: { mode: 'initial' }` in `react-router.config.ts` as well,
 or the navigation asks `/__manifest` for the route and shows the offline page
 ([more](../troubleshooting.md#offline-a-client-navigation-to-a-route-never-visited-shows-the-offline-page)):

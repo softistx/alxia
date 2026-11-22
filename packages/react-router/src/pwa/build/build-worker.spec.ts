@@ -37,7 +37,7 @@ afterAll(() => rm(dir, { recursive: true, force: true }));
 
 describe('buildWorker precacheRoutes', () => {
 	test('"root" precaches fewer files than the default, and keeps the offline page and the entry', async () => {
-		const all = await worker();
+		const all = await worker({ precacheRoutes: 'all' });
 		const root = await worker({ precacheRoutes: 'root' });
 		expect(root.precache.length).toBeLessThan(all.precache.length);
 		expect(root.precache[0]?.url).toBe('/offline.html');
@@ -58,6 +58,31 @@ describe('buildWorker precacheRoutes', () => {
 	});
 });
 
+describe('buildWorker precache size', () => {
+	test('the default is the shell: fewer files than "all", and no directory', async () => {
+		const shell = await worker();
+		const all = await worker({ precacheRoutes: 'all' });
+		expect(shell.precache.length).toBeLessThanOrEqual(all.precache.length);
+		expect(shell.precache.some(({ url }) => url.endsWith('/'))).toBe(false);
+	});
+
+	test('precacheFiles are revisioned by content; a missing one is named', async () => {
+		await writeFile(join(client, 'pwa-192x192.png'), 'png');
+		const built = await worker({ precacheFiles: ['/pwa-192x192.png'] });
+		const icon = built.precache.find(({ url }) => url === '/pwa-192x192.png');
+		expect(icon?.revision).toMatch(/^[0-9a-f]{16}$/);
+		await expect(worker({ precacheFiles: ['/nope.png'] })).rejects.toThrow(
+			'precacheFiles names /nope.png, which does not exist',
+		);
+	});
+
+	test('fails past maxPrecacheBytes, naming the size and the cap', async () => {
+		await expect(worker({ maxPrecacheBytes: 10 })).rejects.toThrow(
+			'past the 0.00 MB cap',
+		);
+	});
+});
+
 describe('buildWorker', () => {
 	test('writes service-worker.js with the offline page first, revisioned', async () => {
 		const built = await worker();
@@ -68,7 +93,7 @@ describe('buildWorker', () => {
 		expect(await Bun.file(built.file).exists()).toBe(true);
 	});
 
-	test("carries every route's code, no page-side code, and stays within budget", async () => {
+	test('carries the shell code, no page-side code, and stays within budget', async () => {
 		const built = await worker();
 		const code = await Bun.file(built.file).text();
 		const files = await readdir(join(client, 'assets'));

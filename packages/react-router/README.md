@@ -751,7 +751,7 @@ With `app/service-worker.ts` in the app, `react-router build` writes
 client build, with the precache list written in, and there is no script to
 add. It needs Bun (`bun --bun react-router build`, or a `bunfig.toml` with
 `[run] bun = true`). `alxia({ worker: 'app/pwa/worker.ts' })` names another file
-and `alxia({ worker: false })` builds none. `alxia({ worker: { precacheRoutes: 'root' } })` (e.g. `plugins: [reactRouter(), alxia({ worker: { precacheRoutes: 'root' } })]`) precaches only the client entry and the root route, leaving the other routes' code to be cached when visited (`"all"` by default; a `RegExp` or `(routeId) => boolean` adds routes).
+and `alxia({ worker: false })` builds none. `alxia({ worker: { precacheRoutes: 'root' } })` (e.g. `plugins: [reactRouter(), alxia({ worker: { precacheRoutes: 'root' } })]`) precaches only the client entry and the root route, leaving the other routes' code to be cached when visited (`"shell"`, the entry and the root CSS, by default; `"all"` is about 10 MB for a real app; a `RegExp` or `(routeId) => boolean` adds routes).
 
 The worker bundles Workbox, whose six packages are optional peers:
 
@@ -1781,7 +1781,7 @@ From `@softistx/alxia-react-router/pwa`:
 | `Caching`, `RequestFacts`, `CachingOptions` | its types |
 | `isStorable(response)` | whether a response may be stored: a full, same-origin, `public` 200 of a script, style, font or image, not varying on who asks |
 | `parseBrowserManifest(source)` | React Router's browser manifest, read from `build/client/assets/manifest-*.js` |
-| `precacheList(manifest, routes?)` | the hashed scripts and stylesheets the routes need (every route, or the `routes` kept: `'root'`, a RegExp or a predicate over route ids), as Workbox precache entries |
+| `precacheList(manifest, routes?)` | the hashed scripts and stylesheets the routes need (the app shell by default, or the `routes` kept: `'all'`, `'root'`, a RegExp or a predicate over route ids), as Workbox precache entries |
 | `assetPrecache(files, include, base?)` | the entries of the files in `build/client/assets` that a regex of yours matches, such as fonts |
 | `BrowserManifest`, `PrecacheEntry`, `PrecacheRoutes` | their types |
 | `fontPrecachePattern(families)` | the `precacheAssets` regex for `<family>-<8 hash chars>.woff2` files, from the file-name stems you keep offline (`['inter-latin', 'display-latin-wght-normal']`); a stem matches whole, regex characters are escaped, throws on an empty list |
@@ -1831,8 +1831,8 @@ From `@softistx/alxia-react-router/pwa/build` (Bun; Node's built-ins its only im
 
 | export | |
 | --- | --- |
-| `buildWorker(options)` | bundles the worker into `build/client/service-worker.js` with its precache list (the offline page by its content, every route's code, `precacheAssets`), after `react-router build` |
-| `BuildWorkerOptions` | `file` (required), `root`, `client`, `contract`, `offline`, `precacheRoutes`, `precacheAssets`, `minify` |
+| `buildWorker(options)` | bundles the worker into `build/client/service-worker.js` with its precache list (the offline page by its content, the app shell's code, `precacheFiles`, `precacheAssets`; 4 MiB cap), after `react-router build` |
+| `BuildWorkerOptions` | `file` (required), `root`, `client`, `contract`, `offline`, `precacheRoutes`, `precacheFiles`, `maxPrecacheBytes`, `precacheAssets`, `minify` |
 | `WorkerBuild` | `{ file, precache, precacheBytes, bytes }` |
 
 From `@softistx/alxia-react-router/errors` (`react-router` is its only package import, and never `@softistx/alxia`):

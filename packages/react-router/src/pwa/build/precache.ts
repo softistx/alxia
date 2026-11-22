@@ -26,7 +26,7 @@ export function revisionOf(bytes: Uint8Array): string {
 
 /**
  * The worker's precache list: the offline page (revisioned by its content),
- * the routes' code (`routes`: all by default), then the asset files `include` matches. Each URL once,
+ * the app shell (`routes`: the shell by default), `files`, then the asset files `include` matches. Each URL once,
  * the first kept.
  */
 export function workerPrecache(input: {
@@ -34,13 +34,17 @@ export function workerPrecache(input: {
 	assetFiles: readonly string[];
 	offline?: PrecacheEntry | undefined;
 	include?: RegExp | undefined;
+	files?: readonly PrecacheEntry[] | undefined;
 	routes?: PrecacheRoutes | undefined;
 }): PrecacheEntry[] {
 	const all = [
 		...(input.offline ? [input.offline] : []),
 		...precacheList(parseBrowserManifest(input.manifestSource), input.routes),
+		...(input.files ?? []),
 		...(input.include ? assetPrecache(input.assetFiles, input.include) : []),
 	];
 	const seen = new Set<string>();
-	return all.filter(({ url }) => !seen.has(url) && seen.add(url));
+	return all.filter(
+		({ url }) => !url.endsWith('/') && !seen.has(url) && seen.add(url),
+	);
 }
