@@ -2,6 +2,12 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.84.2
+
+### Patch Changes
+
+- [#936](https://github.com/softistx/alxia/pull/936) [`14b29f7`](https://github.com/softistx/alxia/commit/14b29f711dff404b0d88e55ea60664dff61234bb) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Republishes 0.84.0, whose CI publishes (0.84.0 and 0.84.1) never reached npm. **Breaking (from 0.83):** the optional peer `@nxgt/graphql-client` is replaced by `@softistx/graphql-client ^0.9.0`; see the 0.84.0 entry for the migration. No code change since 0.84.0.
+
 ## 0.84.1
 
 ### Patch Changes
