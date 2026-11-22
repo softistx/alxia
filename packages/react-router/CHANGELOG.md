@@ -2,6 +2,12 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.85.0
+
+### Minor Changes
+
+- [#940](https://github.com/softistx/alxia/pull/940) [`5040f6f`](https://github.com/softistx/alxia/commit/5040f6f1ba76d6357e44db941a7b90ad98b995d2) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `alxia({ worker: { precacheRoutes } })` and `buildWorker({ precacheRoutes })` choose which routes' code the service worker precaches: `"all"` (the default, unchanged), `"root"` (the client entry and the root route with their imports and CSS, plus the offline page and `precacheAssets`), or a `RegExp` or `(routeId) => boolean` over the route ids that adds the matching routes to those. The other routes are cached when visited, so an app with many routes no longer downloads them all on its first visit. `precacheList(manifest, routes)` takes the same option, `PrecacheRoutes` is exported from `/pwa`, and `injectedPrecache()` is exported from `/pwa/worker`. Fixes [#938](https://github.com/softistx/alxia/issues/938).
+
 ## 0.84.2
 
 ### Patch Changes
