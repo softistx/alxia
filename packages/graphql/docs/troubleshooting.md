@@ -887,7 +887,7 @@ other than the one installed, or the install holds two copies of core.
 to 0.2.8 on 0.14).
 
 **Fix:** install the graphiql that matches your core, for example
-`bun add @softistx/graxia-graphiql@^0.4.0` with `@softistx/graxia` 0.15.
+`bun add @softistx/graxia-graphiql@^0.4.0` with `@softistx/graxia` 0.16.
 
 ### The IDE page is blank
 
