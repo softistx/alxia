@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { basename, dirname, join, resolve, sep } from 'node:path';
-import type { PrecacheEntry } from '../model/precache-list';
+import type { PrecacheEntry, PrecacheRoutes } from '../model/precache-list';
 import {
 	OFFLINE_URL,
 	SERVICE_WORKER_URL,
@@ -26,6 +26,13 @@ export interface BuildWorkerOptions {
 	offline?: boolean;
 	/** More files of `assets/` to precache, such as fonts: the app's regex. */
 	precacheAssets?: RegExp;
+	/**
+	 * Which routes' code the worker precaches: `"all"` (the default), `"root"`
+	 * (the client entry and the root route, with their imports and CSS), a
+	 * RegExp or a `(routeId) => boolean` over the route ids, which adds the
+	 * matching routes to those two. The other routes are cached when visited.
+	 */
+	precacheRoutes?: PrecacheRoutes;
 	/** `true` by default. */
 	minify?: boolean;
 }
@@ -71,7 +78,7 @@ function urlInClient(client: string, url: string): string {
 /**
  * Bundles the worker (Workbox included) into the client build, after
  * `react-router build`, with the precache list written in: the offline page
- * by its content, every route's code and `precacheAssets`. A new build
+ * by its content, the routes' code (`precacheRoutes`) and `precacheAssets`. A new build
  * changes the list, so the worker's bytes, so the browser installs it.
  * Runs on Bun; the only imports of this module are Node's built-ins.
  */
@@ -105,6 +112,7 @@ export async function buildWorker(
 		assetFiles: files,
 		offline,
 		include: options.precacheAssets,
+		routes: options.precacheRoutes,
 	});
 	const out = urlInClient(client, workerUrl);
 	const result = await Bun.build({

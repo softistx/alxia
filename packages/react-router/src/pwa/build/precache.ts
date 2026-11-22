@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import {
 	assetPrecache,
 	type PrecacheEntry,
+	type PrecacheRoutes,
 	parseBrowserManifest,
 	precacheList,
 } from '../model/precache-list';
@@ -25,7 +26,7 @@ export function revisionOf(bytes: Uint8Array): string {
 
 /**
  * The worker's precache list: the offline page (revisioned by its content),
- * every route's code, then the asset files `include` matches. Each URL once,
+ * the routes' code (`routes`: all by default), then the asset files `include` matches. Each URL once,
  * the first kept.
  */
 export function workerPrecache(input: {
@@ -33,10 +34,11 @@ export function workerPrecache(input: {
 	assetFiles: readonly string[];
 	offline?: PrecacheEntry | undefined;
 	include?: RegExp | undefined;
+	routes?: PrecacheRoutes | undefined;
 }): PrecacheEntry[] {
 	const all = [
 		...(input.offline ? [input.offline] : []),
-		...precacheList(parseBrowserManifest(input.manifestSource)),
+		...precacheList(parseBrowserManifest(input.manifestSource), input.routes),
 		...(input.include ? assetPrecache(input.assetFiles, input.include) : []),
 	];
 	const seen = new Set<string>();

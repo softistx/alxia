@@ -34,7 +34,7 @@ globals only inside its functions, never at load.
 | `/pwa` | every runtime: the contract, `cachingFor`, `isStorable`, `registerServiceWorker`, `createUpdateNotice`, `manifestHref`, `webAppManifest`, `clearAppCaches`, the precache parts and `SERVICE_WORKER_URL` | nothing: it imports nothing |
 | `/pwa/react` | the page's hooks: `useServiceWorker`, `useUpdateNotice`, `useOnline` | `react` (`^19`), an optional peer. Keep it out of the worker, which would bundle React |
 | `/pwa/server` | the server file alone: `noCache` and `revalidated` | `@softistx/alxia`, a peer the package already has |
-| `/pwa/worker` | the service worker bundle alone: `startWorker` | the six `workbox-*` packages (`core`, `expiration`, `navigation-preload`, `precaching`, `routing`, `strategies`), optional peers (`^7`) |
+| `/pwa/worker` | the service worker bundle alone: `startWorker`, `injectedPrecache` | the six `workbox-*` packages (`core`, `expiration`, `navigation-preload`, `precaching`, `routing`, `strategies`), optional peers (`^7`) |
 | `/pwa/build` | a build pipeline of your own: `buildWorker` | Bun; Node's built-ins are its only imports, and it reads `Bun` only inside the function. The Workbox peers must be installed to bundle the worker |
 
 The main entry, `@softistx/alxia-react-router`, is not for those: it imports
@@ -122,6 +122,8 @@ Around them: the precache route is registered first, with exact URLs only
 network; `clientsClaim()` makes a first install control the open pages at
 once; an update waits until the page posts `SKIP_WAITING`; and on `activate`
 the caches the contract no longer owns (`obsoleteCaches`) are deleted.
+
+`injectedPrecache()` (from `/pwa/worker`) returns the list the build wrote in, or `undefined`: an app can filter it and pass the result as `precache`.
 
 The precache list is the `precache` option, or else
 `globalThis.__ALXIA_PRECACHE__`, which the build writes into the bundle (a
@@ -249,7 +251,32 @@ export default defineConfig({
 | left out | `app/service-worker.ts`, when it exists |
 | a string | another file, relative to Vite's root; the build fails when it is not there |
 | `false` | no worker is built |
-| an object | `file` (as the string), `contract`, `offline`, `precacheAssets` and `minify`, as in `buildWorker`'s table below |
+| an object | `file` (as the string), `contract`, `offline`, `precacheRoutes`, `precacheAssets` and `minify`, as in `buildWorker`'s table below |
+
+To keep the first-visit download to the shell, precache only the client
+entry and the root route; the other routes' chunks are cached when visited:
+
+```ts
+// vite.config.ts
+import { alxia } from '@softistx/alxia-react-router/vite';
+import { reactRouter } from '@react-router/dev/vite';
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+	plugins: [reactRouter(), alxia({ worker: { precacheRoutes: 'root' } })],
+});
+```
+
+`startWorker` can also filter the list the build wrote in:
+
+```ts
+// app/service-worker.ts
+import { injectedPrecache, startWorker } from '@softistx/alxia-react-router/pwa/worker';
+
+startWorker({
+	precache: (injectedPrecache() ?? []).filter(({ url }) => !url.endsWith('.css')),
+});
+```
 
 The object form takes the options of [`buildWorker`](#with-buildworker), but
 `root` and `client`, which the plugin knows. Its `contract` must be the same
@@ -299,7 +326,7 @@ console.log(
 
 Run it as `bun scripts/build-worker.ts` after `react-router build`. The list is
 the offline page, revisioned by its content (a changed page installs a new
-worker), then every route's code, then the `precacheAssets` files. A new build
+worker), then the routes' code (every route by default, see `precacheRoutes`), then the `precacheAssets` files. A new build
 changes the list, so the worker's bytes, so the browser installs it.
 
 | option | default | |
@@ -309,6 +336,7 @@ changes the list, so the worker's bytes, so the browser installs it.
 | `client` | `build/client` | the client build, relative to `root` |
 | `contract` | `SERVICE_WORKER_URL`, `OFFLINE_URL` | `{ serviceWorkerUrl, offlineUrl }`: where the worker is written and which offline page is precached. Pass the same object `startWorker` gets (the app's contract), or the build and the worker can disagree |
 | `offline` | `true` | precache the offline page, which must exist in the client build ([`public/offline.html`](#the-offline-page)) |
+| `precacheRoutes` | `"all"` | which routes' code is precached: `"all"`, `"root"` (the client entry and the `root` route, with their imports and CSS, the manifest, the offline page and `precacheAssets`), or a `RegExp` or `(routeId) => boolean` over the route ids (`routes/items`), which adds the matching routes to the entry and `root`, always kept. The other routes' chunks are cached when first visited, so an app with many routes keeps a short first-visit download. A navigation offline to a route not precached and never visited shows the offline page |
 | `precacheAssets` | none | a regex over the names in `build/client/assets`, such as fonts; `fontPrecachePattern(['inter-latin', …])` from `/pwa` builds the font one |
 | `minify` | `true` | |
 
@@ -318,7 +346,7 @@ Its errors are in [the troubleshooting page](../troubleshooting.md#buildworker-e
 
 ### The parts
 
-A worker precaches the code of every route, so a client navigation offline to
+By default a worker precaches the code of every route (`precacheRoutes: "all"`), so a client navigation offline to
 a route never visited still finds its modules. Set
 `routeDiscovery: { mode: 'initial' }` in `react-router.config.ts` as well,
 or the navigation asks `/__manifest` for the route and shows the offline page
@@ -358,7 +386,7 @@ export const precache = [
 ];
 ```
 
-`precacheList(manifest)` returns the manifest's own file first, then the
+`precacheList(manifest, routes?)` (`routes` is a `PrecacheRoutes`: `'all'` by default, `'root'`, a RegExp or a predicate over route ids) returns the manifest's own file first, then the
 entry's and every route's module, imports and CSS, each once, as
 `{ url, revision: null }`: a hashed name needs no revision. Only `/assets/`
 files named `name-<8 hash characters>.js` or `.css` are kept, so a sprite or

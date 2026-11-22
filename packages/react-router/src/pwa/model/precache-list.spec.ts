@@ -34,6 +34,47 @@ const manifest = {
 	},
 };
 
+const urlsOf = (list: { url: string }[]) => list.map(({ url }) => url);
+const ROOT_ONLY = [
+	'/assets/manifest-1b32458e.js',
+	'/assets/entry.client-C6tFBwru.js',
+	'/assets/components-pAxSvuNu.js',
+	'/assets/jsx-runtime-Bf2OMTa7.js',
+	'/assets/root-DsihIong.js',
+	'/assets/root-D7Kccl1i.css',
+];
+
+describe('precacheList routes', () => {
+	test('"root" keeps the manifest, the entry and the root route with their imports and CSS', () => {
+		expect(urlsOf(precacheList(manifest, 'root'))).toEqual(ROOT_ONLY);
+	});
+
+	test('"all" is the default', () => {
+		expect(precacheList(manifest, 'all')).toEqual(precacheList(manifest));
+	});
+
+	test('a RegExp over the route ids adds the matching routes to the root', () => {
+		expect(urlsOf(precacheList(manifest, /^routes\/home$/))).toEqual([
+			...ROOT_ONLY,
+			'/assets/home-AbCdEf12.js',
+		]);
+		const global = /^routes\//g;
+		expect(urlsOf(precacheList(manifest, global))).toContain(
+			'/assets/home-AbCdEf12.js',
+		);
+	});
+
+	test('a predicate gets each route id except root, which is always kept', () => {
+		const seen: string[] = [];
+		const list = precacheList(manifest, (id) => {
+			seen.push(id);
+			return false;
+		});
+		expect(urlsOf(list)).toEqual(ROOT_ONLY);
+		expect(seen).toEqual(['routes/home', 'routes/odd']);
+	});
+});
+
 describe('precacheList', () => {
 	test("the manifest, the entry and every route's module, imports and CSS, once each", () => {
 		expect(precacheList(manifest)).toEqual(

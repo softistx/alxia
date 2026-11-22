@@ -751,7 +751,7 @@ With `app/service-worker.ts` in the app, `react-router build` writes
 client build, with the precache list written in, and there is no script to
 add. It needs Bun (`bun --bun react-router build`, or a `bunfig.toml` with
 `[run] bun = true`). `alxia({ worker: 'app/pwa/worker.ts' })` names another file
-and `alxia({ worker: false })` builds none.
+and `alxia({ worker: false })` builds none. `alxia({ worker: { precacheRoutes: 'root' } })` (e.g. `plugins: [reactRouter(), alxia({ worker: { precacheRoutes: 'root' } })]`) precaches only the client entry and the root route, leaving the other routes' code to be cached when visited (`"all"` by default; a `RegExp` or `(routeId) => boolean` adds routes).
 
 The worker bundles Workbox, whose six packages are optional peers:
 
@@ -1781,9 +1781,9 @@ From `@softistx/alxia-react-router/pwa`:
 | `Caching`, `RequestFacts`, `CachingOptions` | its types |
 | `isStorable(response)` | whether a response may be stored: a full, same-origin, `public` 200 of a script, style, font or image, not varying on who asks |
 | `parseBrowserManifest(source)` | React Router's browser manifest, read from `build/client/assets/manifest-*.js` |
-| `precacheList(manifest)` | the hashed scripts and stylesheets every route needs, as Workbox precache entries |
+| `precacheList(manifest, routes?)` | the hashed scripts and stylesheets the routes need (every route, or the `routes` kept: `'root'`, a RegExp or a predicate over route ids), as Workbox precache entries |
 | `assetPrecache(files, include, base?)` | the entries of the files in `build/client/assets` that a regex of yours matches, such as fonts |
-| `BrowserManifest`, `PrecacheEntry` | their types |
+| `BrowserManifest`, `PrecacheEntry`, `PrecacheRoutes` | their types |
 | `fontPrecachePattern(families)` | the `precacheAssets` regex for `<family>-<8 hash chars>.woff2` files, from the file-name stems you keep offline (`['inter-latin', 'display-latin-wght-normal']`); a stem matches whole, regex characters are escaped, throws on an empty list |
 | `themeColorHex(token)`, `themeColors(tokens)` | a theme colour token (`#rgb`, `#rrggbb` or `oklch(L C H)`) as the `#rrggbb` a manifest `themeColor` and a `theme-color` meta need; `themeColors` converts a record of tokens and keeps its keys |
 | `clearAppCaches(contract)` | deletes the caches the worker filled but the offline page; for sign-out. Does nothing without Cache Storage |
@@ -1824,6 +1824,7 @@ From `@softistx/alxia-react-router/pwa/worker` (the six `workbox-*` packages, op
 | --- | --- |
 | `startWorker(options)` | the worker's strategies: the precache route, `NetworkOnly` for a page load with the precached offline page as its fallback, `CacheFirst` for hashed bundles, `StaleWhileRevalidate` for other static files (both storing only what `isStorable` accepts), the obsolete caches swept on `activate`, and `SKIP_WAITING` applied |
 | `WorkerOptions` | `contract` (required), `caching`, `assets`, `static`, `navigationPreload`, `precache` |
+| `injectedPrecache()` | the precache list the build wrote into the worker, or `undefined`; filter it and pass the result as `WorkerOptions.precache` |
 | `ExpirationOptions` | `{ maxEntries?, maxAgeSeconds? }` |
 
 From `@softistx/alxia-react-router/pwa/build` (Bun; Node's built-ins its only imports):
@@ -1831,7 +1832,7 @@ From `@softistx/alxia-react-router/pwa/build` (Bun; Node's built-ins its only im
 | export | |
 | --- | --- |
 | `buildWorker(options)` | bundles the worker into `build/client/service-worker.js` with its precache list (the offline page by its content, every route's code, `precacheAssets`), after `react-router build` |
-| `BuildWorkerOptions` | `file` (required), `root`, `client`, `contract`, `offline`, `precacheAssets`, `minify` |
+| `BuildWorkerOptions` | `file` (required), `root`, `client`, `contract`, `offline`, `precacheRoutes`, `precacheAssets`, `minify` |
 | `WorkerBuild` | `{ file, precache, precacheBytes, bytes }` |
 
 From `@softistx/alxia-react-router/errors` (`react-router` is its only package import, and never `@softistx/alxia`):

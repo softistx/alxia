@@ -35,6 +35,29 @@ startWorker({ contract: defineWorkerContract({ cachePrefix: 'fixture' }) });
 
 afterAll(() => rm(dir, { recursive: true, force: true }));
 
+describe('buildWorker precacheRoutes', () => {
+	test('"root" precaches fewer files than the default, and keeps the offline page and the entry', async () => {
+		const all = await worker();
+		const root = await worker({ precacheRoutes: 'root' });
+		expect(root.precache.length).toBeLessThan(all.precache.length);
+		expect(root.precache[0]?.url).toBe('/offline.html');
+		expect(root.precache.some(({ url }) => /entry\.client-/.test(url))).toBe(
+			true,
+		);
+		expect(root.precacheBytes).toBeLessThan(all.precacheBytes);
+	});
+
+	test('precacheAssets still adds its files under "root"', async () => {
+		const root = await worker({
+			precacheRoutes: 'root',
+			precacheAssets: /^body-latin-[\w-]{8}\.woff2$/,
+		});
+		expect(root.precache.map(({ url }) => url)).toContain(
+			'/assets/body-latin-abcdefgh.woff2',
+		);
+	});
+});
+
 describe('buildWorker', () => {
 	test('writes service-worker.js with the offline page first, revisioned', async () => {
 		const built = await worker();

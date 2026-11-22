@@ -38,10 +38,39 @@ export function parseBrowserManifest(source: string): BrowserManifest {
 	return JSON.parse(source.slice(start, end + 1)) as BrowserManifest;
 }
 
-/** The hashed scripts and stylesheets every route needs, the manifest's own file first. */
-export function precacheList(manifest: BrowserManifest): PrecacheEntry[] {
+/**
+ * Which routes' code the list holds: `"all"` (the default), `"root"` (the
+ * root route alone), a RegExp or a predicate over the route ids of
+ * `app/routes.ts` (`root`, `routes/items`, …). The client entry, its imports
+ * and the `root` route are always kept, since every page renders inside them.
+ */
+export type PrecacheRoutes =
+	| 'all'
+	| 'root'
+	| RegExp
+	| ((routeId: string) => boolean);
+
+function keepsRoute(routes: PrecacheRoutes, id: string): boolean {
+	if (id === 'root' || routes === 'all') return true;
+	if (routes === 'root') return false;
+	if (typeof routes === 'function') return routes(id);
+	routes.lastIndex = 0; // a /g or /y regex remembers its last match
+	return routes.test(id);
+}
+
+/**
+ * The hashed scripts and stylesheets the routes need, the manifest's own file
+ * first. `routes` narrows which routes' code is kept (all of them by default).
+ */
+export function precacheList(
+	manifest: BrowserManifest,
+	routes: PrecacheRoutes = 'all',
+): PrecacheEntry[] {
 	const urls = new Set<string>([manifest.url]);
-	for (const part of [manifest.entry, ...Object.values(manifest.routes)]) {
+	const parts = Object.entries(manifest.routes)
+		.filter(([id]) => keepsRoute(routes, id))
+		.map(([, part]) => part);
+	for (const part of [manifest.entry, ...parts]) {
 		for (const url of [
 			...(part.module ? [part.module] : []),
 			...(part.imports ?? []),

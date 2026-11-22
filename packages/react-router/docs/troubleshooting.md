@@ -2921,6 +2921,10 @@ worker never caches that request.
 **Fix:** set `routeDiscovery: { mode: 'initial' }` in `react-router.config.ts`,
 so the client has every route from its first load.
 
+The same page also shows when `precacheRoutes` leaves the route out of the
+precache (`'root'`, a filter) and the route was never visited online: widen
+`precacheRoutes` to include it, or visit it once online.
+
 ### An update waits an hour
 
 A new worker is deployed and tabs still run the old one for up to an hour.

@@ -26,6 +26,7 @@ export {
 	assetPrecache,
 	type BrowserManifest,
 	type PrecacheEntry,
+	type PrecacheRoutes,
 	parseBrowserManifest,
 	precacheList,
 } from './model/precache-list';
