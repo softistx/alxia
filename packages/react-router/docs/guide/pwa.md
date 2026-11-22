@@ -34,7 +34,7 @@ globals only inside its functions, never at load.
 | `/pwa` | every runtime: the contract, `cachingFor`, `isStorable`, `registerServiceWorker`, `createUpdateNotice`, `manifestHref`, `webAppManifest`, `clearAppCaches`, the precache parts and `SERVICE_WORKER_URL` | nothing: it imports nothing |
 | `/pwa/react` | the page's hooks: `useServiceWorker`, `useUpdateNotice`, `useOnline` | `react` (`^19`), an optional peer. Keep it out of the worker, which would bundle React |
 | `/pwa/server` | the server file alone: `noCache` and `revalidated` | `@softistx/alxia`, a peer the package already has |
-| `/pwa/worker` | the service worker bundle alone: `startWorker` | the six `workbox-*` packages (`core`, `expiration`, `navigation-preload`, `precaching`, `routing`, `strategies`), optional peers (`^7`) |
+| `/pwa/worker` | the service worker bundle alone: `startWorker`, `injectedPrecache` | the six `workbox-*` packages (`core`, `expiration`, `navigation-preload`, `precaching`, `routing`, `strategies`), optional peers (`^7`) |
 | `/pwa/build` | a build pipeline of your own: `buildWorker` | Bun; Node's built-ins are its only imports, and it reads `Bun` only inside the function. The Workbox peers must be installed to bundle the worker |
 
 The main entry, `@softistx/alxia-react-router`, is not for those: it imports
@@ -361,7 +361,7 @@ export const precache = [
 ];
 ```
 
-`precacheList(manifest)` returns the manifest's own file first, then the
+`precacheList(manifest, routes?)` (`routes` is a `PrecacheRoutes`: `'all'` by default, `'root'`, a RegExp or a predicate over route ids) returns the manifest's own file first, then the
 entry's and every route's module, imports and CSS, each once, as
 `{ url, revision: null }`: a hashed name needs no revision. Only `/assets/`
 files named `name-<8 hash characters>.js` or `.css` are kept, so a sprite or

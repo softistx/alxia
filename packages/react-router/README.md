@@ -1781,9 +1781,9 @@ From `@softistx/alxia-react-router/pwa`:
 | `Caching`, `RequestFacts`, `CachingOptions` | its types |
 | `isStorable(response)` | whether a response may be stored: a full, same-origin, `public` 200 of a script, style, font or image, not varying on who asks |
 | `parseBrowserManifest(source)` | React Router's browser manifest, read from `build/client/assets/manifest-*.js` |
-| `precacheList(manifest)` | the hashed scripts and stylesheets every route needs, as Workbox precache entries |
+| `precacheList(manifest, routes?)` | the hashed scripts and stylesheets the routes need (every route, or the `routes` kept: `'root'`, a RegExp or a predicate over route ids), as Workbox precache entries |
 | `assetPrecache(files, include, base?)` | the entries of the files in `build/client/assets` that a regex of yours matches, such as fonts |
-| `BrowserManifest`, `PrecacheEntry` | their types |
+| `BrowserManifest`, `PrecacheEntry`, `PrecacheRoutes` | their types |
 | `fontPrecachePattern(families)` | the `precacheAssets` regex for `<family>-<8 hash chars>.woff2` files, from the file-name stems you keep offline (`['inter-latin', 'display-latin-wght-normal']`); a stem matches whole, regex characters are escaped, throws on an empty list |
 | `themeColorHex(token)`, `themeColors(tokens)` | a theme colour token (`#rgb`, `#rrggbb` or `oklch(L C H)`) as the `#rrggbb` a manifest `themeColor` and a `theme-color` meta need; `themeColors` converts a record of tokens and keeps its keys |
 | `clearAppCaches(contract)` | deletes the caches the worker filled but the offline page; for sign-out. Does nothing without Cache Storage |

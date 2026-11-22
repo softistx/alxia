@@ -133,6 +133,11 @@ Nothing queued; see Later.
 
 ### Unreleased
 
+- **`precacheRoutes` for the worker.** `alxia({ worker: { precacheRoutes } })`
+  and `buildWorker` precache every route (`"all"`, the default), only the
+  client entry and the root route (`"root"`), or those plus the routes a
+  RegExp or predicate keeps. `injectedPrecache()` is exported from
+  `/pwa/worker`. See the [PWA guide](guide/pwa.md#with-buildworker).
 - **`useStepUpRunner` in `@alxia/react-router/session/react`.** `run(request)`
   posts a sensitive action and resolves with its outcome or `'cancelled'`;
   the step-up opens and the same request is replayed once confirmed. See the
