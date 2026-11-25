@@ -212,7 +212,7 @@
 		"@softistx/alxia-openapi": "workspace:^",
 		"@softistx/alxia-proxy": "workspace:^",
 		"@softistx/alxia-secure-headers": "workspace:^",
-		"@softistx/graphql-client": "^0.10.0",
+		"@softistx/graphql-client": "^0.11.0",
 		"@react-router/dev": "^8.5.0",
 		"@softistx/janus": "^0.80.0",
 		"@types/bun": "^1.4.5",
@@ -239,7 +239,7 @@
 	"peerDependencies": {
 		"@softistx/alxia": "workspace:^",
 		"@softistx/alxia-proxy": "workspace:^",
-		"@softistx/graphql-client": "^0.9.0 || ^0.10.0",
+		"@softistx/graphql-client": "^0.9.0 || ^0.10.0 || ^0.11.0",
 		"isbot": "^5.0.0",
 		"jose": "^6.0.0",
 		"react": "^19.0.0",
