@@ -2,6 +2,12 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.86.2
+
+### Patch Changes
+
+- [#953](https://github.com/softistx/alxia/pull/953) [`1763cfc`](https://github.com/softistx/alxia/commit/1763cfc711ea9f62a4906162d80ad2634a7b3531) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Accept `@softistx/graphql-client` 0.11: the optional peer range is now `^0.9.0 || ^0.10.0 || ^0.11.0`. 0.11 only adds deprecations (`normalizedCache`, the cache and `fetchPolicy` options, `client.cache`, `./react`); `/subscription/react` still uses `@softistx/graphql-client/react` until its move to riva. The `/subscription/react` specs run against 0.11.
+
 ## 0.86.1
 
 ### Patch Changes
