@@ -2,6 +2,12 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.86.1
+
+### Patch Changes
+
+- [#950](https://github.com/softistx/alxia/pull/950) [`abdeb0e`](https://github.com/softistx/alxia/commit/abdeb0e90f2bfd39d8c347a16c3938842f9d56d8) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Accept `@softistx/graphql-client` 0.10: the optional peer range is now `^0.9.0 || ^0.10.0` (0.9 stays so existing consumers are not forced). The `/subscription/react` specs run against 0.10.
+
 ## 0.86.0
 
 ### Minor Changes
