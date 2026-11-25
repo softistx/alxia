@@ -44,7 +44,7 @@
 		"@softistx/alxia": "workspace:^",
 		"@softistx/alxia-jwt": "workspace:^",
 		"@softistx/alxia-rate-limit": "workspace:^",
-		"@types/bun": "^1.4.4"
+		"@types/bun": "^1.4.5"
 	},
 	"peerDependencies": {
 		"@softistx/alxia": "workspace:^",

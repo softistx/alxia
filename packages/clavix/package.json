@@ -43,7 +43,7 @@
 	"devDependencies": {
 		"@softistx/alxia": "workspace:^",
 		"@softistx/alxia-jwt": "workspace:^",
-		"@types/bun": "^1.4.4"
+		"@types/bun": "^1.4.5"
 	},
 	"peerDependencies": {
 		"@softistx/alxia": "workspace:^",

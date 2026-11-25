@@ -50,7 +50,7 @@
 		"@softistx/alxia": "workspace:^",
 		"@softistx/image": "^0.6.1",
 		"@softistx/s3": "^0.13.1",
-		"@types/bun": "^1.4.4"
+		"@types/bun": "^1.4.5"
 	},
 	"peerDependencies": {
 		"@softistx/alxia": "workspace:^",
