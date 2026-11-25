@@ -43,7 +43,7 @@
 	},
 	"devDependencies": {
 		"@softistx/alxia": "workspace:^",
-		"@types/bun": "^1.4.4",
+		"@types/bun": "^1.4.5",
 		"arktype": "^2.2.7",
 		"valibot": "^1.5.0",
 		"zod": "^4.2.0"

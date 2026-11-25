@@ -44,7 +44,7 @@
 		"@softistx/alxia": "workspace:^",
 		"@softistx/alxia-language": "workspace:^",
 		"@softistx/i18n": "^3.2.1",
-		"@types/bun": "^1.4.4"
+		"@types/bun": "^1.4.5"
 	},
 	"peerDependencies": {
 		"@softistx/alxia": "workspace:^",

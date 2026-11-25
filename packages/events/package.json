@@ -45,7 +45,7 @@
 		"@softistx/alxia-tenancy": "workspace:^",
 		"@softistx/mongo": "^0.31.0",
 		"@softistx/redis": "^0.24.1",
-		"@types/bun": "^1.4.4",
+		"@types/bun": "^1.4.5",
 		"mongodb": "^7.7.0",
 		"mongodb-memory-server-core": "^11.3.0",
 		"zod": "^4.6.5"
