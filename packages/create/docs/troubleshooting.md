@@ -270,6 +270,20 @@ project is complete; only `node_modules` is missing.
 
 ## After
 
+### `error: GET https://registry.npmjs.org/@softistx%2f... - 404`
+
+**When:** `docker build` in a project stops at `RUN ... bun install --frozen-lockfile`
+with a 404 for an `@softistx/*` package.
+
+**Why:** the package is private on npmjs, and the build had no read token.
+
+**Fix:** pass the token as the BuildKit secret the `Dockerfile` reads. It is
+written for the install alone and removed in the same step, so no layer holds it:
+
+```sh
+docker build --secret id=npm_token,env=NPM_TOKEN -t my-app .
+```
+
 ### `error: lockfile had changes, but lockfile is frozen`
 
 **When:** `docker build` in a project stops at

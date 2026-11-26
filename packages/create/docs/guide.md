@@ -1219,6 +1219,15 @@ non-root `bun` user (uid 1000). The installs are
 `--frozen-lockfile`, from the `bun.lock` the command's `bun install`
 wrote: commit it.
 
+Private `@softistx` packages need a read token: the install step mounts the
+BuildKit secret `npm_token` and, when it is set, writes it to a `bunfig.toml`
+in the build user's home for that install alone, removing it in the same
+`RUN`, so no layer holds it. Without the secret the install is anonymous.
+
+```sh
+docker build --secret id=npm_token,env=NPM_TOKEN -t my-app .
+```
+
 Each one builds in a stage of its own, and the image holds the build
 output alone: no `node_modules`, no sources. The dependencies are inside
 the bundle, so the image is the base image and a few hundred kilobytes to

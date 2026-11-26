@@ -120,7 +120,7 @@ describe('a project named "Mon Super Projet"', () => {
 			const docker = ((await files['README.md']?.text()) ?? '')
 				.split('\n')
 				.filter((line) => /^docker (build|run) /.test(line));
-			expect(docker.length).toBe(2);
+			expect(docker.length).toBe(3);
 			for (const line of docker) expect(line).toMatch(/ mon-super-projet( |$)/);
 		});
 	}

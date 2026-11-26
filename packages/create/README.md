@@ -182,6 +182,16 @@ docker build -t my-site .
 docker run -p 3000:3000 my-site
 ```
 
+Private `@softistx` packages need a read token at install time. Pass it as the
+BuildKit secret `npm_token`: the `Dockerfile` writes it to a `bunfig.toml`
+for the install alone and removes it in the same step, so it is in no layer.
+Without the secret the install is anonymous and public packages still install.
+
+```sh
+export NPM_TOKEN=...   # a read token of the registry
+docker build --secret id=npm_token,env=NPM_TOKEN -t my-app .
+```
+
 Commit the `bun.lock` that `bun install` wrote: the image installs from it
 with `--frozen-lockfile`. The
 [guide](https://github.com/softistx/alxia/blob/develop/packages/create/docs/guide.md#docker)
