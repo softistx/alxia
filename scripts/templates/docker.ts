@@ -11,13 +11,17 @@ export async function dockerRuns(): Promise<boolean> {
 	return info.exitCode === 0;
 }
 
-/** The `docker build` flags passing the npm read token as a BuildKit secret. */
+/**
+ * The `docker build` flags passing the npm read token as a BuildKit secret:
+ * `NPM_SOFTISTX_READ_TOKEN`, else `NPM_TOKEN`; none when both are unset or empty.
+ */
 export function dockerSecretFlags(
 	env: Readonly<Record<string, string | undefined>>,
 ): string[] {
-	return env.NPM_SOFTISTX_READ_TOKEN
-		? ['--secret', 'id=npm_token,env=NPM_SOFTISTX_READ_TOKEN']
-		: [];
+	if (env.NPM_SOFTISTX_READ_TOKEN) {
+		return ['--secret', 'id=npm_token,env=NPM_SOFTISTX_READ_TOKEN'];
+	}
+	return env.NPM_TOKEN ? ['--secret', 'id=npm_token,env=NPM_TOKEN'] : [];
 }
 
 /**
@@ -26,9 +30,10 @@ export function dockerSecretFlags(
  * tarballs on the registry at localhost, which is not the build's: it is
  * pointed at the host as `host.docker.internal` first, which Docker Desktop
  * resolves and `--add-host` maps on Linux. The registry listens on every
- * interface. When `NPM_SOFTISTX_READ_TOKEN` is set, it is passed to the
- * build as the BuildKit secret `npm_token`, which the Dockerfiles read for
- * the install of private `@softistx` packages; unset, the build has none.
+ * interface. When `NPM_SOFTISTX_READ_TOKEN` (else `NPM_TOKEN`) is set, it is
+ * passed to the build as the BuildKit secret `npm_token`, which the
+ * Dockerfiles read for the install of private `@softistx` packages; with
+ * neither set, the build has none.
  */
 export async function dockerServed(
 	dir: string,
