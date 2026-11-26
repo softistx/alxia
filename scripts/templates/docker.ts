@@ -11,13 +11,24 @@ export async function dockerRuns(): Promise<boolean> {
 	return info.exitCode === 0;
 }
 
+/** The `docker build` flags passing the npm read token as a BuildKit secret. */
+export function dockerSecretFlags(
+	env: Readonly<Record<string, string | undefined>>,
+): string[] {
+	return env.NPM_SOFTISTX_READ_TOKEN
+		? ['--secret', 'id=npm_token,env=NPM_SOFTISTX_READ_TOKEN']
+		: [];
+}
+
 /**
  * Builds the project's `Dockerfile`, runs the image and resolves to what
  * `request` answers from the container. `bun.lock` names the packed
  * tarballs on the registry at localhost, which is not the build's: it is
  * pointed at the host as `host.docker.internal` first, which Docker Desktop
  * resolves and `--add-host` maps on Linux. The registry listens on every
- * interface.
+ * interface. When `NPM_SOFTISTX_READ_TOKEN` is set, it is passed to the
+ * build as the BuildKit secret `npm_token`, which the Dockerfiles read for
+ * the install of private `@softistx` packages; unset, the build has none.
  */
 export async function dockerServed(
 	dir: string,
@@ -29,9 +40,11 @@ export async function dockerServed(
 	const lock = Bun.file(join(dir, 'bun.lock'));
 	const host = registryUrl.replace('//localhost:', '//host.docker.internal:');
 	await Bun.write(lock, (await lock.text()).replaceAll(registryUrl, host));
+	const secret = dockerSecretFlags(process.env);
 	const built =
-		await $`docker build --add-host=host.docker.internal:host-gateway -t ${tag} .`
+		await $`docker build --add-host=host.docker.internal:host-gateway ${secret} -t ${tag} .`
 			.cwd(dir)
+			.env({ ...process.env, DOCKER_BUILDKIT: '1' })
 			.nothrow();
 	if (built.exitCode !== 0) return -1;
 	// The image's size, in the log: what a change to the Dockerfile costs.

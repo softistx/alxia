@@ -208,6 +208,16 @@ docker build -t my-graphql-api .
 docker run --rm -p 3000:3000 my-graphql-api
 ```
 
+Private `@softistx` packages need a read token at install time. Pass it as the
+BuildKit secret `npm_token`: the `Dockerfile` writes it to a `bunfig.toml`
+for the install alone and removes it in the same step, so it is in no layer.
+Without the secret the install is anonymous and public packages still install.
+
+```sh
+export NPM_TOKEN=...   # a read token of the registry
+docker build --secret id=npm_token,env=NPM_TOKEN -t my-graphql-api .
+```
+
 Next: [`@softistx/alxia-graphql`'s guide](https://github.com/softistx/alxia/tree/develop/packages/graphql/docs):
 graxia's plugins, the IDE, the typed context. And
 [`@softistx/alxia`'s](https://github.com/softistx/alxia/tree/develop/packages/core/docs).

@@ -96,7 +96,7 @@ describe('the stored templates', () => {
 					});
 				}
 				const dockerfile = await stored('Dockerfile').text();
-				expect(dockerfile).toContain('RUN bun install --frozen-lockfile');
+				expect(dockerfile).toContain('bun install --frozen-lockfile');
 				expect(dockerfile).toContain('\nUSER bun\n');
 			});
 

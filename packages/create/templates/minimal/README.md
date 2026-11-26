@@ -103,5 +103,15 @@ docker build -t my-app .
 docker run --rm -p 3000:3000 my-app
 ```
 
+Private `@softistx` packages need a read token at install time. Pass it as the
+BuildKit secret `npm_token`: the `Dockerfile` writes it to a `bunfig.toml`
+for the install alone and removes it in the same step, so it is in no layer.
+Without the secret the install is anonymous and public packages still install.
+
+```sh
+export NPM_TOKEN=...   # a read token of the registry
+docker build --secret id=npm_token,env=NPM_TOKEN -t my-app .
+```
+
 Next: [Getting started](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/getting-started.md)
 and the rest of [`@softistx/alxia`'s guide](https://github.com/softistx/alxia/tree/develop/packages/core/docs).

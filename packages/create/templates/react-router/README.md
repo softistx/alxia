@@ -55,6 +55,15 @@ docker build -t my-app .
 docker run -p 3000:3000 my-app
 ```
 
+Private `@softistx` packages need a read token at install time. Pass it as the
+BuildKit secret `npm_token`: the `Dockerfile` writes it for the install alone
+and removes it in the same step, so it is in no layer. Without it the install
+is anonymous.
+
+```sh
+docker build --secret id=npm_token,env=NPM_TOKEN -t my-app .
+```
+
 The containerized application can be deployed to any platform that supports Docker, including:
 
 - AWS ECS
