@@ -2,6 +2,12 @@
 
 > Released as `@alxia/create` up to 0.8.5; `@softistx/alxia-create` from 0.9.0.
 
+## 0.9.5
+
+### Patch Changes
+
+- [#967](https://github.com/softistx/alxia/pull/967) [`92ebf09`](https://github.com/softistx/alxia/commit/92ebf09119f1f27ba956a8412d77352ae614292f) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The templates' `Dockerfile`s read an npm token from the BuildKit secret `npm_token` for the install, so private `@softistx` packages install in `docker build --secret id=npm_token,env=NPM_TOKEN`; the token is written for that step alone and is in no layer, and without the secret the install is anonymous.
+
 ## 0.9.4
 
 ### Patch Changes

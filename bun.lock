@@ -129,7 +129,7 @@
     },
     "packages/create": {
       "name": "@softistx/alxia-create",
-      "version": "0.9.4",
+      "version": "0.9.5",
       "bin": {
         "create-alxia": "./dist/index.js",
       },
