@@ -2,6 +2,12 @@
 
 > Released as `@alxia/create` up to 0.8.5; `@softistx/alxia-create` from 0.9.0.
 
+## 0.9.4
+
+### Patch Changes
+
+- [#964](https://github.com/softistx/alxia/pull/964) [`3b1120c`](https://github.com/softistx/alxia/commit/3b1120c186073263c181b1126faccdd325948503) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Widen the `@softistx/graxia` peer to `^0.16.0 || ^0.17.0 || ^0.18.0`; the `graphql` template and `PEER_RANGES` follow, and new projects get graxia 0.18.
+
 ## 0.9.3
 
 ### Patch Changes
