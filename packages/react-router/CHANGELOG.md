@@ -2,6 +2,12 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.86.4
+
+### Patch Changes
+
+- [#975](https://github.com/softistx/alxia/pull/975) [`e2f4e71`](https://github.com/softistx/alxia/commit/e2f4e71f06e8acd3b0396c412fa49a3345398602) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Accept `@softistx/graphql-client` 0.13: the optional peer range is now `^0.9.0 || ^0.10.0 || ^0.11.0 || ^0.12.0 || ^0.13.0`. 0.13 only adds `client.watchQuery`, which the package does not use. The specs run against 0.13.
+
 ## 0.86.3
 
 ### Patch Changes
