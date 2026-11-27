@@ -413,7 +413,7 @@
       "peerDependencies": {
         "@softistx/alxia": "workspace:^",
         "@softistx/alxia-proxy": "workspace:^",
-        "@softistx/graphql-client": "^0.9.0 || ^0.10.0 || ^0.11.0 || ^0.12.0",
+        "@softistx/graphql-client": "^0.9.0 || ^0.10.0 || ^0.11.0 || ^0.12.0 || ^0.13.0",
         "isbot": "^5.0.0",
         "jose": "^6.0.0",
         "react": "^19.0.0",
