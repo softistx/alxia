@@ -145,7 +145,7 @@ they like: rate-limit it (`@softistx/alxia-rate-limit`) if the API does not.
 
 `@softistx/alxia-react-router/subscription/react` is the browser side of the route
 above. `useLiveSubscription(document, variables, options)` wraps
-`useSubscription` of `@softistx/graphql-client/react` (an optional peer, `^0.9.0 || ^0.10.0 || ^0.11.0 || ^0.12.0`;
+`useSubscription` of `@softistx/graphql-client/react` (an optional peer, `^0.9.0 || ^0.10.0 || ^0.11.0 || ^0.12.0 || ^0.13.0`;
 the page needs its `GraphQLProvider`) and handles what a stream that lives for
 minutes needs. The bare client never retries, reconnects or deduplicates.
 
