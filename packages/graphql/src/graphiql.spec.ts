@@ -41,7 +41,7 @@ describe("graphql()'s ide", () => {
 });
 
 describe("GraphiQL's policy", () => {
-	test('its own files alone, no third-party host, no worker, framed by no one', async () => {
+	test('its own files alone, no third-party host, workers of its own origin at most, framed by no one', async () => {
 		const page = await served(true).request('/graphql', html);
 		const body = await page.text();
 		expect(body).toMatch(/src="\?graphiql-asset=[\w.-]+\.js"/);
@@ -51,7 +51,8 @@ describe("GraphiQL's policy", () => {
 			policy.split('; ').find((part) => part.startsWith(`${name} `));
 		expect(directive('script-src')).toBe("script-src 'self'");
 		expect(directive('connect-src')).toBe("connect-src 'self'");
-		expect(directive('worker-src')).toBe("worker-src 'none'");
+		// graxia-graphiql 0.4 allows no worker; 0.5 (GraphiQL 6) allows same-origin ones.
+		expect(directive('worker-src')).toMatch(/^worker-src '(none|self)'$/);
 		expect(directive('frame-ancestors')).toBe("frame-ancestors 'none'");
 		expect(policy).not.toMatch(/https?:\/\//);
 		const asset = body.match(/src="(\?graphiql-asset=[\w.-]+\.js)"/)?.[1];

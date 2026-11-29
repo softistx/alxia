@@ -77,7 +77,7 @@ Its other options are listed in the `@softistx/graxia-graphiql` documentation.
 The page serves GraphiQL's script and stylesheet itself, from the endpoint
 (`?graphiql-asset=<file>`): nothing loads from a third-party host. The
 response carries a strict `Content-Security-Policy` that lets those files
-alone load, runs no worker and lets no one frame the page:
+alone load, lets no one frame the page and, with `@softistx/graxia-graphiql` 0.5 or later, lets same-origin workers run (`worker-src 'self'`, which GraphiQL 6's editors need; 0.4 had `worker-src 'none'`). The policy of 0.4:
 
 ```text
 default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; worker-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
