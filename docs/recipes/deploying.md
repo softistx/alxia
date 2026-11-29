@@ -32,7 +32,7 @@ This recipe reads it, rule by rule, so you can write your own.
    the `RUN` mounts it, writes it to `$HOME/.bunfig.toml`, installs and
    removes the file in the same `RUN`, so the token lands in no layer. Pass
    it with `docker build --secret id=npm_token,env=NPM_TOKEN .`, or in a
-   compose file:
+   compose file (`environment:` needs Docker Compose 2.23.1 or later):
 
    ```yaml
    services:
@@ -44,6 +44,10 @@ This recipe reads it, rule by rule, so you can write your own.
      npm_token:
        environment: NPM_TOKEN
    ```
+
+   Before 2.23.1, or to read the token from a file, use `file:` instead:
+   `npm_token: { file: ./npm_token }`. Keep that file mode 0600, out of git,
+   and out of the build context with a `.dockerignore` line.
 
 ```dockerfile excerpt
 FROM oven/bun:1 AS build
@@ -81,9 +85,9 @@ The `package.json` script it builds with:
 ```
 
 Copying `package.json` and the lockfile before the sources keeps the
-`bun install` layer cached until a dependency changes (the secret mount does
-not invalidate that cache: its content is not part of the layer key). A `.dockerignore`
-keeps what must not reach the build context:
+`bun install` layer cached until a dependency changes. The secret mount does
+not invalidate that cache: its content is not part of the layer key. A
+`.dockerignore` keeps what must not reach the build context:
 
 ```text
 node_modules
