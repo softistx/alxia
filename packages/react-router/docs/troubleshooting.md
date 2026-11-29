@@ -9,6 +9,11 @@ a loader, a message React Router or the browser prints, or an error from
 
 - [`GET https://registry.npmjs.org/@softistx/… - 401`, or `404` on a `@softistx` package](#get-httpsregistrynpmjsorgsoftistx---401-or-404-on-a-softistx-package)
 - [`docs/flows/…: <what is wrong with the front-matter>`](#docsflows-what-is-wrong-with-the-front-matter)
+- [`The OIDC environment is not usable:` (`/oidc`)](#the-oidc-environment-is-not-usable-oidc)
+- [`TypeError: callbackRoute(): errorPath must be a path of this site with no query or fragment, starting with a single "/"; got ….` (`/oidc`)](#typeerror-callbackroute-errorpath-must-be-a-path-of-this-site-with-no-query-or-fragment-starting-with-a-single--got--oidc)
+- [`TypeError: signOutRoute(): redirectTo must be a path of this site, starting with a single "/"; got ….` (`/oidc`)](#typeerror-signoutroute-redirectto-must-be-a-path-of-this-site-starting-with-a-single--got--oidc)
+- [`TypeError: oidcClient(): refreshFlightMs must be a finite number of milliseconds, from 0 to 2147483647.` (`/oidc`)](#typeerror-oidcclient-refreshflightms-must-be-a-finite-number-of-milliseconds-from-0-to-2147483647-oidc)
+- [`TypeError: oidc.refresh(): the user was not returned by this client.` (`/oidc`)](#typeerror-oidcrefresh-the-user-was-not-returned-by-this-client-oidc)
 - [`The returned state is not the one this sign-in sent.` and the other `OidcError` messages (`/oidc`)](#the-returned-state-is-not-the-one-this-sign-in-sent-and-the-other-oidcerror-messages-oidc)
 - [`capture file x.1440.light.webp is missing from docs/flows/captures/`](#capture-file-x1440lightwebp-is-missing-from-docsflowscaptures)
 - [`route "x" is covered by no flow: …`](#route-x-is-covered-by-no-flow-cite-it-in-a-flows-routes-or-add-it-to-the-ignore-list)
@@ -2413,6 +2418,110 @@ catch (error) {
 	throw error;
 }
 ```
+
+`callbackRoute(oidc, { errorPath })` does this for you.
+
+See the [OIDC guide](guide/oidc.md).
+
+### `TypeError: callbackRoute(): errorPath must be a path of this site with no query or fragment, starting with a single "/"; got ….` (`/oidc`)
+
+```
+TypeError: callbackRoute(): errorPath must be a path of this site with no query or fragment, starting with a single "/"; got "https://evil.test".
+```
+
+**When:** the app calls `callbackRoute(oidc, { errorPath })` at startup.
+
+**Why:** a failed callback redirects to `errorPath?sign-in-error=<code>`, so `errorPath` must be a path of this site: relative, starting with `//` or `/\`, an absolute URL, or holding a query (`?`) or fragment (`#`) is refused when the route is created, not at the first failure.
+
+**Fix:** give the path alone; the code is added for you:
+
+```ts
+export const { loader } = callbackRoute(oidc, { errorPath: '/sign-in/failed' });
+```
+
+### `TypeError: signOutRoute(): redirectTo must be a path of this site, starting with a single "/"; got ….` (`/oidc`)
+
+```
+TypeError: signOutRoute(): redirectTo must be a path of this site, starting with a single "/"; got "//evil.test".
+```
+
+**When:** the app calls `signOutRoute(oidc, { redirectTo })` at startup.
+
+**Why:** after a local sign-out the route redirects to `redirectTo`, so it must be a path of this site: relative, an absolute URL, or starting with `//` or `/\` (which a redirect reads as another site) is refused. A query (`/?signed-out=1`) and a fragment (`/bye#done`) are allowed here.
+
+**Fix:** pass a path of this site:
+
+```ts
+export const { action, loader } = signOutRoute(oidc, { redirectTo: '/?signed-out=1' });
+```
+
+### `TypeError: oidcClient(): refreshFlightMs must be a finite number of milliseconds, from 0 to 2147483647.` (`/oidc`)
+
+```
+TypeError: oidcClient(): refreshFlightMs must be a finite number of milliseconds, from 0 to 2147483647.
+```
+
+**When:** the app calls `oidcClient({ refreshFlightMs })` at startup.
+
+**Why:** `refreshFlightMs` is how long parallel refreshes share one flight. A negative number, `NaN`, `Infinity` or a value past 2147483647 (the longest a timer can wait; 2147483647 itself is allowed) is refused when the client is made. `0` is allowed: the flight is forgotten at once.
+
+**Fix:** leave it out (10 s), or give a number of milliseconds well under the access token's lifetime:
+
+```ts
+oidcClient({ ...options, refreshFlightMs: 5_000 });
+```
+
+### `TypeError: oidc.refresh(): the user was not returned by this client.` (`/oidc`)
+
+```
+TypeError: oidc.refresh(): the user was not returned by this client.
+```
+
+**When:** the app calls `oidc.refresh(user)` or `dpopFetch(oidc, user)` with a user that `oidc` did not return.
+
+**Why:** the client refreshes from the tokens it holds for each user it returned (`oidcUser`, `requireOidcUser`, a previous `refresh`), not from the fields of the object. A spread copy (`{ ...user }`), a hand-made double or a user of another `oidcClient` has none, so it is refused rather than refreshed from a guess.
+
+**Fix:** pass the user as `oidcUser` or `requireOidcUser` returned it, or the one `refresh` or `onUser` gave back:
+
+```ts
+const user = await oidc.requireOidcUser(request);
+const fresh = await oidc.refresh(user, { force: true });
+```
+
+See the [OIDC guide](guide/oidc.md).
+
+### `The OIDC environment is not usable:` (`/oidc`)
+
+**When:** the server starts and `await oidcFromEnv()` throws an `OidcEnvError`
+whose message lists the problems, one per line. `error.problems` holds them.
+
+**Why, by line:**
+
+- `OIDC_ISSUER is not an absolute URL.` or `OIDC_ISSUER must be an https: URL.`
+  (also `OIDC_REDIRECT_URI` and `OIDC_POST_LOGOUT_REDIRECT_URI`): the value has
+  no scheme and host, or it is `http:` and not on loopback (`localhost`,
+  `127.0.0.1`, `[::1]`); an address is `https:`, or `http:` on loopback.
+- `OIDC_ISSUER is not set.` (or `OIDC_CLIENT_ID`, `OIDC_REDIRECT_URI`) and
+  `OIDC_SESSION_SECRET_FILE (or OIDC_SESSION_SECRET) is not set.`: a required
+  variable is missing.
+- `Set OIDC_CLIENT_SECRET or OIDC_CLIENT_SECRET_FILE, not both.`: a secret is
+  given directly and through a file.
+- `OIDC_SESSION_SECRET_FILE names a file that cannot be read: check the path and its permissions.`: the path,
+  the mount, or the permissions. Without Bun the default reader is missing: pass
+  `readFile` and `statFile`.
+- `OIDC_SESSION_SECRET_FILE names a file readable by group or others (mode …)`:
+  `chmod 600` the file.
+- `OIDC_SESSION_SECRET_FILE names a file with whitespace inside: it must hold one value.`:
+  a secret is one token; a space or a line break inside the file refuses it (a
+  trailing newline is trimmed). The message never prints the path.
+- `OIDC_SESSION_SECRET_FILE names an empty file.`: the secret file has only
+  whitespace.
+- `The session secret must be 32 characters or more (OIDC_SESSION_SECRET_FILE).`:
+  the variable it came from is named.
+
+**Fix:** set what the list names; the error holds every problem at once. A
+prefix other than `OIDC` is passed as `oidcFromEnv({ prefix })`. `secure` is not
+a variable: pass `secure: !import.meta.env.DEV` to `oidcClient`.
 
 See the [OIDC guide](guide/oidc.md).
 

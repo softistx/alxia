@@ -133,6 +133,14 @@ Nothing queued; see Later.
 
 ### Unreleased
 
+- **`/oidc` helpers: less glue for a BFF.** `oidcFromEnv` (the settings from
+  `OIDC_*` variables and secret files, every start-up problem in one error),
+  `signInRoute`, `callbackRoute` and `signOutRoute` (the route modules in one
+  line, sign-out RP-initiated when the issuer announces `end_session_endpoint`)
+  and `dpopFetch` (API calls signed with DPoP, one `use_dpop_nonce` retry, an
+  ended token refreshed from the last user, with `oidc.refresh(user)`). See the
+  [OIDC guide](guide/oidc.md#less-glue).
+
 - **`useJsonFetcher(...).post` resolves with the answer.** `const answer =
   await post(body)` gives the action's JSON, a refusal included, once the
   fetcher is idle again; `undefined` when the call was replaced, the

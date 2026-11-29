@@ -5,11 +5,11 @@ Authentik, Google, Microsoft Entra, an in-house provider) is an OpenID
 Connect *relying party*. The API's own sessions (`/session`) and a social
 sign-in delegated to the API do not cover that: the code flow runs between
 the BFF and the issuer. `@softistx/alxia-react-router/oidc` holds the whole flow, so
-an app writes four small routes and no crypto.
+an app writes no crypto (and [little else](#less-glue)).
 
 | subpath | holds | imports |
 | --- | --- | --- |
-| `@softistx/alxia-react-router/oidc` | `oidcClient`, `OidcError`, `generateDpopKey`, `signDpopProof`, the `OidcOptions`, `OidcClient`, `OidcUser`, `OidcErrorCode`, `DpopKey`, `DpopBinding`, `DpopAlgorithm` and `DpopProofInput` types | `react-router`, `/session`'s cookie helpers, `jose` (optional peer) |
+| `@softistx/alxia-react-router/oidc` | `oidcClient`, `oidcFromEnv`, `signInRoute`, `callbackRoute`, `signOutRoute`, `dpopFetch`, `OidcEnvError`, `OidcError`, `generateDpopKey`, `signDpopProof`, and the types `OidcOptions`, `OidcClient`, `OidcUser`, `OidcErrorCode`, `OidcEnvSource` (what `oidcFromEnv` takes), `OidcEnvOptions` (what it returns), `SignInRouteOptions`, `CallbackRouteOptions`, `SignOutRouteOptions`, `DpopFetchOptions`, `DpopFetch`, `DpopRefresher`, `DpopKey`, `DpopBinding`, `DpopAlgorithm` and `DpopProofInput` | `react-router`, `/session`'s cookie helpers, `jose` (optional peer) |
 
 Install the peer: `bun add jose`.
 
@@ -30,9 +30,11 @@ Install the peer: `bun add jose`.
 - **The token cookie** `__Host-<name>` holds the id, access and refresh tokens
   sealed with the same secret: the browser cannot read or edit it.
 - **Refresh** when the access token ends within `refreshSkewSeconds` (60).
-  Parallel requests share one refresh (single flight), and for ten seconds
-  after it a request still carrying the spent refresh token is answered with
-  the rotated result, so a rotating issuer does not sign the user out.
+  Parallel requests share one refresh (single flight), and for
+  `refreshFlightMs` (10 s by default) after it a request still carrying the
+  spent refresh token is answered with the rotated result, so a rotating issuer
+  does not sign the user out. The flight is per process: two replicas can still
+  spend one rotating refresh token twice.
 - **RP-initiated logout** to the issuer's `end_session_endpoint` with
   `id_token_hint` and `post_logout_redirect_uri`.
 
@@ -145,6 +147,169 @@ session cookie, nothing is called. A refresh token is revoked only when the sess
 with `?next=` set to the current path, through `safeNext`: a path of this site
 only, never an absolute URL.
 
+## Less glue
+
+Three helpers remove the usual wiring. A BFF that signs in with PAR and DPoP then
+needs no more than this:
+
+```ts
+// app/oidc.server.ts
+import { oidcClient, oidcFromEnv } from '@softistx/alxia-react-router/oidc';
+
+export const oidc = oidcClient({
+	...(await oidcFromEnv()),
+	secure: !import.meta.env.DEV,
+	scopes: ['profile', 'email', 'offline_access'],
+	par: 'always',
+	dpop: {},
+	revokeOnLogout: true,
+});
+```
+
+Top-level `await` needs an ES module entry (Bun and Vite's SSR build have one).
+Where a module cannot await, read the settings in the entry and pass them in:
+
+```ts
+// app/oidc.server.ts, without top-level await
+import { oidcClient, type OidcEnvOptions } from '@softistx/alxia-react-router/oidc';
+
+export const createOidc = (env: OidcEnvOptions) =>
+	oidcClient({ ...env, secure: !import.meta.env.DEV, scopes: ['profile', 'offline_access'] });
+```
+
+```ts
+// app/routes/sign-in.ts
+import { signInRoute } from '@softistx/alxia-react-router/oidc';
+import { oidc } from '../oidc.server';
+
+export const { loader } = signInRoute(oidc);
+```
+
+```ts
+// app/routes/auth.callback.ts: an OidcError redirects to /sign-in/failed?sign-in-error=<code>
+import { callbackRoute } from '@softistx/alxia-react-router/oidc';
+import { oidc } from '../oidc.server';
+
+export const { loader } = callbackRoute(oidc, { errorPath: '/sign-in/failed' });
+```
+
+```ts
+// app/routes/sign-out.ts
+import { signOutRoute } from '@softistx/alxia-react-router/oidc';
+import { oidc } from '../oidc.server';
+
+export const { action, loader } = signOutRoute(oidc);
+```
+
+```ts
+// app/routes/orders.ts: a loader that calls an API as the user
+import { data, type LoaderFunctionArgs } from 'react-router';
+import { dpopFetch } from '@softistx/alxia-react-router/oidc';
+import { oidc } from '../oidc.server';
+
+export async function loader({ request }: LoaderFunctionArgs) {
+	const user = await oidc.requireOidcUser(request);
+	const response = await dpopFetch(oidc, user)('https://api.example.com/orders?page=2');
+	return data(await response.json(), { headers: user.headers });
+}
+```
+
+### `oidcFromEnv`
+
+Reads the settings once, at start-up (it is `async`: it reads the secret files).
+Every missing or malformed variable is listed in a single `OidcEnvError`
+(`error.problems`), and a secret's value is never in a message. Its input is
+`OidcEnvSource`, its result `OidcEnvOptions`, to spread into `oidcClient`.
+
+| variable | |
+| --- | --- |
+| `OIDC_ISSUER` | required; `https:` (`http:` on loopback) |
+| `OIDC_CLIENT_ID` | required |
+| `OIDC_CLIENT_SECRET_FILE` or `OIDC_CLIENT_SECRET` | the secret of a confidential client; none for a public one |
+| `OIDC_REDIRECT_URI` | required; `https:` (`http:` on loopback) |
+| `OIDC_SESSION_SECRET_FILE` or `OIDC_SESSION_SECRET` | required, 32 characters or more |
+| `OIDC_COOKIE_NAME` | `oidc` by default |
+| `OIDC_POST_LOGOUT_REDIRECT_URI` | optional; `https:` (`http:` on loopback) |
+
+`secure` is not read from the environment: pass it to `oidcClient` yourself
+(`!import.meta.env.DEV` above), so a missing variable can never turn the
+`Secure` cookie off.
+
+A `_FILE` variable names a file; its trimmed content is the value (a Docker or
+Kubernetes secret). The file must be readable by its owner only (no group or
+other permission bit, such as `chmod 600`), else it is refused. Set one or the
+other, not both. `prefix: 'SSO'` reads `SSO_*` instead; `env`, `readFile` and
+`statFile` are there for tests. The default `readFile` is `Bun.file(path).text()`
+(and `statFile` `Bun.file(path).stat()`), so `OIDC_*_FILE` needs Bun, or your own
+`readFile` and `statFile` elsewhere. The scopes, `par`, `dpop` and the other options are not read from the
+environment: pass them to `oidcClient`.
+
+### The route helpers
+
+Each returns the exports of a route module, so a route is one line. Every one
+takes `guard(request)` to run first (refuse a host, say) by throwing.
+`errorPath` and `redirectTo` must be paths of this site (a single leading `/`);
+anything else is a `TypeError` when the route is made.
+
+- `signInRoute(oidc)`: `loader`, a redirect to the issuer; `?next=` is kept.
+- `callbackRoute(oidc, { errorPath, onError })`: `loader`. An `OidcError` is
+  answered, never thrown, with the cookie that clears the spent challenge:
+  by default a redirect to `errorPath` (`/`, no query) with `?sign-in-error=<code>`, or
+  whatever `onError(error)` returns (put `error.headers` on it). Any other error is thrown.
+- `signOutRoute(oidc, { origin, redirectTo })`: `action` refuses a cross-site
+  request (give `origin` behind a TLS-terminating proxy), then calls `logout`.
+  When discovery announces an `end_session_endpoint` the browser goes there
+  with `id_token_hint`, `client_id` and `post_logout_redirect_uri`
+  (RP-initiated logout); otherwise only the local session ends and the browser
+  goes to `postLogoutRedirectUri` or `/`. A GET (`loader`) only redirects to
+  `redirectTo` (`/`), so a link cannot sign the user out.
+
+The option types are `SignInRouteOptions`, `CallbackRouteOptions` and
+`SignOutRouteOptions`.
+
+### `dpopFetch` and `oidc.refresh`
+
+`dpopFetch(oidc, user, options)` is a `fetch` for calls to an API as the user.
+On a DPoP-bound session each call carries `Authorization: DPoP <token>` and a
+fresh proof: `htm` (the method), `htu` (the URL without its query), `ath` (the
+token's hash) and `jti`. A `401` with `WWW-Authenticate: DPoP
+error="use_dpop_nonce"` is signed again with the `DPoP-Nonce` it sent and
+retried once; the nonce is kept per server for the next calls. On a bearer
+session it sends `Authorization: Bearer` through the client's own `fetch`. A
+body must be a string or bytes. Its options are `DpopFetchOptions`.
+
+It keeps the last user it got. Before each call it asks `oidc.refresh(user)`,
+which refreshes only when the access token ends within `refreshSkewSeconds`,
+and from that user's own tokens, never from the request's cookie: an issuer
+that rotates refresh tokens refuses the old one, which the cookie still holds
+once a refresh has happened. Collect the new cookie with `onUser`:
+
+```ts
+import { data, type LoaderFunctionArgs } from 'react-router';
+import { dpopFetch } from '@softistx/alxia-react-router/oidc';
+import { oidc } from '../oidc.server';
+
+export async function loader({ request }: LoaderFunctionArgs) {
+	let latest = await oidc.requireOidcUser(request);
+	const api = dpopFetch(oidc, latest, { onUser: (user) => (latest = user) });
+	const a = await (await api('https://api.example.com/a')).json();
+	const b = await (await api('https://api.example.com/b')).json();
+	return data({ a, b }, { headers: latest.headers });
+}
+```
+
+`oidc.refresh(user, { force? })` is there for code that holds a user for long:
+it returns `user` itself while nothing is due (or when a transient failure
+leaves a still-valid token), else a new user whose `headers` hold the
+`Set-Cookie`, and throws `OidcError` (`refresh-failed`) once the token has
+ended and the refresh fails. With `{ force: true }` it refreshes even when nothing
+is due; with no refresh token it returns `user` unchanged while the access token
+is valid, and a forced refresh inside the `refreshFlightMs` window (10 s) shares
+the tokens of the flight already under way. Only a user this client returned can be
+refreshed: a spread copy `{ ...user }` or a user of another client is a `TypeError`.
+`OidcUser.fetch` is the client's own fetcher (its `fetch` option), which `dpopFetch`
+uses for a bearer call.
+
 ## Options
 
 | option | default | |
@@ -154,11 +319,12 @@ only, never an absolute URL.
 | `scopes` | `profile email` | `openid` is always added |
 | `secret` | required | 32 characters or more; changing it signs everyone out |
 | `name` | required | the cookies' base name; `__Host-` is added when `secure` |
-| `secure` | required | pass `!import.meta.env.DEV` |
+| `secure` | required | pass `!import.meta.env.DEV`; never read from the environment |
 | `signInPath` | `/sign-in` | where `requireOidcUser` redirects |
 | `postLogoutRedirectUri` | none | after `logout`; without it, `/` |
 | `sessionSeconds` | 30 days | the token cookie's life when there is a refresh token |
 | `refreshSkewSeconds` | 60 | refresh this long before the access token ends |
+| `refreshFlightMs` | 10000 | parallel refreshes with one refresh token share one call this long, in ms; 0 or more, well under the access token's lifetime |
 | `clockToleranceSeconds` | 30 | accepted clock difference on `exp` and `iat` |
 | `algorithms` | `RS256 PS256 ES256 EdDSA` | accepted id token algorithms |
 | `authorizationParams` | none | extra authorization parameters, e.g. `{ prompt: 'login' }` |

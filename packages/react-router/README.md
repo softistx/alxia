@@ -1728,6 +1728,67 @@ export const action = ({ request }: { request: Request }) => oidc.logout(request
 with your answer, they carry the refreshed cookie. See the
 [OIDC guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/oidc.md).
 
+### Less glue: `oidcFromEnv`, the route helpers and `dpopFetch`
+
+A whole BFF in a few lines (`jose` installed, secrets in files, `OIDC_*` variables):
+
+```ts
+// app/oidc.server.ts
+import { oidcClient, oidcFromEnv } from '@softistx/alxia-react-router/oidc';
+
+// OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET_FILE, OIDC_REDIRECT_URI, OIDC_SESSION_SECRET_FILE
+// (and OIDC_COOKIE_NAME, OIDC_POST_LOGOUT_REDIRECT_URI): one `OidcEnvError` lists every problem at start-up
+export const oidc = oidcClient({
+	...(await oidcFromEnv()),
+	secure: !import.meta.env.DEV,
+	scopes: ['profile', 'offline_access'],
+	par: 'auto',
+	dpop: {},
+});
+```
+
+```ts
+// app/routes/sign-in.ts
+import { signInRoute } from '@softistx/alxia-react-router/oidc';
+import { oidc } from '../oidc.server';
+
+export const { loader } = signInRoute(oidc);
+```
+
+```ts
+// app/routes/auth.callback.ts
+import { callbackRoute } from '@softistx/alxia-react-router/oidc';
+import { oidc } from '../oidc.server';
+
+export const { loader } = callbackRoute(oidc, { errorPath: '/sign-in/failed' });
+```
+
+```ts
+// app/routes/sign-out.ts
+import { signOutRoute } from '@softistx/alxia-react-router/oidc';
+import { oidc } from '../oidc.server';
+
+export const { action, loader } = signOutRoute(oidc);
+```
+
+```ts
+// a loader that calls an API as the user
+import { data, type LoaderFunctionArgs } from 'react-router';
+import { dpopFetch } from '@softistx/alxia-react-router/oidc';
+import { oidc } from '../oidc.server';
+
+export async function loader({ request }: LoaderFunctionArgs) {
+	const user = await oidc.requireOidcUser(request);
+	const api = dpopFetch(oidc, user);
+	const orders = await (await api('https://api.example.com/orders?page=2')).json();
+	return data({ orders }, { headers: user.headers });
+}
+```
+
+`signOutRoute` goes to the issuer's `end_session_endpoint` (with `id_token_hint` and `post_logout_redirect_uri`) when discovery
+announces one, else ends the local session only. See the
+[OIDC guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/oidc.md#less-glue).
+
 ## Traps
 
 - **A context key made in `app/` reaches the loaders only through the
@@ -2001,8 +2062,12 @@ From `@softistx/alxia-react-router/oidc` (`react-router`, `/session`'s cookies a
 
 | export | |
 | --- | --- |
-| `oidcClient(options)`, `OidcOptions`, `OidcClient`, `OidcUser` | `{ signIn(request), callback(request), oidcUser(request), requireOidcUser(request), logout(request), names }`; `oidcUser` is `{ claims, accessToken, idToken, expiresAt, headers, dpop }`; options `par` (`'auto' \| 'always' \| 'never'`), `dpop` (`{ alg?: 'ES256' \| 'EdDSA' }`), `revokeOnLogout`, `revokeTimeoutMs` and `onRevokeError` |
+| `oidcClient(options)`, `OidcOptions`, `OidcClient`, `OidcUser` | `{ signIn(request), callback(request), oidcUser(request), requireOidcUser(request), refresh(user), logout(request), names }`; `oidcUser` is `{ claims, accessToken, idToken, expiresAt, headers, dpop, fetch }`; options `par` (`'auto' \| 'always' \| 'never'`), `dpop` (`{ alg?: 'ES256' \| 'EdDSA' }`), `revokeOnLogout`, `revokeTimeoutMs`, `onRevokeError`, `refreshSkewSeconds` (seconds before the end to refresh, 60) and `refreshFlightMs` (ms a refresh is shared by parallel requests, 10000; `oidcClient` throws a `TypeError` at start-up unless it is finite and from 0 to 2147483647, see [troubleshooting](docs/troubleshooting.md#typeerror-oidcclient-refreshflightms-must-be-a-finite-number-of-milliseconds-from-0-to-2147483647-oidc)) |
 | `generateDpopKey(alg?)`, `signDpopProof(key, { method, url, accessToken?, nonce? })`, `DpopKey`, `DpopBinding`, `DpopAlgorithm`, `DpopProofInput` | DPoP proofs (RFC 9449) for code that keeps its own key; `OidcUser.dpop` is a `DpopBinding` (`thumbprint`, `proof`, `headers`, `fetch`) or `null` |
+| `oidcFromEnv(source?)`, `OidcEnvSource` (`{ prefix?, env?, readFile?, statFile? }`), `OidcEnvOptions` (what it returns), `OidcEnvError` | async: the issuer, client id and secret, redirect URI (the issuer's and redirect URIs are `https:`, or `http:` on loopback: `localhost`, `127.0.0.1`, `[::1]`), session secret (each secret from `<NAME>_FILE`, a single-value file only its owner can read, or `<NAME>`), cookie name and post-logout address from `OIDC_*` variables, to spread into `oidcClient` (`secure` stays yours); one `OidcEnvError` (`problems`) lists everything wrong |
+| `signInRoute(oidc, options?)`, `callbackRoute(oidc, options?)`, `signOutRoute(oidc, options?)`, `SignInRouteOptions` (`guard`), `CallbackRouteOptions` (`guard`, `onError`, `errorPath`), `SignOutRouteOptions` (`guard`, `origin`, `redirectTo`) | the route modules' `loader` and `action`: sign-in redirects to the issuer; callback answers an `OidcError` (a redirect to `errorPath?sign-in-error=<code>` by default); sign-out is a same-site POST that calls `logout` (RP-initiated when discovery has `end_session_endpoint`) |
+| `dpopFetch(oidc, user, options?)`, `DpopFetchOptions` (`onUser`), `DpopFetch` | `fetch` for API calls as the user: `Authorization: DPoP` and a proof (`htm`, `htu`, `ath`, `jti`), one retry on `use_dpop_nonce`; it refreshes an ended token with `oidc.refresh` from the last user it got; `Bearer` on a bearer session |
+| `oidc.refresh(user, { force? })` | the user refreshed from its own tokens (not the request's cookie, whose refresh token a rotation spends) when its access token ends within `refreshSkewSeconds`, else `user` itself (`force` refreshes anyway); its `headers` hold the `Set-Cookie` |
 | `OidcError`, `OidcErrorCode` | what `callback` throws: a `code` and the `headers` that clear the spent challenge |
 
 From `@softistx/alxia-react-router/api-keys` (`react-router` is its only import):
@@ -2086,7 +2151,7 @@ The `alxia-react-router` bin, run with `bunx`:
 ## Documentation
 
 - [Documentation index](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/README.md): every page, and when to read it.
-- [A relying party of an OIDC issuer](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/oidc.md): `oidcClient`, the routes, the options and the limits.
+- [A relying party of an OIDC issuer](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/oidc.md): `oidcClient`, `oidcFromEnv`, the route helpers, `dpopFetch`, the options and the limits.
 - [Flow docs per role](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/help.md): the `docs/flows` format, loading, `useHelpFlows`, the lazy `HelpPanel`, `useGuideRole` and the coverage check.
 - [Getting started](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/getting-started.md): a new app, the official template or an existing app.
 - [How it works](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/how-it-works.md): dev, the build and `vite preview`, and what the build sets for Bun.
