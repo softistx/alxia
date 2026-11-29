@@ -50,7 +50,7 @@ Start with `@softistx/alxia`; every other package peers it.
 | Zod 4 coercions for query and path | `@softistx/alxia-zod` |
 | Environment variables, validated and typed, secrets redacted | `@softistx/alxia-env` |
 | GraphQL on graxia (subscriptions, GraphiQL) | `@softistx/alxia-graphql` |
-| A React Router framework app served by the API | `@softistx/alxia-react-router` |
+| A React Router framework app served by the API | `@softistx/alxia-react-router` (an external OIDC issuer: `/oidc`, `oidcFromEnv`, route helpers, `dpopFetch`) |
 | CORS | `@softistx/alxia-cors` |
 | Secure headers (HSTS, CSP, ...) | `@softistx/alxia-secure-headers` |
 | Response compression | `@softistx/alxia-compress` |

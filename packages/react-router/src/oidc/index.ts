@@ -14,6 +14,13 @@ export {
 	generateDpopKey,
 	signDpopProof,
 } from './dpop';
+export { type DpopFetch, type DpopFetchOptions, dpopFetch } from './dpop-fetch';
+export {
+	OidcEnvError,
+	type OidcEnvOptions,
+	type OidcEnvSource,
+	oidcFromEnv,
+} from './env';
 export { OidcError, type OidcErrorCode } from './errors';
 export {
 	type OidcClient,
@@ -21,3 +28,11 @@ export {
 	type OidcUser,
 	oidcClient,
 } from './oidc';
+export {
+	type CallbackRouteOptions,
+	callbackRoute,
+	type SignInRouteOptions,
+	type SignOutRouteOptions,
+	signInRoute,
+	signOutRoute,
+} from './routes';

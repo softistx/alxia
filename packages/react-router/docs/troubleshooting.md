@@ -9,6 +9,7 @@ a loader, a message React Router or the browser prints, or an error from
 
 - [`GET https://registry.npmjs.org/@softistx/… - 401`, or `404` on a `@softistx` package](#get-httpsregistrynpmjsorgsoftistx---401-or-404-on-a-softistx-package)
 - [`docs/flows/…: <what is wrong with the front-matter>`](#docsflows-what-is-wrong-with-the-front-matter)
+- [`The OIDC environment is not usable:` (`/oidc`)](#the-oidc-environment-is-not-usable-oidc)
 - [`The returned state is not the one this sign-in sent.` and the other `OidcError` messages (`/oidc`)](#the-returned-state-is-not-the-one-this-sign-in-sent-and-the-other-oidcerror-messages-oidc)
 - [`capture file x.1440.light.webp is missing from docs/flows/captures/`](#capture-file-x1440lightwebp-is-missing-from-docsflowscaptures)
 - [`route "x" is covered by no flow: …`](#route-x-is-covered-by-no-flow-cite-it-in-a-flows-routes-or-add-it-to-the-ignore-list)
@@ -2413,6 +2414,23 @@ catch (error) {
 	throw error;
 }
 ```
+
+`callbackRoute(oidc, { errorPath })` does this for you.
+
+### `The OIDC environment is not usable:` (`/oidc`)
+
+**When:** the server starts and `await oidcFromEnv()` throws an `OidcEnvError`
+whose message lists the problems, one per line (`OIDC_ISSUER is not set.`,
+`OIDC_SESSION_SECRET_FILE names a file that cannot be read (…)`, `The session
+secret must be 32 characters or more`).
+
+**Why:** a variable is missing or malformed, a `_FILE` variable names a file the
+process cannot read (mount, path, permissions), a secret is set both directly and
+through its `_FILE`, or `OIDC_SECURE` is not `true` or `false`.
+
+**Fix:** set what the list names; the error holds every problem at once
+(`error.problems`). A prefix other than `OIDC` is passed as `oidcFromEnv({ prefix })`.
+For a development server over http, `OIDC_SECURE=false`.
 
 See the [OIDC guide](guide/oidc.md).
 

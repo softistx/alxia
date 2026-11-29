@@ -9,7 +9,7 @@ an app writes four small routes and no crypto.
 
 | subpath | holds | imports |
 | --- | --- | --- |
-| `@softistx/alxia-react-router/oidc` | `oidcClient`, `OidcError`, `generateDpopKey`, `signDpopProof`, the `OidcOptions`, `OidcClient`, `OidcUser`, `OidcErrorCode`, `DpopKey`, `DpopBinding`, `DpopAlgorithm` and `DpopProofInput` types | `react-router`, `/session`'s cookie helpers, `jose` (optional peer) |
+| `@softistx/alxia-react-router/oidc` | `oidcClient`, `oidcFromEnv`, `signInRoute`, `callbackRoute`, `signOutRoute`, `dpopFetch`, `OidcEnvError`, `OidcError`, `generateDpopKey`, `signDpopProof`, the `OidcOptions`, `OidcClient`, `OidcUser`, `OidcErrorCode`, `DpopKey`, `DpopBinding`, `DpopAlgorithm` and `DpopProofInput` types | `react-router`, `/session`'s cookie helpers, `jose` (optional peer) |
 
 Install the peer: `bun add jose`.
 
@@ -144,6 +144,119 @@ session cookie, nothing is called. A refresh token is revoked only when the sess
 `requireOidcUser` throws a redirect to `signInPath` (`/sign-in` by default)
 with `?next=` set to the current path, through `safeNext`: a path of this site
 only, never an absolute URL.
+
+## Less glue
+
+Three helpers remove the usual wiring. A BFF that signs in with PAR and DPoP then
+needs no more than this:
+
+```ts
+// app/oidc.server.ts
+import { oidcClient, oidcFromEnv } from '@softistx/alxia-react-router/oidc';
+
+export const oidc = oidcClient({
+	...(await oidcFromEnv()),
+	scopes: ['profile', 'email', 'offline_access'],
+	par: 'always',
+	dpop: {},
+	revokeOnLogout: true,
+});
+```
+
+```ts
+// app/routes/sign-in.ts
+import { signInRoute } from '@softistx/alxia-react-router/oidc';
+import { oidc } from '~/oidc.server';
+export const { loader } = signInRoute(oidc);
+```
+
+```ts
+// app/routes/auth.callback.ts: an OidcError redirects to /sign-in/failed?sign-in-error=<code>
+import { callbackRoute } from '@softistx/alxia-react-router/oidc';
+import { oidc } from '~/oidc.server';
+export const { loader } = callbackRoute(oidc, { errorPath: '/sign-in/failed' });
+```
+
+```ts
+// app/routes/sign-out.ts
+import { signOutRoute } from '@softistx/alxia-react-router/oidc';
+import { oidc } from '~/oidc.server';
+export const { action, loader } = signOutRoute(oidc);
+```
+
+```ts
+// any loader
+import { dpopFetch } from '@softistx/alxia-react-router/oidc';
+
+const user = await oidc.requireOidcUser(request);
+const response = await dpopFetch(user)('https://api.example.com/orders?page=2');
+return data(await response.json(), { headers: user.headers });
+```
+
+### `oidcFromEnv`
+
+Reads the settings once, at start-up (it is `async`: it reads the secret files).
+Every missing or malformed variable is listed in a single `OidcEnvError`
+(`error.problems`), and a secret's value is never in a message.
+
+| variable | |
+| --- | --- |
+| `OIDC_ISSUER` | required; `https:` (`http:` on loopback) |
+| `OIDC_CLIENT_ID` | required |
+| `OIDC_CLIENT_SECRET_FILE` or `OIDC_CLIENT_SECRET` | the secret of a confidential client; none for a public one |
+| `OIDC_REDIRECT_URI` | required, an absolute URL |
+| `OIDC_SESSION_SECRET_FILE` or `OIDC_SESSION_SECRET` | required, 32 characters or more |
+| `OIDC_COOKIE_NAME` | `oidc` by default |
+| `OIDC_SECURE` | `true` by default; `false` for development over http (the `__Host-` prefix is then dropped) |
+| `OIDC_POST_LOGOUT_REDIRECT_URI` | optional |
+
+A `_FILE` variable names a file; its content, without the trailing newline, is
+the value (a Docker or Kubernetes secret). Set one or the other, not both.
+`prefix: 'SSO'` reads `SSO_*` instead; `env` and `readFile` are there for tests.
+The scopes, `par`, `dpop` and the other options are not read from the environment:
+pass them to `oidcClient`.
+
+### The route helpers
+
+Each returns the exports of a route module, so a route is one line. Every one
+takes `guard(request)` to run first (refuse a host, say) by throwing.
+
+- `signInRoute(oidc)`: `loader`, a redirect to the issuer; `?next=` is kept.
+- `callbackRoute(oidc, { errorPath, onError })`: `loader`. An `OidcError` is
+  answered, never thrown, with the cookie that clears the spent challenge:
+  by default a redirect to `errorPath` (`/`) with `?sign-in-error=<code>`, or
+  whatever `onError(error)` returns (put `error.headers` on it). Any other error is thrown.
+- `signOutRoute(oidc, { origin, redirectTo })`: `action` refuses a cross-site
+  request (give `origin` behind a TLS-terminating proxy), then calls `logout`.
+  When discovery announces an `end_session_endpoint` the browser goes there
+  with `id_token_hint`, `client_id` and `post_logout_redirect_uri`
+  (RP-initiated logout); otherwise only the local session ends and the browser
+  goes to `postLogoutRedirectUri` or `/`. A GET (`loader`) only redirects to
+  `redirectTo` (`/`), so a link cannot sign the user out.
+
+### `dpopFetch`
+
+`dpopFetch(user)` is a `fetch` for calls to an API as the user. On a DPoP-bound
+session each call carries `Authorization: DPoP <token>` and a fresh proof:
+`htm` (the method), `htu` (the URL without its query), `ath` (the token's hash)
+and `jti`. A `401` with `WWW-Authenticate: DPoP error="use_dpop_nonce"` is
+signed again with the `DPoP-Nonce` it sent and retried once; the nonce is kept
+per server for the next calls. On a bearer session it sends `Authorization:
+Bearer`. A body must be a string or bytes.
+
+A user is fixed at the moment `requireOidcUser` answered. For a call made long
+after, or several calls where the access token may end between them, give a
+function: it is called for each call, and `requireOidcUser` refreshes the
+token when it ends within `refreshSkewSeconds`. Collect the refreshed cookie
+with `onUser`:
+
+```ts
+const users: OidcUser[] = [];
+const api = dpopFetch(() => oidc.requireOidcUser(request), { onUser: (u) => users.push(u) });
+await api('https://api.example.com/a');
+await api('https://api.example.com/b');
+return data(result, { headers: users.at(-1)?.headers });
+```
 
 ## Options
 

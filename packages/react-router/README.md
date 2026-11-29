@@ -1728,6 +1728,31 @@ export const action = ({ request }: { request: Request }) => oidc.logout(request
 with your answer, they carry the refreshed cookie. See the
 [OIDC guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/oidc.md).
 
+### Less glue: `oidcFromEnv`, the route helpers and `dpopFetch`
+
+A whole BFF in a few lines (`jose` installed, secrets in files):
+
+```ts no-check
+// app/oidc.server.ts
+import { dpopFetch, oidcClient, oidcFromEnv } from '@softistx/alxia-react-router/oidc';
+
+// OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET_FILE, OIDC_REDIRECT_URI, OIDC_SESSION_SECRET_FILE
+// (and OIDC_COOKIE_NAME, OIDC_SECURE, OIDC_POST_LOGOUT_REDIRECT_URI): one `OidcEnvError` lists every problem at start-up
+export const oidc = oidcClient({ ...(await oidcFromEnv()), scopes: ['profile', 'offline_access'], par: 'auto', dpop: {} });
+
+// app/routes/sign-in.ts          export const { loader } = signInRoute(oidc);
+// app/routes/auth.callback.ts    export const { loader } = callbackRoute(oidc, { errorPath: '/sign-in/failed' });
+// app/routes/sign-out.ts         export const { action, loader } = signOutRoute(oidc);
+// any loader:
+const user = await oidc.requireOidcUser(request);
+const orders = await (await dpopFetch(user)('https://api.example.com/orders?page=2')).json();
+return data({ orders }, { headers: user.headers });
+```
+
+`signOutRoute` goes to the issuer's `end_session_endpoint` (with `id_token_hint` and `post_logout_redirect_uri`) when discovery
+announces one, else ends the local session only. See the
+[OIDC guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/oidc.md#less-glue).
+
 ## Traps
 
 - **A context key made in `app/` reaches the loaders only through the
@@ -2003,6 +2028,9 @@ From `@softistx/alxia-react-router/oidc` (`react-router`, `/session`'s cookies a
 | --- | --- |
 | `oidcClient(options)`, `OidcOptions`, `OidcClient`, `OidcUser` | `{ signIn(request), callback(request), oidcUser(request), requireOidcUser(request), logout(request), names }`; `oidcUser` is `{ claims, accessToken, idToken, expiresAt, headers, dpop }`; options `par` (`'auto' \| 'always' \| 'never'`), `dpop` (`{ alg?: 'ES256' \| 'EdDSA' }`), `revokeOnLogout`, `revokeTimeoutMs` and `onRevokeError` |
 | `generateDpopKey(alg?)`, `signDpopProof(key, { method, url, accessToken?, nonce? })`, `DpopKey`, `DpopBinding`, `DpopAlgorithm`, `DpopProofInput` | DPoP proofs (RFC 9449) for code that keeps its own key; `OidcUser.dpop` is a `DpopBinding` (`thumbprint`, `proof`, `headers`, `fetch`) or `null` |
+| `oidcFromEnv({ prefix?, env?, readFile? })`, `OidcEnvError`, `OidcEnvOptions` | async: the issuer, client id and secret, redirect URI, session secret (each secret from `<NAME>_FILE` or `<NAME>`), cookie name and `secure` from `OIDC_*` variables, to spread into `oidcClient`; one `OidcEnvError` (`problems`) lists everything wrong |
+| `signInRoute(oidc, { guard? })`, `callbackRoute(oidc, { guard?, onError?, errorPath? })`, `signOutRoute(oidc, { guard?, origin?, redirectTo? })` | the route modules' `loader` and `action`: sign-in redirects to the issuer; callback answers an `OidcError` (a redirect to `errorPath?sign-in-error=<code>` by default); sign-out is a same-site POST that calls `logout` (RP-initiated when discovery has `end_session_endpoint`) |
+| `dpopFetch(userOrGetter, { onUser? })`, `DpopFetch` | `fetch` for API calls as the user: `Authorization: DPoP` and a proof (`htm`, `htu`, `ath`, `jti`), one retry on `use_dpop_nonce`; a getter refreshes an ended token; `Bearer` on a bearer session |
 | `OidcError`, `OidcErrorCode` | what `callback` throws: a `code` and the `headers` that clear the spent challenge |
 
 From `@softistx/alxia-react-router/api-keys` (`react-router` is its only import):
