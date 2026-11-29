@@ -1356,8 +1356,8 @@ template pins exactly:
 | `react-router`, `@react-router/*` | `^8.0.0`, `@softistx/alxia-react-router`'s; the `@react-router/*` packages take `react-router`'s version, which `@react-router/node` pins exactly |
 | `@biomejs/biome` | its own minor, from the exact version the template pins (`~2.5.15`): written exactly, `2.5.16`, never `^`. A minor of Biome may add a recommended rule |
 | `graphql` | `^17.1.0`, `@softistx/alxia-graphql`'s and `@softistx/graxia`'s |
-| `@softistx/graxia` | `^0.16.0 \|\| ^0.17.0`, `@softistx/alxia-graphql`'s |
-| `@softistx/graxia-graphiql` | `^0.4.0`, `@softistx/alxia-graphql`'s: it serves the IDE |
+| `@softistx/graxia` | `^0.18.0 \|\| ^0.19.0 \|\| ^0.20.0`, `@softistx/alxia-graphql`'s |
+| `@softistx/graxia-graphiql` | `^0.4.0 \|\| ^0.5.0`, `@softistx/alxia-graphql`'s: it serves the IDE |
 | `@graphql-codegen/cli`, `@graphql-codegen/typescript`, `@graphql-codegen/typescript-resolvers` | none: the template's exact versions, 7.4.3, 6.1.0 and 6.1.0, are kept, for the reason `@softistx/openapi-codegen`'s are: `generate --check` |
 | `@softistx/openapi-codegen` | none: the template's exact version, `0.13.0`, is kept. Any release may write `src/generated/` differently, and `bun run verify` checks it with `generate --check` |
 | anything else: `react`, `isbot`, Tailwind, `@types/*` | no alxia range: npm's `latest` |

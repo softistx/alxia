@@ -41,7 +41,7 @@ describe("graphql()'s ide", () => {
 });
 
 describe("GraphiQL's policy", () => {
-	test('its own files alone, no third-party host, no worker, framed by no one', async () => {
+	test('its own files alone, no third-party host, workers of its own origin, framed by no one', async () => {
 		const page = await served(true).request('/graphql', html);
 		const body = await page.text();
 		expect(body).toMatch(/src="\?graphiql-asset=[\w.-]+\.js"/);
@@ -51,7 +51,8 @@ describe("GraphiQL's policy", () => {
 			policy.split('; ').find((part) => part.startsWith(`${name} `));
 		expect(directive('script-src')).toBe("script-src 'self'");
 		expect(directive('connect-src')).toBe("connect-src 'self'");
-		expect(directive('worker-src')).toBe("worker-src 'none'");
+		// GraphiQL 6 (graxia-graphiql 0.5) runs Monaco workers from its own origin.
+		expect(directive('worker-src')).toBe("worker-src 'self'");
 		expect(directive('frame-ancestors')).toBe("frame-ancestors 'none'");
 		expect(policy).not.toMatch(/https?:\/\//);
 		const asset = body.match(/src="(\?graphiql-asset=[\w.-]+\.js)"/)?.[1];

@@ -883,21 +883,23 @@ subscribe: () => boundedStream(source, { idleMs: 90_000, totalMs: 600_000, check
 other than the one installed, or the install holds two copies of core.
 
 **Why:** each `@softistx/graxia-graphiql` release peers on exactly one core minor
-(0.4.0 on core 0.16; under the former `@graxia/*` names, 0.2.4 on core 0.10 up
+(0.4 on core 0.18 or 0.19, 0.5 on core 0.20; under the former `@graxia/*` names, 0.2.4 on core 0.10 up
 to 0.2.8 on 0.14).
 
 **Fix:** install the graphiql that matches your core, for example
-`bun add @softistx/graxia-graphiql@^0.4.0` with `@softistx/graxia` 0.16.
+`bun add @softistx/graxia-graphiql@^0.5.0` with `@softistx/graxia` 0.20 (or `^0.4.0` with 0.18 or 0.19).
 
 ### The IDE page is blank
 
 **When:** GraphiQL or Apollo Sandbox loads an empty page, and the browser
 console reports scripts refused by the `Content-Security-Policy`.
 
-**Why:** the endpoint sends the IDE with a policy that lets it load its
-scripts from `unpkg.com` or Apollo's CDN. A middleware of the app that sets its
+**Why:** the endpoint sends the IDE with a policy that lets it load its own
+files (GraphiQL serves them itself). A middleware of the app that sets its
 own `Content-Security-Policy` on every response replaces it.
 `@softistx/alxia-secure-headers` does not: it keeps a policy a response already has.
+With `@softistx/graxia-graphiql` 0.5, a policy of your own that replaces it must
+allow `worker-src 'self'`, or the editors lose completion and validation.
 
 **Fix:** set the app's policy only where none is set
 ([With `@softistx/alxia-secure-headers`](guide/ide.md#with-softistxalxia-secure-headers)):
