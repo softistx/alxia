@@ -2,6 +2,12 @@
 
 > Released as `@alxia/janus` up to 0.4.16; `@softistx/alxia-janus` from 0.5.0.
 
+## 0.5.2
+
+### Patch Changes
+
+- [#986](https://github.com/softistx/alxia/pull/986) [`923303e`](https://github.com/softistx/alxia/commit/923303eaadac45330a480c712385c330413d48ba) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Accepts `@softistx/janus` up to 0.85 (peer range `>=0.38.1 <0.86.0`). Nothing in alxia-janus changes.
+
 ## 0.5.1
 
 ### Patch Changes

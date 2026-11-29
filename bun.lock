@@ -250,7 +250,7 @@
     },
     "packages/janus": {
       "name": "@softistx/alxia-janus",
-      "version": "0.5.1",
+      "version": "0.5.2",
       "devDependencies": {
         "@softistx/alxia": "workspace:^",
         "@softistx/alxia-i18n": "workspace:^",

@@ -1,6 +1,6 @@
 {
 	"name": "@softistx/alxia-janus",
-	"version": "0.5.1",
+	"version": "0.5.2",
 	"description": "Identities and sessions for alxia on @softistx/janus: the user typed in the context, the session cookie kept and renewed, a typed 401",
 	"license": "MIT",
 	"type": "module",
