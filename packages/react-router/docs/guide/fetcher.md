@@ -81,6 +81,19 @@ const onDelete = async () => {
 };
 ```
 
+Since 0.87.0 `post` resolves to `Answer | undefined`, not `void`. A handler
+typed `() => void | Promise<void>` that returns `post(...)` (a confirm
+dialog's `onConfirm={() => post(...)}`) no longer typechecks. To ignore the
+answer, discard it with `void`:
+
+```tsx
+<ConfirmDialog onConfirm={() => { void post({ intent: 'delete', id }); }} />
+```
+
+`async () => { await post(...); }` also typechecks, but it keeps the dialog
+open until the answer arrives, so focus returns later than with `void post(...)`:
+use it only when that is wanted.
+
 A confirm dialog whose `onConfirm` returns a Promise stays open, and shows the
 error, while the Promise rejects. `useFetcherPromise` ties a submission to the
 fetcher's next new answer, on top of `useFetcherAnswer`, so the app keeps no
