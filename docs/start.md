@@ -243,7 +243,11 @@ sources:
 FROM oven/bun:1 AS build
 WORKDIR /app
 COPY package.json bun.lock* bunfig.toml* ./
-RUN bun install --frozen-lockfile
+RUN --mount=type=secret,id=npm_token \
+    if [ -s /run/secrets/npm_token ]; then \
+      printf '[install.scopes]\n"@softistx" = { token = "%s", url = "https://registry.npmjs.org/" }\n' "$(cat /run/secrets/npm_token)" > "$HOME/.bunfig.toml"; \
+    fi; \
+    bun install --frozen-lockfile; status=$?; rm -f "$HOME/.bunfig.toml"; exit $status
 COPY . .
 RUN bun run build
 
