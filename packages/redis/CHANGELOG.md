@@ -2,6 +2,12 @@
 
 > Released as `@alxia/redis` up to 0.7.9; `@softistx/alxia-redis` from 0.8.0.
 
+## 0.9.0
+
+### Minor Changes
+
+- [#991](https://github.com/softistx/alxia/pull/991) [`f9c4455`](https://github.com/softistx/alxia/commit/f9c4455edca76ac726af536158ff95ddf8ee7d57) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `redisDpopReplayStore`, the shared single-use store of DPoP proofs for `@softistx/alxia-clavix`'s `dpop` option (`SET NX PX`, structurally typed, no dependency on clavix). `name` is required: it prefixes every key (under a handle's prefix, when it has one).
+
 ## 0.8.0
 
 ### Minor Changes
