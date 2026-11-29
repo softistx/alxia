@@ -32,9 +32,58 @@ Mitigations:
 
 ## DPoP
 
-A token bound to a key carries `cnf.jkt` (RFC 9449). It is exposed on `user.claims.cnf`, but the
-proof is NOT checked here: a stolen DPoP-bound token verifies like a bearer token. Check the proof
-yourself if you rely on binding.
+A token bound to a key carries `cnf.jkt` (RFC 9449): a thief of the token cannot use it without the
+private key. Turn the check on with `dpop`:
+
+```ts
+import { clavix, hmacDpopNonce } from '@softistx/alxia-clavix';
+import { redisDpopReplayStore } from '@softistx/alxia-redis';
+
+const auth = clavix({
+	domain: 'clavix.example.com',
+	audience: 'https://api.example.com',
+	dpop: {
+		origin: 'https://api.example.com', // the URL clients call, not the proxy's
+		replay: redisDpopReplayStore(redis.client, { name: 'dpop' }),
+		nonce: hmacDpopNonce({ secret: process.env.DPOP_NONCE_SECRET }), // optional
+	},
+});
+```
+
+A client sends `Authorization: DPoP <token>` and a `DPoP: <proof>` header. On every call
+`auth.bearer()` checks, in this order:
+
+1. the token verifies as before, and carries `cnf.jkt` (else `dpop_unbound`);
+2. the proof is one JWT, header `typ` `dpop+jwt`, `alg` `ES256` or `EdDSA` (`dpop.algorithms`), and a
+   public `jwk` (`EC` P-256 or `OKP` Ed25519, no private member), with a valid signature by that key;
+3. `htm` is the request method, `htu` is `dpop.origin` plus the request path (query and fragment
+   ignored);
+4. `iat` is at most `maxAgeSec` (60) old and at most `clockSkewSec` (5) ahead;
+5. `jti` is present, `ath` is the base64url SHA-256 of the access token, and the JWK thumbprint
+   (RFC 7638) of the proof key equals `cnf.jkt`;
+6. with `nonce`, the proof carries a nonce the server issued;
+7. only then the `jti` is recorded in `dpop.replay`: a refused proof is never recorded, and one
+   already recorded is `dpop_proof_replay`.
+
+A token with `cnf.jkt` sent as `Bearer` is always refused (`dpop_required`), also when `dpop` is not
+configured: without the proof it is a stolen token. A token without `cnf.jkt` keeps working as `Bearer`.
+
+Traps:
+
+- **`origin` is yours, never a header.** Behind a proxy the request URL is the internal one, and
+  `Host` or `X-Forwarded-*` are what an attacker sends. The proof's `htu` is compared with the public
+  origin you configure and the path the API receives: a proxy that rewrites the path (a prefix it
+  strips) breaks `htu`.
+- **The replay store must be shared.** `memoryDpopReplayStore()` is for tests and one instance: with
+  two instances, a proof replayed on the other one is accepted. Use `redisDpopReplayStore` from
+  `@softistx/alxia-redis`, or a store of your own (`claim(key, ttlMs)` answering `true` once,
+  atomically). A store that throws makes the request fail: a proof is never accepted unchecked.
+- **Nonces.** With `nonce`, a proof without a valid one is a 401 `use_dpop_nonce` carrying a fresh
+  `DPoP-Nonce` header: the client retries once with it in the proof. `hmacDpopNonce` is stateless
+  (every instance with the same secret accepts the nonces of the others) and expires after `ttlMs`
+  (5 minutes). A nonce limits how long a proof can be pre-made; the `jti` check still stops replays.
+- The access token's own `jti` is not the proof's: the replay store holds proofs, under
+  `<jkt>:<jti>`, for `maxAgeSec + clockSkewSec`.
 
 ## Step-up
 

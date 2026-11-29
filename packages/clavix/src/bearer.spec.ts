@@ -55,7 +55,7 @@ describe('clavix().bearer()', () => {
 				scope: 'invoices:read  profile',
 				roles: ['admin'],
 				permissions: ['p1'],
-				cnf: { jkt: 'abc' },
+				cnf: { 'x5t#S256': 'abc' },
 			}),
 		);
 		expect(response.status).toBe(200);
@@ -69,7 +69,7 @@ describe('clavix().bearer()', () => {
 			roles: ['admin'],
 		});
 		expect(principal.claims.permissions).toEqual(['p1']);
-		expect(principal.claims.cnf).toEqual({ jkt: 'abc' });
+		expect(principal.claims.cnf).toEqual({ 'x5t#S256': 'abc' });
 	});
 
 	test('scopes and roles are empty arrays when absent', async () => {

@@ -1,12 +1,11 @@
-import type { StandardSchemaV1 } from '@softistx/alxia';
 import {
-	type Bearer,
-	bearer,
 	createJwt,
 	type JwksJwt,
 	type JwksOptions,
 	type Verifier,
 } from '@softistx/alxia-jwt';
+import { type DpopOptions, resolveDpop } from './dpop';
+import { type ClavixGuard, guard } from './guard';
 import {
 	type IssuerRules,
 	listIssuers,
@@ -14,7 +13,7 @@ import {
 	resolveIssuer,
 } from './issuers';
 import { Lru } from './lru';
-import { type ClavixPrincipal, principalSchema } from './principal';
+import { principalSchema } from './principal';
 import { unverifiedIssuer } from './unverified-issuer';
 
 export interface ClavixOptions
@@ -61,6 +60,12 @@ export interface ClavixOptions
 	 * always ready.
 	 */
 	readonly warm?: readonly string[];
+	/**
+	 * Verifies the DPoP proof of sender-constrained tokens (RFC 9449) and
+	 * accepts the `DPoP` scheme. Left out, a token bound to a key (`cnf.jkt`)
+	 * is refused outright, as a bearer or as `DPoP`.
+	 */
+	readonly dpop?: DpopOptions;
 }
 
 export interface ClavixVerifier extends Verifier {
@@ -90,7 +95,7 @@ export interface ClavixVerifier extends Verifier {
 	bearer(options?: {
 		/** Reads the token from this cookie when no `Authorization` header carries one. */
 		readonly cookie?: string;
-	}): Bearer<StandardSchemaV1<unknown, ClavixPrincipal>>;
+	}): ClavixGuard;
 }
 
 /** The options handed on to `createJwt`: nothing else of `options` reaches it. */
@@ -180,6 +185,8 @@ export function clavix(options: ClavixOptions): ClavixVerifier {
 
 	const tenantOf = (issuer: string) => resolveIssuer(rules, issuer)?.tenant;
 	const schema = principalSchema(tenantOf);
+	const dpop =
+		options.dpop === undefined ? undefined : resolveDpop(options.dpop);
 
 	const self: ClavixVerifier = {
 		tenantOf,
@@ -187,11 +194,14 @@ export function clavix(options: ClavixOptions): ClavixVerifier {
 			(await Promise.all([...pinned.values()].map((v) => v.ready()))).every(
 				Boolean,
 			),
-		bearer: (guard) =>
-			bearer({
+		bearer: (guardOptions) =>
+			guard({
 				jwt: self,
 				schema,
-				...(guard?.cookie === undefined ? {} : { cookie: guard.cookie }),
+				...(guardOptions?.cookie === undefined
+					? {}
+					: { cookie: guardOptions.cookie }),
+				...(dpop === undefined ? {} : { dpop }),
 			}),
 		async verify(token) {
 			const issuer = unverifiedIssuer(token);

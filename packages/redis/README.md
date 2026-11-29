@@ -9,6 +9,7 @@ Bun's own Redis client, no driver, no dependency:
 - `redisStore`: a rate-limit store every process shares;
 - `idempotency`: a middleware, so routes run once per `Idempotency-Key`;
 - `redisCacheStore`: an `@softistx/alxia-cache` store every process shares;
+- `redisDpopReplayStore`: the single-use `jti` store of `@softistx/alxia-clavix`'s `dpop` option;
 - `redis`: the client, typed caches and a lock in the context;
 - `redisCheck`: a readiness check for core's `health()`.
 
@@ -24,6 +25,18 @@ bun add -d typescript
 They are peers, with `@softistx/alxia-rate-limit` for `redisStore` and `@softistx/alxia-cache`
 for `redisCacheStore`. The peer `@softistx/redis` is `^0.14.0 || ^0.15.0 || ^0.16.0 || ^0.17.0 || ^0.18.0 || ^0.19.0 || ^0.20.0 || ^0.21.0 || ^0.22.0 || ^0.23.0 || ^0.24.0`. `redisStore` reads the rate from the bound limit's `definition`. **Bun 1.4 or
 later**: Bun's `RedisClient` is what the nxgt packages run on.
+
+## DPoP replay store
+
+```ts
+import { redisDpopReplayStore } from '@softistx/alxia-redis';
+
+// clavix({ …, dpop: { origin, replay: redisDpopReplayStore(connection.client, { name: 'dpop' }) } })
+```
+
+`SET … NX PX`: a proof's key is recorded atomically for its window, so a proof replayed on any
+instance sharing the Redis is refused. It takes a client or a handle (the handle's `prefix` goes in
+front of `name`) and needs nothing else; it does not depend on `@softistx/alxia-clavix`.
 
 ## A shared rate limit
 

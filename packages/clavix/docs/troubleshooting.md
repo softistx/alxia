@@ -27,6 +27,9 @@ startup (`verify` never throws), or the body of a 401 or 403.
 - [`401 … "reason": "claims"`](#401-reason-claims)
 - [`401 … "reason": "expired"` or `"not_yet_valid"`](#401-reason-expired-or-not_yet_valid)
 - [`401 … "reason": "key"` or `"keys_unavailable"`](#401-reason-key-or-keys_unavailable)
+- [`401 … "reason": "dpop_required"` or `"dpop_unbound"`](#401-reason-dpop_required-or-dpop_unbound)
+- [`401 … "reason": "dpop_proof_*"`](#401-reason-dpop_proof_)
+- [`401 … "reason": "dpop_nonce"`](#401-reason-dpop_nonce)
 - [`403 { "error": "forbidden", "reason": "insufficient_scope" }`](#403-insufficient_scope)
 
 **Traps**
@@ -164,6 +167,47 @@ clocks; `clockTolerance` (seconds) allows for small skew.
 keys could not be fetched and none is cached. Check that the issuer's discovery document is reachable
 from the API (egress, DNS, `timeoutMs`). See
 [`@softistx/alxia-jwt`'s JWKS guide](https://github.com/softistx/alxia/blob/develop/packages/jwt/docs/guide/jwks.md).
+
+### 401 reason `dpop_required` or `dpop_unbound`
+
+`WWW-Authenticate: DPoP error="invalid_token"`. `dpop_required`: the token carries `cnf.jkt` and
+was sent as `Bearer` (no proof), or the `DPoP` scheme was used while `clavix()` has no `dpop` option.
+Send `Authorization: DPoP <token>` with a `DPoP` proof header, and give `clavix()` its `dpop` option.
+`dpop_unbound`: the `DPoP` scheme with a token that has no `cnf.jkt`: ask Clavix for a DPoP-bound token
+(send the proof at the token endpoint) or use `Bearer`.
+
+### 401 reason `dpop_proof_*`
+
+`WWW-Authenticate: DPoP error="invalid_dpop_proof"`. The suffix names the check that failed:
+
+| Reason | Cause and fix |
+| --- | --- |
+| `dpop_proof_missing` | no `DPoP` header: send one proof per request |
+| `dpop_proof_malformed` | not three dot-separated parts of JSON, or several proofs in one header |
+| `dpop_proof_type` | header `typ` is not `dpop+jwt` |
+| `dpop_proof_algorithm` | `alg` is not in `dpop.algorithms` (`ES256`, `EdDSA`) |
+| `dpop_proof_key` | the header `jwk` is absent, not a P-256 or Ed25519 public key, or has a private member |
+| `dpop_proof_signature` | the proof is not signed by its own `jwk` |
+| `dpop_proof_method` | `htm` is not the request's method |
+| `dpop_proof_url` | `htu` is not `dpop.origin` plus the path; check `origin`, and a proxy that rewrites the path |
+| `dpop_proof_iat` | `iat` is more than `maxAgeSec` old or more than `clockSkewSec` ahead: fix the client's clock, or make one proof per request |
+| `dpop_proof_jti` | no `jti` |
+| `dpop_proof_ath` | `ath` is not the SHA-256 of this access token: the proof was made for another token, or for none |
+| `dpop_proof_thumbprint` | the proof key is not the key the token is bound to (`cnf.jkt`) |
+| `dpop_proof_replay` | this proof was already used: sign a new one (new `jti`) for every request, retries included |
+
+### 401 reason `dpop_nonce`
+
+`WWW-Authenticate: DPoP error="use_dpop_nonce"` and a `DPoP-Nonce` header. `dpop.nonce` is set and the
+proof carries no valid nonce. Retry once with a new proof whose `nonce` claim is that header's value;
+keep the latest `DPoP-Nonce` a response gives. An expired nonce (older than `ttlMs`) is answered the
+same way with a fresh one.
+
+### `TypeError: clavix: dpop.origin must be an origin …`, `dpop.replay is required`
+
+`dpop.origin` is a scheme, host and optional port, no path (`https://api.example.com`). `dpop.replay`
+is required: `memoryDpopReplayStore()` for tests or one instance, `redisDpopReplayStore` otherwise.
+`dpop.algorithms` takes `ES256`, `EdDSA` or both, and `dpop.nonce`'s secret needs 16 characters.
 
 ### 403 `insufficient_scope`
 

@@ -1,4 +1,18 @@
 export { type ClavixOptions, type ClavixVerifier, clavix } from './clavix';
+export {
+	type DpopAlgorithm,
+	type DpopNonce,
+	type DpopOptions,
+	type DpopReason,
+	type DpopReplayStore,
+	hmacDpopNonce,
+	memoryDpopReplayStore,
+} from './dpop';
+export type {
+	ClavixGuard,
+	ClavixUnauthorizedBody,
+	ClavixUnauthorizedProblem,
+} from './guard';
 export type { ClavixPrincipal } from './principal';
 export {
 	type InsufficientScopeBody,

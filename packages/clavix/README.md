@@ -54,6 +54,28 @@ clavix({
 });
 ```
 
+## DPoP
+
+Tokens bound to a client key (`cnf.jkt`, RFC 9449) are checked per call when `dpop` is given: the
+`DPoP` scheme, the proof (`typ`, ES256 or EdDSA, `htm`, `htu`, `iat`, single-use `jti`, `ath`, key
+thumbprint equal to `cnf.jkt`) and an optional `DPoP-Nonce`. A bound token sent as `Bearer` is
+refused.
+
+```ts
+import { clavix, memoryDpopReplayStore } from '@softistx/alxia-clavix';
+
+clavix({
+	domain: 'clavix.example.com',
+	audience: 'https://api.example.com',
+	dpop: {
+		origin: 'https://api.example.com', // the public origin, behind a proxy too
+		replay: memoryDpopReplayStore(), // tests or one instance; redisDpopReplayStore in production
+	},
+});
+```
+
+See [Security notes](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/security.md#dpop).
+
 ## API
 
 | Export | What it is |
@@ -66,17 +88,19 @@ clavix({
 | `options.probation` | issuers not yet verified, kept in a cache of their own and promoted after one verified token (default `min(maxIssuers, 16)`) |
 | `options.warm` | issuers whose keys `ready` waits for; each must be allowed; pinned, never evicted, not counted in `maxIssuers` |
 | `cacheMs`, `staleMs`, `refetchMs`, `timeoutMs`, `clockTolerance`, `algorithms` | passed to `createJwt`; defaults as in [`@softistx/alxia-jwt`](https://github.com/softistx/alxia/blob/develop/packages/jwt/docs/guide/jwks.md); nothing else reaches it |
+| `options.dpop` | `{ origin, replay, algorithms?, maxAgeSec?, clockSkewSec?, nonce? }`: verifies DPoP proofs and accepts the `DPoP` scheme; without it a token with `cnf.jkt` is refused |
+| `memoryDpopReplayStore()`, `hmacDpopNonce({ secret, ttlMs? })` | an in-process replay store (tests, one instance) and a stateless server nonce; `redisDpopReplayStore` is in `@softistx/alxia-redis` |
 | `auth.bearer({ cookie? })` | the guard: routes after it read a `ClavixPrincipal` as `user`; a malformed token is a 401 `malformed`, and `claims` only means the issuer has no tenant |
 | `auth.ready()` | `Promise<boolean>`, never throws: `true` once every `warm` issuer's keys are loaded (always `true` with none) |
 | `auth.tenantOf(issuer)` | the tenant of an allowed issuer; `undefined` if refused or listed without a tenant |
 | `requireScope(...scopes)` | a guard after `bearer()`: every scope required, else a 403 `insufficient_scope` |
 | `ClavixPrincipal` | `subject`, `tenant`, `issuer`, `clientId`, `scopes`, `roles`, `claims` |
-| `ClavixOptions`, `ClavixVerifier`, `RequireScope`, `InsufficientScopeBody`, `InsufficientScopeProblem` | the types |
+| `ClavixOptions`, `ClavixVerifier`, `DpopOptions`, `DpopReplayStore`, `DpopNonce`, `DpopReason`, `ClavixGuard`, `RequireScope`, `InsufficientScopeBody`, `InsufficientScopeProblem` | the types |
 
 Why a token is refused (`verify` result or the 401 `reason`): `malformed` (not a JWT, no readable
 `iss`, a required RFC 9068 claim missing or empty, or a `scope`, `roles`, `permissions` or `cnf` of the wrong shape), `issuer` (not allowed; nothing is fetched),
 `audience`, `type` (header `typ` is not `at+jwt`), `signature`, `algorithm`, `expired`,
-`not_yet_valid`, `key`, `keys_unavailable`, and from the guard `missing` and `claims`.
+`not_yet_valid`, `key`, `keys_unavailable`, and from the guard `missing`, `claims` and the DPoP ones (`dpop_required`, `dpop_unbound`, `dpop_proof_*`, `dpop_nonce`: see [Troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/troubleshooting.md)).
 
 ## Documentation
 
