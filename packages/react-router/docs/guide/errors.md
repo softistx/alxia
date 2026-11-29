@@ -923,9 +923,13 @@ post to their own record.
 
 ```tsx
 const { post } = useJsonFetcher<typeof action>();
-const answer = await post({ input: { title: 'Done' } }, `/todos/${id}`);
-if (answer && !answer.ok) toast(answer.error); // undefined: replaced, unmounted or unanswered
+const onRename = async () => {
+	const answer = await post({ input: { title: 'Done' } }, `/todos/${id}`);
+	if (answer && !answer.ok) toast(answer.error); // undefined: replaced, unmounted or unanswered
+};
 ```
+
+A page that only shows the answer reads `fetcher.data` instead, as below.
 
 ```tsx
 import { useJsonFetcher } from '@softistx/alxia-react-router/errors';

@@ -74,7 +74,10 @@ resolves with it, a refusal included, once the fetcher is idle again:
 
 ```tsx
 const { post } = useJsonFetcher<typeof action>('delete');
-const answer = await post({ intent: 'delete', id }); // undefined: replaced, unmounted or unanswered
+const onDelete = async () => {
+	const answer = await post({ intent: 'delete', id }); // undefined: replaced, unmounted or unanswered
+	if (answer && !answer.ok) toast(answer.error);
+};
 ```
 
 A confirm dialog whose `onConfirm` returns a Promise stays open, and shows the
@@ -118,9 +121,6 @@ const onConfirm = () => run(() => post({ intent: 'delete', id }));
   `error instanceof FetcherPromiseNoAnswer` to tell it from a refusal; an
   action meant to answer nothing should be awaited on `fetcher.state`
   instead.
-
-> `useJsonFetcher`'s `post` wraps this: it resolves with the answer and turns
-> these two rejections into `undefined`. Use `run` when a refusal must reject.
 - Catch every Promise `run` returns: an abort or a missing answer rejects it,
   and one nobody handles is an unhandled rejection. Where the caller does not
   await it:
@@ -129,6 +129,9 @@ const onConfirm = () => run(() => post({ intent: 'delete', id }));
 - A `refusal` that throws rejects the Promise with what it threw.
 - A `submit` that throws, or returns a Promise that rejects, rejects the
   Promise with that error.
+
+> `useJsonFetcher`'s `post` wraps this: it resolves with the answer and turns
+> these two rejections into `undefined`. Use `run` when a refusal must reject.
 
 ## An action's answer as an auth form's refusal: `authRefusal(answer, fields)`
 

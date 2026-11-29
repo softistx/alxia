@@ -1343,7 +1343,10 @@ When the answer alone is needed, `useJsonFetcher`'s `post` resolves with it, a r
 
 ```tsx
 const { post } = useJsonFetcher<typeof action>('delete');
-const answer = await post({ intent: 'delete', id });
+const onDelete = async () => {
+	const answer = await post({ intent: 'delete', id }); // undefined: replaced, unmounted or unanswered
+	if (answer && !answer.ok) toast(answer.error);
+};
 ```
 
 To await one submission's answer as a Promise that rejects on a refusal (a confirm dialog whose `onConfirm` stays open and shows the error until it settles), `useFetcherPromise` resolves with the next new answer, or rejects with an `Error` when your `refusal(answer)` returns a message:

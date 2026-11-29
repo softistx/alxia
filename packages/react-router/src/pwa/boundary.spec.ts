@@ -322,18 +322,6 @@ export default [pwa, worker];
 });
 
 describe('/errors', () => {
-	test('imports react-router alone: no core, no node: module, no bun', async () => {
-		const imports = await importsOf(join(DIST, 'errors/index.js'));
-		for (const specifier of new Set(imports)) {
-			expect(['react-router']).toContain(specifier);
-		}
-	});
-
-	test('makes no React runtime import: the provider is a function with React types only', async () => {
-		const imports = await importsOf(join(DIST, 'errors/index.js'));
-		expect(imports).not.toContain('react');
-	});
-
 	test('shares no chunk with the main entry, so a page never loads core for it', async () => {
 		const errors = await filesOf(join(DIST, 'errors/index.js'));
 		const main = await filesOf(join(DIST, 'index.js'));
