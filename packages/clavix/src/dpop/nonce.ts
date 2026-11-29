@@ -42,7 +42,7 @@ export function hmacDpopNonce(options: {
 	const ttlMs = options.ttlMs ?? 300_000;
 	if (!(Number.isFinite(ttlMs) && ttlMs > 0)) {
 		throw new TypeError(
-			'clavix: the dpop nonce ttlMs must be a positive number',
+			'clavix: the dpop nonce ttlMs must be a finite number above 0',
 		);
 	}
 	if (typeof options.secret !== 'string' || options.secret.length < 16) {

@@ -3,7 +3,8 @@
  * (already normalised by `resolveDpop`) and the request's path, the query and the fragment ignored (RFC 9449
  * section 4.3). The scheme and host compare without case and without a
  * default port (`:443`, `:80`) as URL parsing normalises them; the path
- * compares exactly (a trailing slash matters); a `htu` with userinfo never
+ * compares exactly (a trailing slash matters; percent-escapes compare as
+ * written, RFC 3986 6.2.2 normalisation is not applied, which can only refuse); a `htu` with userinfo never
  * matches.
  */
 export function sameUrl(htu: string, origin: string, path: string): boolean {

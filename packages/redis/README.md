@@ -36,6 +36,7 @@ const connection = await connectRedis(Bun.env['REDIS_URL']!);
 
 // the `dpop.replay` option of clavix({ … })
 const replay = redisDpopReplayStore(connection.client, { name: 'dpop' });
+// clavix({ …, dpop: { origin: 'https://api.example.com', replay } })
 ```
 
 The full wiring is in [`@softistx/alxia-clavix`'s README](https://github.com/softistx/alxia/blob/develop/packages/clavix/README.md#dpop).

@@ -67,6 +67,16 @@ describe('bearer() extension', () => {
 		);
 	});
 
+	test('a header naming a known scheme that does not parse is refused, not replaced by the cookie', async () => {
+		for (const authorization of ['Bearer', 'DPoP', 'DPoP a b', 'bearer ']) {
+			const response = await get({
+				authorization,
+				cookie: `session=${token}`,
+			});
+			expect(response.status).toBe(401);
+		}
+	});
+
 	test('bound() refuses with its reason and headers; the challenge provider words it', async () => {
 		const response = await get({
 			authorization: `DPoP ${token}`,

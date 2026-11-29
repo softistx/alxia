@@ -331,11 +331,27 @@ describe('options', () => {
 			}),
 		).toThrow('clavix: dpop.algorithms takes ES256, EdDSA or both');
 		expect(() =>
+			clavix({
+				...base,
+				dpop: { origin: ORIGIN, replay, maxAgeSec: Number.POSITIVE_INFINITY },
+			}),
+		).toThrow('clavix: dpop.maxAgeSec must be a finite number above 0');
+		expect(() =>
+			clavix({
+				...base,
+				dpop: {
+					origin: ORIGIN,
+					replay,
+					clockSkewSec: Number.POSITIVE_INFINITY,
+				},
+			}),
+		).toThrow('clavix: dpop.clockSkewSec must be a finite number, 0 or more');
+		expect(() =>
 			clavix({ ...base, dpop: { origin: ORIGIN, replay, maxAgeSec: 0 } }),
-		).toThrow('clavix: dpop.maxAgeSec must be positive');
+		).toThrow('clavix: dpop.maxAgeSec must be a finite number above 0');
 		expect(() =>
 			clavix({ ...base, dpop: { origin: ORIGIN, replay, clockSkewSec: -1 } }),
-		).toThrow('clavix: dpop.clockSkewSec must not be negative');
+		).toThrow('clavix: dpop.clockSkewSec must be a finite number, 0 or more');
 		expect(() =>
 			clavix({
 				...base,

@@ -31,16 +31,19 @@ export interface GuardOptions {
 
 /**
  * The token's `cnf.jkt`: `undefined` for a token with no key binding,
- * `null` when `cnf` has a `jkt` that is not a non-empty string (so the
+ * `null` when `cnf` is present but not a plain object, or has a `jkt` that
+ * is not a non-empty string (so the
  * guard does not depend on the verifier's profile to refuse it).
  */
 function boundKey(claims: {
 	readonly cnf?: unknown;
 }): string | null | undefined {
 	const { cnf } = claims;
-	if (typeof cnf !== 'object' || cnf === null || !('jkt' in cnf)) {
-		return undefined;
+	if (cnf === undefined) return undefined;
+	if (typeof cnf !== 'object' || cnf === null || Array.isArray(cnf)) {
+		return null;
 	}
+	if (!('jkt' in cnf)) return undefined;
 	return typeof cnf.jkt === 'string' && cnf.jkt !== '' ? cnf.jkt : null;
 }
 

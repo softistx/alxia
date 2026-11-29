@@ -103,6 +103,14 @@ export function bearer<
 				found = { token: value, scheme: known };
 			}
 		}
+		// a header naming a known scheme that did not parse is refused, never
+		// replaced by the cookie
+		if (found === undefined && header !== null) {
+			const first = header.trim().split(/\s+/)[0]?.toLowerCase() ?? '';
+			if (first === 'bearer' || extras.has(first)) {
+				return refuse(ctx, extension, 'missing');
+			}
+		}
 		let from: 'headers' | 'cookies' = 'headers';
 		if (found === undefined && options.cookie !== undefined) {
 			const cookies = new Bun.CookieMap(request.headers.get('cookie') ?? '');
@@ -143,7 +151,7 @@ export function bearer<
 				for (const [name, value] of Object.entries(added)) {
 					headers.set(name, value);
 				}
-			}) as typeof response; // withHeaders returns a Response, which `next` already is
+			}) as typeof response; // '~next' is a type-only brand: the response, even one withHeaders rebuilt, is the Next at runtime
 		};
 		if (options.schema === undefined) {
 			return proceed(verified.claims as User<Schema>);

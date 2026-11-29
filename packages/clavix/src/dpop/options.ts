@@ -65,11 +65,15 @@ export function resolveDpop(options: DpopOptions): ResolvedDpop {
 	}
 	const maxAgeSec = options.maxAgeSec ?? 60;
 	const clockSkewSec = options.clockSkewSec ?? 5;
-	if (!(maxAgeSec > 0)) {
-		throw new TypeError('clavix: dpop.maxAgeSec must be positive');
+	if (!(Number.isFinite(maxAgeSec) && maxAgeSec > 0)) {
+		throw new TypeError(
+			'clavix: dpop.maxAgeSec must be a finite number above 0',
+		);
 	}
-	if (!(clockSkewSec >= 0)) {
-		throw new TypeError('clavix: dpop.clockSkewSec must not be negative');
+	if (!(Number.isFinite(clockSkewSec) && clockSkewSec >= 0)) {
+		throw new TypeError(
+			'clavix: dpop.clockSkewSec must be a finite number, 0 or more',
+		);
 	}
 	return {
 		origin,

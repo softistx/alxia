@@ -17,10 +17,10 @@ startup (`verify` never throws), or the body of a 401 or 403.
 - [`TypeError: clavix: dpop.origin must be an origin such as "https://api.example.com", got …`](#typeerror-clavix-dpoporigin-must-be-an-origin-such-as-httpsapiexamplecom-got-)
 - [`TypeError: clavix: dpop.replay is required`](#typeerror-clavix-dpopreplay-is-required)
 - [`TypeError: clavix: dpop.algorithms takes ES256, EdDSA or both`](#typeerror-clavix-dpopalgorithms-takes-es256-eddsa-or-both)
-- [`TypeError: clavix: dpop.maxAgeSec must be positive`](#typeerror-clavix-dpopmaxagesec-must-be-positive)
-- [`TypeError: clavix: dpop.clockSkewSec must not be negative`](#typeerror-clavix-dpopclockskewsec-must-not-be-negative)
+- [`TypeError: clavix: dpop.maxAgeSec must be a finite number above 0`](#typeerror-clavix-dpopmaxagesec-must-be-a-finite-number-above-0)
+- [`TypeError: clavix: dpop.clockSkewSec must be a finite number, 0 or more`](#typeerror-clavix-dpopclockskewsec-must-be-a-finite-number-0-or-more)
 - [`TypeError: clavix: the dpop nonce secret needs 16 characters`](#typeerror-clavix-the-dpop-nonce-secret-needs-16-characters)
-- [`TypeError: clavix: the dpop nonce ttlMs must be a positive number`](#typeerror-clavix-the-dpop-nonce-ttlms-must-be-a-positive-number)
+- [`TypeError: clavix: the dpop nonce ttlMs must be a finite number above 0`](#typeerror-clavix-the-dpop-nonce-ttlms-must-be-a-finite-number-above-0)
 - [`TypeError: requireScope: give scopes, each a non-empty token without spaces or quotes`](#typeerror-requirescope-give-scopes-each-a-non-empty-token-without-spaces-or-quotes)
 
 **Responses**
@@ -131,20 +131,20 @@ Give `dpop.replay`: `redisDpopReplayStore(connection.client, { name: 'dpop' })` 
 
 `dpop.algorithms` is a non-empty list of `'ES256'` and `'EdDSA'`.
 
-### `TypeError: clavix: dpop.maxAgeSec must be positive`
+### `TypeError: clavix: dpop.maxAgeSec must be a finite number above 0`
 
-`maxAgeSec` is in seconds and above zero (60 by default).
+`maxAgeSec` is in seconds, finite and above zero (60 by default).
 
-### `TypeError: clavix: dpop.clockSkewSec must not be negative`
+### `TypeError: clavix: dpop.clockSkewSec must be a finite number, 0 or more`
 
-`clockSkewSec` is in seconds, zero or more (5 by default).
+`clockSkewSec` is in seconds, finite, zero or more (5 by default).
 
 ### `TypeError: clavix: the dpop nonce secret needs 16 characters`
 
 `hmacDpopNonce({ secret })` takes a secret of at least 16 characters, shared by every instance
 (`Bun.env['DPOP_NONCE_SECRET']!`).
 
-### `TypeError: clavix: the dpop nonce ttlMs must be a positive number`
+### `TypeError: clavix: the dpop nonce ttlMs must be a finite number above 0`
 
 `hmacDpopNonce({ ttlMs })` takes a finite number of milliseconds above 0 (default 300000, 5 minutes).
 

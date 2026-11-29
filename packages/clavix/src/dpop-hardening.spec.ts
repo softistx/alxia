@@ -199,13 +199,24 @@ describe('htu cannot replace the configured origin through the request path', ()
 });
 
 describe('a malformed cnf.jkt is refused by the guard itself', () => {
-	for (const jkt of [123, '', {}, null, ['x']]) {
-		test(`cnf.jkt = ${JSON.stringify(jkt)}, with a verifier that has no profile`, async () => {
+	const cnfs: unknown[] = [
+		{ jkt: 123 },
+		{ jkt: '' },
+		{ jkt: {} },
+		{ jkt: null },
+		{ jkt: ['x'] },
+		'x',
+		123,
+		[],
+		null,
+	];
+	for (const cnf of cnfs) {
+		test(`cnf = ${JSON.stringify(cnf)}, with a verifier that has no profile`, async () => {
 			const verifier: Verifier = {
 				verify: async () => ({
 					ok: true,
 					// parsed, so that it is not typed as the verified claims it must not be
-					claims: JSON.parse(JSON.stringify({ sub: 'ada', cnf: { jkt } })),
+					claims: JSON.parse(JSON.stringify({ sub: 'ada', cnf })),
 				}),
 			};
 			const resolved = resolveDpop({
@@ -244,7 +255,7 @@ describe('hmacDpopNonce options', () => {
 		test(`ttlMs ${ttlMs} is refused`, () => {
 			expect(() =>
 				hmacDpopNonce({ secret: 'a-secret-of-16-chars!', ttlMs }),
-			).toThrow('clavix: the dpop nonce ttlMs must be a positive number');
+			).toThrow('clavix: the dpop nonce ttlMs must be a finite number above 0');
 		});
 	}
 });
