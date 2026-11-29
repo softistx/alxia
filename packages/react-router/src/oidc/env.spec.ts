@@ -94,7 +94,7 @@ describe('oidcFromEnv', () => {
 			'Set OIDC_CLIENT_SECRET or OIDC_CLIENT_SECRET_FILE, not both.',
 			'OIDC_REDIRECT_URI is not an absolute URL.',
 			'OIDC_POST_LOGOUT_REDIRECT_URI must be an https: URL.',
-			'OIDC_SESSION_SECRET_FILE names a file that cannot be read (/run/secrets/missing).',
+			'OIDC_SESSION_SECRET_FILE names a file that cannot be read: check the path and its permissions.',
 		]);
 		const short = await problemsOf({
 			...base,
@@ -138,6 +138,35 @@ describe('oidcFromEnv', () => {
 		expect(problems).toEqual([
 			'OIDC_CLIENT_SECRET_FILE names a file readable by group or others (mode 644); restrict it to its owner, such as chmod 600.',
 		]);
+	});
+
+	test('refuses a value with whitespace inside, and never prints a path', async () => {
+		files['/run/secrets/two'] = 'one two\n';
+		const problems = await problemsOf({
+			...base,
+			OIDC_CLIENT_SECRET_FILE: '/run/secrets/two',
+			OIDC_SESSION_SECRET_FILE: '/run/secrets/gone',
+		});
+		expect(problems).toEqual([
+			'OIDC_CLIENT_SECRET_FILE names a file with whitespace inside: it must hold one value.',
+			'OIDC_SESSION_SECRET_FILE names a file that cannot be read: check the path and its permissions.',
+		]);
+		expect(problems.join()).not.toContain('/run/secrets');
+	});
+
+	test('http is allowed on every loopback host', async () => {
+		for (const host of ['localhost', '127.0.0.1', '[::1]']) {
+			const options = await oidcFromEnv({
+				env: {
+					...base,
+					OIDC_ISSUER: `http://${host}:8080`,
+					OIDC_REDIRECT_URI: `http://${host}:3000/cb`,
+				},
+				readFile,
+				statFile,
+			});
+			expect(options.issuer).toBe(`http://${host}:8080`);
+		}
 	});
 
 	test('trims the content of a file and of a variable', async () => {

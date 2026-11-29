@@ -48,6 +48,8 @@ export interface OidcOptions {
 	readonly sessionSeconds?: number | undefined;
 	/** Refresh when the access token ends within this many seconds. 60 by default. */
 	readonly refreshSkewSeconds?: number | undefined;
+	/** How long, in ms, parallel refreshes with one refresh token share one flight, so a rotating issuer sees it once. 10000 by default. */
+	readonly refreshFlightMs?: number | undefined;
 	/** Clock difference accepted on `exp` and `iat`. 30 by default. */
 	readonly clockToleranceSeconds?: number | undefined;
 	/** Id token signature algorithms accepted. `RS256`, `PS256`, `ES256` and `EdDSA` by default. */
@@ -123,7 +125,9 @@ export interface OidcClient {
 	 * Refreshes `user` from its own tokens (not the request's cookie, which a rotation
 	 * leaves behind) when its access token ends within `refreshSkewSeconds`, and returns
 	 * the new user, whose `headers` hold the `Set-Cookie` to send; `user` itself when
-	 * nothing is due, or with `{ force: true }` always. A refresh that fails throws
+	 * nothing is due, or with `{ force: true }` always (a forced refresh inside the
+	 * flight window of `refreshFlightMs` shares that flight's tokens; with no refresh
+	 * token a forced refresh returns `user` while its access token is valid). A refresh that fails throws
 	 * `OidcError` (`refresh-failed`) when the access token has ended, else returns `user`.
 	 * Only a user this client returned can be refreshed (else `TypeError`).
 	 */
@@ -158,7 +162,6 @@ interface Stored {
 
 const DEFAULT_ALGORITHMS = ['RS256', 'PS256', 'ES256', 'EdDSA'];
 const CHALLENGE_SECONDS = 600;
-const SAME_FLIGHT_MS = 10_000;
 
 const isFlow = (value: unknown): value is Flow =>
 	typeof value === 'object' &&
@@ -219,6 +222,7 @@ export function oidcClient(options: OidcOptions): OidcClient {
 		signInPath = '/sign-in',
 		sessionSeconds = 30 * 24 * 3600,
 		refreshSkewSeconds = 60,
+		refreshFlightMs = 10_000,
 		clockToleranceSeconds = 30,
 	} = options;
 	for (const [label, value] of [
@@ -376,8 +380,7 @@ export function oidcClient(options: OidcOptions): OidcClient {
 		throw redirect(`${target.pathname}${target.search}`, { headers });
 	};
 
-	function refreshing(stored: Stored): Promise<Stored> {
-		const key = stored.refreshToken as string;
+	function refreshing(stored: Stored, key: string): Promise<Stored> {
 		const flying = flights.get(key);
 		if (flying) return flying;
 		const flight = (async () => {
@@ -399,7 +402,7 @@ export function oidcClient(options: OidcOptions): OidcClient {
 		})();
 		flights.set(key, flight);
 		// Rotation: parallel requests still carry the spent refresh token for a moment.
-		const forget = () => setTimeout(() => flights.delete(key), SAME_FLIGHT_MS);
+		const forget = () => setTimeout(() => flights.delete(key), refreshFlightMs);
 		flight.then(forget, () => flights.delete(key));
 		return flight;
 	}
@@ -448,7 +451,7 @@ export function oidcClient(options: OidcOptions): OidcClient {
 		const headers = new Headers();
 		try {
 			if (!stored.refreshToken) throw new Error('no refresh token');
-			const next = await refreshing(stored);
+			const next = await refreshing(stored, stored.refreshToken);
 			await commit(headers, next);
 			return toUser(next, headers);
 		} catch (cause) {
@@ -475,7 +478,7 @@ export function oidcClient(options: OidcOptions): OidcClient {
 		if (stored.expiresAt - refreshSkewSeconds * 1000 <= now()) {
 			try {
 				if (!stored.refreshToken) throw new Error('no refresh token');
-				stored = await refreshing(stored);
+				stored = await refreshing(stored, stored.refreshToken);
 				await commit(headers, stored);
 			} catch {
 				// A transient failure keeps a still-valid access token going.

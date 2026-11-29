@@ -4,9 +4,9 @@ import { dpopFetch } from './dpop-fetch';
 
 const page = `${API}/orders?page=2#top`;
 
-async function session(options = {}) {
+async function session(options = {}, client = {}) {
 	const issuer = fakeIssuer({ dpop: true, ...options });
-	const { oidc, cookie } = await signedIn(issuer);
+	const { oidc, cookie } = await signedIn(issuer, client);
 	const request = () => new Request(`${APP}/`, { headers: { cookie } });
 	return { issuer, oidc, request };
 }
@@ -59,17 +59,19 @@ describe('dpopFetch', () => {
 	});
 
 	test('refreshes from the last user, never the request cookie: a rotating issuer refuses a reused refresh token', async () => {
-		const { issuer, oidc, request } = await session({
-			refuseReusedRefresh: true,
-		});
+		const { issuer, oidc, request } = await session(
+			{ refuseReusedRefresh: true },
+			{ refreshFlightMs: 0 },
+		);
 		const seen: string[] = [];
 		const api = dpopFetch(oidc, await oidc.requireOidcUser(request()), {
 			onUser: (user) => seen.push(user.accessToken),
 		});
 		await api(`${API}/a`);
-		// Past the first refresh's 10 s single flight, twice.
+		// The flight window is 0 here, so the cookie's spent token would reach the issuer.
 		issuer.state.clock += 400_000;
 		expect((await api(`${API}/b`)).status).toBe(200);
+		await Bun.sleep(5);
 		issuer.state.clock += 400_000;
 		expect((await api(`${API}/c`)).status).toBe(200);
 		expect(issuer.state.tokenGrants).toEqual([
@@ -83,6 +85,19 @@ describe('dpopFetch', () => {
 			'DPoP access-2',
 			'DPoP access-3',
 		]);
+	});
+
+	test('two parallel calls past expiry make one refresh on a rotating issuer', async () => {
+		const { issuer, oidc, request } = await session({
+			refuseReusedRefresh: true,
+		});
+		const api = dpopFetch(oidc, await oidc.requireOidcUser(request()));
+		issuer.state.clock += 400_000;
+		const [a, b] = await Promise.all([api(`${API}/a`), api(`${API}/b`)]);
+		expect([a.status, b.status]).toEqual([200, 200]);
+		expect(
+			issuer.state.tokenGrants.filter((grant) => grant === 'refresh_token'),
+		).toHaveLength(1);
 	});
 
 	test('does not refresh while the access token is good, and onUser carries the Set-Cookie of a refresh', async () => {

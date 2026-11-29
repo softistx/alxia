@@ -284,12 +284,12 @@ once a refresh has happened. Collect the new cookie with `onUser`:
 
 ```ts
 import { data, type LoaderFunctionArgs } from 'react-router';
-import { dpopFetch, type OidcUser } from '@softistx/alxia-react-router/oidc';
+import { dpopFetch } from '@softistx/alxia-react-router/oidc';
 import { oidc } from '../oidc.server';
 
 export async function loader({ request }: LoaderFunctionArgs) {
 	let latest = await oidc.requireOidcUser(request);
-	const api = dpopFetch(oidc, latest, { onUser: (user: OidcUser) => (latest = user) });
+	const api = dpopFetch(oidc, latest, { onUser: (user) => (latest = user) });
 	const a = await (await api('https://api.example.com/a')).json();
 	const b = await (await api('https://api.example.com/b')).json();
 	return data({ a, b }, { headers: latest.headers });
@@ -300,7 +300,13 @@ export async function loader({ request }: LoaderFunctionArgs) {
 it returns `user` itself while nothing is due (or when a transient failure
 leaves a still-valid token), else a new user whose `headers` hold the
 `Set-Cookie`, and throws `OidcError` (`refresh-failed`) once the token has
-ended and the refresh fails. Only a user this client returned can be refreshed.
+ended and the refresh fails. With `{ force: true }` it refreshes even when nothing
+is due; with no refresh token it returns `user` unchanged while the access token
+is valid, and a forced refresh inside the `refreshFlightMs` window (10 s) shares
+the tokens of the flight already under way. Only a user this client returned can be
+refreshed: a spread copy `{ ...user }` or a user of another client is a `TypeError`.
+`OidcUser.fetch` is the client's own fetcher (its `fetch` option), which `dpopFetch`
+uses for a bearer call.
 
 ## Options
 
@@ -316,6 +322,7 @@ ended and the refresh fails. Only a user this client returned can be refreshed.
 | `postLogoutRedirectUri` | none | after `logout`; without it, `/` |
 | `sessionSeconds` | 30 days | the token cookie's life when there is a refresh token |
 | `refreshSkewSeconds` | 60 | refresh this long before the access token ends |
+| `refreshFlightMs` | 10000 | parallel refreshes with one refresh token share one call this long, in ms |
 | `clockToleranceSeconds` | 30 | accepted clock difference on `exp` and `iat` |
 | `algorithms` | `RS256 PS256 ES256 EdDSA` | accepted id token algorithms |
 | `authorizationParams` | none | extra authorization parameters, e.g. `{ prompt: 'login' }` |

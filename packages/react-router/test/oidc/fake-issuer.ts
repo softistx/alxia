@@ -80,66 +80,50 @@ const needNonce = (nonce: string, status: 400 | 401) =>
 				},
 			});
 
-/** An issuer, its endpoints and an API, answered in process. */
-export function fakeIssuer(options: FakeIssuerOptions = {}) {
-	const state = {
-		clock: 1_800_000_000_000,
-		nonce: '',
-		issued: 0,
-		endSession: false,
-		claims: {} as Record<string, unknown>,
-		expiresIn: 300,
-		refreshRotates: true,
-		refuseReusedRefresh: false,
-		refreshFails: false,
-		refreshOmitsIdToken: false,
-		revocation: false,
-		revokeStatus: 200,
-		requirePar: false,
-		parEndpoint: true,
-		parRefuses: false,
-		dpopNonce: undefined as string | undefined,
-		resourceNonce: undefined as string | undefined,
-		neverSatisfied: false,
-		tokenType: options.dpop ? 'DPoP' : 'Bearer',
-		...options,
-		/** Every grant type the token endpoint saw, in order. */
-		tokenGrants: [] as string[],
-		/** The token endpoint's calls. */
-		tokenCalls: [] as (IssuerCall & { grant: string; auth: string | null })[],
-		/** The token, PAR and revocation calls, in order. */
-		calls: [] as IssuerCall[],
-		/** The bodies the PAR endpoint accepted. */
-		pushed: [] as URLSearchParams[],
-		revokeCalls: [] as (IssuerCall & { auth: string | null })[],
-		/** The API's calls. */
-		resource: [] as ResourceCall[],
-	};
-	const spent = new Set<string>();
-	const sign = (claims: Record<string, unknown> = {}) =>
-		new SignJWT({
-			iss: ISSUER,
-			aud: 'app',
-			sub: 'user-1',
-			iat: Math.floor(state.clock / 1000),
-			exp: Math.floor(state.clock / 1000) + 3600,
-			nonce: state.nonce,
-			...state.claims,
-			...claims,
-		})
-			.setProtectedHeader({ alg: 'RS256', kid: 'k1' })
-			.sign(privateKey);
-	const proofClaims = async (proof: string | undefined) =>
-		proof
-			? ((
-					await jwtVerify(proof, EmbeddedJWK, {
-						typ: 'dpop+jwt',
-						currentDate: new Date(state.clock),
-					})
-				).payload as Record<string, unknown>)
-			: undefined;
+const initialState = (options: FakeIssuerOptions) => ({
+	clock: 1_800_000_000_000,
+	nonce: '',
+	issued: 0,
+	endSession: false,
+	claims: {} as Record<string, unknown>,
+	expiresIn: 300,
+	refreshRotates: true,
+	refuseReusedRefresh: false,
+	refreshFails: false,
+	refreshOmitsIdToken: false,
+	revocation: false,
+	revokeStatus: 200,
+	requirePar: false,
+	parEndpoint: true,
+	parRefuses: false,
+	dpopNonce: undefined as string | undefined,
+	resourceNonce: undefined as string | undefined,
+	neverSatisfied: false,
+	tokenType: options.dpop ? 'DPoP' : 'Bearer',
+	...options,
+	/** Every grant type the token endpoint saw, in order. */
+	tokenGrants: [] as string[],
+	/** The token endpoint's calls. */
+	tokenCalls: [] as (IssuerCall & { grant: string; auth: string | null })[],
+	/** The token, PAR and revocation calls, in order. */
+	calls: [] as IssuerCall[],
+	/** The bodies the PAR endpoint accepted. */
+	pushed: [] as URLSearchParams[],
+	revokeCalls: [] as (IssuerCall & { auth: string | null })[],
+	/** The API's calls. */
+	resource: [] as ResourceCall[],
+});
 
-	const resource = async (input: string, init: RequestInit | undefined) => {
+type State = ReturnType<typeof initialState>;
+type Sign = (claims?: Record<string, unknown>) => Promise<string>;
+type Proofs = (
+	proof: string | undefined,
+) => Promise<Record<string, unknown> | undefined>;
+
+/** The API: records the call, asks for a nonce when the state says so. */
+const resourceEndpoint =
+	(state: State, proofClaims: Proofs) =>
+	async (input: string, init: RequestInit | undefined) => {
 		const headers = plain(new Headers(init?.headers));
 		const claims = await proofClaims(headers['dpop']);
 		state.resource.push({
@@ -158,7 +142,10 @@ export function fakeIssuer(options: FakeIssuerOptions = {}) {
 		return Response.json({ ok: true });
 	};
 
-	const token = async (call: IssuerCall) => {
+/** The token endpoint: codes and refresh tokens, rotating when the state says so. */
+const tokenEndpoint = (state: State, sign: Sign) => {
+	const spent = new Set<string>();
+	return async (call: IssuerCall) => {
 		const grant = String(call.body.get('grant_type'));
 		state.tokenGrants.push(grant);
 		state.tokenCalls.push({
@@ -191,24 +178,80 @@ export function fakeIssuer(options: FakeIssuerOptions = {}) {
 			}),
 		});
 	};
+};
+
+/** The pushed authorization request endpoint. */
+const parEndpoint = (state: State) => (call: IssuerCall) => {
+	if (state.parRefuses) {
+		return Response.json({ error: 'invalid_request' }, { status: 400 });
+	}
+	state.pushed.push(call.body);
+	return Response.json(
+		{ request_uri: 'urn:par:abc', expires_in: 60 },
+		{ status: 201 },
+	);
+};
+
+/** The revocation endpoint. */
+const revokeEndpoint = (state: State) => (call: IssuerCall) => {
+	state.revokeCalls.push({
+		...call,
+		auth: call.headers['authorization'] ?? null,
+	});
+	return new Response(null, { status: state.revokeStatus });
+};
+
+/** The discovery document the state describes. */
+const discovery = (state: State) =>
+	Response.json({
+		issuer: ISSUER,
+		authorization_endpoint: `${ISSUER}/authorize`,
+		token_endpoint: `${ISSUER}/token`,
+		jwks_uri: `${ISSUER}/jwks`,
+		...(state.endSession && { end_session_endpoint: `${ISSUER}/logout` }),
+		...(state.revocation && { revocation_endpoint: `${ISSUER}/revoke` }),
+		...(state.parEndpoint && {
+			pushed_authorization_request_endpoint: `${ISSUER}/par`,
+		}),
+		require_pushed_authorization_requests: state.requirePar,
+		dpop_signing_alg_values_supported: ['ES256', 'EdDSA'],
+	});
+
+/** An issuer, its endpoints and an API, answered in process. */
+export function fakeIssuer(options: FakeIssuerOptions = {}) {
+	const state = initialState(options);
+	const sign: Sign = (claims = {}) =>
+		new SignJWT({
+			iss: ISSUER,
+			aud: 'app',
+			sub: 'user-1',
+			iat: Math.floor(state.clock / 1000),
+			exp: Math.floor(state.clock / 1000) + 3600,
+			nonce: state.nonce,
+			...state.claims,
+			...claims,
+		})
+			.setProtectedHeader({ alg: 'RS256', kid: 'k1' })
+			.sign(privateKey);
+	const proofClaims: Proofs = async (proof) =>
+		proof
+			? ((
+					await jwtVerify(proof, EmbeddedJWK, {
+						typ: 'dpop+jwt',
+						currentDate: new Date(state.clock),
+					})
+				).payload as Record<string, unknown>)
+			: undefined;
+	const resource = resourceEndpoint(state, proofClaims);
+	const token = tokenEndpoint(state, sign);
+	const par = parEndpoint(state);
+	const revoke = revokeEndpoint(state);
 
 	const fetcher = async (input: string, init?: RequestInit) => {
 		const { pathname, origin } = new URL(input);
 		if (origin === API) return resource(input, init);
 		if (pathname === '/.well-known/openid-configuration') {
-			return Response.json({
-				issuer: ISSUER,
-				authorization_endpoint: `${ISSUER}/authorize`,
-				token_endpoint: `${ISSUER}/token`,
-				jwks_uri: `${ISSUER}/jwks`,
-				...(state.endSession && { end_session_endpoint: `${ISSUER}/logout` }),
-				...(state.revocation && { revocation_endpoint: `${ISSUER}/revoke` }),
-				...(state.parEndpoint && {
-					pushed_authorization_request_endpoint: `${ISSUER}/par`,
-				}),
-				require_pushed_authorization_requests: state.requirePar,
-				dpop_signing_alg_values_supported: ['ES256', 'EdDSA'],
-			});
+			return discovery(state);
 		}
 		if (pathname === '/jwks') return Response.json({ keys: [jwk] });
 		const call: IssuerCall = {
@@ -223,23 +266,8 @@ export function fakeIssuer(options: FakeIssuerOptions = {}) {
 		) {
 			return needNonce(state.dpopNonce, 400);
 		}
-		if (pathname === '/par') {
-			if (state.parRefuses) {
-				return Response.json({ error: 'invalid_request' }, { status: 400 });
-			}
-			state.pushed.push(call.body);
-			return Response.json(
-				{ request_uri: 'urn:par:abc', expires_in: 60 },
-				{ status: 201 },
-			);
-		}
-		if (pathname === '/revoke') {
-			state.revokeCalls.push({
-				...call,
-				auth: call.headers['authorization'] ?? null,
-			});
-			return new Response(null, { status: state.revokeStatus });
-		}
+		if (pathname === '/par') return par(call);
+		if (pathname === '/revoke') return revoke(call);
 		if (pathname === '/token') return token(call);
 		return new Response('not found', { status: 404 });
 	};

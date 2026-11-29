@@ -129,13 +129,19 @@ async function secret(
 		text = await context.readFile(path);
 	} catch {
 		context.problems.push(
-			`${variable} names a file that cannot be read (${path}).`,
+			`${variable} names a file that cannot be read: check the path and its permissions.`,
 		);
 		return undefined;
 	}
 	const value = text.trim();
 	if (value === '') {
 		context.problems.push(`${variable} names an empty file.`);
+		return undefined;
+	}
+	if (/\s/.test(value)) {
+		context.problems.push(
+			`${variable} names a file with whitespace inside: it must hold one value.`,
+		);
 		return undefined;
 	}
 	return { value, variable };
@@ -158,8 +164,9 @@ async function secret(
  * | `OIDC_POST_LOGOUT_REDIRECT_URI` | optional, an `https:` URL (`http:` on loopback) |
  *
  * A `_FILE` variable names a file whose trimmed content is the value, and
- * that only its owner can read (no group or other permission bit): prefer it
- * to the plain variable for a secret.
+ * that only its owner can read (no group or other permission bit), with no
+ * whitespace inside; a message never prints the path. Prefer it to the plain
+ * variable for a secret.
  *
  * @example
  * export const oidc = oidcClient({

@@ -37,6 +37,7 @@ export interface DpopFetchOptions {
  *
  * @example
  * const user = await oidc.requireOidcUser(request);
+ * let latest = user;
  * const api = dpopFetch(oidc, user, { onUser: (next) => (latest = next) });
  * const orders = await (await api('https://api.example.com/orders?page=2')).json();
  * return data({ orders }, { headers: latest.headers });
