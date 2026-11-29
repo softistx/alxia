@@ -2,6 +2,12 @@
 
 > Released as `@alxia/create` up to 0.8.5; `@softistx/alxia-create` from 0.9.0.
 
+## 0.10.1
+
+### Patch Changes
+
+- New projects get `@softistx/alxia-react-router` with `useJsonFetcher().post` resolving with the answer.
+
 ## 0.10.0
 
 ### Minor Changes

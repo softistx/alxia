@@ -2,6 +2,12 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.87.0
+
+### Minor Changes
+
+- [#982](https://github.com/softistx/alxia/pull/982) [`851b9ce`](https://github.com/softistx/alxia/commit/851b9ce7aa967b0e49f854302296c8f90a9785a8) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `useJsonFetcher(...).post(body)` now resolves with the action's parsed JSON answer (a refusal included), so `const answer = await fetcher.post(...)` works. Its type changes from `Promise<void>` to `Promise<Answer | undefined>` (a caller that typed `post` as returning `Promise<void>` no longer compiles and must widen it). It settles once the fetcher is idle again, and resolves with `undefined` when a newer `post` replaced the call, the component unmounted or the action answered nothing; a `submit` that throws still rejects. `fetcher.data` is still set and callers ignoring the result are unaffected. [#981](https://github.com/softistx/alxia/issues/981)
+
 ## 0.86.4
 
 ### Patch Changes
