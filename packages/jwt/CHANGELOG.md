@@ -2,6 +2,12 @@
 
 > Released as `@alxia/jwt` up to 0.8.2; `@softistx/alxia-jwt` from 0.9.0.
 
+## 0.10.0
+
+### Minor Changes
+
+- [#991](https://github.com/softistx/alxia/pull/991) [`f9c4455`](https://github.com/softistx/alxia/commit/f9c4455edca76ac726af536158ff95ddf8ee7d57) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `bearer({ extension })`, an extension point for another `Authorization` scheme, a `bound` step run once the token verified (it may refuse, or let the request on and add response headers) and its own `WWW-Authenticate` challenges; `Bearer`, `UnauthorizedBody` and `UnauthorizedProblem` take the extra reasons as a type parameter. Under `profile: 'rfc9068'`, a non-string `cnf.jkt` is now refused as `malformed` instead of passing as an unbound token. Behaviour change, with or without `extension`: an `Authorization` header that names `Bearer` (or an extension scheme) but carries no parsable token is now answered 401 `missing` instead of falling back to the cookie.
+
 ## 0.9.0
 
 ### Minor Changes

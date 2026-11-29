@@ -2,6 +2,17 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.88.0
+
+### Minor Changes
+
+- [#992](https://github.com/softistx/alxia/pull/992) [`75d0c5a`](https://github.com/softistx/alxia/commit/75d0c5a0b626171c90d3d7f5c1fa942d9e4d2b4d) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `/oidc` takes less glue: `oidcFromEnv()` reads the issuer, client, secrets (from `_FILE` variables too), redirect URI and cookie name and post-logout address from `OIDC_*` variables (a `_FILE` must be readable by its owner only; `secure` stays an `oidcClient` option) and lists every start-up problem in one `OidcEnvError`; `signInRoute`, `callbackRoute` and `signOutRoute` are the three route modules (sign-out is RP-initiated through `end_session_endpoint` when discovery announces it, else it ends the local session only); `dpopFetch(oidc, user)` calls an API with `Authorization: DPoP` (or `Bearer`) and a fresh proof (`htm`, `htu`, `ath`, `jti`), retries once on `use_dpop_nonce`, and refreshes an ended token from the last user it got; so does the new `oidc.refresh(user)`, which starts from the user's own tokens and not the request's cookie, so an issuer that rotates refresh tokens never sees a spent one. `oidc.refresh(user, { force })` refreshes on demand (a forced refresh inside the new `refreshFlightMs` window, 10 s by default, shares the flight under way); `dpopFetch` takes an `onUser` option called with the new user each time the access token or its expiry changes (parallel calls sharing one refresh report it once), whose `headers` hold the `Set-Cookie` to pass on; a `refreshFlightMs` that is not finite or outside 0 to 2147483647 throws a `TypeError` at `oidcClient()`; `oidcFromEnv` takes an injectable `statFile` beside `readFile`, requires `https:` for the issuer and redirect URIs (`http:` only on loopback) and refuses a `_FILE` value with whitespace inside. `OidcUser` gains `fetch`, the client's own fetcher.
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @softistx/alxia-proxy@0.5.0
+
 ## 0.87.0
 
 ### Minor Changes
