@@ -5,7 +5,7 @@ import {
 	jwtVerify,
 	SignJWT,
 } from 'jose';
-import { oidcClient } from '../../../src/oidc/oidc';
+import { oidcClient } from '../../../src/oidc/client';
 import { discovery } from './discovery';
 import { parEndpoint } from './par';
 import { needNonce, plain, resourceEndpoint } from './resource';

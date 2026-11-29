@@ -1,8 +1,8 @@
 import { redirect } from 'react-router';
 import { siteCheck } from '../errors/same-site';
 import { sitePath } from '../session/model/site-path';
+import type { OidcClient } from './client';
 import { OidcError } from './errors';
-import type { OidcClient } from './oidc';
 
 type Args = { readonly request: Request };
 

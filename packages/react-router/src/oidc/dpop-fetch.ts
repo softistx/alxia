@@ -1,4 +1,5 @@
-import type { OidcClient, OidcUser } from './oidc';
+import type { OidcClient } from './client';
+import type { OidcUser } from './types';
 
 /** A `fetch` that calls a resource as one signed-in user. */
 export type DpopFetch = (
