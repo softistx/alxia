@@ -1,4 +1,4 @@
-import type { OidcUser } from './oidc';
+import type { OidcClient, OidcUser } from './oidc';
 
 /** A `fetch` that calls a resource as one signed-in user. */
 export type DpopFetch = (
@@ -6,13 +6,16 @@ export type DpopFetch = (
 	init?: RequestInit,
 ) => Promise<Response>;
 
+/** The part of the relying party `dpopFetch` needs. */
+export type DpopRefresher = Pick<OidcClient, 'refresh'>;
+
 /** Options of {@link dpopFetch}. */
 export interface DpopFetchOptions {
 	/**
-	 * Called with the user each call went out as. With a getter that reads the
-	 * session (`() => oidc.requireOidcUser(request)`) the user's `headers` hold
-	 * a `Set-Cookie` after a refresh: collect them here and pass them with the
-	 * route's answer.
+	 * Called with the new user each time the tokens were refreshed. Its `headers`
+	 * hold the `Set-Cookie` to pass with the route's answer (the last one wins:
+	 * each refresh starts from the previous user, so the cookie it sets replaces
+	 * the older one).
 	 */
 	readonly onUser?: ((user: OidcUser) => void) | undefined;
 }
@@ -24,29 +27,35 @@ export interface DpopFetchOptions {
  * query, `ath`, `jti`), and a `401` with `WWW-Authenticate: DPoP
  * error="use_dpop_nonce"` is signed again with the `DPoP-Nonce` sent and
  * retried once; the nonce is remembered per server. On a bearer session it
- * sends `Authorization: Bearer <token>`.
+ * sends `Authorization: Bearer <token>` through the client's own `fetch`.
  *
- * Give the user, or a function that returns it: a function is called for each
- * call, so a token that ended meanwhile is refreshed (`oidcUser` refreshes
- * when the access token ends within `refreshSkewSeconds`). A body must be a
- * string or bytes, since a stream cannot be sent twice.
+ * It keeps the last user it got. Before each call it asks `oidc.refresh` for a
+ * fresh one, which refreshes from that user's own tokens (never the request's
+ * cookie, whose refresh token a rotation spends) only when the access token
+ * ends within `refreshSkewSeconds`. A body must be a string or bytes, since a
+ * stream cannot be sent twice.
  *
  * @example
  * const user = await oidc.requireOidcUser(request);
- * const api = dpopFetch(user);
+ * const api = dpopFetch(oidc, user, { onUser: (next) => (latest = next) });
  * const orders = await (await api('https://api.example.com/orders?page=2')).json();
- * return data({ orders }, { headers: user.headers });
+ * return data({ orders }, { headers: latest.headers });
  */
 export function dpopFetch(
-	user: OidcUser | (() => Promise<OidcUser>),
+	oidc: DpopRefresher,
+	user: OidcUser,
 	options: DpopFetchOptions = {},
 ): DpopFetch {
+	let last = user;
 	return async (input, init) => {
-		const current = typeof user === 'function' ? await user() : user;
-		options.onUser?.(current);
-		if (current.dpop) return current.dpop.fetch(input, init);
+		const next = await oidc.refresh(last);
+		if (next !== last) {
+			last = next;
+			options.onUser?.(next);
+		}
+		if (last.dpop) return last.dpop.fetch(input, init);
 		const headers = new Headers(init?.headers);
-		headers.set('authorization', `Bearer ${current.accessToken}`);
-		return fetch(input, { ...init, headers });
+		headers.set('authorization', `Bearer ${last.accessToken}`);
+		return last.fetch(String(input), { ...init, headers });
 	};
 }

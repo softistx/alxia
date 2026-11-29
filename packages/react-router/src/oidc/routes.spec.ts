@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { data } from 'react-router';
+import { APP, fakeIssuer, ISSUER, signedIn } from '../../test/oidc/fake-issuer';
 import { OidcError } from './errors';
-import { APP, fakeIssuer, ISSUER, signedIn } from './fake-issuer';
 import { callbackRoute, signInRoute, signOutRoute } from './routes';
 
 const get = (path: string, init?: RequestInit) =>
@@ -26,7 +26,9 @@ describe('signInRoute', () => {
 				throw data('wrong host', { status: 404 });
 			},
 		});
-		expect(loader({ request: get('/sign-in') })).rejects.toBeDefined();
+		await expect(loader({ request: get('/sign-in') })).rejects.toMatchObject({
+			init: { status: 404 },
+		});
 	});
 });
 
@@ -69,6 +71,17 @@ describe('callbackRoute', () => {
 		expect(response.headers.getSetCookie().join(';')).toMatch(/Max-Age=0/i);
 	});
 
+	test('refuses an errorPath that is not a path of this site, when the route is made', () => {
+		const { client } = fakeIssuer();
+		for (const errorPath of [
+			'https://evil.test/x',
+			'//evil.test',
+			'/failed?x=1',
+		]) {
+			expect(() => callbackRoute(client(), { errorPath })).toThrow(TypeError);
+		}
+	});
+
 	test('onError answers instead', async () => {
 		const { client } = fakeIssuer();
 		const seen: OidcError[] = [];
@@ -93,7 +106,9 @@ describe('callbackRoute', () => {
 				throw new TypeError('boom');
 			},
 		});
-		expect(loader({ request: get('/auth/callback') })).rejects.toThrow('boom');
+		await expect(loader({ request: get('/auth/callback') })).rejects.toThrow(
+			'boom',
+		);
 	});
 });
 
@@ -132,10 +147,51 @@ describe('signOutRoute', () => {
 				return new Response();
 			},
 		});
-		expect(
+		await expect(
 			action({ request: post('', { origin: 'https://evil.test' }) }),
-		).rejects.toBeDefined();
+		).rejects.toMatchObject({ init: { status: 403 } });
 		expect(called).toBe(false);
+	});
+
+	test('refuses a cross-site POST with Sec-Fetch-Site and no Origin', async () => {
+		let called = false;
+		const { action } = signOutRoute({
+			logout: async () => {
+				called = true;
+				return new Response();
+			},
+		});
+		const request = get('/sign-out', {
+			method: 'POST',
+			headers: { 'sec-fetch-site': 'cross-site' },
+		});
+		await expect(action({ request })).rejects.toMatchObject({
+			init: { status: 403 },
+		});
+		expect(called).toBe(false);
+	});
+
+	test('the origin option is the app origin an Origin header must match', async () => {
+		const logout = async () => new Response(null, { status: 204 });
+		const { action } = signOutRoute(
+			{ logout },
+			{ origin: 'https://public.test' },
+		);
+		await expect(
+			action({ request: post('', { origin: APP }) }),
+		).rejects.toMatchObject({ init: { status: 403 } });
+		const response = await action({
+			request: post('', { origin: 'https://public.test' }),
+		});
+		expect(response.status).toBe(204);
+	});
+
+	test('refuses a redirectTo that is not a path of this site, when the route is made', () => {
+		for (const redirectTo of ['//evil.test', 'https://evil.test/']) {
+			expect(() =>
+				signOutRoute({ logout: async () => new Response() }, { redirectTo }),
+			).toThrow(TypeError);
+		}
 	});
 
 	test('a GET only redirects', async () => {

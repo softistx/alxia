@@ -14,7 +14,12 @@ export {
 	generateDpopKey,
 	signDpopProof,
 } from './dpop';
-export { type DpopFetch, type DpopFetchOptions, dpopFetch } from './dpop-fetch';
+export {
+	type DpopFetch,
+	type DpopFetchOptions,
+	type DpopRefresher,
+	dpopFetch,
+} from './dpop-fetch';
 export {
 	OidcEnvError,
 	type OidcEnvOptions,

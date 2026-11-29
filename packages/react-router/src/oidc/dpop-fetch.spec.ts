@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
+import { API, APP, fakeIssuer, signedIn } from '../../test/oidc/fake-issuer';
 import { dpopFetch } from './dpop-fetch';
-import { API, APP, fakeIssuer, signedIn } from './fake-issuer';
 
 const page = `${API}/orders?page=2#top`;
 
@@ -15,7 +15,7 @@ describe('dpopFetch', () => {
 	test('signs a call with Authorization: DPoP and a proof for the method, the URL without its query and the token', async () => {
 		const { issuer, oidc, request } = await session();
 		const user = await oidc.requireOidcUser(request());
-		const response = await dpopFetch(user)(page, {
+		const response = await dpopFetch(oidc, user)(page, {
 			method: 'post',
 			body: '{}',
 		});
@@ -36,7 +36,7 @@ describe('dpopFetch', () => {
 
 	test('retries once with the nonce the API sends, and remembers it', async () => {
 		const { issuer, oidc, request } = await session({ resourceNonce: 'n-1' });
-		const api = dpopFetch(await oidc.requireOidcUser(request()));
+		const api = dpopFetch(oidc, await oidc.requireOidcUser(request()));
 		expect((await api(`${API}/orders`)).status).toBe(200);
 		expect(issuer.state.resource.map((c) => c.claims?.['nonce'])).toEqual([
 			undefined,
@@ -49,50 +49,93 @@ describe('dpopFetch', () => {
 
 	test('gives up after one retry: a second nonce refusal is the answer', async () => {
 		const { issuer, oidc, request } = await session({ neverSatisfied: true });
-		const response = await dpopFetch(await oidc.requireOidcUser(request()))(
-			`${API}/orders`,
-		);
+		const response = await dpopFetch(
+			oidc,
+			await oidc.requireOidcUser(request()),
+		)(`${API}/orders`);
 		expect(response.status).toBe(401);
 		expect(issuer.state.resource).toHaveLength(2);
 		expect(issuer.state.resource[1]?.claims?.['nonce']).toBe('n-1');
 	});
 
-	test('a getter is read for each call, so an ended token is refreshed', async () => {
-		const { issuer, oidc, request } = await session();
+	test('refreshes from the last user, never the request cookie: a rotating issuer refuses a reused refresh token', async () => {
+		const { issuer, oidc, request } = await session({
+			refuseReusedRefresh: true,
+		});
 		const seen: string[] = [];
-		const api = dpopFetch(() => oidc.requireOidcUser(request()), {
+		const api = dpopFetch(oidc, await oidc.requireOidcUser(request()), {
 			onUser: (user) => seen.push(user.accessToken),
 		});
 		await api(`${API}/a`);
+		// Past the first refresh's 10 s single flight, twice.
 		issuer.state.clock += 400_000;
-		await api(`${API}/b`);
+		expect((await api(`${API}/b`)).status).toBe(200);
+		issuer.state.clock += 400_000;
+		expect((await api(`${API}/c`)).status).toBe(200);
 		expect(issuer.state.tokenGrants).toEqual([
 			'authorization_code',
 			'refresh_token',
+			'refresh_token',
 		]);
-		expect(seen).toEqual(['access-1', 'access-2']);
-		expect(issuer.state.resource[1]?.authorization).toBe('DPoP access-2');
+		expect(seen).toEqual(['access-2', 'access-3']);
+		expect(issuer.state.resource.map((c) => c.authorization)).toEqual([
+			'DPoP access-1',
+			'DPoP access-2',
+			'DPoP access-3',
+		]);
 	});
 
-	test('a bearer session sends Authorization: Bearer', async () => {
+	test('does not refresh while the access token is good, and onUser carries the Set-Cookie of a refresh', async () => {
+		const { issuer, oidc, request } = await session();
+		const users: Headers[] = [];
+		const api = dpopFetch(oidc, await oidc.requireOidcUser(request()), {
+			onUser: (user) => users.push(user.headers),
+		});
+		await api(`${API}/a`);
+		await api(`${API}/b`);
+		expect(issuer.state.tokenGrants).toEqual(['authorization_code']);
+		expect(users).toHaveLength(0);
+		issuer.state.clock += 400_000;
+		await api(`${API}/c`);
+		expect(users).toHaveLength(1);
+		expect(users[0]?.getSetCookie().join(';')).toContain('app_oidc=');
+	});
+
+	test('a bearer session sends Authorization: Bearer through the client fetch', async () => {
 		const issuer = fakeIssuer();
 		const { oidc, cookie } = await signedIn(issuer);
 		const user = await oidc.requireOidcUser(
 			new Request(`${APP}/`, { headers: { cookie } }),
 		);
 		expect(user.dpop).toBeNull();
-		const original = globalThis.fetch;
-		const seen: Headers[] = [];
-		globalThis.fetch = (async (_url: string, init?: RequestInit) => {
-			seen.push(new Headers(init?.headers));
-			return new Response('ok');
-		}) as unknown as typeof fetch;
-		try {
-			await dpopFetch(user)(`${API}/orders`);
-		} finally {
-			globalThis.fetch = original;
-		}
-		expect(seen[0]?.get('authorization')).toBe(`Bearer ${user.accessToken}`);
-		expect(seen[0]?.get('dpop')).toBeNull();
+		await dpopFetch(oidc, user)(`${API}/orders`);
+		const [call] = issuer.state.resource;
+		expect(call?.authorization).toBe(`Bearer ${user.accessToken}`);
+		expect(call?.headers['dpop']).toBeUndefined();
+	});
+});
+
+describe('oidc.refresh', () => {
+	test('gives the same user while the access token is good, a new one when forced or due', async () => {
+		const { issuer, oidc, request } = await session();
+		const user = await oidc.requireOidcUser(request());
+		expect(await oidc.refresh(user)).toBe(user);
+		const forced = await oidc.refresh(user, { force: true });
+		expect(forced.accessToken).toBe('access-2');
+		expect(forced.headers.getSetCookie().join(';')).toContain('app_oidc=');
+		issuer.state.clock += 400_000;
+		expect((await oidc.refresh(forced)).accessToken).toBe('access-3');
+	});
+
+	test('refuses a user it did not return, and throws refresh-failed once the token ended', async () => {
+		const { issuer, oidc, request } = await session();
+		const user = await oidc.requireOidcUser(request());
+		await expect(oidc.refresh({ ...user })).rejects.toBeInstanceOf(TypeError);
+		issuer.state.refreshFails = true;
+		expect(await oidc.refresh(user, { force: true })).toBe(user);
+		issuer.state.clock += 400_000;
+		await expect(oidc.refresh(user)).rejects.toMatchObject({
+			code: 'refresh-failed',
+		});
 	});
 });

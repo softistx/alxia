@@ -1,5 +1,6 @@
 import { redirect } from 'react-router';
 import { siteCheck } from '../errors/same-site';
+import { sitePath } from '../session/model/site-path';
 import { OidcError } from './errors';
 import type { OidcClient } from './oidc';
 
@@ -46,7 +47,7 @@ export interface CallbackRouteOptions {
 	readonly onError?:
 		| ((error: OidcError) => Response | Promise<Response>)
 		| undefined;
-	/** Where the default answer redirects. `'/'` by default. */
+	/** Where the default answer redirects: a path of this site with no query or fragment (`TypeError` otherwise). `'/'` by default. */
 	readonly errorPath?: string | undefined;
 }
 
@@ -63,7 +64,9 @@ export function callbackRoute(
 	oidc: Pick<OidcClient, 'callback'>,
 	options: CallbackRouteOptions = {},
 ): { loader: (args: Args) => Promise<Response> } {
-	const errorPath = options.errorPath ?? '/';
+	const errorPath = sitePath(options.errorPath ?? '/', {
+		label: 'callbackRoute(): errorPath',
+	});
 	return {
 		async loader({ request }) {
 			await options.guard?.(request);
@@ -72,11 +75,10 @@ export function callbackRoute(
 			} catch (error) {
 				if (!(error instanceof OidcError)) throw error;
 				if (options.onError) return options.onError(error);
-				const target = new URL(errorPath, 'http://app.invalid');
-				target.searchParams.set('sign-in-error', error.code);
-				return redirect(`${target.pathname}${target.search}`, {
-					headers: error.headers,
-				});
+				return redirect(
+					`${errorPath}?${new URLSearchParams({ 'sign-in-error': error.code })}`,
+					{ headers: error.headers },
+				);
 			}
 		},
 	};
@@ -88,7 +90,7 @@ export interface SignOutRouteOptions {
 	readonly guard?: Guard | undefined;
 	/** The app's own origin, required behind a TLS-terminating proxy (see `requireSameSite`). */
 	readonly origin?: string | (() => string | undefined) | undefined;
-	/** Where a GET on the route goes. `'/'` by default. */
+	/** Where a GET on the route goes: a path of this site (`TypeError` otherwise). `'/'` by default. */
 	readonly redirectTo?: string | undefined;
 }
 
@@ -113,6 +115,10 @@ export function signOutRoute(
 	loader: (args: Args) => Promise<Response>;
 } {
 	const sameSite = siteCheck(options.origin);
+	const redirectTo = sitePath(options.redirectTo ?? '/', {
+		label: 'signOutRoute(): redirectTo',
+		query: true,
+	});
 	return {
 		async action({ request }) {
 			await options.guard?.(request);
@@ -121,7 +127,7 @@ export function signOutRoute(
 		},
 		async loader({ request }) {
 			await options.guard?.(request);
-			return redirect(options.redirectTo ?? '/');
+			return redirect(redirectTo);
 		},
 	};
 }

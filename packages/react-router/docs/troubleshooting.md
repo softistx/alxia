@@ -2417,20 +2417,37 @@ catch (error) {
 
 `callbackRoute(oidc, { errorPath })` does this for you.
 
+See the [OIDC guide](guide/oidc.md).
+
 ### `The OIDC environment is not usable:` (`/oidc`)
 
 **When:** the server starts and `await oidcFromEnv()` throws an `OidcEnvError`
-whose message lists the problems, one per line (`OIDC_ISSUER is not set.`,
-`OIDC_SESSION_SECRET_FILE names a file that cannot be read (…)`, `The session
-secret must be 32 characters or more`).
+whose message lists the problems, one per line. `error.problems` holds them.
 
-**Why:** a variable is missing or malformed, a `_FILE` variable names a file the
-process cannot read (mount, path, permissions), a secret is set both directly and
-through its `_FILE`, or `OIDC_SECURE` is not `true` or `false`.
+**Why, by line:**
 
-**Fix:** set what the list names; the error holds every problem at once
-(`error.problems`). A prefix other than `OIDC` is passed as `oidcFromEnv({ prefix })`.
-For a development server over http, `OIDC_SECURE=false`.
+- `OIDC_ISSUER must be an https: URL.` (also `OIDC_REDIRECT_URI` and
+  `OIDC_POST_LOGOUT_REDIRECT_URI`): the address is `http:` and not on
+  loopback (`localhost`, `127.0.0.1`, `[::1]`).
+- `OIDC_ISSUER is not an absolute URL.`: it has no scheme and host.
+- `OIDC_ISSUER is not set.` (or `OIDC_CLIENT_ID`, `OIDC_REDIRECT_URI`) and
+  `OIDC_SESSION_SECRET_FILE (or OIDC_SESSION_SECRET) is not set.`: a required
+  variable is missing.
+- `Set OIDC_CLIENT_SECRET or OIDC_CLIENT_SECRET_FILE, not both.`: a secret is
+  given directly and through a file.
+- `OIDC_SESSION_SECRET_FILE names a file that cannot be read (…)`: the path,
+  the mount, or the permissions. Without Bun the default reader is missing: pass
+  `readFile` and `statFile`.
+- `OIDC_SESSION_SECRET_FILE names a file readable by group or others (mode …)`:
+  `chmod 600` the file.
+- `OIDC_SESSION_SECRET_FILE names an empty file.`: the secret file has only
+  whitespace.
+- `The session secret must be 32 characters or more (OIDC_SESSION_SECRET_FILE).`:
+  the variable it came from is named.
+
+**Fix:** set what the list names; the error holds every problem at once. A
+prefix other than `OIDC` is passed as `oidcFromEnv({ prefix })`. `secure` is not
+a variable: pass `secure: !import.meta.env.DEV` to `oidcClient`.
 
 See the [OIDC guide](guide/oidc.md).
 

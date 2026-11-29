@@ -107,6 +107,8 @@ export interface OidcUser {
 	readonly headers: Headers;
 	/** Signs the proofs of calls to a resource when the tokens are DPoP-bound (`dpop` option, and the issuer sent `token_type: DPoP`), else `null`. */
 	readonly dpop: DpopBinding | null;
+	/** The `fetch` the client was given (global `fetch` by default): `dpopFetch` sends a bearer call through it. */
+	readonly fetch: Fetcher;
 }
 
 /** The relying party `oidcClient` returns. */
@@ -117,6 +119,18 @@ export interface OidcClient {
 	callback(request: Request): Promise<Response>;
 	/** The signed-in user (refreshed if due), or `null`. */
 	oidcUser(request: Request): Promise<OidcUser | null>;
+	/**
+	 * Refreshes `user` from its own tokens (not the request's cookie, which a rotation
+	 * leaves behind) when its access token ends within `refreshSkewSeconds`, and returns
+	 * the new user, whose `headers` hold the `Set-Cookie` to send; `user` itself when
+	 * nothing is due, or with `{ force: true }` always. A refresh that fails throws
+	 * `OidcError` (`refresh-failed`) when the access token has ended, else returns `user`.
+	 * Only a user this client returned can be refreshed (else `TypeError`).
+	 */
+	refresh(
+		user: OidcUser,
+		options?: { readonly force?: boolean | undefined },
+	): Promise<OidcUser>;
 	/** Like `oidcUser`, but throws a redirect to the sign-in route (with a safe `next`) when there is none. */
 	requireOidcUser(request: Request): Promise<OidcUser>;
 	/** Clears the token cookie (after revoking the tokens with `revokeOnLogout`) and redirects to the issuer's `end_session_endpoint` (with `id_token_hint`), else to `postLogoutRedirectUri` or `/`. Call it from an action. */
@@ -390,6 +404,64 @@ export function oidcClient(options: OidcOptions): OidcClient {
 		return flight;
 	}
 
+	const stores = new WeakMap<OidcUser, Stored>();
+
+	async function toUser(stored: Stored, headers: Headers): Promise<OidcUser> {
+		const user: OidcUser = {
+			claims: decodeJwt(stored.idToken),
+			accessToken: stored.accessToken,
+			idToken: stored.idToken,
+			expiresAt: stored.expiresAt,
+			headers,
+			dpop: stored.dpop
+				? dpopBinding({
+						key: stored.dpop,
+						thumbprint: await dpopThumbprint(stored.dpop),
+						accessToken: stored.accessToken,
+						nonces,
+						fetch: fetcher,
+						now,
+					})
+				: null,
+			fetch: fetcher,
+		};
+		stores.set(user, stored);
+		return user;
+	}
+
+	async function refresh(
+		user: OidcUser,
+		refreshOptions: { readonly force?: boolean | undefined } = {},
+	): Promise<OidcUser> {
+		const stored = stores.get(user);
+		if (!stored) {
+			throw new TypeError(
+				'oidc.refresh(): the user was not returned by this client.',
+			);
+		}
+		if (
+			!refreshOptions.force &&
+			stored.expiresAt - refreshSkewSeconds * 1000 > now()
+		) {
+			return user;
+		}
+		const headers = new Headers();
+		try {
+			if (!stored.refreshToken) throw new Error('no refresh token');
+			const next = await refreshing(stored);
+			await commit(headers, next);
+			return toUser(next, headers);
+		} catch (cause) {
+			// A transient failure keeps a still-valid access token going.
+			if (stored.expiresAt > now()) return user;
+			throw cause instanceof OidcError
+				? cause
+				: new OidcError('refresh-failed', 'The refresh failed.', undefined, {
+						cause,
+					});
+		}
+	}
+
 	async function oidcUser(request: Request): Promise<OidcUser | null> {
 		const headers = new Headers();
 		const sealed = cookies.token(request);
@@ -410,28 +482,13 @@ export function oidcClient(options: OidcOptions): OidcClient {
 				if (stored.expiresAt <= now()) return null;
 			}
 		}
-		return {
-			claims: decodeJwt(stored.idToken),
-			accessToken: stored.accessToken,
-			idToken: stored.idToken,
-			expiresAt: stored.expiresAt,
-			headers,
-			dpop: stored.dpop
-				? dpopBinding({
-						key: stored.dpop,
-						thumbprint: await dpopThumbprint(stored.dpop),
-						accessToken: stored.accessToken,
-						nonces,
-						fetch: fetcher,
-						now,
-					})
-				: null,
-		};
+		return toUser(stored, headers);
 	}
 
 	return {
 		names: cookies.names,
 		oidcUser,
+		refresh,
 		async requireOidcUser(request) {
 			const user = await oidcUser(request);
 			if (user) return user;
