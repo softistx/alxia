@@ -922,6 +922,7 @@ the very data the fetcher already held). A `submit` that throws still rejects.
 post to their own record.
 
 ```tsx
+// id from the row, toast from your toaster, action from the route
 const { post } = useJsonFetcher<typeof action>();
 const onRename = async () => {
 	const answer = await post({ input: { title: 'Done' } }, `/todos/${id}`);

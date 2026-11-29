@@ -1342,6 +1342,7 @@ To react only when a write succeeded (close the dialog that sent it), `useFetche
 When the answer alone is needed, `useJsonFetcher`'s `post` resolves with it, a refusal included, once the fetcher is idle again (`undefined` when replaced, unmounted or unanswered):
 
 ```tsx
+// id from the row, toast from your toaster, action from the route
 const { post } = useJsonFetcher<typeof action>('delete');
 const onDelete = async () => {
 	const answer = await post({ intent: 'delete', id }); // undefined: replaced, unmounted or unanswered

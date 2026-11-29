@@ -5,7 +5,8 @@ import { DIST, filesOf, importsOf } from '../../test/boundary';
 /** The `src/fetcher/*` files a chunk was built from, by its sourcemap. */
 async function fetcherSources(file: string) {
 	const map = Bun.file(`${file}.map`);
-	if (!(await map.exists())) return [];
+	if (!(await map.exists()))
+		throw new Error(`needs dist sourcemaps (${file}.map missing)`);
 	const { sources } = (await map.json()) as { sources: string[] };
 	return sources
 		.map((source) => source.replace(/^(\.\.\/)+/, ''))

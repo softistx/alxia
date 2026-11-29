@@ -73,6 +73,7 @@ When the answer alone is needed, `useJsonFetcher`'s own `post` already
 resolves with it, a refusal included, once the fetcher is idle again:
 
 ```tsx
+// id from the row, toast from your toaster, action from the route
 const { post } = useJsonFetcher<typeof action>('delete');
 const onDelete = async () => {
 	const answer = await post({ intent: 'delete', id }); // undefined: replaced, unmounted or unanswered
