@@ -1,7 +1,10 @@
 export { base64url } from './base64url';
 export {
 	type Bearer,
+	type BearerAccepted,
+	type BearerExtension,
 	type BearerOptions,
+	type BearerRefusal,
 	bearer,
 	type UnauthorizedBody,
 	type UnauthorizedProblem,

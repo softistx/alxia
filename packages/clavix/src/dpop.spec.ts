@@ -1,82 +1,18 @@
-import { afterAll, describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'bun:test';
 import { alxia } from '@softistx/alxia';
 import { dpopClient } from '../test/dpop';
-import { issuerServer, signWith, testKey } from '../test/issuer';
+import {
+	AUD,
+	build,
+	call,
+	client,
+	issuerOf,
+	ORIGIN,
+	refused,
+	tokenFor,
+} from '../test/dpop-harness';
 import { clavix } from './clavix';
 import { hmacDpopNonce, memoryDpopReplayStore } from './dpop';
-
-const AUD = 'https://api.test';
-const ORIGIN = 'https://api.test';
-const now = Math.floor(Date.now() / 1000);
-const key = await testKey('k1');
-const { server, issuerOf } = issuerServer(new Map([['acme', [key.jwk]]]));
-afterAll(() => void server.stop(true));
-
-const build = (extra: Record<string, unknown> = {}) => {
-	const auth = clavix({
-		issuers: { [issuerOf('acme')]: 'acme' },
-		audience: AUD,
-		dpop: { origin: ORIGIN, replay: memoryDpopReplayStore(), ...extra },
-	});
-	return alxia()
-		.use(auth.bearer())
-		.get('/me', ({ user, reply }) => reply(200, { sub: user.subject }))
-		.post('/things', ({ reply }) => reply(200, { ok: true }));
-};
-
-const client = await dpopClient();
-const tokenFor = async (jkt: string | null = client.jkt) =>
-	signWith(key, {
-		iss: issuerOf('acme'),
-		aud: AUD,
-		exp: now + 600,
-		iat: now,
-		sub: 'ada',
-		client_id: 'web',
-		jti: crypto.randomUUID(),
-		...(jkt === null ? {} : { cnf: { jkt } }),
-	});
-
-interface Call {
-	readonly token?: string;
-	readonly proof?: string | null;
-	readonly path?: string;
-	readonly method?: string;
-	readonly scheme?: string;
-}
-async function call(app: ReturnType<typeof build>, c: Call = {}) {
-	const token = c.token ?? (await tokenFor());
-	const headers: Record<string, string> = {
-		authorization: `${c.scheme ?? 'DPoP'} ${token}`,
-	};
-	const path = c.path ?? '/me';
-	const proof =
-		c.proof === undefined
-			? await client.proof({
-					method: c.method ?? 'GET',
-					url: `${ORIGIN}${path}`,
-					token,
-				})
-			: c.proof;
-	if (proof !== null) headers['dpop'] = proof;
-	const response = await app.request(path, {
-		method: c.method ?? 'GET',
-		headers,
-	});
-	const body = (await response.json()) as { reason?: string };
-	return { response, reason: body.reason };
-}
-
-const refused = async (c: Call, reason: string, error?: string) => {
-	const result = await call(build(), c);
-	expect(result.response.status).toBe(401);
-	expect(result.reason).toBe(reason);
-	if (error !== undefined) {
-		expect(result.response.headers.get('www-authenticate')).toContain(
-			`error="${error}"`,
-		);
-	}
-};
 
 describe('DPoP proof', () => {
 	test('a valid proof is accepted (ES256 and EdDSA)', async () => {
@@ -377,11 +313,38 @@ describe('options', () => {
 			TypeError,
 		);
 		expect(() =>
-			clavix({ ...base, dpop: { origin: ORIGIN } as never }),
-		).toThrow(TypeError);
+			// @ts-expect-error replay is required: no default store in production
+			clavix({ ...base, dpop: { origin: ORIGIN } }),
+		).toThrow('clavix: dpop.replay is required');
 		expect(() =>
 			clavix({ ...base, dpop: { origin: ORIGIN, replay, algorithms: [] } }),
+		).toThrow('clavix: dpop.algorithms takes ES256, EdDSA or both');
+		expect(() =>
+			clavix({
+				...base,
+				dpop: {
+					origin: ORIGIN,
+					replay,
+					// @ts-expect-error RS256 is not a DPoP algorithm here
+					algorithms: ['RS256'],
+				},
+			}),
+		).toThrow('clavix: dpop.algorithms takes ES256, EdDSA or both');
+		expect(() =>
+			clavix({ ...base, dpop: { origin: ORIGIN, replay, maxAgeSec: 0 } }),
+		).toThrow('clavix: dpop.maxAgeSec must be positive');
+		expect(() =>
+			clavix({ ...base, dpop: { origin: ORIGIN, replay, clockSkewSec: -1 } }),
+		).toThrow('clavix: dpop.clockSkewSec must not be negative');
+		expect(() =>
+			clavix({
+				...base,
+				dpop: { origin: 'https://u:p@api.test', replay },
+			}),
 		).toThrow(TypeError);
+		expect(() => hmacDpopNonce({ secret: 'short' })).toThrow(
+			'clavix: the dpop nonce secret needs 16 characters',
+		);
 	});
 
 	test('the memory store claims once per key', async () => {

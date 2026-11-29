@@ -52,4 +52,8 @@ extensions. Scopes are non-empty strings without spaces or quotes; give at least
 ## 401 reasons
 
 `missing` (no token), `malformed`, `issuer`, `audience`, `type`, `signature`, `algorithm`, `expired`,
-`not_yet_valid`, `key`, `keys_unavailable`, `claims`. See [Troubleshooting](../troubleshooting.md).
+`not_yet_valid`, `key`, `keys_unavailable`, `claims`, and with DPoP (RFC 9449): `dpop_required`,
+`dpop_unsupported`, `dpop_unbound`, `dpop_proof_*` (the check of the proof that failed) and `dpop_nonce`.
+The challenge follows the scheme: `Bearer error="invalid_token"` for a bearer token, `DPoP
+error="invalid_token"`, `invalid_dpop_proof` or `use_dpop_nonce` (with `algs` and a `DPoP-Nonce`
+header) for the DPoP ones. See [Troubleshooting](../troubleshooting.md).

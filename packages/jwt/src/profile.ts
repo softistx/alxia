@@ -47,7 +47,9 @@ export function checkProfile(
 		(roles !== undefined && !isStrings(roles)) ||
 		(permissions !== undefined && !isStrings(permissions)) ||
 		(cnf !== undefined &&
-			(cnf === null || typeof cnf !== 'object' || Array.isArray(cnf)))
+			(cnf === null || typeof cnf !== 'object' || Array.isArray(cnf))) ||
+		// a `jkt` that is not a thumbprint string is a binding nobody can check: fail closed
+		(cnf !== undefined && 'jkt' in cnf && !isString(cnf['jkt']))
 	) {
 		return 'malformed';
 	}

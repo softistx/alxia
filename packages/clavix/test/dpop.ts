@@ -1,5 +1,3 @@
-import { jwkThumbprint } from '../src/dpop';
-
 /** A client's DPoP key (ES256 or Ed25519) and the proofs it signs. */
 export interface DpopClient {
 	readonly alg: 'ES256' | 'EdDSA';
@@ -15,6 +13,23 @@ export interface DpopClient {
 }
 
 const encoder = new TextEncoder();
+
+/**
+ * RFC 7638 thumbprint, written out here on purpose: the specs must not
+ * compute the expected value with the function they test.
+ */
+async function thumbprintOf(jwk: JsonWebKey): Promise<string> {
+	const canonical =
+		jwk.kty === 'EC'
+			? `{"crv":"${jwk.crv}","kty":"EC","x":"${jwk.x}","y":"${jwk.y}"}`
+			: `{"crv":"${jwk.crv}","kty":"OKP","x":"${jwk.x}"}`;
+	const digest = await crypto.subtle.digest(
+		'SHA-256',
+		encoder.encode(canonical),
+	);
+	return Buffer.from(digest).toString('base64url');
+}
+
 const part = (value: unknown) =>
 	Buffer.from(encoder.encode(JSON.stringify(value))).toString('base64url');
 
@@ -43,7 +58,7 @@ export async function dpopClient(
 	return {
 		alg,
 		jwk,
-		jkt: await jwkThumbprint(jwk),
+		jkt: await thumbprintOf(jwk),
 		async proof({ method = 'GET', url, token, claims = {}, header = {} }) {
 			const ath =
 				token === undefined

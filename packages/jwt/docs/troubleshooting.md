@@ -418,7 +418,7 @@ set in the last one, would let one token be written several ways.
 Every verifier, by a secret, a key pair, `jwks` or `discovery`, also
 refuses a header with a `crit` member, which names extensions it must
 understand: it implements none (RFC 7515, section 4.1.11). With `profile: 'rfc9068'`, a token that lacks `iss`, `aud`, `exp`, `iat`, `sub`, `client_id` or
-`jti`, or whose `scope`, `roles`, `permissions` or `cnf` has the wrong shape,
+`jti`, or whose `scope`, `roles`, `permissions` or `cnf` (or a non-string `cnf.jkt`) has the wrong shape,
 is refused here too ([guide](guide/jwks.md#rfc-9068-access-tokens)).
 
 **Why:** usually not a JWT at all: an opaque session id, a token missing a part,

@@ -27,7 +27,7 @@ Nothing scheduled yet.
 
 ## Shipped
 
-### Next release
+### Unreleased
 
 - **`redisDpopReplayStore`.** The shared single-use store of DPoP proofs for `@softistx/alxia-clavix`'s `dpop` option.
 

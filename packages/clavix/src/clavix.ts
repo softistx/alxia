@@ -121,6 +121,36 @@ function pick<T extends object, K extends keyof T>(
 	return picked as Pick<T, K>;
 }
 
+/** The rules that say which issuers a verifier trusts, from its options (a TypeError when they give none). */
+function issuerRules(options: ClavixOptions): IssuerRules {
+	if (options.domain === undefined && options.issuers === undefined) {
+		throw new TypeError('clavix: give domain, issuers, or both');
+	}
+	if (typeof options.audience !== 'string' || options.audience === '') {
+		throw new TypeError('clavix: audience is required');
+	}
+	const listed = listIssuers(options.issuers ?? []);
+	if (options.domain === undefined && listed.size === 0) {
+		throw new TypeError('clavix: give domain, issuers, or both');
+	}
+	return {
+		domain:
+			options.domain === undefined
+				? undefined
+				: normaliseDomain(options.domain),
+		listed,
+	};
+}
+
+/** A positive integer option, or its default. */
+function count(name: string, value: number | undefined, fallback: number) {
+	const n = value ?? fallback;
+	if (!Number.isInteger(n) || n < 1) {
+		throw new TypeError(`clavix: ${name} must be a positive integer`);
+	}
+	return n;
+}
+
 /**
  * A verifier of the access tokens Clavix issues, for any tenant: a token is
  * checked with the keys of its own issuer, but only an issuer the options
@@ -132,31 +162,13 @@ function pick<T extends object, K extends keyof T>(
  * ```
  */
 export function clavix(options: ClavixOptions): ClavixVerifier {
-	if (options.domain === undefined && options.issuers === undefined) {
-		throw new TypeError('clavix: give domain, issuers, or both');
-	}
-	if (typeof options.audience !== 'string' || options.audience === '') {
-		throw new TypeError('clavix: audience is required');
-	}
-	const max = options.maxIssuers ?? 100;
-	if (!Number.isInteger(max) || max < 1) {
-		throw new TypeError('clavix: maxIssuers must be a positive integer');
-	}
-	const listed = listIssuers(options.issuers ?? []);
-	if (options.domain === undefined && listed.size === 0) {
-		throw new TypeError('clavix: give domain, issuers, or both');
-	}
-	const rules: IssuerRules = {
-		domain:
-			options.domain === undefined
-				? undefined
-				: normaliseDomain(options.domain),
-		listed,
-	};
-	const probationSize = options.probation ?? Math.min(max, 16);
-	if (!Number.isInteger(probationSize) || probationSize < 1) {
-		throw new TypeError('clavix: probation must be a positive integer');
-	}
+	const rules = issuerRules(options);
+	const max = count('maxIssuers', options.maxIssuers, 100);
+	const probationSize = count(
+		'probation',
+		options.probation,
+		Math.min(max, 16),
+	);
 	const passthrough = pick(options, PASSTHROUGH);
 	const create = (issuer: string): JwksJwt =>
 		createJwt({ ...passthrough, discovery: issuer, profile: 'rfc9068' });
@@ -182,7 +194,6 @@ export function clavix(options: ClavixOptions): ClavixVerifier {
 		}
 		return verifier;
 	};
-
 	const tenantOf = (issuer: string) => resolveIssuer(rules, issuer)?.tenant;
 	const schema = principalSchema(tenantOf);
 	const dpop =
@@ -195,14 +206,7 @@ export function clavix(options: ClavixOptions): ClavixVerifier {
 				Boolean,
 			),
 		bearer: (guardOptions) =>
-			guard({
-				jwt: self,
-				schema,
-				...(guardOptions?.cookie === undefined
-					? {}
-					: { cookie: guardOptions.cookie }),
-				...(dpop === undefined ? {} : { dpop }),
-			}),
+			guard({ jwt: self, schema, dpop, cookie: guardOptions?.cookie }),
 		async verify(token) {
 			const issuer = unverifiedIssuer(token);
 			if (issuer === undefined) return { ok: false, reason: 'malformed' };

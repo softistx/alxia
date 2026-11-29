@@ -6,6 +6,16 @@ export interface RedisDpopReplayStoreOptions {
 }
 
 /**
+ * What `redisDpopReplayStore` makes: the shape of `@softistx/alxia-clavix`'s
+ * `DpopReplayStore`, kept twice (this package does not depend on it) and
+ * checked by a type-level spec in clavix. `claim` records `key` for `ttlMs`
+ * and answers `true` the first time; it throws when Redis cannot answer.
+ */
+export interface RedisDpopReplayStore {
+	claim(key: string, ttlMs: number): Promise<boolean>;
+}
+
+/**
  * The replay store of `@softistx/alxia-clavix`'s `dpop` option, in Redis: a proof's
  * `jti` is recorded with `SET … NX PX`, atomically, so a proof replayed on
  * any instance sharing the Redis is refused. Keys expire with the proof's
@@ -20,7 +30,7 @@ export interface RedisDpopReplayStoreOptions {
 export function redisDpopReplayStore(
 	target: RedisTarget,
 	options: RedisDpopReplayStoreOptions,
-): { claim(key: string, ttlMs: number): Promise<boolean> } {
+): RedisDpopReplayStore {
 	const { client, name } = nameUnder(target, options.name);
 	return {
 		async claim(key, ttlMs) {

@@ -14,6 +14,12 @@ startup (`verify` never throws), or the body of a 401 or 403.
 - [`TypeError: clavix: probation must be a positive integer`](#typeerror-clavix-probation-must-be-a-positive-integer)
 - [`TypeError: clavix: the tenant of … is empty`](#typeerror-clavix-the-tenant-of--is-empty)
 - [`TypeError: clavix: warm issuer … is not allowed`](#typeerror-clavix-warm-issuer--is-not-allowed)
+- [`TypeError: clavix: dpop.origin must be an origin such as "https://api.example.com", got …`](#typeerror-clavix-dpoporigin-must-be-an-origin-such-as-httpsapiexamplecom-got-)
+- [`TypeError: clavix: dpop.replay is required`](#typeerror-clavix-dpopreplay-is-required)
+- [`TypeError: clavix: dpop.algorithms takes ES256, EdDSA or both`](#typeerror-clavix-dpopalgorithms-takes-es256-eddsa-or-both)
+- [`TypeError: clavix: dpop.maxAgeSec must be positive`](#typeerror-clavix-dpopmaxagesec-must-be-positive)
+- [`TypeError: clavix: dpop.clockSkewSec must not be negative`](#typeerror-clavix-dpopclockskewsec-must-not-be-negative)
+- [`TypeError: clavix: the dpop nonce secret needs 16 characters`](#typeerror-clavix-the-dpop-nonce-secret-needs-16-characters)
 - [`TypeError: requireScope: give scopes, each a non-empty token without spaces or quotes`](#typeerror-requirescope-give-scopes-each-a-non-empty-token-without-spaces-or-quotes)
 
 **Responses**
@@ -27,9 +33,10 @@ startup (`verify` never throws), or the body of a 401 or 403.
 - [`401 … "reason": "claims"`](#401-reason-claims)
 - [`401 … "reason": "expired"` or `"not_yet_valid"`](#401-reason-expired-or-not_yet_valid)
 - [`401 … "reason": "key"` or `"keys_unavailable"`](#401-reason-key-or-keys_unavailable)
-- [`401 … "reason": "dpop_required"` or `"dpop_unbound"`](#401-reason-dpop_required-or-dpop_unbound)
+- [`401 … "reason": "dpop_required"`, `"dpop_unsupported"` or `"dpop_unbound"`](#401-reason-dpop_required-dpop_unsupported-or-dpop_unbound)
 - [`401 … "reason": "dpop_proof_*"`](#401-reason-dpop_proof_)
 - [`401 … "reason": "dpop_nonce"`](#401-reason-dpop_nonce)
+- [`500` on a request with a DPoP proof](#500-on-a-request-with-a-dpop-proof)
 - [`403 { "error": "forbidden", "reason": "insufficient_scope" }`](#403-insufficient_scope)
 
 **Traps**
@@ -109,6 +116,33 @@ clavix({
 });
 ```
 
+### `TypeError: clavix: dpop.origin must be an origin such as "https://api.example.com", got …`
+
+`dpop.origin` is a scheme, host and optional port, no path, query, fragment or userinfo
+(`https://api.example.com`).
+
+### `TypeError: clavix: dpop.replay is required`
+
+Give `dpop.replay`: `redisDpopReplayStore(connection.client, { name: 'dpop' })` from
+`@softistx/alxia-redis`, or `memoryDpopReplayStore()` for tests and one instance.
+
+### `TypeError: clavix: dpop.algorithms takes ES256, EdDSA or both`
+
+`dpop.algorithms` is a non-empty list of `'ES256'` and `'EdDSA'`.
+
+### `TypeError: clavix: dpop.maxAgeSec must be positive`
+
+`maxAgeSec` is in seconds and above zero (60 by default).
+
+### `TypeError: clavix: dpop.clockSkewSec must not be negative`
+
+`clockSkewSec` is in seconds, zero or more (5 by default).
+
+### `TypeError: clavix: the dpop nonce secret needs 16 characters`
+
+`hmacDpopNonce({ secret })` takes a secret of at least 16 characters, shared by every instance
+(`Bun.env['DPOP_NONCE_SECRET']!`).
+
 ### `TypeError: requireScope: give scopes, each a non-empty token without spaces or quotes`
 
 `requireScope()` got no scope, or one with a space, a quote or a backslash. One argument per scope:
@@ -168,13 +202,14 @@ keys could not be fetched and none is cached. Check that the issuer's discovery 
 from the API (egress, DNS, `timeoutMs`). See
 [`@softistx/alxia-jwt`'s JWKS guide](https://github.com/softistx/alxia/blob/develop/packages/jwt/docs/guide/jwks.md).
 
-### 401 reason `dpop_required` or `dpop_unbound`
+### 401 reason `dpop_required`, `dpop_unsupported` or `dpop_unbound`
 
-`WWW-Authenticate: DPoP error="invalid_token"`. `dpop_required`: the token carries `cnf.jkt` and
-was sent as `Bearer` (no proof), or the `DPoP` scheme was used while `clavix()` has no `dpop` option.
-Send `Authorization: DPoP <token>` with a `DPoP` proof header, and give `clavix()` its `dpop` option.
-`dpop_unbound`: the `DPoP` scheme with a token that has no `cnf.jkt`: ask Clavix for a DPoP-bound token
-(send the proof at the token endpoint) or use `Bearer`.
+`WWW-Authenticate: DPoP error="invalid_token"` (with `dpop`). `dpop_required`: the token carries
+`cnf.jkt` and was sent as `Bearer` or in the cookie (no proof), also when `clavix()` has no `dpop`
+option. Send `Authorization: DPoP <token>` with a `DPoP` proof header, and give `clavix()` its `dpop`
+option. `dpop_unsupported`: the `DPoP` scheme was used while `clavix()` has no `dpop` option; add it.
+`dpop_unbound`: the `DPoP` scheme with a token that has no `cnf.jkt`: ask Clavix for a DPoP-bound
+token (send the proof at the token endpoint) or use `Bearer`.
 
 ### 401 reason `dpop_proof_*`
 
@@ -183,15 +218,15 @@ Send `Authorization: DPoP <token>` with a `DPoP` proof header, and give `clavix(
 | Reason | Cause and fix |
 | --- | --- |
 | `dpop_proof_missing` | no `DPoP` header: send one proof per request |
-| `dpop_proof_malformed` | not three dot-separated parts of JSON, or several proofs in one header |
-| `dpop_proof_type` | header `typ` is not `dpop+jwt` |
-| `dpop_proof_algorithm` | `alg` is not in `dpop.algorithms` (`ES256`, `EdDSA`) |
+| `dpop_proof_malformed` | not three dot-separated parts of JSON, several proofs in one header, or a `crit` header |
+| `dpop_proof_type` | header `typ` is not exactly `dpop+jwt` (case matters) |
+| `dpop_proof_algorithm` | `alg` is not in `dpop.algorithms` (`ES256`, `EdDSA` by default) |
 | `dpop_proof_key` | the header `jwk` is absent, not a P-256 or Ed25519 public key, or has a private member |
 | `dpop_proof_signature` | the proof is not signed by its own `jwk` |
 | `dpop_proof_method` | `htm` is not the request's method |
-| `dpop_proof_url` | `htu` is not `dpop.origin` plus the path; check `origin`, and a proxy that rewrites the path |
+| `dpop_proof_url` | `htu` is not `dpop.origin` plus the path (userinfo, another host or a trailing slash differ); check `origin`, and a proxy that rewrites the path ([#993](https://github.com/softistx/alxia/issues/993)) |
 | `dpop_proof_iat` | `iat` is more than `maxAgeSec` old or more than `clockSkewSec` ahead: fix the client's clock, or make one proof per request |
-| `dpop_proof_jti` | no `jti` |
+| `dpop_proof_jti` | no `jti`, or one over 256 characters |
 | `dpop_proof_ath` | `ath` is not the SHA-256 of this access token: the proof was made for another token, or for none |
 | `dpop_proof_thumbprint` | the proof key is not the key the token is bound to (`cnf.jkt`) |
 | `dpop_proof_replay` | this proof was already used: sign a new one (new `jti`) for every request, retries included |
@@ -200,14 +235,16 @@ Send `Authorization: DPoP <token>` with a `DPoP` proof header, and give `clavix(
 
 `WWW-Authenticate: DPoP error="use_dpop_nonce"` and a `DPoP-Nonce` header. `dpop.nonce` is set and the
 proof carries no valid nonce. Retry once with a new proof whose `nonce` claim is that header's value;
-keep the latest `DPoP-Nonce` a response gives. An expired nonce (older than `ttlMs`) is answered the
-same way with a fresh one.
+keep the latest `DPoP-Nonce` a response gives (a successful response carries one too when the nonce is
+near its end). An expired nonce (older than `ttlMs`) is answered the same way with a fresh one.
 
-### `TypeError: clavix: dpop.origin must be an origin …`, `dpop.replay is required`
+### 500 on a request with a DPoP proof
 
-`dpop.origin` is a scheme, host and optional port, no path (`https://api.example.com`). `dpop.replay`
-is required: `memoryDpopReplayStore()` for tests or one instance, `redisDpopReplayStore` otherwise.
-`dpop.algorithms` takes `ES256`, `EdDSA` or both, and `dpop.nonce`'s secret needs 16 characters.
+The replay store threw (`claim` rejected): Redis is down, or `redisDpopReplayStore` has no connection.
+Every DPoP request fails with a 500 until it answers, on purpose: a proof is never accepted unchecked.
+Check the Redis connection (`/ready`, the `connectRedis` handle); `Bearer` tokens without `cnf.jkt`
+are not affected. `memoryDpopReplayStore` throws `memoryDpopReplayStore: full (use a shared store)`
+past `maxEntries` live proofs: use a shared store.
 
 ### 403 `insufficient_scope`
 

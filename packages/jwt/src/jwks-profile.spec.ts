@@ -105,6 +105,10 @@ describe('createJwt with profile rfc9068', () => {
 			{ roles: 'admin' },
 			{ permissions: [1] },
 			{ cnf: 'x' },
+			{ cnf: { jkt: 123 } },
+			{ cnf: { jkt: '' } },
+			{ cnf: { jkt: {} } },
+			{ cnf: { jkt: null } },
 		]) {
 			const result = await jwt.verify(
 				await signWith(key, { ...claims(), ...bad }, at),

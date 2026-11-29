@@ -35,6 +35,7 @@ each through; its own refusals, a handle of several instances, a wired guard giv
 - [`TypeError: defineRateLimit: "…" would take longer than ten years to refill from empty (burst × per ÷ limit); check that per is in milliseconds`](#typeerror-defineratelimit--would-take-longer-than-ten-years-to-refill-from-empty-burst--per--limit-check-that-per-is-in-milliseconds)
 - [`TypeError: run on "…": wait is a whole number of milliseconds, 0 or more`](#typeerror-run-on--wait-is-a-whole-number-of-milliseconds-0-or-more)
 - [`RedisError: Connection has failed`](#rediserror-connection-has-failed)
+- [`TypeError: redisDpopReplayStore: …` (a missing `name`), and every DPoP request answering `500` while Redis is down](#redisdpopreplaystore-a-missing-name-and-a-500-on-every-dpop-request)
 - [`GuardError: run on "…": the key was taken from this run before it finished (forgotten, or its lease of …ms went unrenewed), so a repeat may have run it too; its result was not stored`](#guarderror-run-on--the-key-was-taken-from-this-run-before-it-finished-forgotten-or-its-lease-of-ms-went-unrenewed-so-a-repeat-may-have-run-it-too-its-result-was-not-stored)
 - [``RedisError: The lock "…" is held by somebody else, and this call did not wait for it — pass `wait` to keep trying``](#rediserror-the-lock--is-held-by-somebody-else-and-this-call-did-not-wait-for-it--pass-wait-to-keep-trying)
 - [`RedisError: The lock "…" expired before its work finished: it ran longer than the …ms ttl, so it may have run beside another holder`](#rediserror-the-lock--expired-before-its-work-finished-it-ran-longer-than-the-ms-ttl-so-it-may-have-run-beside-another-holder)
@@ -411,6 +412,20 @@ restart — but once it has logged `Max reconnection attempts reached`, do
 not count on the same client coming back: `connection.ping()` tells you
 whether it answers, and restarting the process is the way back that is
 sure.
+
+### `redisDpopReplayStore`: a missing `name`, and a `500` on every DPoP request
+
+**When:** `redisDpopReplayStore(client)` is given a client with no `name` (it throws at startup, like the other stores), or Redis is unreachable while `@softistx/alxia-clavix` verifies a DPoP-bound request.
+
+**Why:** the store's keys are `<prefix>:<name>:<key>`, so a client alone has nothing to name them with. The proof's `jti` is claimed in Redis before the request is let through: when the claim cannot be made the proof cannot be proven single-use, so clavix fails closed and the request answers `500 {"error":"internal"}` with the Redis error in the log. Requests with a plain bearer token do not touch the store.
+
+**Fix:**
+
+```ts
+redisDpopReplayStore(connection.client, { name: 'dpop' });
+```
+
+Watch Redis with `redisCheck` in core's `health()`. See the [clavix security guide](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/security.md).
 
 ### `GuardError: run on "…": the key was taken from this run before it finished (forgotten, or its lease of …ms went unrenewed), so a repeat may have run it too; its result was not stored`
 

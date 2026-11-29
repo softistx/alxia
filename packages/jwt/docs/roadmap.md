@@ -26,6 +26,11 @@ Nothing scheduled yet.
 
 ## Shipped
 
+### Unreleased
+
+- **`bearer({ extension })`.** Another `Authorization` scheme, a step run once the token verified and its own challenges, so a package can bind tokens to more than their signature ([guide](guide/bearer-guard.md#extending-the-guard-another-scheme)).
+- **A malformed `cnf.jkt` fails closed.** Under `profile: 'rfc9068'`, a non-string `cnf.jkt` is `malformed`.
+
 ### 0.8.0
 
 - **Step-up authentication (RFC 9470).** `requireAuthentication` and

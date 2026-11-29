@@ -10,6 +10,7 @@ export {
 	redis,
 } from './context';
 export {
+	type RedisDpopReplayStore,
 	type RedisDpopReplayStoreOptions,
 	redisDpopReplayStore,
 } from './dpop-replay-store';
