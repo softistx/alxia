@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { alxia } from '@softistx/alxia';
+import type { Verifier } from '@softistx/alxia-jwt';
 import { dpopClient } from '../test/dpop';
 import {
 	AUD,
@@ -22,6 +23,9 @@ import {
 	jwkThumbprint,
 	memoryDpopReplayStore,
 } from './dpop';
+import { sameUrl } from './dpop/htu';
+import { resolveDpop } from './dpop/options';
+import { guard } from './guard';
 
 const proofFor = async (
 	over: {
@@ -162,6 +166,87 @@ describe('htu normalisation', () => {
 		const given = await proofFor({ url: 'https://user@api.test/me' });
 		await refused(given, 'dpop_proof_url');
 	});
+});
+
+describe('htu cannot replace the configured origin through the request path', () => {
+	const attack = async (htu: string, path: string) => {
+		const token = await tokenFor();
+		const proof = await client.proof({ url: htu, token });
+		return call(build(), { token, proof, path });
+	};
+
+	test('sameUrl: a path starting with // or /\\ is a path, never a host', () => {
+		expect(sameUrl('https://evil.com/x', ORIGIN, '//evil.com/x')).toBe(false);
+		expect(sameUrl('https://evil.com/x', ORIGIN, '/\\evil.com/x')).toBe(false);
+		expect(sameUrl('https://api.test/me', ORIGIN, '//api.test/me')).toBe(false);
+		expect(
+			sameUrl('https://api.test//evil.com/x', ORIGIN, '//evil.com/x'),
+		).toBe(true);
+		expect(sameUrl('https://api.test/me', ORIGIN, '/me')).toBe(true);
+	});
+
+	test('a proof for another host is refused when the request path names that host', async () => {
+		for (const [htu, path] of [
+			['https://evil.com/x', `${ORIGIN}//evil.com/x`],
+			['https://evil.com/x', `${ORIGIN}/\\evil.com/x`],
+			['https://api.test/me', `${ORIGIN}//api.test/me`],
+		] as const) {
+			const { response, reason } = await attack(htu, path);
+			expect(response.status).toBe(401);
+			expect(reason).toBe('dpop_proof_url');
+		}
+	});
+});
+
+describe('a malformed cnf.jkt is refused by the guard itself', () => {
+	for (const jkt of [123, '', {}, null, ['x']]) {
+		test(`cnf.jkt = ${JSON.stringify(jkt)}, with a verifier that has no profile`, async () => {
+			const verifier: Verifier = {
+				verify: async () => ({
+					ok: true,
+					// parsed, so that it is not typed as the verified claims it must not be
+					claims: JSON.parse(JSON.stringify({ sub: 'ada', cnf: { jkt } })),
+				}),
+			};
+			const resolved = resolveDpop({
+				origin: ORIGIN,
+				replay: memoryDpopReplayStore(),
+			});
+			const g = guard({
+				jwt: verifier,
+				schema: {
+					'~standard': {
+						version: 1,
+						vendor: 'test',
+						validate: () => ({ issues: [{ message: 'never reached' }] }),
+					},
+				},
+				dpop: resolved,
+			});
+			const app = alxia()
+				.use(g)
+				.get('/me', ({ reply }) => reply(200, {}));
+			for (const scheme of ['Bearer', 'DPoP']) {
+				const response = await app.request('/me', {
+					headers: { authorization: `${scheme} x.y.z` },
+				});
+				expect(response.status).toBe(401);
+				expect(((await response.json()) as { reason: string }).reason).toBe(
+					'dpop_malformed',
+				);
+			}
+		});
+	}
+});
+
+describe('hmacDpopNonce options', () => {
+	for (const ttlMs of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+		test(`ttlMs ${ttlMs} is refused`, () => {
+			expect(() =>
+				hmacDpopNonce({ secret: 'a-secret-of-16-chars!', ttlMs }),
+			).toThrow('clavix: the dpop nonce ttlMs must be a positive number');
+		});
+	}
 });
 
 describe('answers', () => {

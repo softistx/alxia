@@ -40,6 +40,11 @@ export function hmacDpopNonce(options: {
 	readonly ttlMs?: number;
 }): DpopNonce {
 	const ttlMs = options.ttlMs ?? 300_000;
+	if (!(Number.isFinite(ttlMs) && ttlMs > 0)) {
+		throw new TypeError(
+			'clavix: the dpop nonce ttlMs must be a positive number',
+		);
+	}
 	if (typeof options.secret !== 'string' || options.secret.length < 16) {
 		throw new TypeError('clavix: the dpop nonce secret needs 16 characters');
 	}
@@ -64,11 +69,12 @@ export function hmacDpopNonce(options: {
 		Buffer.from(
 			await crypto.subtle.sign('HMAC', await key, encoder.encode(stamp)),
 		).toString('base64url');
+	const issue = async () => {
+		const stamp = String(Date.now());
+		return `${stamp}.${await mac(stamp)}`;
+	};
 	return {
-		async issue() {
-			const stamp = String(Date.now());
-			return `${stamp}.${await mac(stamp)}`;
-		},
+		issue,
 		async accepts(nonce) {
 			const [stamp, signature, ...rest] = nonce.split('.');
 			if (stamp === undefined || signature === undefined || rest.length > 0) {
@@ -81,7 +87,7 @@ export function hmacDpopNonce(options: {
 		},
 		async renew(nonce) {
 			const age = Date.now() - Number(nonce.split('.')[0]);
-			return age > ttlMs / 2 ? await this.issue() : undefined;
+			return age > ttlMs / 2 ? await issue() : undefined;
 		},
 	};
 }

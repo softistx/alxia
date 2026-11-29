@@ -57,7 +57,7 @@ Start with `@softistx/alxia`; every other package peers it.
 | Rate limiting | `@softistx/alxia-rate-limit` (shared store: `@softistx/alxia-redis`) |
 | HTTP response caching | `@softistx/alxia-cache` (Redis: `@softistx/alxia-redis`) |
 | Redis in the context: idempotent routes, caches, locks | `@softistx/alxia-redis` |
-| JWT, JWKS of an identity provider, a typed bearer guard | `@softistx/alxia-jwt` |
+| JWT, JWKS of an identity provider, a typed bearer guard (an extra scheme, such as DPoP, plugs in with `bearer({ extension })`) | `@softistx/alxia-jwt` |
 | Access tokens issued by Clavix, multi-tenant issuers, DPoP-bound tokens (replay store: `@softistx/alxia-redis`) | `@softistx/alxia-clavix` |
 | Identities and sessions on `@softistx/janus` | `@softistx/alxia-janus` |
 | Permissions, roles and guards | `@softistx/alxia-access` |

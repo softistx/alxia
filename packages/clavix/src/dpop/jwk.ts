@@ -54,8 +54,10 @@ export function publicKey(
 	alg: DpopAlgorithm,
 ): ProofKey | undefined {
 	if (jwk.d !== undefined) return undefined;
-	const text = (name: 'kty' | 'crv' | 'x' | 'y') =>
-		typeof jwk[name] === 'string' ? (jwk[name] as string) : undefined;
+	const text = (name: 'kty' | 'crv' | 'x' | 'y') => {
+		const value = jwk[name];
+		return typeof value === 'string' ? value : undefined;
+	};
 	const [kty, crv, x, y] = [text('kty'), text('crv'), text('x'), text('y')];
 	if (alg === 'ES256') {
 		if (kty !== 'EC' || crv !== 'P-256' || !x || !y) return undefined;

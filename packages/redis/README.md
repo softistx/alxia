@@ -29,26 +29,16 @@ later**: Bun's `RedisClient` is what the nxgt packages run on.
 ## DPoP replay store
 
 ```ts
-import { alxia } from '@softistx/alxia';
-import { clavix } from '@softistx/alxia-clavix';
 import { redisDpopReplayStore } from '@softistx/alxia-redis';
 import { connectRedis } from '@softistx/redis';
 
-const connection = connectRedis(process.env.REDIS_URL ?? 'redis://localhost:6379');
+const connection = await connectRedis(Bun.env['REDIS_URL']!);
 
-const app = alxia({
-  middleware: [
-    clavix({
-      issuer: 'https://id.example.com',
-      audience: 'https://api.example.com',
-      dpop: {
-        origin: 'https://api.example.com',
-        replay: redisDpopReplayStore(connection.client, { name: 'dpop' }),
-      },
-    }),
-  ],
-});
+// the `dpop.replay` option of clavix({ … })
+const replay = redisDpopReplayStore(connection.client, { name: 'dpop' });
 ```
+
+The full wiring is in [`@softistx/alxia-clavix`'s README](https://github.com/softistx/alxia/blob/develop/packages/clavix/README.md#dpop).
 
 `SET … NX PX`: a proof's key is recorded atomically for its window, so a proof replayed on any
 instance sharing the Redis is refused. It takes a client or a handle (the handle's `prefix` goes in

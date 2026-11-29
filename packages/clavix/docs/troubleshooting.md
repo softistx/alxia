@@ -20,6 +20,7 @@ startup (`verify` never throws), or the body of a 401 or 403.
 - [`TypeError: clavix: dpop.maxAgeSec must be positive`](#typeerror-clavix-dpopmaxagesec-must-be-positive)
 - [`TypeError: clavix: dpop.clockSkewSec must not be negative`](#typeerror-clavix-dpopclockskewsec-must-not-be-negative)
 - [`TypeError: clavix: the dpop nonce secret needs 16 characters`](#typeerror-clavix-the-dpop-nonce-secret-needs-16-characters)
+- [`TypeError: clavix: the dpop nonce ttlMs must be a positive number`](#typeerror-clavix-the-dpop-nonce-ttlms-must-be-a-positive-number)
 - [`TypeError: requireScope: give scopes, each a non-empty token without spaces or quotes`](#typeerror-requirescope-give-scopes-each-a-non-empty-token-without-spaces-or-quotes)
 
 **Responses**
@@ -33,7 +34,7 @@ startup (`verify` never throws), or the body of a 401 or 403.
 - [`401 … "reason": "claims"`](#401-reason-claims)
 - [`401 … "reason": "expired"` or `"not_yet_valid"`](#401-reason-expired-or-not_yet_valid)
 - [`401 … "reason": "key"` or `"keys_unavailable"`](#401-reason-key-or-keys_unavailable)
-- [`401 … "reason": "dpop_required"`, `"dpop_unsupported"` or `"dpop_unbound"`](#401-reason-dpop_required-dpop_unsupported-or-dpop_unbound)
+- [`401 … "reason": "dpop_required"`, `"dpop_unsupported"`, `"dpop_malformed"` or `"dpop_unbound"`](#401-reason-dpop_required-dpop_unsupported-dpop_malformed-or-dpop_unbound)
 - [`401 … "reason": "dpop_proof_*"`](#401-reason-dpop_proof_)
 - [`401 … "reason": "dpop_nonce"`](#401-reason-dpop_nonce)
 - [`500` on a request with a DPoP proof](#500-on-a-request-with-a-dpop-proof)
@@ -143,6 +144,10 @@ Give `dpop.replay`: `redisDpopReplayStore(connection.client, { name: 'dpop' })` 
 `hmacDpopNonce({ secret })` takes a secret of at least 16 characters, shared by every instance
 (`Bun.env['DPOP_NONCE_SECRET']!`).
 
+### `TypeError: clavix: the dpop nonce ttlMs must be a positive number`
+
+`hmacDpopNonce({ ttlMs })` takes a finite number of milliseconds above 0 (default 300000, 5 minutes).
+
 ### `TypeError: requireScope: give scopes, each a non-empty token without spaces or quotes`
 
 `requireScope()` got no scope, or one with a space, a quote or a backslash. One argument per scope:
@@ -202,12 +207,13 @@ keys could not be fetched and none is cached. Check that the issuer's discovery 
 from the API (egress, DNS, `timeoutMs`). See
 [`@softistx/alxia-jwt`'s JWKS guide](https://github.com/softistx/alxia/blob/develop/packages/jwt/docs/guide/jwks.md).
 
-### 401 reason `dpop_required`, `dpop_unsupported` or `dpop_unbound`
+### 401 reason `dpop_required`, `dpop_unsupported`, `dpop_malformed` or `dpop_unbound`
 
 `WWW-Authenticate: DPoP error="invalid_token"` (with `dpop`). `dpop_required`: the token carries
 `cnf.jkt` and was sent as `Bearer` or in the cookie (no proof), also when `clavix()` has no `dpop`
 option. Send `Authorization: DPoP <token>` with a `DPoP` proof header, and give `clavix()` its `dpop`
 option. `dpop_unsupported`: the `DPoP` scheme was used while `clavix()` has no `dpop` option; add it.
+`dpop_malformed`: the token's `cnf` has a `jkt` that is not a non-empty string; ask Clavix for a new token.
 `dpop_unbound`: the `DPoP` scheme with a token that has no `cnf.jkt`: ask Clavix for a DPoP-bound
 token (send the proof at the token endpoint) or use `Bearer`.
 

@@ -29,12 +29,19 @@ export interface GuardOptions {
 	readonly dpop?: ResolvedDpop | undefined;
 }
 
-/** The token's `cnf.jkt`, when it has one (a malformed one is refused by the profile). */
-function boundKey(claims: { readonly cnf?: unknown }): string | undefined {
+/**
+ * The token's `cnf.jkt`: `undefined` for a token with no key binding,
+ * `null` when `cnf` has a `jkt` that is not a non-empty string (so the
+ * guard does not depend on the verifier's profile to refuse it).
+ */
+function boundKey(claims: {
+	readonly cnf?: unknown;
+}): string | null | undefined {
 	const { cnf } = claims;
-	if (typeof cnf !== 'object' || cnf === null) return undefined;
-	const { jkt } = cnf as { jkt?: unknown };
-	return typeof jkt === 'string' && jkt !== '' ? jkt : undefined;
+	if (typeof cnf !== 'object' || cnf === null || !('jkt' in cnf)) {
+		return undefined;
+	}
+	return typeof cnf.jkt === 'string' && cnf.jkt !== '' ? cnf.jkt : null;
 }
 
 const isProofReason = (reason: string): boolean =>
@@ -51,6 +58,7 @@ function dpopExtension(
 		schemes: ['DPoP'],
 		async bound({ request, token, scheme: used, claims }) {
 			const jkt = boundKey(claims);
+			if (jkt === null) return { reason: 'dpop_malformed' };
 			if (used !== 'DPoP') {
 				// a bound token as a bearer is a stolen token: no proof was given
 				return jkt === undefined ? undefined : { reason: 'dpop_required' };

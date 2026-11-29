@@ -29,6 +29,7 @@ export type DpopReason =
 	| 'dpop_proof_ath'
 	| 'dpop_proof_thumbprint'
 	| 'dpop_proof_replay'
+	| 'dpop_malformed'
 	| 'dpop_nonce';
 
 export type ProofResult =
@@ -94,8 +95,8 @@ async function verifySignature(
 ): Promise<ProofKey | DpopReason> {
 	const { header } = parsed;
 	if (header.typ !== 'dpop+jwt') return 'dpop_proof_type';
-	const alg = header.alg as DpopAlgorithm;
-	if (!algorithms.includes(alg)) return 'dpop_proof_algorithm';
+	const alg = algorithms.find((a) => a === header.alg);
+	if (alg === undefined) return 'dpop_proof_algorithm';
 	if (!isObject(header.jwk)) return 'dpop_proof_key';
 	const key = publicKey(header.jwk, alg);
 	if (key === undefined) return 'dpop_proof_key';
@@ -122,7 +123,7 @@ async function checkClaims(
 	input: ProofInput,
 	options: ResolvedDpop,
 	key: ProofKey,
-): Promise<DpopReason | undefined> {
+): Promise<DpopReason | { readonly jti: string }> {
 	if (claims.htm !== input.method) return 'dpop_proof_method';
 	if (
 		typeof claims.htu !== 'string' ||
@@ -156,7 +157,7 @@ async function checkClaims(
 	if (!timingSafeEqual(await jwkThumbprint(key.jwk), input.jkt)) {
 		return 'dpop_proof_thumbprint';
 	}
-	return undefined;
+	return { jti };
 }
 
 /**
@@ -175,8 +176,8 @@ export async function verifyProof(
 	if (typeof parsed === 'string') return fail(parsed);
 	const key = await verifySignature(parsed, options.algorithms);
 	if (typeof key === 'string') return fail(key);
-	const refused = await checkClaims(parsed.claims, input, options, key);
-	if (refused !== undefined) return fail(refused);
+	const checked = await checkClaims(parsed.claims, input, options, key);
+	if (typeof checked === 'string') return fail(checked);
 	let renewed: string | undefined;
 	if (options.nonce !== undefined) {
 		const { nonce } = parsed.claims;
@@ -193,7 +194,7 @@ export async function verifyProof(
 	const ttlMs =
 		(options.maxAgeSec + options.clockSkewSec) * 1000 + REMEMBER_MARGIN_MS;
 	const first = await options.replay.claim(
-		`${input.jkt}:${parsed.claims.jti as string}`,
+		`${input.jkt}:${checked.jti}`,
 		ttlMs,
 	);
 	if (!first) return fail('dpop_proof_replay');

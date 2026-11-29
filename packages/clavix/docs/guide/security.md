@@ -119,7 +119,7 @@ header: the client retries once with it in the proof. A response to an accepted 
 fresh `DPoP-Nonce` once the nonce used is past half its life (RFC 9449 section 8.2), so the next proof
 does not meet a refusal. `hmacDpopNonce` is stateless (every instance with the same secret accepts the
 nonces of the others), derives its HMAC key from the secret with a label of its own, and expires nonces
-after `ttlMs` (5 minutes). A nonce limits how long a proof can be pre-made; the `jti` check still stops
+after `ttlMs` (5 minutes by default; a finite number above 0, else a `TypeError`). A nonce limits how long a proof can be pre-made; the `jti` check still stops
 replays.
 
 ## Step-up

@@ -16,7 +16,8 @@ export interface DpopReplayStore {
  * memory, so a proof replayed on the other one is accepted: use
  * `redisDpopReplayStore` from `@softistx/alxia-redis` there. It holds at
  * most `maxEntries` live proofs (10 000 by default) and throws past that,
- * rather than growing without bound or forgetting a proof.
+ * rather than growing without bound or forgetting a proof. Once full, each
+ * claim first sweeps the expired entries, which costs O(`maxEntries`).
  */
 export function memoryDpopReplayStore(
 	options: { readonly maxEntries?: number } = {},

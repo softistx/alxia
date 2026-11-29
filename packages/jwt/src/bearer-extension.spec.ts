@@ -1,6 +1,12 @@
 import { describe, expect, test } from 'bun:test';
-import { alxia } from '@softistx/alxia';
-import { type BearerExtension, bearer } from './bearer';
+import { alxia, type Reply } from '@softistx/alxia';
+import { z } from 'zod';
+import {
+	type Bearer,
+	type BearerExtension,
+	bearer,
+	type UnauthorizedBody,
+} from './bearer';
 import { createJwt } from './jwt';
 
 const jwt = createJwt({ secret: 'a-secret-of-at-least-thirty-two-bytes!' });
@@ -16,6 +22,9 @@ const extension: BearerExtension<Extra> = {
 			return { reason: 'needs_proof', headers: { 'x-nonce': 'n1' } };
 		}
 		if (request.headers.get('x-proof') === 'nope') return { reason: 'nope' };
+		if (request.headers.get('x-proof') === 'stamp') {
+			return { headers: { 'x-stamped': 'yes' } };
+		}
 		return undefined;
 	},
 	challenge: (reason, scheme) =>
@@ -33,7 +42,11 @@ const problem = alxia({ errors: 'problem' })
 	.use(bearer({ jwt, extension }))
 	.get('/me', ({ reply }) => reply(200, {}));
 
-const get = (headers: Record<string, string>, target = app) =>
+interface Requestable {
+	request(path: string, init?: RequestInit): Response | Promise<Response>;
+}
+
+const get = (headers: Record<string, string>, target: Requestable = app) =>
 	target.request('/me', { headers });
 
 describe('bearer() extension', () => {
@@ -105,8 +118,61 @@ describe('bearer() extension', () => {
 		const plain = alxia()
 			.use(bearer({ jwt }))
 			.get('/me', ({ reply }) => reply(200, {}));
-		expect(
-			(await get({ authorization: `DPoP ${token}` }, plain as never)).status,
-		).toBe(401);
+		expect((await get({ authorization: `DPoP ${token}` }, plain)).status).toBe(
+			401,
+		);
+	});
+
+	test('bound() returning headers lets the request on and the 200 carries them', async () => {
+		const response = await get({
+			authorization: `DPoP ${token}`,
+			'x-proof': 'stamp',
+		});
+		expect(response.status).toBe(200);
+		expect(response.headers.get('x-stamped')).toBe('yes');
+		expect(await response.json()).toEqual({ sub: 'ada' });
+	});
+
+	test('the headers are added under a schema too', async () => {
+		const withSchema = alxia()
+			.use(
+				bearer({
+					jwt,
+					extension,
+					schema: z.object({ sub: z.string() }),
+				}),
+			)
+			.get('/me', ({ user, reply }) => reply(200, { sub: user.sub }));
+		const response = await get(
+			{ authorization: `DPoP ${token}`, 'x-proof': 'stamp' },
+			withSchema,
+		);
+		expect(response.headers.get('x-stamped')).toBe('yes');
+	});
+});
+
+describe('bearer() extension types', () => {
+	test('bound() may only refuse with a declared reason', () => {
+		const strict: BearerExtension<'a'> = {
+			schemes: [],
+			// @ts-expect-error 'other' is not in Extra
+			bound: () => ({ reason: 'other' }),
+			challenge: () => undefined,
+		};
+		expect(strict.schemes).toEqual([]);
+	});
+
+	test("the route's 401 reason includes Extra", () => {
+		type Out = Awaited<ReturnType<Bearer<undefined, Extra>>>;
+		type Body = Out extends infer O
+			? O extends Reply<401, infer B>
+				? B
+				: never
+			: never;
+		const reason: Extract<Body, UnauthorizedBody<Extra>>['reason'] =
+			'needs_proof';
+		// @ts-expect-error not a reason
+		const bad: Extract<Body, UnauthorizedBody<Extra>>['reason'] = 'other';
+		expect([reason, bad].length).toBe(2);
 	});
 });
