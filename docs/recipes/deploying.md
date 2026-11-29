@@ -26,11 +26,32 @@ This recipe reads it, rule by rule, so you can write your own.
    left out from the registry at startup, where it fails.
 6. **The server is process 1**, in the exec form of `CMD`, so the signal
    reaches it ([graceful shutdown](health-and-shutdown.md)).
+7. **The registry token is a BuildKit secret, never a layer.** `npm_token`
+   is the read token of a private `@softistx` registry. It is optional:
+   without it the install is anonymous and fetches public packages. With it,
+   the `RUN` mounts it, writes it to `$HOME/.bunfig.toml`, installs and
+   removes the file in the same `RUN`, so the token lands in no layer. Pass
+   it with `docker build --secret id=npm_token,env=NPM_TOKEN .`, or in a
+   compose file:
+
+   ```yaml
+   services:
+     app:
+       build:
+         context: .
+         secrets: [npm_token]
+   secrets:
+     npm_token:
+       environment: NPM_TOKEN
+   ```
 
 ```dockerfile excerpt
 FROM oven/bun:1 AS build
 WORKDIR /app
 COPY package.json bun.lock* bunfig.toml* ./
+# The token of a private @softistx registry comes from the BuildKit secret
+# npm_token, written to ~/.bunfig.toml for this install alone and removed in
+# the same RUN: it is in no layer. Without the secret, the install is anonymous.
 RUN --mount=type=secret,id=npm_token \
     if [ -s /run/secrets/npm_token ]; then \
       printf '[install.scopes]\n"@softistx" = { token = "%s", url = "https://registry.npmjs.org/" }\n' "$(cat /run/secrets/npm_token)" > "$HOME/.bunfig.toml"; \
@@ -60,7 +81,8 @@ The `package.json` script it builds with:
 ```
 
 Copying `package.json` and the lockfile before the sources keeps the
-`bun install` layer cached until a dependency changes. A `.dockerignore`
+`bun install` layer cached until a dependency changes (the secret mount does
+not invalidate that cache: its content is not part of the layer key). A `.dockerignore`
 keeps what must not reach the build context:
 
 ```text
