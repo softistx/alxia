@@ -244,7 +244,7 @@
       "peerDependencies": {
         "@softistx/alxia": "workspace:^",
         "@softistx/alxia-language": "workspace:^",
-        "@softistx/i18n": "^3.2.2",
+        "@softistx/i18n": "^3.2.1",
         "typescript": "^6.0.3 || ^7.0.0",
       },
     },
