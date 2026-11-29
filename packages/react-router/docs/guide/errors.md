@@ -910,8 +910,27 @@ posts its body as JSON to the page's action (or to the `action` it is given):
 `post(body, to?)` sends it, `busy` is true while it is in flight, and
 `fetcher` is the fetcher, whose `data` is what the action answered. `key`
 shares the fetcher between the component that posts and the one that reads
-the answer. `post`'s second argument is the action of one call, for a list
-whose rows each post to their own record.
+the answer.
+
+`post` resolves with that answer, a refusal included, once the fetcher is
+idle again (the loaders have revalidated), so `const answer = await post(body)`
+works. It resolves with `undefined` when a newer `post` replaced the call, the
+component unmounted, or the action answered nothing (`null`, `undefined`, or
+the very data the fetcher already held). A `submit` that throws still rejects.
+
+`post`'s second argument is the action of one call, for a list whose rows each
+post to their own record.
+
+```tsx
+// id from the row, toast from your toaster, action from the route
+const { post } = useJsonFetcher<typeof action>();
+const onRename = async () => {
+	const answer = await post({ input: { title: 'Done' } }, `/todos/${id}`);
+	if (answer && !answer.ok) toast(answer.error); // undefined: replaced, unmounted or unanswered
+};
+```
+
+A page that only shows the answer reads `fetcher.data` instead, as below.
 
 ```tsx
 import { useJsonFetcher } from '@softistx/alxia-react-router/errors';

@@ -1339,7 +1339,18 @@ const answer = useFetcherAnswer(fetcher, (result) => toast(result.message));
 
 To react only when a write succeeded (close the dialog that sent it), `useFetcherDone(fetcher, (result) => result.ok, () => setOpen(false))` runs the callback once per new accepted answer, and not again when the dialog reopens with the fetcher's old data.
 
-To await one submission's answer as a Promise (a confirm dialog whose `onConfirm` stays open and shows the error until it settles), `useFetcherPromise` resolves with the next new answer, or rejects with an `Error` when your `refusal(answer)` returns a message:
+When the answer alone is needed, `useJsonFetcher`'s `post` resolves with it, a refusal included, once the fetcher is idle again (`undefined` when replaced, unmounted or unanswered):
+
+```tsx
+// id from the row, toast from your toaster, action from the route
+const { post } = useJsonFetcher<typeof action>('delete');
+const onDelete = async () => {
+	const answer = await post({ intent: 'delete', id }); // undefined: replaced, unmounted or unanswered
+	if (answer && !answer.ok) toast(answer.error);
+};
+```
+
+To await one submission's answer as a Promise that rejects on a refusal (a confirm dialog whose `onConfirm` stays open and shows the error until it settles), `useFetcherPromise` resolves with the next new answer, or rejects with an `Error` when your `refusal(answer)` returns a message:
 
 ```tsx
 import { useJsonFetcher } from '@softistx/alxia-react-router/errors';
@@ -1835,7 +1846,7 @@ From `@softistx/alxia-react-router/pwa/build` (Bun; Node's built-ins its only im
 | `BuildWorkerOptions` | `file` (required), `root`, `client`, `contract`, `offline`, `precacheRoutes`, `precacheFiles`, `maxPrecacheBytes`, `precacheAssets`, `minify` |
 | `WorkerBuild` | `{ file, precache, precacheBytes, bytes }` |
 
-From `@softistx/alxia-react-router/errors` (`react-router` is its only package import, and never `@softistx/alxia`):
+From `@softistx/alxia-react-router/errors` (`react-router` and `react` are its only package imports, `react` since `react-router` requires it as a peer, and never `@softistx/alxia`; it reaches `/fetcher`'s `use-fetcher-promise` files alone, for `useJsonFetcher`'s `post`):
 
 | export | |
 | --- | --- |
@@ -1864,7 +1875,7 @@ From `@softistx/alxia-react-router/errors` (`react-router` is its only package i
 | `ApiRefusal` | `{ message, status }`: a failed call as a page says it; what `apiRefusal` returns for an API refusal (its status) or an unreachable API (503), else `undefined` |
 | `requireSameSite(request, from?)`, `SameSiteOptions` | the same-site guard for any POST, a native form or JSON: 403 `Cross-site request refused` for `Origin: null`, a foreign `Origin` and a `Sec-Fetch-Site` of `cross-site` or `same-site`; a request with neither header goes on (as for `readJson`); headers only, the body stays unread. The reference is the request's own origin, `{ origin }` (a string or getter) or a `jsonActions()` instance |
 | `jsonActions({ origin? })`, `JsonActions`, `JsonActionsOptions` | the JSON helpers of the actions, bound to the app's origin (a string, or a getter read at each request; the request's own by default): `readJson(request)` (403 `Cross-site request refused` for another origin or a cross-site fetch, 415 `Expected a JSON body`, 400 `Malformed JSON body`), `requireJsonPost(request)` (a native post goes back to its page) and `readInput(request, schema)` (the body's `input` through a Standard Schema, async allowed; 400 `The form sent an input the API would refuse`) |
-| `useJsonFetcher(key?, action?)`, `JsonBody` | a fetcher that posts JSON: `{ fetcher, post(body, to?), busy }`; `to` is the action of one call |
+| `useJsonFetcher(key?, action?)`, `JsonBody` | a fetcher that posts JSON: `{ fetcher, post(body, to?), busy }`; `to` is the action of one call, and `post` resolves with the action's answer (`await post(body)`; `undefined` when replaced, unmounted or unanswered) |
 | `StandardSchemaV1` | the Standard Schema v1 type `readInput` takes, declared in `/errors` (type only, so no `@softistx/alxia`; `readInput`'s output is inferred from the schema's `~standard.types`); a Zod 4, Valibot or ArkType schema fits |
 
 From `@softistx/alxia-react-router/session` (`react-router` and `/errors`' files are its only imports):

@@ -69,6 +69,18 @@ useFetcherDone(fetcher, (result) => result.ok, () => setOpen(false));
 
 ## One submission's answer as a Promise: `useFetcherPromise(fetcher, options?)`
 
+When the answer alone is needed, `useJsonFetcher`'s own `post` already
+resolves with it, a refusal included, once the fetcher is idle again:
+
+```tsx
+// id from the row, toast from your toaster, action from the route
+const { post } = useJsonFetcher<typeof action>('delete');
+const onDelete = async () => {
+	const answer = await post({ intent: 'delete', id }); // undefined: replaced, unmounted or unanswered
+	if (answer && !answer.ok) toast(answer.error);
+};
+```
+
 A confirm dialog whose `onConfirm` returns a Promise stays open, and shows the
 error, while the Promise rejects. `useFetcherPromise` ties a submission to the
 fetcher's next new answer, on top of `useFetcherAnswer`, so the app keeps no
@@ -118,6 +130,9 @@ const onConfirm = () => run(() => post({ intent: 'delete', id }));
 - A `refusal` that throws rejects the Promise with what it threw.
 - A `submit` that throws, or returns a Promise that rejects, rejects the
   Promise with that error.
+
+> `useJsonFetcher`'s `post` wraps this: it resolves with the answer and turns
+> these two rejections into `undefined`. Use `run` when a refusal must reject.
 
 ## An action's answer as an auth form's refusal: `authRefusal(answer, fields)`
 
