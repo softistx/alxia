@@ -194,6 +194,14 @@ describe('signOutRoute', () => {
 		}
 	});
 
+	test('redirectTo may hold a query and a fragment', () => {
+		for (const redirectTo of ['/?signed-out=1', '/bye#done']) {
+			expect(() =>
+				signOutRoute({ logout: async () => new Response() }, { redirectTo }),
+			).not.toThrow();
+		}
+	});
+
 	test('a GET only redirects', async () => {
 		let called = false;
 		const { loader } = signOutRoute(

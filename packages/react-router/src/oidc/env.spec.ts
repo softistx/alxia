@@ -169,6 +169,14 @@ describe('oidcFromEnv', () => {
 		}
 	});
 
+	test('refuses a look-alike of loopback', async () => {
+		for (const host of ['localhost.evil.com', '127.0.0.1.evil.com']) {
+			expect(
+				await problemsOf({ ...base, OIDC_ISSUER: `http://${host}` }),
+			).toEqual(['OIDC_ISSUER must be an https: URL.']);
+		}
+	});
+
 	test('trims the content of a file and of a variable', async () => {
 		files['/run/secrets/spaced'] = `  ${SECRET} \r\n`;
 		const options = await oidcFromEnv({

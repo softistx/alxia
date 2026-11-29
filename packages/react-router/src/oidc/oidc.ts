@@ -48,7 +48,7 @@ export interface OidcOptions {
 	readonly sessionSeconds?: number | undefined;
 	/** Refresh when the access token ends within this many seconds. 60 by default. */
 	readonly refreshSkewSeconds?: number | undefined;
-	/** How long, in ms, parallel refreshes with one refresh token share one flight, so a rotating issuer sees it once. 10000 by default. */
+	/** How long, in ms, parallel refreshes with one refresh token share one flight, so a rotating issuer sees it once. 10000 by default; 0 or more, and well under the access token's lifetime. */
 	readonly refreshFlightMs?: number | undefined;
 	/** Clock difference accepted on `exp` and `iat`. 30 by default. */
 	readonly clockToleranceSeconds?: number | undefined;
@@ -125,11 +125,12 @@ export interface OidcClient {
 	 * Refreshes `user` from its own tokens (not the request's cookie, which a rotation
 	 * leaves behind) when its access token ends within `refreshSkewSeconds`, and returns
 	 * the new user, whose `headers` hold the `Set-Cookie` to send; `user` itself when
-	 * nothing is due, or with `{ force: true }` always (a forced refresh inside the
+	 * nothing is due, or with `{ force: true }` always. A forced refresh inside the
 	 * flight window of `refreshFlightMs` shares that flight's tokens; with no refresh
-	 * token a forced refresh returns `user` while its access token is valid). A refresh that fails throws
-	 * `OidcError` (`refresh-failed`) when the access token has ended, else returns `user`.
-	 * Only a user this client returned can be refreshed (else `TypeError`).
+	 * token it returns `user` while its access token is valid. A refresh that fails
+	 * throws `OidcError` (`refresh-failed`) when the access token has ended, else
+	 * returns `user`. Only a user this client returned can be refreshed (else
+	 * `TypeError`).
 	 */
 	refresh(
 		user: OidcUser,
@@ -162,6 +163,7 @@ interface Stored {
 
 const DEFAULT_ALGORITHMS = ['RS256', 'PS256', 'ES256', 'EdDSA'];
 const CHALLENGE_SECONDS = 600;
+const MAX_TIMER_MS = 2_147_483_647;
 
 const isFlow = (value: unknown): value is Flow =>
 	typeof value === 'object' &&
@@ -286,6 +288,17 @@ export function oidcClient(options: OidcOptions): OidcClient {
 			'oidcClient(): revokeTimeoutMs must be a positive finite number of milliseconds.',
 		);
 	}
+	if (
+		!(
+			Number.isFinite(refreshFlightMs) &&
+			refreshFlightMs >= 0 &&
+			refreshFlightMs <= MAX_TIMER_MS
+		)
+	) {
+		throw new TypeError(
+			'oidcClient(): refreshFlightMs must be a finite number of milliseconds, 0 or more.',
+		);
+	}
 	const nonces = nonceMemory();
 	const signing = (key: DpopKey | undefined) =>
 		key ? { key, nonces, now } : undefined;
@@ -402,7 +415,11 @@ export function oidcClient(options: OidcOptions): OidcClient {
 		})();
 		flights.set(key, flight);
 		// Rotation: parallel requests still carry the spent refresh token for a moment.
-		const forget = () => setTimeout(() => flights.delete(key), refreshFlightMs);
+		const forget = () => {
+			const timer = setTimeout(() => flights.delete(key), refreshFlightMs);
+			// A pending forget never keeps the process alive.
+			if (typeof timer === 'object') timer.unref();
+		};
 		flight.then(forget, () => flights.delete(key));
 		return flight;
 	}

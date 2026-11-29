@@ -30,9 +30,11 @@ Install the peer: `bun add jose`.
 - **The token cookie** `__Host-<name>` holds the id, access and refresh tokens
   sealed with the same secret: the browser cannot read or edit it.
 - **Refresh** when the access token ends within `refreshSkewSeconds` (60).
-  Parallel requests share one refresh (single flight), and for ten seconds
-  after it a request still carrying the spent refresh token is answered with
-  the rotated result, so a rotating issuer does not sign the user out.
+  Parallel requests share one refresh (single flight), and for
+  `refreshFlightMs` (10 s by default) after it a request still carrying the
+  spent refresh token is answered with the rotated result, so a rotating issuer
+  does not sign the user out. The flight is per process: two replicas can still
+  spend one rotating refresh token twice.
 - **RP-initiated logout** to the issuer's `end_session_endpoint` with
   `id_token_hint` and `post_logout_redirect_uri`.
 
@@ -322,7 +324,7 @@ uses for a bearer call.
 | `postLogoutRedirectUri` | none | after `logout`; without it, `/` |
 | `sessionSeconds` | 30 days | the token cookie's life when there is a refresh token |
 | `refreshSkewSeconds` | 60 | refresh this long before the access token ends |
-| `refreshFlightMs` | 10000 | parallel refreshes with one refresh token share one call this long, in ms |
+| `refreshFlightMs` | 10000 | parallel refreshes with one refresh token share one call this long, in ms; 0 or more, well under the access token's lifetime |
 | `clockToleranceSeconds` | 30 | accepted clock difference on `exp` and `iat` |
 | `algorithms` | `RS256 PS256 ES256 EdDSA` | accepted id token algorithms |
 | `authorizationParams` | none | extra authorization parameters, e.g. `{ prompt: 'login' }` |

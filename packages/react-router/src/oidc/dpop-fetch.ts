@@ -50,7 +50,7 @@ export function dpopFetch(
 	let last = user;
 	return async (input, init) => {
 		const next = await oidc.refresh(last);
-		if (next !== last) {
+		if (next.accessToken !== last.accessToken) {
 			last = next;
 			options.onUser?.(next);
 		}

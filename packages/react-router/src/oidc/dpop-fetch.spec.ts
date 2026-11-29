@@ -91,10 +91,14 @@ describe('dpopFetch', () => {
 		const { issuer, oidc, request } = await session({
 			refuseReusedRefresh: true,
 		});
-		const api = dpopFetch(oidc, await oidc.requireOidcUser(request()));
+		const users: string[] = [];
+		const api = dpopFetch(oidc, await oidc.requireOidcUser(request()), {
+			onUser: (user) => users.push(user.accessToken),
+		});
 		issuer.state.clock += 400_000;
 		const [a, b] = await Promise.all([api(`${API}/a`), api(`${API}/b`)]);
 		expect([a.status, b.status]).toEqual([200, 200]);
+		expect(users).toEqual(['access-2']);
 		expect(
 			issuer.state.tokenGrants.filter((grant) => grant === 'refresh_token'),
 		).toHaveLength(1);
@@ -131,6 +135,33 @@ describe('dpopFetch', () => {
 });
 
 describe('oidc.refresh', () => {
+	test('a forced refresh inside the flight window shares its tokens', async () => {
+		const { issuer, oidc, request } = await session({
+			refuseReusedRefresh: true,
+		});
+		const user = await oidc.requireOidcUser(request());
+		const a = await oidc.refresh(user, { force: true });
+		const b = await oidc.refresh(user, { force: true });
+		expect(b.accessToken).toBe(a.accessToken);
+		expect(issuer.state.tokenGrants).toEqual([
+			'authorization_code',
+			'refresh_token',
+		]);
+	});
+
+	test('with refreshFlightMs 0, a forced refresh after the timer is a new grant', async () => {
+		const { issuer, oidc, request } = await session(
+			{ refuseReusedRefresh: true },
+			{ refreshFlightMs: 0 },
+		);
+		const user = await oidc.requireOidcUser(request());
+		const a = await oidc.refresh(user, { force: true });
+		await Bun.sleep(5);
+		const b = await oidc.refresh(a, { force: true });
+		expect(b.accessToken).not.toBe(a.accessToken);
+		expect(issuer.state.tokenGrants).toHaveLength(3);
+	});
+
 	test('gives the same user while the access token is good, a new one when forced or due', async () => {
 		const { issuer, oidc, request } = await session();
 		const user = await oidc.requireOidcUser(request());
