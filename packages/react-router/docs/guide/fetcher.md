@@ -86,6 +86,9 @@ const run = useFetcherPromise(fetcher, {
 const onConfirm = () => run(() => post({ intent: 'delete', id }));
 ```
 
+> When the answer alone is needed, `useJsonFetcher`'s own `post` already
+> resolves with it (`const answer = await post(body)`), a refusal included.
+
 - `run(submit)` calls `submit` and returns a Promise. It resolves with the
   next new answer, or rejects when `options.refusal(answer)` returns a
   message (an `Error` with that message) or an `Error` (thrown as it is).

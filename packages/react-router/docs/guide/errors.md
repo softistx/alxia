@@ -910,7 +910,10 @@ posts its body as JSON to the page's action (or to the `action` it is given):
 `post(body, to?)` sends it, `busy` is true while it is in flight, and
 `fetcher` is the fetcher, whose `data` is what the action answered. `key`
 shares the fetcher between the component that posts and the one that reads
-the answer. `post`'s second argument is the action of one call, for a list
+the answer. `post` resolves with that answer, a refusal included, so
+`const answer = await post(body)` works; it resolves with `undefined`, and
+never rejects, when a newer `post` replaced the call, the component
+unmounted, or the action answered nothing. `post`'s second argument is the action of one call, for a list
 whose rows each post to their own record.
 
 ```tsx
