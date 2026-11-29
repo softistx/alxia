@@ -133,6 +133,11 @@ Nothing queued; see Later.
 
 ### Unreleased
 
+- **`useJsonFetcher(...).post` resolves with the answer.** `const answer =
+  await post(body)` gives the action's JSON, a refusal included, once the
+  fetcher is idle again; `undefined` when the call was replaced, the
+  component unmounted or the action answered nothing. `fetcher.data` is
+  unchanged.
 - **A light worker precache.** `alxia({ worker: { precacheRoutes } })` and
   `buildWorker` precache the app shell by default (`"shell"`: the client
   entry and the root route's CSS), the root route's code (`"root"`), every

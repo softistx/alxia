@@ -39,7 +39,7 @@ type Answer = { ok: boolean; error?: string } | null;
 type Hook = ReturnType<typeof useJsonFetcher<() => Promise<Answer>>>;
 
 /** A page whose action answers from `answers`, in order. */
-async function mount(answers: Answer[]) {
+async function mount(answers: Answer[], delay = 0) {
 	const probe: { hook?: Hook } = {};
 	const Page = () => {
 		probe.hook = useJsonFetcher<() => Promise<Answer>>();
@@ -50,7 +50,10 @@ async function mount(answers: Answer[]) {
 			{
 				path: '/',
 				element: createElement(Page),
-				action: () => answers.shift(),
+				action: async () => {
+					if (delay) await new Promise((r) => setTimeout(r, delay));
+					return answers.shift();
+				},
 			},
 		],
 		{ initialEntries: ['/'] },
@@ -65,10 +68,14 @@ async function mount(answers: Answer[]) {
 }
 
 /** Posts inside act (without awaiting the answer), then lets the action answer. */
-async function send(probe: { hook?: Hook }, body: Record<string, number>) {
+async function send(
+	probe: { hook?: Hook },
+	body: Record<string, number>,
+	to?: string,
+) {
 	let pending: ReturnType<Hook['post']> | undefined;
 	await act(async () => {
-		pending = probe.hook?.post(body);
+		pending = probe.hook?.post(body, to);
 	});
 	await act(async () => new Promise((r) => setTimeout(r, 20)));
 	return pending;
@@ -110,5 +117,49 @@ describe('useJsonFetcher post', () => {
 		await act(async () => new Promise((r) => setTimeout(r, 20)));
 		expect(await older).toBeUndefined();
 		expect(await newer).toBeDefined();
+	});
+
+	test('an unmount mid-flight resolves undefined, never rejects', async () => {
+		const probe = await mount([{ ok: true }], 50);
+		let pending: ReturnType<Hook['post']> | undefined;
+		await act(async () => {
+			pending = probe.hook?.post({ a: 1 });
+		});
+		await act(async () => root?.unmount());
+		root = undefined;
+		expect(await pending).toBeUndefined();
+	});
+
+	test("post(body, to) posts to that route's action and resolves with its answer", async () => {
+		const posted: string[] = [];
+		const probe: { hook?: Hook } = {};
+		const Page = () => {
+			probe.hook = useJsonFetcher<() => Promise<Answer>>();
+			return null;
+		};
+		const router = createMemoryRouter(
+			[
+				{ path: '/', element: createElement(Page) },
+				{
+					path: '/rows/:id',
+					action: ({ params }) => {
+						posted.push(String(params['id']));
+						return { ok: true, error: `row ${params['id']}` };
+					},
+				},
+			],
+			{ initialEntries: ['/'] },
+		);
+		const container = dom.document.createElement('div');
+		dom.document.body.appendChild(container);
+		root = createRoot(container as unknown as Element);
+		await act(async () => {
+			root?.render(createElement(RouterProvider, { router }));
+		});
+		expect(await send(probe, { a: 1 }, '/rows/7')).toEqual({
+			ok: true,
+			error: 'row 7',
+		});
+		expect(posted).toEqual(['7']);
 	});
 });

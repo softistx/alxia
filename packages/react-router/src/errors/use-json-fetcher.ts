@@ -21,9 +21,10 @@ export type JsonBody = Parameters<FetcherWithComponents<unknown>['submit']>[0];
  *
  * `post` resolves with the action's answer (a refusal included, so
  * `const answer = await post(body)` works), which `fetcher.data` holds too.
- * It resolves with `undefined`, never rejects, when the call was replaced by
- * a newer one, the component unmounted, or the action answered nothing: a
- * caller ignoring the result needs no `catch`.
+ * It settles once the fetcher is idle again (the loaders have revalidated).
+ * It resolves with `undefined` when the call was replaced by a newer one, the
+ * component unmounted, or the action answered nothing: a caller ignoring the
+ * result needs no `catch`. A `submit` that throws still rejects.
  */
 export function useJsonFetcher<Action, Body extends JsonBody = JsonBody>(
 	key?: string,

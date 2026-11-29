@@ -1339,7 +1339,14 @@ const answer = useFetcherAnswer(fetcher, (result) => toast(result.message));
 
 To react only when a write succeeded (close the dialog that sent it), `useFetcherDone(fetcher, (result) => result.ok, () => setOpen(false))` runs the callback once per new accepted answer, and not again when the dialog reopens with the fetcher's old data.
 
-To await one submission's answer as a Promise (a confirm dialog whose `onConfirm` stays open and shows the error until it settles), `useFetcherPromise` resolves with the next new answer, or rejects with an `Error` when your `refusal(answer)` returns a message:
+When the answer alone is needed, `useJsonFetcher`'s `post` resolves with it, a refusal included, once the fetcher is idle again (`undefined` when replaced, unmounted or unanswered):
+
+```tsx
+const { post } = useJsonFetcher<typeof action>('delete');
+const answer = await post({ intent: 'delete', id });
+```
+
+To await one submission's answer as a Promise that rejects on a refusal (a confirm dialog whose `onConfirm` stays open and shows the error until it settles), `useFetcherPromise` resolves with the next new answer, or rejects with an `Error` when your `refusal(answer)` returns a message:
 
 ```tsx
 import { useJsonFetcher } from '@softistx/alxia-react-router/errors';
@@ -1835,7 +1842,7 @@ From `@softistx/alxia-react-router/pwa/build` (Bun; Node's built-ins its only im
 | `BuildWorkerOptions` | `file` (required), `root`, `client`, `contract`, `offline`, `precacheRoutes`, `precacheFiles`, `maxPrecacheBytes`, `precacheAssets`, `minify` |
 | `WorkerBuild` | `{ file, precache, precacheBytes, bytes }` |
 
-From `@softistx/alxia-react-router/errors` (`react-router` is its only package import, and never `@softistx/alxia`):
+From `@softistx/alxia-react-router/errors` (`react-router` and `react` are its only package imports, `react` since `react-router` requires it as a peer, and never `@softistx/alxia`; it reaches `/fetcher`'s `use-fetcher-promise` files alone, for `useJsonFetcher`'s `post`):
 
 | export | |
 | --- | --- |
