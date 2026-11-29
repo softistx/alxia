@@ -12,7 +12,7 @@ a loader, a message React Router or the browser prints, or an error from
 - [`The OIDC environment is not usable:` (`/oidc`)](#the-oidc-environment-is-not-usable-oidc)
 - [`TypeError: callbackRoute(): errorPath must be a path of this site with no query or fragment, starting with a single "/"; got ….` (`/oidc`)](#typeerror-callbackroute-errorpath-must-be-a-path-of-this-site-with-no-query-or-fragment-starting-with-a-single--got--oidc)
 - [`TypeError: signOutRoute(): redirectTo must be a path of this site, starting with a single "/"; got ….` (`/oidc`)](#typeerror-signoutroute-redirectto-must-be-a-path-of-this-site-starting-with-a-single--got--oidc)
-- [`TypeError: oidcClient(): refreshFlightMs must be a finite number of milliseconds, 0 or more.` (`/oidc`)](#typeerror-oidcclient-refreshflightms-must-be-a-finite-number-of-milliseconds-0-or-more-oidc)
+- [`TypeError: oidcClient(): refreshFlightMs must be a finite number of milliseconds, from 0 to 2147483647.` (`/oidc`)](#typeerror-oidcclient-refreshflightms-must-be-a-finite-number-of-milliseconds-from-0-to-2147483647-oidc)
 - [`TypeError: oidc.refresh(): the user was not returned by this client.` (`/oidc`)](#typeerror-oidcrefresh-the-user-was-not-returned-by-this-client-oidc)
 - [`The returned state is not the one this sign-in sent.` and the other `OidcError` messages (`/oidc`)](#the-returned-state-is-not-the-one-this-sign-in-sent-and-the-other-oidcerror-messages-oidc)
 - [`capture file x.1440.light.webp is missing from docs/flows/captures/`](#capture-file-x1440lightwebp-is-missing-from-docsflowscaptures)
@@ -2455,15 +2455,15 @@ TypeError: signOutRoute(): redirectTo must be a path of this site, starting with
 export const { action, loader } = signOutRoute(oidc, { redirectTo: '/?signed-out=1' });
 ```
 
-### `TypeError: oidcClient(): refreshFlightMs must be a finite number of milliseconds, 0 or more.` (`/oidc`)
+### `TypeError: oidcClient(): refreshFlightMs must be a finite number of milliseconds, from 0 to 2147483647.` (`/oidc`)
 
 ```
-TypeError: oidcClient(): refreshFlightMs must be a finite number of milliseconds, 0 or more.
+TypeError: oidcClient(): refreshFlightMs must be a finite number of milliseconds, from 0 to 2147483647.
 ```
 
 **When:** the app calls `oidcClient({ refreshFlightMs })` at startup.
 
-**Why:** `refreshFlightMs` is how long parallel refreshes share one flight. A negative number, `NaN`, `Infinity` or a value past 2147483647 (the longest a timer can wait) is refused when the client is made. `0` is allowed: the flight is forgotten at once.
+**Why:** `refreshFlightMs` is how long parallel refreshes share one flight. A negative number, `NaN`, `Infinity` or a value past 2147483647 (the longest a timer can wait; 2147483647 itself is allowed) is refused when the client is made. `0` is allowed: the flight is forgotten at once.
 
 **Fix:** leave it out (10 s), or give a number of milliseconds well under the access token's lifetime:
 

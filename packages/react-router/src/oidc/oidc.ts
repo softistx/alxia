@@ -296,7 +296,7 @@ export function oidcClient(options: OidcOptions): OidcClient {
 		)
 	) {
 		throw new TypeError(
-			'oidcClient(): refreshFlightMs must be a finite number of milliseconds, 0 or more.',
+			'oidcClient(): refreshFlightMs must be a finite number of milliseconds, from 0 to 2147483647.',
 		);
 	}
 	const nonces = nonceMemory();

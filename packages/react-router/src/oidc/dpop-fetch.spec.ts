@@ -134,6 +134,28 @@ describe('dpopFetch', () => {
 	});
 });
 
+describe('dpopFetch onUser', () => {
+	test('reports a refresh that changes only the expiry', async () => {
+		const issuer = fakeIssuer();
+		const { oidc, cookie } = await signedIn(issuer);
+		const user = await oidc.requireOidcUser(
+			new Request(`${APP}/`, { headers: { cookie } }),
+		);
+		const seen: number[] = [];
+		const refresher = {
+			refresh: async (last: typeof user) => ({
+				...last,
+				expiresAt: last.expiresAt + 1,
+			}),
+		};
+		const api = dpopFetch(refresher, user, {
+			onUser: (next) => seen.push(next.expiresAt),
+		});
+		await api(`${API}/a`);
+		expect(seen).toEqual([user.expiresAt + 1]);
+	});
+});
+
 describe('oidc.refresh', () => {
 	test('a forced refresh inside the flight window shares its tokens', async () => {
 		const { issuer, oidc, request } = await session({
@@ -149,17 +171,18 @@ describe('oidc.refresh', () => {
 		]);
 	});
 
-	test('with refreshFlightMs 0, a forced refresh after the timer is a new grant', async () => {
-		const { issuer, oidc, request } = await session(
-			{ refuseReusedRefresh: true },
-			{ refreshFlightMs: 0 },
-		);
+	test('with refreshFlightMs 0, refreshing the same user after the timer is a new grant', async () => {
+		const { issuer, oidc, request } = await session({}, { refreshFlightMs: 0 });
 		const user = await oidc.requireOidcUser(request());
 		const a = await oidc.refresh(user, { force: true });
 		await Bun.sleep(5);
-		const b = await oidc.refresh(a, { force: true });
+		const b = await oidc.refresh(user, { force: true });
 		expect(b.accessToken).not.toBe(a.accessToken);
-		expect(issuer.state.tokenGrants).toHaveLength(3);
+		expect(issuer.state.tokenGrants).toEqual([
+			'authorization_code',
+			'refresh_token',
+			'refresh_token',
+		]);
 	});
 
 	test('gives the same user while the access token is good, a new one when forced or due', async () => {

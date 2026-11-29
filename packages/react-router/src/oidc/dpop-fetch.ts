@@ -12,7 +12,8 @@ export type DpopRefresher = Pick<OidcClient, 'refresh'>;
 /** Options of {@link dpopFetch}. */
 export interface DpopFetchOptions {
 	/**
-	 * Called with the new user each time the tokens were refreshed. Its `headers`
+	 * Called with the new user each time the access token changes (parallel calls
+	 * sharing one refresh report it once). Its `headers`
 	 * hold the `Set-Cookie` to pass with the route's answer (the last one wins:
 	 * each refresh starts from the previous user, so the cookie it sets replaces
 	 * the older one).
@@ -50,7 +51,10 @@ export function dpopFetch(
 	let last = user;
 	return async (input, init) => {
 		const next = await oidc.refresh(last);
-		if (next.accessToken !== last.accessToken) {
+		if (
+			next.accessToken !== last.accessToken ||
+			next.expiresAt !== last.expiresAt
+		) {
 			last = next;
 			options.onUser?.(next);
 		}

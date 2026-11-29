@@ -612,16 +612,6 @@ describe('oidc logout with revokeOnLogout', () => {
 		}
 	});
 
-	test('refreshFlightMs must be a finite number, 0 or more, within a timer', () => {
-		const issuer = open();
-		for (const bad of [-1, Number.NaN, Number.POSITIVE_INFINITY, 2 ** 31]) {
-			expect(() => relyingParty(issuer, { refreshFlightMs: bad })).toThrow(
-				'oidcClient(): refreshFlightMs must be a finite number of milliseconds, 0 or more.',
-			);
-		}
-		expect(() => relyingParty(issuer, { refreshFlightMs: 0 })).not.toThrow();
-	});
-
 	test('without a revocation_endpoint nothing is called', async () => {
 		const { issuer, oidc, cookie } = await signedIn(
 			{ revocation: false },
@@ -712,6 +702,25 @@ describe('token cookie size', () => {
 });
 
 describe('oidcClient options', () => {
+	test('refreshFlightMs is a finite number of milliseconds from 0 to 2147483647', () => {
+		const issuer = open();
+		for (const bad of [
+			-1,
+			Number.NaN,
+			Number.POSITIVE_INFINITY,
+			2_147_483_648,
+		]) {
+			expect(() => relyingParty(issuer, { refreshFlightMs: bad })).toThrow(
+				'oidcClient(): refreshFlightMs must be a finite number of milliseconds, from 0 to 2147483647.',
+			);
+		}
+		for (const good of [0, 2_147_483_647]) {
+			expect(() =>
+				relyingParty(issuer, { refreshFlightMs: good }),
+			).not.toThrow();
+		}
+	});
+
 	test('discovery endpoints must be https (loopback excepted)', async () => {
 		const issuer = open();
 		const plain = viaFetch(issuer, async (url, init) => {
