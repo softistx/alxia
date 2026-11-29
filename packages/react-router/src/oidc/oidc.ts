@@ -48,7 +48,7 @@ export interface OidcOptions {
 	readonly sessionSeconds?: number | undefined;
 	/** Refresh when the access token ends within this many seconds. 60 by default. */
 	readonly refreshSkewSeconds?: number | undefined;
-	/** How long, in ms, parallel refreshes with one refresh token share one flight, so a rotating issuer sees it once. 10000 by default; 0 or more, and well under the access token's lifetime. */
+	/** How long, in ms, parallel refreshes with one refresh token share one flight, so a rotating issuer sees it once. 10000 by default; from 0 to 2147483647, and well under the access token's lifetime. */
 	readonly refreshFlightMs?: number | undefined;
 	/** Clock difference accepted on `exp` and `iat`. 30 by default. */
 	readonly clockToleranceSeconds?: number | undefined;

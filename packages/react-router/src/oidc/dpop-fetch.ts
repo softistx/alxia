@@ -12,11 +12,10 @@ export type DpopRefresher = Pick<OidcClient, 'refresh'>;
 /** Options of {@link dpopFetch}. */
 export interface DpopFetchOptions {
 	/**
-	 * Called with the new user each time the access token changes (parallel calls
-	 * sharing one refresh report it once). Its `headers`
-	 * hold the `Set-Cookie` to pass with the route's answer (the last one wins:
-	 * each refresh starts from the previous user, so the cookie it sets replaces
-	 * the older one).
+	 * Called with the new user each time the access token or its expiry changes
+	 * (parallel calls sharing one refresh report it once). Its `headers` hold the
+	 * `Set-Cookie` to pass with the route's answer (the last one wins: each refresh
+	 * starts from the previous user, so the cookie it sets replaces the older one).
 	 */
 	readonly onUser?: ((user: OidcUser) => void) | undefined;
 }
