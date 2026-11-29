@@ -91,8 +91,8 @@ answer, discard it with `void`:
 ```
 
 `async () => { await post(...); }` also typechecks, but it keeps the dialog
-open until the answer arrives, which changes the focus timing: use it only
-when that is wanted.
+open until the answer arrives, so focus returns later than with `void post(...)`:
+use it only when that is wanted.
 
 A confirm dialog whose `onConfirm` returns a Promise stays open, and shows the
 error, while the Promise rejects. `useFetcherPromise` ties a submission to the
