@@ -1,173 +1,60 @@
 import { describe, expect, test } from 'bun:test';
-import { exportJWK, generateKeyPair, SignJWT } from 'jose';
+import { generateKeyPair, SignJWT } from 'jose';
+import {
+	APP,
+	cookiesOf as cookieHeader,
+	type FakeIssuerOptions,
+	fakeIssuer,
+	ISSUER,
+} from '../../test/oidc/fake-issuer';
 import { OidcError } from './errors';
-import { oidcClient } from './oidc';
 
-const ISSUER = 'https://id.test';
-const APP = 'https://app.test';
-const SECRET = 'x'.repeat(40);
+type Issuer = ReturnType<typeof fakeIssuer>;
 
-const { privateKey, publicKey } = await generateKeyPair('RS256');
-const jwk = {
-	...(await exportJWK(publicKey)),
-	kid: 'k1',
-	alg: 'RS256',
-	use: 'sig',
-};
+/** The shared fake, with the end-session endpoint these specs expect. */
+const open = (options: FakeIssuerOptions = {}) =>
+	fakeIssuer({ endSession: true, ...options });
 
-interface Fake {
-	clock: number;
-	tokenCalls: { grant: string; auth: string | null; body: URLSearchParams }[];
-	claims: Record<string, unknown>;
-	nonce: string;
-	expiresIn: number;
-	refreshRotates: boolean;
-	endSession: boolean;
-	refreshFails: boolean;
-	refreshOmitsIdToken: boolean;
-	revocation: boolean;
-	revokeStatus: number;
-	revokeCalls: { auth: string | null; body: URLSearchParams }[];
-}
-
-/** An issuer in process: discovery, keys and a token endpoint. */
-function issuer(over: Partial<Fake> = {}) {
-	const fake: Fake = {
-		clock: 1_800_000_000_000,
-		tokenCalls: [],
-		claims: {},
-		nonce: '',
-		expiresIn: 300,
-		refreshRotates: true,
-		endSession: true,
-		refreshFails: false,
-		refreshOmitsIdToken: false,
-		revocation: false,
-		revokeStatus: 200,
-		revokeCalls: [],
-		...over,
-	};
-	let issued = 0;
-	const sign = (claims: Record<string, unknown>) =>
-		new SignJWT({
-			iss: ISSUER,
-			aud: 'app',
-			sub: 'user-1',
-			iat: Math.floor(fake.clock / 1000),
-			exp: Math.floor(fake.clock / 1000) + 3600,
-			nonce: fake.nonce,
-			...fake.claims,
-			...claims,
-		})
-			.setProtectedHeader({ alg: 'RS256', kid: 'k1' })
-			.sign(privateKey);
-	const handle = async (url: string, init?: RequestInit): Promise<Response> => {
-		const { pathname } = new URL(url);
-		if (pathname === '/.well-known/openid-configuration') {
-			return Response.json({
-				issuer: ISSUER,
-				authorization_endpoint: `${ISSUER}/authorize`,
-				token_endpoint: `${ISSUER}/token`,
-				jwks_uri: `${ISSUER}/jwks`,
-				...(fake.revocation && { revocation_endpoint: `${ISSUER}/revoke` }),
-				...(fake.endSession && { end_session_endpoint: `${ISSUER}/logout` }),
-			});
-		}
-		if (pathname === '/revoke') {
-			const headers = init?.headers as Record<string, string>;
-			fake.revokeCalls.push({
-				auth: headers['authorization'] ?? null,
-				body: new URLSearchParams(String(init?.body)),
-			});
-			return new Response(null, { status: fake.revokeStatus });
-		}
-		if (pathname === '/jwks') return Response.json({ keys: [jwk] });
-		if (pathname === '/token') {
-			const body = new URLSearchParams(String(init?.body));
-			const headers = init?.headers as Record<string, string>;
-			fake.tokenCalls.push({
-				grant: body.get('grant_type') ?? '',
-				auth: headers['authorization'] ?? null,
-				body,
-			});
-			if (body.get('grant_type') === 'refresh_token' && fake.refreshFails) {
-				return Response.json({ error: 'invalid_grant' }, { status: 400 });
-			}
-			issued++;
-			const refresh =
-				body.get('grant_type') === 'refresh_token' && !fake.refreshRotates
-					? body.get('refresh_token')
-					: `refresh-${issued}`;
-			return Response.json({
-				access_token: `access-${issued}`,
-				token_type: 'Bearer',
-				expires_in: fake.expiresIn,
-				refresh_token: refresh,
-				...(!(
-					body.get('grant_type') === 'refresh_token' && fake.refreshOmitsIdToken
-				) && {
-					id_token: await sign({}),
-				}),
-			});
-		}
-		return new Response('not found', { status: 404 });
-	};
-	return { fake, handle, sign };
-}
-
-function relyingParty(
-	fake: Fake,
-	handle: ReturnType<typeof issuer>['handle'],
-	extra = {},
-) {
-	return oidcClient({
-		issuer: ISSUER,
-		clientId: 'app',
+const relyingParty = (issuer: Issuer, extra: Record<string, unknown> = {}) =>
+	issuer.client({
 		clientSecret: 's3cret/+',
-		redirectUri: `${APP}/auth/callback`,
-		secret: SECRET,
-		name: 'app_oidc',
-		secure: true,
 		postLogoutRedirectUri: `${APP}/bye`,
-		fetch: handle,
-		now: () => fake.clock,
 		...extra,
 	});
-}
 
-const cookieHeader = (response: Response | Headers): string =>
-	(response instanceof Response ? response.headers : response)
-		.getSetCookie()
-		.filter((line) => !/Max-Age=0/.test(line))
-		.map((line) => line.split(';')[0])
-		.join('; ');
+/** A client whose fetcher is `fetch` (which usually wraps `issuer.fetcher`). */
+const viaFetch = (
+	issuer: Issuer,
+	fetch: (url: string, init?: RequestInit) => Promise<Response>,
+	extra: Record<string, unknown> = {},
+) => relyingParty(issuer, { fetch, ...extra });
 
 /** Starts a sign-in and returns what the browser would send back to the callback. */
 async function startSignIn(
 	oidc: ReturnType<typeof relyingParty>,
-	fake: Fake,
+	issuer: Issuer,
 	next = '/orders?page=2',
 ) {
 	const start = await oidc.signIn(
 		new Request(`${APP}/sign-in?next=${encodeURIComponent(next)}`),
 	);
 	const target = new URL(start.headers.get('location') as string);
-	fake.nonce = target.searchParams.get('nonce') as string;
+	issuer.state.nonce = target.searchParams.get('nonce') as string;
 	return { start, target, challenge: cookieHeader(start) };
 }
 
 const callbackRequest = (query: string, cookie: string) =>
 	new Request(`${APP}/auth/callback?${query}`, { headers: { cookie } });
 
-async function signedIn(over: Partial<Fake> = {}, extra = {}) {
-	const { fake, handle } = issuer(over);
-	const oidc = relyingParty(fake, handle, extra);
-	const { target, challenge } = await startSignIn(oidc, fake);
+async function signedIn(over: FakeIssuerOptions = {}, extra = {}) {
+	const issuer = open(over);
+	const oidc = relyingParty(issuer, extra);
+	const { target, challenge } = await startSignIn(oidc, issuer);
 	const state = target.searchParams.get('state');
 	const done = await oidc.callback(
 		callbackRequest(`code=abc&state=${state}`, challenge),
 	);
-	return { fake, handle, oidc, done, cookie: cookieHeader(done) };
+	return { issuer, oidc, done, cookie: cookieHeader(done) };
 }
 
 const thrown = async (promise: Promise<unknown>): Promise<unknown> =>
@@ -180,9 +67,9 @@ const thrown = async (promise: Promise<unknown>): Promise<unknown> =>
 
 describe('oidc sign-in', () => {
 	test('redirects to the authorization endpoint with PKCE S256, state and nonce in a __Host- cookie', async () => {
-		const { fake, handle } = issuer();
-		const oidc = relyingParty(fake, handle, { scopes: ['email'] });
-		const { start, target } = await startSignIn(oidc, fake);
+		const issuer = open();
+		const oidc = relyingParty(issuer, { scopes: ['email'] });
+		const { start, target } = await startSignIn(oidc, issuer);
 		expect(start.status).toBe(302);
 		expect(target.origin + target.pathname).toBe(`${ISSUER}/authorize`);
 		const q = target.searchParams;
@@ -207,7 +94,7 @@ describe('oidc sign-in', () => {
 
 describe('oidc callback', () => {
 	test('happy path: exchanges the code with PKCE and client_secret_basic, sets the token cookie, lands on next', async () => {
-		const { fake, oidc, done } = await signedIn();
+		const { issuer, oidc, done } = await signedIn();
 		expect(done.status).toBe(302);
 		expect(done.headers.get('location')).toBe('/orders?page=2');
 		const cookies = done.headers.getSetCookie();
@@ -219,7 +106,7 @@ describe('oidc callback', () => {
 		);
 		// The tokens are sealed, not readable in the cookie.
 		expect(decodeURIComponent(token as string)).not.toContain('access-1');
-		const call = fake.tokenCalls[0];
+		const call = issuer.state.tokenCalls[0];
 		expect(call?.grant).toBe('authorization_code');
 		expect(call?.auth).toBe(`Basic ${btoa('app:s3cret%2F%2B')}`);
 		expect(call?.body.get('code')).toBe('abc');
@@ -234,15 +121,19 @@ describe('oidc callback', () => {
 	});
 
 	test('a public client sends client_id in the body, no Authorization', async () => {
-		const { fake } = await signedIn({}, { clientSecret: undefined });
-		expect(fake.tokenCalls[0]?.auth).toBeNull();
-		expect(fake.tokenCalls[0]?.body.get('client_id')).toBe('app');
+		const { issuer } = await signedIn({}, { clientSecret: undefined });
+		expect(issuer.state.tokenCalls[0]?.auth).toBeNull();
+		expect(issuer.state.tokenCalls[0]?.body.get('client_id')).toBe('app');
 	});
 
 	test('an unsafe next falls back to /', async () => {
-		const { fake, handle } = issuer();
-		const oidc = relyingParty(fake, handle);
-		const { target, challenge } = await startSignIn(oidc, fake, '//evil.test');
+		const issuer = open();
+		const oidc = relyingParty(issuer);
+		const { target, challenge } = await startSignIn(
+			oidc,
+			issuer,
+			'//evil.test',
+		);
 		const done = await oidc.callback(
 			callbackRequest(
 				`code=abc&state=${target.searchParams.get('state')}`,
@@ -253,21 +144,21 @@ describe('oidc callback', () => {
 	});
 
 	test('state mismatch is refused and the challenge cleared', async () => {
-		const { fake, handle } = issuer();
-		const oidc = relyingParty(fake, handle);
-		const { challenge } = await startSignIn(oidc, fake);
+		const issuer = open();
+		const oidc = relyingParty(issuer);
+		const { challenge } = await startSignIn(oidc, issuer);
 		const error = (await thrown(
 			oidc.callback(callbackRequest('code=abc&state=forged', challenge)),
 		)) as OidcError;
 		expect(error).toBeInstanceOf(OidcError);
 		expect(error.code).toBe('state-mismatch');
 		expect(error.headers.getSetCookie()[0]).toContain('Max-Age=0');
-		expect(fake.tokenCalls).toHaveLength(0);
+		expect(issuer.state.tokenCalls).toHaveLength(0);
 	});
 
 	test('a missing challenge cookie is refused', async () => {
-		const { fake, handle } = issuer();
-		const oidc = relyingParty(fake, handle);
+		const issuer = open();
+		const oidc = relyingParty(issuer);
 		const error = (await thrown(
 			oidc.callback(callbackRequest('code=abc&state=x', '')),
 		)) as OidcError;
@@ -275,10 +166,10 @@ describe('oidc callback', () => {
 	});
 
 	test('a challenge from another secret is refused', async () => {
-		const { fake, handle } = issuer();
-		const other = relyingParty(fake, handle, { secret: 'y'.repeat(40) });
-		const { target, challenge } = await startSignIn(other, fake);
-		const oidc = relyingParty(fake, handle);
+		const issuer = open();
+		const other = relyingParty(issuer, { secret: 'y'.repeat(40) });
+		const { target, challenge } = await startSignIn(other, issuer);
+		const oidc = relyingParty(issuer);
 		const error = (await thrown(
 			oidc.callback(
 				callbackRequest(
@@ -291,10 +182,10 @@ describe('oidc callback', () => {
 	});
 
 	test('nonce mismatch is refused', async () => {
-		const { fake, handle } = issuer();
-		const oidc = relyingParty(fake, handle);
-		const { target, challenge } = await startSignIn(oidc, fake);
-		fake.nonce = 'another-nonce';
+		const issuer = open();
+		const oidc = relyingParty(issuer);
+		const { target, challenge } = await startSignIn(oidc, issuer);
+		issuer.state.nonce = 'another-nonce';
 		const error = (await thrown(
 			oidc.callback(
 				callbackRequest(
@@ -307,9 +198,9 @@ describe('oidc callback', () => {
 	});
 
 	test('a wrong audience is refused', async () => {
-		const { fake, handle } = issuer();
-		const oidc = relyingParty(fake, handle, { clientId: 'someone-else' });
-		const { target, challenge } = await startSignIn(oidc, fake);
+		const issuer = open();
+		const oidc = relyingParty(issuer, { clientId: 'someone-else' });
+		const { target, challenge } = await startSignIn(oidc, issuer);
 		const error = (await thrown(
 			oidc.callback(
 				callbackRequest(
@@ -323,9 +214,9 @@ describe('oidc callback', () => {
 	});
 
 	test('an expired id token is refused', async () => {
-		const { fake, handle } = issuer({ claims: { exp: 1_700_000_000 } });
-		const oidc = relyingParty(fake, handle);
-		const { target, challenge } = await startSignIn(oidc, fake);
+		const issuer = open({ claims: { exp: 1_700_000_000 } });
+		const oidc = relyingParty(issuer);
+		const { target, challenge } = await startSignIn(oidc, issuer);
 		const error = (await thrown(
 			oidc.callback(
 				callbackRequest(
@@ -339,9 +230,9 @@ describe('oidc callback', () => {
 	});
 
 	test('a wrong issuer claim and a bad signature are refused', async () => {
-		const { fake, handle } = issuer({ claims: { iss: 'https://evil.test' } });
-		const oidc = relyingParty(fake, handle);
-		const { target, challenge } = await startSignIn(oidc, fake);
+		const issuer = open({ claims: { iss: 'https://evil.test' } });
+		const oidc = relyingParty(issuer);
+		const { target, challenge } = await startSignIn(oidc, issuer);
 		const error = (await thrown(
 			oidc.callback(
 				callbackRequest(
@@ -353,21 +244,21 @@ describe('oidc callback', () => {
 		expect(error.code).toBe('invalid-id-token');
 		// A token signed by another key.
 		const other = await generateKeyPair('RS256');
-		const forged = await new SignJWT({ nonce: fake.nonce })
+		const forged = await new SignJWT({ nonce: issuer.state.nonce })
 			.setProtectedHeader({ alg: 'RS256', kid: 'k1' })
 			.setIssuer(ISSUER)
 			.setAudience('app')
 			.setSubject('user-1')
-			.setIssuedAt(Math.floor(fake.clock / 1000))
-			.setExpirationTime(Math.floor(fake.clock / 1000) + 60)
+			.setIssuedAt(Math.floor(issuer.state.clock / 1000))
+			.setExpirationTime(Math.floor(issuer.state.clock / 1000) + 60)
 			.sign(other.privateKey);
-		const forging = relyingParty(fake, async (url, init) => {
-			const response = await handle(url, init);
+		const forging = viaFetch(issuer, async (url, init) => {
+			const response = await issuer.fetcher(url, init);
 			return new URL(url).pathname === '/token'
 				? Response.json({ access_token: 'a', id_token: forged })
 				: response;
 		});
-		const again = await startSignIn(forging, fake);
+		const again = await startSignIn(forging, issuer);
 		const bad = (await thrown(
 			forging.callback(
 				callbackRequest(
@@ -380,9 +271,9 @@ describe('oidc callback', () => {
 	});
 
 	test('an issuer error and a rejected code are reported', async () => {
-		const { fake, handle } = issuer();
-		const oidc = relyingParty(fake, handle);
-		const { target, challenge } = await startSignIn(oidc, fake);
+		const issuer = open();
+		const oidc = relyingParty(issuer);
+		const { target, challenge } = await startSignIn(oidc, issuer);
 		const state = target.searchParams.get('state');
 		const denied = (await thrown(
 			oidc.callback(
@@ -390,12 +281,12 @@ describe('oidc callback', () => {
 			),
 		)) as OidcError;
 		expect(denied.code).toBe('provider-error');
-		const rejecting = relyingParty(fake, async (url, init) =>
+		const rejecting = viaFetch(issuer, async (url, init) =>
 			new URL(url).pathname === '/token'
 				? Response.json({ error: 'invalid_grant' }, { status: 400 })
-				: handle(url, init),
+				: issuer.fetcher(url, init),
 		);
-		const second = await startSignIn(rejecting, fake);
+		const second = await startSignIn(rejecting, issuer);
 		const failed = (await thrown(
 			rejecting.callback(
 				callbackRequest(
@@ -409,16 +300,16 @@ describe('oidc callback', () => {
 	});
 
 	test('discovery naming another issuer is refused; discovery is cached', async () => {
-		const { fake, handle } = issuer();
+		const issuer = open();
 		let discoveries = 0;
-		const counting = relyingParty(fake, async (url, init) => {
+		const counting = viaFetch(issuer, async (url, init) => {
 			if (url.endsWith('openid-configuration')) discoveries++;
-			return handle(url, init);
+			return issuer.fetcher(url, init);
 		});
-		await startSignIn(counting, fake);
-		await startSignIn(counting, fake);
+		await startSignIn(counting, issuer);
+		await startSignIn(counting, issuer);
 		expect(discoveries).toBe(1);
-		const wrong = relyingParty(fake, handle, { issuer: 'https://other.test' });
+		const wrong = relyingParty(issuer, { issuer: 'https://other.test' });
 		const error = (await thrown(
 			wrong.signIn(new Request(`${APP}/sign-in`)),
 		)) as OidcError;
@@ -428,8 +319,8 @@ describe('oidc callback', () => {
 
 describe('requireOidcUser and refresh', () => {
 	test('redirects to sign-in with a safe next when there is no cookie', async () => {
-		const { fake, handle } = issuer();
-		const oidc = relyingParty(fake, handle);
+		const issuer = open();
+		const oidc = relyingParty(issuer);
 		const thrownResponse = (await thrown(
 			oidc.requireOidcUser(new Request(`${APP}/orders?page=2`)),
 		)) as Response;
@@ -452,15 +343,15 @@ describe('requireOidcUser and refresh', () => {
 	});
 
 	test('refreshes before expiry, rotates the cookie, and single-flights parallel requests', async () => {
-		const { fake, oidc, cookie } = await signedIn({ expiresIn: 120 });
+		const { issuer, oidc, cookie } = await signedIn({ expiresIn: 120 });
 		const request = () => new Request(`${APP}/`, { headers: { cookie } });
-		expect(fake.tokenCalls).toHaveLength(1);
-		fake.clock += 90_000; // 30 s left: inside the 60 s skew
+		expect(issuer.state.tokenCalls).toHaveLength(1);
+		issuer.state.clock += 90_000; // 30 s left: inside the 60 s skew
 		const [a, b] = await Promise.all([
 			oidc.requireOidcUser(request()),
 			oidc.requireOidcUser(request()),
 		]);
-		const refreshes = fake.tokenCalls.filter(
+		const refreshes = issuer.state.tokenCalls.filter(
 			(c) => c.grant === 'refresh_token',
 		);
 		expect(refreshes).toHaveLength(1);
@@ -469,16 +360,18 @@ describe('requireOidcUser and refresh', () => {
 		expect(b.accessToken).toBe('access-2');
 		expect(a.headers.getSetCookie()[0]).toStartWith('__Host-app_oidc=');
 		// The rotated cookie holds the new refresh token.
-		fake.clock += 100_000;
+		issuer.state.clock += 100_000;
 		const next = await oidc.requireOidcUser(
 			new Request(`${APP}/`, { headers: { cookie: cookieHeader(a.headers) } }),
 		);
 		expect(next.accessToken).toBe('access-3');
-		expect(fake.tokenCalls.at(-1)?.body.get('refresh_token')).toBe('refresh-2');
+		expect(issuer.state.tokenCalls.at(-1)?.body.get('refresh_token')).toBe(
+			'refresh-2',
+		);
 	});
 
 	test('tokenParams ride on the code exchange and the refresh, and never override the flow', async () => {
-		const { fake, oidc, cookie } = await signedIn(
+		const { issuer, oidc, cookie } = await signedIn(
 			{ expiresIn: 120 },
 			{
 				tokenParams: {
@@ -489,25 +382,25 @@ describe('requireOidcUser and refresh', () => {
 				},
 			},
 		);
-		expect(fake.tokenCalls[0]?.grant).toBe('authorization_code');
-		expect(fake.tokenCalls[0]?.body.get('redirect_uri')).toBe(
+		expect(issuer.state.tokenCalls[0]?.grant).toBe('authorization_code');
+		expect(issuer.state.tokenCalls[0]?.body.get('redirect_uri')).toBe(
 			`${APP}/auth/callback`,
 		);
-		expect(fake.tokenCalls[0]?.body.has('client_secret')).toBe(false);
-		expect(fake.tokenCalls[0]?.body.get('resource')).toBe(
+		expect(issuer.state.tokenCalls[0]?.body.has('client_secret')).toBe(false);
+		expect(issuer.state.tokenCalls[0]?.body.get('resource')).toBe(
 			'https://app.example/api',
 		);
-		fake.clock += 90_000;
+		issuer.state.clock += 90_000;
 		await oidc.requireOidcUser(new Request(`${APP}/`, { headers: { cookie } }));
-		const refresh = fake.tokenCalls.at(-1);
+		const refresh = issuer.state.tokenCalls.at(-1);
 		expect(refresh?.grant).toBe('refresh_token');
 		expect(refresh?.body.get('resource')).toBe('https://app.example/api');
 	});
 
 	test('a refresh without an id token keeps the stored one though it expired', async () => {
-		const { fake, oidc, cookie } = await signedIn({ expiresIn: 120 });
-		fake.refreshOmitsIdToken = true;
-		fake.clock += 4_000_000; // the id token (1 h) and the access token ended
+		const { issuer, oidc, cookie } = await signedIn({ expiresIn: 120 });
+		issuer.state.refreshOmitsIdToken = true;
+		issuer.state.clock += 4_000_000; // the id token (1 h) and the access token ended
 		const user = await oidc.requireOidcUser(
 			new Request(`${APP}/`, { headers: { cookie } }),
 		);
@@ -517,9 +410,9 @@ describe('requireOidcUser and refresh', () => {
 	});
 
 	test('a failed refresh with an expired access token signs out', async () => {
-		const { fake, oidc, cookie } = await signedIn({ expiresIn: 120 });
-		fake.refreshFails = true;
-		fake.clock += 200_000;
+		const { issuer, oidc, cookie } = await signedIn({ expiresIn: 120 });
+		issuer.state.refreshFails = true;
+		issuer.state.clock += 200_000;
 		const response = (await thrown(
 			oidc.requireOidcUser(new Request(`${APP}/`, { headers: { cookie } })),
 		)) as Response;
@@ -530,9 +423,9 @@ describe('requireOidcUser and refresh', () => {
 	});
 
 	test('a failed refresh keeps a still-valid access token', async () => {
-		const { fake, oidc, cookie } = await signedIn({ expiresIn: 120 });
-		fake.refreshFails = true;
-		fake.clock += 90_000;
+		const { issuer, oidc, cookie } = await signedIn({ expiresIn: 120 });
+		issuer.state.refreshFails = true;
+		issuer.state.clock += 90_000;
 		const user = await oidc.requireOidcUser(
 			new Request(`${APP}/`, { headers: { cookie } }),
 		);
@@ -574,20 +467,19 @@ describe('oidc logout with revokeOnLogout', () => {
 		new Request(`${APP}/logout`, { headers: { cookie } });
 
 	test('revokes the refresh token then the access token, with the token endpoint authentication', async () => {
-		const { fake, oidc, cookie } = await signedIn(
+		const { issuer, oidc, cookie } = await signedIn(
 			{ revocation: true },
 			{ revokeOnLogout: true },
 		);
 		const response = await oidc.logout(out(cookie));
-		expect(fake.revokeCalls.map((c) => c.body.get('token_type_hint'))).toEqual([
-			'refresh_token',
-			'access_token',
-		]);
-		expect(fake.revokeCalls.map((c) => c.body.get('token'))).toEqual([
+		expect(
+			issuer.state.revokeCalls.map((c) => c.body.get('token_type_hint')),
+		).toEqual(['refresh_token', 'access_token']);
+		expect(issuer.state.revokeCalls.map((c) => c.body.get('token'))).toEqual([
 			'refresh-1',
 			'access-1',
 		]);
-		for (const call of fake.revokeCalls) {
+		for (const call of issuer.state.revokeCalls) {
 			expect(call.auth).toBe(`Basic ${btoa('app:s3cret%2F%2B')}`);
 		}
 		expect(response.headers.get('location')).toStartWith(`${ISSUER}/logout`);
@@ -595,23 +487,23 @@ describe('oidc logout with revokeOnLogout', () => {
 	});
 
 	test('a public client sends client_id in the body', async () => {
-		const { fake, oidc, cookie } = await signedIn(
+		const { issuer, oidc, cookie } = await signedIn(
 			{ revocation: true },
 			{ revokeOnLogout: true, clientSecret: undefined },
 		);
 		await oidc.logout(out(cookie));
-		expect(fake.revokeCalls[0]?.auth).toBeNull();
-		expect(fake.revokeCalls[0]?.body.get('client_id')).toBe('app');
+		expect(issuer.state.revokeCalls[0]?.auth).toBeNull();
+		expect(issuer.state.revokeCalls[0]?.body.get('client_id')).toBe('app');
 	});
 
 	test('a failed revoke still logs the user out and is reported', async () => {
 		const errors: OidcError[] = [];
-		const { fake, oidc, cookie } = await signedIn(
+		const { issuer, oidc, cookie } = await signedIn(
 			{ revocation: true, revokeStatus: 500 },
 			{ revokeOnLogout: true, onRevokeError: (e: OidcError) => errors.push(e) },
 		);
 		const response = await oidc.logout(out(cookie));
-		expect(fake.revokeCalls).toHaveLength(2);
+		expect(issuer.state.revokeCalls).toHaveLength(2);
 		expect(errors.map((e) => e.code)).toEqual([
 			'revoke-failed',
 			'revoke-failed',
@@ -622,17 +514,17 @@ describe('oidc logout with revokeOnLogout', () => {
 	});
 
 	test('a network error on revoke still logs the user out', async () => {
-		const { fake, handle } = issuer({ revocation: true });
+		const issuer = open({ revocation: true });
 		const errors: OidcError[] = [];
-		const oidc = relyingParty(
-			fake,
+		const oidc = viaFetch(
+			issuer,
 			async (url, init) => {
 				if (url.endsWith('/revoke')) throw new TypeError('offline');
-				return handle(url, init);
+				return issuer.fetcher(url, init);
 			},
 			{ revokeOnLogout: true, onRevokeError: (e: OidcError) => errors.push(e) },
 		);
-		const { target, challenge } = await startSignIn(oidc, fake);
+		const { target, challenge } = await startSignIn(oidc, issuer);
 		const done = await oidc.callback(
 			callbackRequest(
 				`code=abc&state=${target.searchParams.get('state')}`,
@@ -645,13 +537,13 @@ describe('oidc logout with revokeOnLogout', () => {
 	});
 
 	test('a stalled revocation endpoint is aborted at revokeTimeoutMs and logout goes on', async () => {
-		const { fake, handle } = issuer({ revocation: true });
+		const issuer = open({ revocation: true });
 		const errors: OidcError[] = [];
 		let stalled = 0;
-		const oidc = relyingParty(
-			fake,
+		const oidc = viaFetch(
+			issuer,
 			(url, init) => {
-				if (!url.endsWith('/revoke')) return handle(url, init);
+				if (!url.endsWith('/revoke')) return issuer.fetcher(url, init);
 				stalled++;
 				return new Promise<Response>((_, reject) =>
 					init?.signal?.addEventListener('abort', () =>
@@ -665,7 +557,7 @@ describe('oidc logout with revokeOnLogout', () => {
 				onRevokeError: (e: OidcError) => errors.push(e),
 			},
 		);
-		const { target, challenge } = await startSignIn(oidc, fake);
+		const { target, challenge } = await startSignIn(oidc, issuer);
 		const done = await oidc.callback(
 			callbackRequest(
 				`code=abc&state=${target.searchParams.get('state')}`,
@@ -682,13 +574,13 @@ describe('oidc logout with revokeOnLogout', () => {
 	});
 
 	test('a fetcher that ignores the signal is cut at revokeTimeoutMs, and the access token is skipped', async () => {
-		const { fake, handle } = issuer({ revocation: true });
+		const issuer = open({ revocation: true });
 		const errors: OidcError[] = [];
 		let calls = 0;
-		const oidc = relyingParty(
-			fake,
+		const oidc = viaFetch(
+			issuer,
 			(url, init) => {
-				if (!url.endsWith('/revoke')) return handle(url, init);
+				if (!url.endsWith('/revoke')) return issuer.fetcher(url, init);
 				calls++;
 				return new Promise<Response>(() => {});
 			},
@@ -698,7 +590,7 @@ describe('oidc logout with revokeOnLogout', () => {
 				onRevokeError: (e: OidcError) => errors.push(e),
 			},
 		);
-		const { target, challenge } = await startSignIn(oidc, fake);
+		const { target, challenge } = await startSignIn(oidc, issuer);
 		const done = await oidc.callback(
 			callbackRequest(
 				`code=abc&state=${target.searchParams.get('state')}`,
@@ -712,43 +604,43 @@ describe('oidc logout with revokeOnLogout', () => {
 	});
 
 	test('revokeTimeoutMs must be a positive finite number', () => {
-		const { fake, handle } = issuer();
+		const issuer = open();
 		for (const bad of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
-			expect(() =>
-				relyingParty(fake, handle, { revokeTimeoutMs: bad }),
-			).toThrow(/revokeTimeoutMs/);
+			expect(() => relyingParty(issuer, { revokeTimeoutMs: bad })).toThrow(
+				/revokeTimeoutMs/,
+			);
 		}
 	});
 
 	test('without a revocation_endpoint nothing is called', async () => {
-		const { fake, oidc, cookie } = await signedIn(
+		const { issuer, oidc, cookie } = await signedIn(
 			{ revocation: false },
 			{ revokeOnLogout: true },
 		);
 		const response = await oidc.logout(out(cookie));
-		expect(fake.revokeCalls).toHaveLength(0);
+		expect(issuer.state.revokeCalls).toHaveLength(0);
 		expect(response.headers.get('location')).toStartWith(`${ISSUER}/logout`);
 	});
 
 	test('off by default: the endpoint is not called', async () => {
-		const { fake, oidc, cookie } = await signedIn({ revocation: true });
+		const { issuer, oidc, cookie } = await signedIn({ revocation: true });
 		await oidc.logout(out(cookie));
-		expect(fake.revokeCalls).toHaveLength(0);
+		expect(issuer.state.revokeCalls).toHaveLength(0);
 	});
 
 	test('without a session cookie nothing is revoked', async () => {
-		const { fake, oidc } = await signedIn(
+		const { issuer, oidc } = await signedIn(
 			{ revocation: true },
 			{ revokeOnLogout: true },
 		);
 		await oidc.logout(out(''));
-		expect(fake.revokeCalls).toHaveLength(0);
+		expect(issuer.state.revokeCalls).toHaveLength(0);
 	});
 });
 
 describe('token cookie size', () => {
 	test('a JWT access token, a refresh token and an id token with groups fit under 4 KB', async () => {
-		const { fake, handle } = issuer({
+		const issuer = open({
 			claims: {
 				name: 'A User',
 				email: 'user@example.com',
@@ -764,9 +656,9 @@ describe('token cookie size', () => {
 			.setSubject('user-1')
 			.setIssuedAt()
 			.setExpirationTime('5m')
-			.sign(privateKey);
-		const oidc = relyingParty(fake, async (url, init) => {
-			const response = await handle(url, init);
+			.sign((await generateKeyPair('RS256')).privateKey);
+		const oidc = viaFetch(issuer, async (url, init) => {
+			const response = await issuer.fetcher(url, init);
 			if (!url.endsWith('/token')) return response;
 			const body = (await response.json()) as Record<string, string>;
 			return Response.json({
@@ -775,7 +667,7 @@ describe('token cookie size', () => {
 				refresh_token: 'r'.repeat(300),
 			});
 		});
-		const { target, challenge } = await startSignIn(oidc, fake);
+		const { target, challenge } = await startSignIn(oidc, issuer);
 		const done = await oidc.callback(
 			callbackRequest(
 				`code=abc&state=${target.searchParams.get('state')}`,
@@ -789,14 +681,14 @@ describe('token cookie size', () => {
 	});
 
 	test('a cookie over 4 KB is refused loudly', async () => {
-		const { fake, handle } = issuer();
-		const oidc = relyingParty(fake, async (url, init) => {
-			const response = await handle(url, init);
+		const issuer = open();
+		const oidc = viaFetch(issuer, async (url, init) => {
+			const response = await issuer.fetcher(url, init);
 			if (!url.endsWith('/token')) return response;
 			const body = (await response.json()) as Record<string, string>;
 			return Response.json({ ...body, access_token: 'a'.repeat(5000) });
 		});
-		const { target, challenge } = await startSignIn(oidc, fake);
+		const { target, challenge } = await startSignIn(oidc, issuer);
 		const error = (await thrown(
 			oidc.callback(
 				callbackRequest(
@@ -811,9 +703,9 @@ describe('token cookie size', () => {
 
 describe('oidcClient options', () => {
 	test('discovery endpoints must be https (loopback excepted)', async () => {
-		const { fake, handle } = issuer();
-		const plain = relyingParty(fake, async (url, init) => {
-			const response = await handle(url, init);
+		const issuer = open();
+		const plain = viaFetch(issuer, async (url, init) => {
+			const response = await issuer.fetcher(url, init);
 			if (!url.endsWith('openid-configuration')) return response;
 			const body = (await response.json()) as Record<string, string>;
 			return Response.json({ ...body, token_endpoint: 'http://id.test/token' });
@@ -825,8 +717,8 @@ describe('oidcClient options', () => {
 	});
 
 	test('a short secret throws', () => {
-		expect(() =>
-			relyingParty(issuer().fake, issuer().handle, { secret: 'short' }),
-		).toThrow(/at least 32/);
+		expect(() => relyingParty(open(), { secret: 'short' })).toThrow(
+			/at least 32/,
+		);
 	});
 });
