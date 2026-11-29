@@ -2,6 +2,14 @@
 
 > Released as `@alxia/graphql` up to 0.18.5; `@softistx/alxia-graphql` from 0.19.0.
 
+## 0.21.0
+
+### Minor Changes
+
+- [#979](https://github.com/softistx/alxia/pull/979) [`f29b595`](https://github.com/softistx/alxia/commit/f29b595f0980836ae7eb3996a21fde70f20c6b04) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Admit `@softistx/graxia` `^0.20.0` and `@softistx/graxia-graphiql` `^0.5.0` as peers (now `^0.18.0 || ^0.19.0 || ^0.20.0` and `^0.4.0 || ^0.5.0`; graxia 0.16 and 0.17 are dropped). Nothing in alxia-graphql changes: graxia 0.20 only makes `createRouter` stricter, which it does not use, and graxia-graphiql 0.5 moves to GraphiQL 6, whose page policy carries `worker-src 'self'`. `@softistx/alxia-create`'s pinned peer ranges follow.
+  
+  Consumers still on `@softistx/graxia` 0.16 or 0.17 bump to 0.18 or later.
+
 ## 0.20.2
 
 ### Patch Changes
