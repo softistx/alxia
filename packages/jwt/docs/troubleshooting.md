@@ -392,11 +392,14 @@ resolves to.
 ### `401 {"error":"unauthorized","reason":"missing"}`
 
 **When:** the request has no `Authorization: Bearer …` header and, if the
-guard has a `cookie`, no cookie of that name.
+guard has a `cookie`, no cookie of that name; or it has a `Bearer` (or
+extension-scheme) header with no parsable token.
 
 **Why:** the guard reads the token from those two places only. Another
 scheme (`Authorization: Basic …`, or a bare token with no `Bearer`) counts
-as no header; a cookie is not read unless `cookie` names it. Also when the header names `Bearer` (or an extension scheme) with no parsable token: the cookie is not read then.
+as no header; a cookie is not read unless `cookie` names it. When the
+header names `Bearer` (or an extension scheme) with no parsable token, the
+cookie is not read either.
 
 **Fix:** send the header with its scheme, or name the cookie the token is
 in:

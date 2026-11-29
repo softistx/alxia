@@ -213,7 +213,7 @@ from the API (egress, DNS, `timeoutMs`). See
 `cnf.jkt` and was sent as `Bearer` or in the cookie (no proof), also when `clavix()` has no `dpop`
 option. Send `Authorization: DPoP <token>` with a `DPoP` proof header, and give `clavix()` its `dpop`
 option. `dpop_unsupported`: the `DPoP` scheme was used while `clavix()` has no `dpop` option; add it.
-`dpop_malformed`: the token's `cnf` is not an object, or its `jkt` is not a non-empty string; ask Clavix for a new token.
+`dpop_malformed`: the token's `cnf` is not an object, or its `jkt` is present but not a non-empty string; ask Clavix for a new token.
 `dpop_unbound`: the `DPoP` scheme with a token that has no `cnf.jkt`: ask Clavix for a DPoP-bound
 token (send the proof at the token endpoint) or use `Bearer`.
 
