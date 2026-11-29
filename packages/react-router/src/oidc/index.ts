@@ -6,6 +6,7 @@
  * nothing else.
  */
 
+export { type OidcClient, oidcClient } from './client';
 export {
 	type DpopAlgorithm,
 	type DpopBinding,
@@ -28,12 +29,6 @@ export {
 } from './env';
 export { OidcError, type OidcErrorCode } from './errors';
 export {
-	type OidcClient,
-	type OidcOptions,
-	type OidcUser,
-	oidcClient,
-} from './oidc';
-export {
 	type CallbackRouteOptions,
 	callbackRoute,
 	type SignInRouteOptions,
@@ -41,3 +36,4 @@ export {
 	signInRoute,
 	signOutRoute,
 } from './routes';
+export type { OidcOptions, OidcUser } from './types';

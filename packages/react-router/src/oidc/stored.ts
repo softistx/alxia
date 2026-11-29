@@ -1,0 +1,47 @@
+import type { DpopKey } from './dpop';
+
+/** The sign-in challenge sealed in the short-lived flow cookie. */
+export interface Flow {
+	readonly state: string;
+	readonly nonce: string;
+	readonly verifier: string;
+	readonly next: string;
+	readonly exp: number;
+	readonly dpop?: DpopKey | undefined;
+}
+
+/** The tokens sealed in the session cookie. */
+export interface Stored {
+	readonly idToken: string;
+	readonly accessToken: string;
+	readonly refreshToken?: string | undefined;
+	readonly expiresAt: number;
+	readonly dpop?: DpopKey | undefined;
+}
+
+const isKey = (value: unknown): value is DpopKey =>
+	typeof value === 'object' &&
+	value !== null &&
+	['ES256', 'EdDSA'].includes(
+		(value as Record<string, unknown>)['alg'] as string,
+	) &&
+	typeof (value as Record<string, unknown>)['jwk'] === 'object';
+
+export const isFlow = (value: unknown): value is Flow =>
+	typeof value === 'object' &&
+	value !== null &&
+	['state', 'nonce', 'verifier', 'next'].every(
+		(key) => typeof (value as Record<string, unknown>)[key] === 'string',
+	) &&
+	typeof (value as Record<string, unknown>)['exp'] === 'number' &&
+	((value as Record<string, unknown>)['dpop'] === undefined ||
+		isKey((value as Record<string, unknown>)['dpop']));
+
+export const isStored = (value: unknown): value is Stored =>
+	typeof value === 'object' &&
+	value !== null &&
+	typeof (value as Record<string, unknown>)['idToken'] === 'string' &&
+	typeof (value as Record<string, unknown>)['accessToken'] === 'string' &&
+	typeof (value as Record<string, unknown>)['expiresAt'] === 'number' &&
+	((value as Record<string, unknown>)['dpop'] === undefined ||
+		isKey((value as Record<string, unknown>)['dpop']));

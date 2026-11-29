@@ -1,4 +1,4 @@
-import type { OidcOptions } from './oidc';
+import type { OidcOptions } from './types';
 
 /** Every start-up problem of the environment, in one error. */
 export class OidcEnvError extends Error {
