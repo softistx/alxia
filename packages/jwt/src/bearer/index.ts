@@ -17,6 +17,7 @@ import {
 	requireAuthentication,
 } from '../step-up';
 import type { BearerExtension } from './extension';
+import { readToken } from './read-token';
 import {
 	refuse,
 	type UnauthorizedBody,
@@ -91,35 +92,9 @@ export function bearer<
 	);
 	return defineMiddleware(async function bearer(ctx, next) {
 		const { request } = ctx;
-		const header = request.headers.get('authorization');
-		let found: { token: string; scheme: string } | undefined;
-		const bare = header?.match(/^Bearer\s+(.+)$/i)?.[1];
-		if (bare !== undefined) found = { token: bare, scheme: 'Bearer' };
-		if (found === undefined && extras.size > 0) {
-			const [, name, value] = header?.match(/^(\S+)\s+(\S+)$/) ?? [];
-			const known =
-				name === undefined ? undefined : extras.get(name.toLowerCase());
-			if (known !== undefined && value !== undefined) {
-				found = { token: value, scheme: known };
-			}
-		}
-		// a header naming a known scheme that did not parse is refused, never
-		// replaced by the cookie
-		if (found === undefined && header !== null) {
-			const first = header.trim().split(/\s+/)[0]?.toLowerCase() ?? '';
-			if (first === 'bearer' || extras.has(first)) {
-				return refuse(ctx, extension, 'missing');
-			}
-		}
-		let from: 'headers' | 'cookies' = 'headers';
-		if (found === undefined && options.cookie !== undefined) {
-			const cookies = new Bun.CookieMap(request.headers.get('cookie') ?? '');
-			const value = cookies.get(options.cookie) ?? undefined;
-			if (value !== undefined) found = { token: value, scheme: 'cookie' };
-			from = 'cookies';
-		}
-		if (found === undefined) return refuse(ctx, extension, 'missing');
-		const { token, scheme } = found;
+		const read = readToken(request, extras, options.cookie);
+		if (read === 'missing') return refuse(ctx, extension, 'missing');
+		const { token, scheme, from } = read;
 		const verified = await options.jwt.verify(token);
 		if (!verified.ok)
 			return refuse(ctx, extension, verified.reason, { scheme });

@@ -396,7 +396,7 @@ guard has a `cookie`, no cookie of that name.
 
 **Why:** the guard reads the token from those two places only. Another
 scheme (`Authorization: Basic …`, or a bare token with no `Bearer`) counts
-as no header; a cookie is not read unless `cookie` names it.
+as no header; a cookie is not read unless `cookie` names it. Also when the header names `Bearer` (or an extension scheme) with no parsable token: the cookie is not read then.
 
 **Fix:** send the header with its scheme, or name the cookie the token is
 in:

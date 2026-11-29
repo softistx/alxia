@@ -74,6 +74,7 @@ describe('bearer() extension', () => {
 				cookie: `session=${token}`,
 			});
 			expect(response.status).toBe(401);
+			expect((await response.json()).reason).toBe('missing');
 		}
 	});
 

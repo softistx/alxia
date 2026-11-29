@@ -176,7 +176,7 @@ access token. The client must send the access token, not the ID token.
 
 ### 401 reason `missing`
 
-No `Authorization: Bearer <token>` header (and no cookie, when `bearer({ cookie })` is set). The client must send the access token.
+No `Authorization: Bearer <token>` header (and no cookie, when `bearer({ cookie })` is set), or an `Authorization: Bearer`/`DPoP` header with no parsable token (the cookie is then not read). The client must send the access token.
 
 ### 401 reason `signature` or `algorithm`
 
@@ -213,7 +213,7 @@ from the API (egress, DNS, `timeoutMs`). See
 `cnf.jkt` and was sent as `Bearer` or in the cookie (no proof), also when `clavix()` has no `dpop`
 option. Send `Authorization: DPoP <token>` with a `DPoP` proof header, and give `clavix()` its `dpop`
 option. `dpop_unsupported`: the `DPoP` scheme was used while `clavix()` has no `dpop` option; add it.
-`dpop_malformed`: the token's `cnf` has a `jkt` that is not a non-empty string; ask Clavix for a new token.
+`dpop_malformed`: the token's `cnf` is not an object, or its `jkt` is not a non-empty string; ask Clavix for a new token.
 `dpop_unbound`: the `DPoP` scheme with a token that has no `cnf.jkt`: ask Clavix for a DPoP-bound
 token (send the proof at the token endpoint) or use `Bearer`.
 

@@ -70,7 +70,8 @@ nothing to the context, and `bearer` adds `user`.
 
 1. The `Authorization` header, as `Bearer <token>`. The scheme is
    case-insensitive (`bearer` works); another scheme, such as `Basic`, is
-   ignored as if there were no header.
+   ignored as if there were no header. A `Bearer` header with no usable
+   token is 401 `missing`; the cookie is not tried.
 2. Otherwise, when `cookie` is set, the cookie of that name.
 3. Otherwise, a 401 with `reason: 'missing'`.
 
@@ -83,6 +84,7 @@ app.use(bearer({ jwt, cookie: 'token' }));
 // Authorization: Bearer <token>      → the header's token
 // Cookie: token=<token>              → the cookie's token
 // Authorization: Basic …, + cookie   → the cookie's token
+// Authorization: Bearer (empty), + cookie → 401 missing
 // neither                            → 401 missing
 ```
 
