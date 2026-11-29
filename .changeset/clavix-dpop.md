@@ -1,0 +1,7 @@
+---
+'@softistx/alxia-clavix': minor
+---
+
+Verify the DPoP proof of DPoP-bound access tokens (RFC 9449). `clavix({ dpop: { origin, replay, nonce?, algorithms?, maxAgeSec?, clockSkewSec? } })` (defaults 60 and 5 seconds, both finite) accepts the `DPoP` scheme and checks per call the proof's `typ`, ES256 or EdDSA signature, `htm`, `htu` (the configured public origin, proxy-safe), fresh `iat`, single-use `jti` (a shared `DpopReplayStore` such as `redisDpopReplayStore` in production; `memoryDpopReplayStore` for tests and one instance, capped by `maxEntries`, 10 000 by default), `ath` and key thumbprint equal to `cnf.jkt`. An optional `DPoP-Nonce` (`hmacDpopNonce`, which checks that `ttlMs` is finite and above 0) is challenged with `use_dpop_nonce` and renewed on success near its rotation. Answers carry `WWW-Authenticate: DPoP` challenges with `algs`, and the 401 reasons are `dpop_required`, `dpop_unbound`, `dpop_malformed` (a `cnf` that is not an object, or whose `jkt` is present but not a non-empty string), `dpop_nonce`, `dpop_unsupported` and `dpop_proof_*`.
+
+Behaviour change (migration): an access token with `cnf.jkt` sent as `Bearer` or by cookie is now refused (401 `dpop_required`), and without `dpop` the `DPoP` scheme is refused too (401 `dpop_unsupported`). A deployment that issues DPoP-bound tokens must configure `dpop` before upgrading. It builds on the new `bearer({ extension })` of `@softistx/alxia-jwt` (which also changes how an unparsable `Authorization` header is read: see its release notes). No new dependency (WebCrypto).

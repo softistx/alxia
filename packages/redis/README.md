@@ -9,6 +9,7 @@ Bun's own Redis client, no driver, no dependency:
 - `redisStore`: a rate-limit store every process shares;
 - `idempotency`: a middleware, so routes run once per `Idempotency-Key`;
 - `redisCacheStore`: an `@softistx/alxia-cache` store every process shares;
+- `redisDpopReplayStore`: the single-use `jti` store of `@softistx/alxia-clavix`'s `dpop` option;
 - `redis`: the client, typed caches and a lock in the context;
 - `redisCheck`: a readiness check for core's `health()`.
 
@@ -24,6 +25,27 @@ bun add -d typescript
 They are peers, with `@softistx/alxia-rate-limit` for `redisStore` and `@softistx/alxia-cache`
 for `redisCacheStore`. The peer `@softistx/redis` is `^0.14.0 || ^0.15.0 || ^0.16.0 || ^0.17.0 || ^0.18.0 || ^0.19.0 || ^0.20.0 || ^0.21.0 || ^0.22.0 || ^0.23.0 || ^0.24.0`. `redisStore` reads the rate from the bound limit's `definition`. **Bun 1.4 or
 later**: Bun's `RedisClient` is what the nxgt packages run on.
+
+## DPoP replay store
+
+```ts
+import { redisDpopReplayStore } from '@softistx/alxia-redis';
+import { connectRedis } from '@softistx/redis';
+
+const connection = await connectRedis(Bun.env['REDIS_URL']!);
+
+// the `dpop.replay` option of clavix({ … })
+const replay = redisDpopReplayStore(connection.client, { name: 'dpop' });
+// clavix({ …, dpop: { origin: 'https://api.example.com', replay } })
+```
+
+The full wiring is in [`@softistx/alxia-clavix`'s README](https://github.com/softistx/alxia/blob/develop/packages/clavix/README.md#dpop).
+
+`SET … NX PX`: a proof's key is recorded atomically for its window, so a proof replayed on any
+instance sharing the Redis is refused. It takes a client or a handle (the handle's `prefix` goes in
+front of `name`) and needs nothing else. It needs no `@softistx/alxia-clavix` peer: the store
+satisfies clavix's `DpopReplayStore` by its shape (`claim(key, ttlMs)`), and its own type is
+`RedisDpopReplayStore`.
 
 ## A shared rate limit
 
@@ -235,6 +257,7 @@ The package's specs run against `$REDIS_URL`, or a `redis-server` on
 | `idempotencyResult`, `IdempotencyResult` | the `schema` a wired idempotency given to `idempotency()` must have: the response it keeps |
 | `redis(client, { caches? })`, `RedisContextOptions` | a plugin, given to `app.plugin`: `redis`, `caches`, `lock` in the context |
 | `redis(handle, { close? })`, `RedisHandleOptions`, `RedisHandleContext` | the same from an `@softistx/redis` handle: its typed caches, a prefixed `lock`, `prefix`; closes the handle in `onStop` unless `close: false` |
+| `redisDpopReplayStore(client \| handle, { name })`, `RedisDpopReplayStoreOptions`, `RedisDpopReplayStore` | the shared single-use store of DPoP proofs for `@softistx/alxia-clavix`'s `dpop.replay`; `name` is required, keys are `<prefix>:<name>:<key>` |
 | `redisCheck(client \| handle, { timeout? })`, `RedisCheckOptions` | a check for core's `health({ checks })`: down when a Redis instance does not answer a `PING`; `timeout` bounds a handle's ping, a client's is bounded by `health({ timeout })` |
 | `RedisTarget` | a client or a handle: what the factories above take |
 | `IdempotencyOptions`, `IdempotencyErrorBody`, `RedisContext`, `BoundCaches` | its types |

@@ -35,6 +35,7 @@ each through; its own refusals, a handle of several instances, a wired guard giv
 - [`TypeError: defineRateLimit: "…" would take longer than ten years to refill from empty (burst × per ÷ limit); check that per is in milliseconds`](#typeerror-defineratelimit--would-take-longer-than-ten-years-to-refill-from-empty-burst--per--limit-check-that-per-is-in-milliseconds)
 - [`TypeError: run on "…": wait is a whole number of milliseconds, 0 or more`](#typeerror-run-on--wait-is-a-whole-number-of-milliseconds-0-or-more)
 - [`RedisError: Connection has failed`](#rediserror-connection-has-failed)
+- [`RedisError: Connection has failed` on every DPoP request, answered `500 {"error":"internal"}`](#rediserror-connection-has-failed-on-every-dpop-request-answered-500-errorinternal)
 - [`GuardError: run on "…": the key was taken from this run before it finished (forgotten, or its lease of …ms went unrenewed), so a repeat may have run it too; its result was not stored`](#guarderror-run-on--the-key-was-taken-from-this-run-before-it-finished-forgotten-or-its-lease-of-ms-went-unrenewed-so-a-repeat-may-have-run-it-too-its-result-was-not-stored)
 - [``RedisError: The lock "…" is held by somebody else, and this call did not wait for it — pass `wait` to keep trying``](#rediserror-the-lock--is-held-by-somebody-else-and-this-call-did-not-wait-for-it--pass-wait-to-keep-trying)
 - [`RedisError: The lock "…" expired before its work finished: it ran longer than the …ms ttl, so it may have run beside another holder`](#rediserror-the-lock--expired-before-its-work-finished-it-ran-longer-than-the-ms-ttl-so-it-may-have-run-beside-another-holder)
@@ -411,6 +412,20 @@ restart — but once it has logged `Max reconnection attempts reached`, do
 not count on the same client coming back: `connection.ping()` tells you
 whether it answers, and restarting the process is the way back that is
 sure.
+
+### `RedisError: Connection has failed` on every DPoP request, answered `500 {"error":"internal"}`
+
+**When:** Redis is unreachable while `@softistx/alxia-clavix` verifies a DPoP-bound request whose `dpop.replay` is `redisDpopReplayStore`.
+
+**Why:** the proof's `jti` is claimed in Redis (`SET NX PX`) before the request is let through. When the claim cannot be made the proof cannot be proven single-use, so clavix fails closed: the error propagates, the log shows the Redis error (`RedisError: Connection has failed`, see the entry above) and alxia answers `500 {"error":"internal"}`, the body being alxia's. Requests with a plain bearer token do not touch the store.
+
+**Fix:** bring Redis back; watch it with `redisCheck` in core's `health()`. `name` is required by the type, so a call without one is a TypeScript error (`Expected 2 arguments, but got 1.` or `Property 'name' is missing in type '{}' but required in type 'RedisDpopReplayStoreOptions'`), not a runtime one:
+
+```ts
+redisDpopReplayStore(connection.client, { name: 'dpop' });
+```
+
+A handle that wires several Redis instances throws the `TypeError` described under [this handle wires N Redis instances](#typeerror-softistxalxia-redis-this-softistxredis-handle-wires-n-redis-instances--and-one-is-needed); pass `handle.clients.<name>`. See the [clavix security guide](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/security.md).
 
 ### `GuardError: run on "…": the key was taken from this run before it finished (forgotten, or its lease of …ms went unrenewed), so a repeat may have run it too; its result was not stored`
 

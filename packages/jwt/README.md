@@ -100,8 +100,9 @@ route behind the guard. `user` types `acr`, `amr` and `auth_time`.
 | `createJwt(options)` | `sign(claims, { expiresIn? })`, `verify(token)` |
 | `JwtOptions` | its options: `algorithm` with `secret`, or with `privateKey` and `publicKey`; `issuer`, `audience`, `expiresIn`, `clockTolerance` |
 | `createJwt({ jwks \| discovery, … })` | a verifier by an issuer's key set (`JwksJwt`): `verify(token)`, `refresh()`, `ready()` (whether keys are loaded); options `JwksOptions`: `issuer`, `audience`, `clockTolerance`, `cacheMs`, `staleMs`, `refetchMs`, `timeoutMs`, `algorithms`, `profile` |
-| `bearer({ jwt, schema?, cookie?, authentication? })` | the guard: a middleware that gives `user`, or answers the 401 |
-| `BearerOptions` | its options: `jwt` (any `Verifier`), `schema`, `cookie`, `authentication` |
+| `bearer({ jwt, schema?, cookie?, authentication?, extension? })` | the guard: a middleware that gives `user`, or answers the 401 |
+| `BearerOptions` | its options: `jwt` (any `Verifier`), `schema`, `cookie`, `authentication`, `extension` |
+| `BearerExtension`, `BearerRefusal`, `BearerAccepted` | the extension point: an extra scheme, a `bound` step run once the token verified, and a `challenge` provider; how `@softistx/alxia-clavix` adds DPoP ([guide](https://github.com/softistx/alxia/blob/develop/packages/jwt/docs/guide/bearer-guard.md#extending-the-guard-another-scheme)) |
 | `requireAuthentication(ctx, claims, requirement)` | `undefined` when the caller's `acr` and `auth_time` meet `requirement` (`AuthenticationRequirement`: `acr`, `maxAge`, `acrOrder`), else the RFC 9470 401 to return |
 | `checkAuthentication(claims, requirement)` | the same test as a boolean |
 | `base64url(bytes)` | bytes as base64url |

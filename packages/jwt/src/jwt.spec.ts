@@ -189,6 +189,23 @@ describe('bearer', () => {
 		expect(await response.text()).toBe('ada');
 	});
 
+	test('a Bearer header with no token is refused, the cookie is not tried', async () => {
+		const guarded = alxia()
+			.use(bearer({ jwt, cookie: 'token' }))
+			.get('/me', ({ reply }) => reply(200, {}));
+		const token = await jwt.sign({ sub: 'ada' });
+		const refused = await guarded.request('/me', {
+			headers: { authorization: 'Bearer', cookie: `token=${token}` },
+		});
+		expect(refused.status).toBe(401);
+		expect((await refused.json()).reason).toBe('missing');
+		expect(refused.headers.get('www-authenticate')).not.toBeNull();
+		const basic = await guarded.request('/me', {
+			headers: { authorization: 'Basic x', cookie: `token=${token}` },
+		});
+		expect(basic.status).toBe(200);
+	});
+
 	test('claims read from a cookie are refused as the cookies', async () => {
 		const fromCookie = alxia()
 			.use(

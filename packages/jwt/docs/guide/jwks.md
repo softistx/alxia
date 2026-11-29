@@ -99,13 +99,16 @@ After the signature, the profile checks, in this order:
    `reason: 'malformed'`: no other reason names a missing claim, and
    `issuer` and `audience` stay for a value that differs from yours.
 3. When present, `scope` is a string (space-separated), `roles` and
-   `permissions` arrays of strings, `cnf` an object; otherwise `malformed`.
+   `permissions` arrays of strings, `cnf` an object whose `jkt`, when present, is a
+   string; otherwise `malformed` (a malformed `cnf.jkt` fails closed, so a bound
+   token never passes as an unbound one).
 4. The usual `exp`, `nbf`, `issuer` and `audience` checks.
 
 `scope`, `roles`, `permissions`, `cnf` and `client_id` are typed on the
 verified claims. Without `profile` nothing changes: `typ` and these claims are
 not looked at. A DPoP-bound token (`cnf.jkt`, RFC 9449) is exposed, not
-proven: the proof header is not checked.
+proven: the proof header is not checked. `@softistx/alxia-clavix` checks it
+through [`bearer`'s extension point](bearer-guard.md#extending-the-guard-another-scheme).
 
 ## Fetching and caching
 

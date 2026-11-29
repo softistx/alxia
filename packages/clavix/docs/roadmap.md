@@ -24,6 +24,13 @@ Nothing scheduled yet.
 
 ## Shipped
 
+### Unreleased
+
+- **DPoP proofs checked.** `clavix({ dpop })` accepts the `DPoP` scheme and verifies each proof
+  (`typ`, ES256 or EdDSA, `htm`, `htu` from the public origin, fresh `iat`, single-use `jti`, `ath`,
+  key thumbprint equal to `cnf.jkt`), with an optional `DPoP-Nonce` and `WWW-Authenticate: DPoP`
+  answers. A token with `cnf.jkt` sent as `Bearer` is now refused (behaviour change: bound-token clients move to the `DPoP` scheme). Known limit: [a proxy that strips a path prefix](https://github.com/softistx/alxia/issues/993).
+
 ### 0.1.0
 
 - **Verify Clavix access tokens in an API.** A multi-tenant issuer allow-list

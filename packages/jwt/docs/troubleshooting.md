@@ -392,11 +392,14 @@ resolves to.
 ### `401 {"error":"unauthorized","reason":"missing"}`
 
 **When:** the request has no `Authorization: Bearer …` header and, if the
-guard has a `cookie`, no cookie of that name.
+guard has a `cookie`, no cookie of that name; or it has a `Bearer` (or
+extension-scheme) header with no parsable token.
 
 **Why:** the guard reads the token from those two places only. Another
 scheme (`Authorization: Basic …`, or a bare token with no `Bearer`) counts
-as no header; a cookie is not read unless `cookie` names it.
+as no header; a cookie is not read unless `cookie` names it. When the
+header names `Bearer` (or an extension scheme) with no parsable token, the
+cookie is not read either.
 
 **Fix:** send the header with its scheme, or name the cookie the token is
 in:
@@ -418,7 +421,7 @@ set in the last one, would let one token be written several ways.
 Every verifier, by a secret, a key pair, `jwks` or `discovery`, also
 refuses a header with a `crit` member, which names extensions it must
 understand: it implements none (RFC 7515, section 4.1.11). With `profile: 'rfc9068'`, a token that lacks `iss`, `aud`, `exp`, `iat`, `sub`, `client_id` or
-`jti`, or whose `scope`, `roles`, `permissions` or `cnf` has the wrong shape,
+`jti`, or whose `scope`, `roles`, `permissions` or `cnf` (or a non-string `cnf.jkt`) has the wrong shape,
 is refused here too ([guide](guide/jwks.md#rfc-9068-access-tokens)).
 
 **Why:** usually not a JWT at all: an opaque session id, a token missing a part,

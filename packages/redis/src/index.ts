@@ -9,6 +9,11 @@ export {
 	type RedisHandleOptions,
 	redis,
 } from './context';
+export {
+	type RedisDpopReplayStore,
+	type RedisDpopReplayStoreOptions,
+	redisDpopReplayStore,
+} from './dpop-replay-store';
 export type { RedisTarget } from './handle';
 export {
 	type IdempotencyErrorBody,

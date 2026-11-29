@@ -64,12 +64,14 @@ nothing to the context, and `bearer` adds `user`.
 | `schema` | any Standard Schema | none | Checks the claims; `user` is its output. Without it, `user` is `JwtClaims`. |
 | `cookie` | `string` | none | A cookie to read the token from when no `Authorization: Bearer` header carries one. |
 | `authentication` | `AuthenticationRequirement` | none | A level of authentication every request behind the guard needs: see [Step-up authentication](#step-up-authentication-rfc-9470). |
+| `extension` | `BearerExtension` | none | Another `Authorization` scheme, a step run once the token verified, and its own challenges: see [Extending the guard](#extending-the-guard-another-scheme). |
 
 ## Where the token is read
 
 1. The `Authorization` header, as `Bearer <token>`. The scheme is
    case-insensitive (`bearer` works); another scheme, such as `Basic`, is
-   ignored as if there were no header.
+   ignored as if there were no header. A `Bearer` header with no usable
+   token is 401 `missing`; the cookie is not tried.
 2. Otherwise, when `cookie` is set, the cookie of that name.
 3. Otherwise, a 401 with `reason: 'missing'`.
 
@@ -82,6 +84,7 @@ app.use(bearer({ jwt, cookie: 'token' }));
 // Authorization: Bearer <token>      → the header's token
 // Cookie: token=<token>              → the cookie's token
 // Authorization: Basic …, + cookie   → the cookie's token
+// Authorization: Bearer (empty), + cookie → 401 missing
 // neither                            → 401 missing
 ```
 
@@ -222,6 +225,38 @@ interface AuthenticationRequirement {
 - `bearer({ jwt, authentication })` applies one requirement to every route
   behind the guard, after the token is verified; a refused token still gets
   `invalid_token`.
+
+## Extending the guard: another scheme
+
+A package that binds a token to more than its signature (a DPoP proof, a
+client certificate) plugs into `bearer` instead of copying it. `extension`
+takes three members:
+
+```ts
+import { bearer, type BearerExtension } from '@softistx/alxia-jwt';
+
+const extension: BearerExtension<'proof_missing'> = {
+	// read beside `Bearer`, compared without case
+	schemes: ['DPoP'],
+	// runs once the token verified, before the schema
+	async bound({ request, token, scheme, claims }) {
+		if (claims.cnf === undefined) return undefined; // let the request on
+		if (request.headers.get('x-proof') === null) return { reason: 'proof_missing' };
+		return { headers: { 'x-proof-checked': 'yes' } }; // let it on, adding headers
+	},
+	// the WWW-Authenticate value of a refusal; undefined keeps the default
+	challenge(reason, scheme) {
+		return reason === 'proof_missing' ? 'Proof error="invalid_token"' : undefined;
+	},
+};
+
+const guard = bearer({ jwt, extension });
+```
+
+- `bound` answers `undefined` (continue), `{ headers }` (continue, and the headers go on the response) or a refusal `{ reason, headers? }`, which becomes a `401` whose body `reason` is yours. `scheme` is `Bearer`, one of `schemes` as the client wrote it, or `cookie`.
+- The extra reasons are the `Extra` type parameter of `Bearer`, `UnauthorizedBody` and `UnauthorizedProblem`, so a client typed on the 401 sees them.
+- A refusal's `headers` are added to the 401; `challenge` is called for every refusal, the core ones included, with the scheme the request used.
+- Without `extension` nothing changes.
 
 ## Roles after the guard
 
