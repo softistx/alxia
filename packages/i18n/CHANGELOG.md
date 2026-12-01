@@ -2,6 +2,14 @@
 
 > Released as `@alxia/i18n` up to 0.6.5; `@softistx/alxia-i18n` from 0.7.0.
 
+## 0.7.1
+
+### Patch Changes
+
+- Updated dependencies [[`c00b48d`](https://github.com/softistx/alxia/commit/c00b48deec926c30cffc8faf94f604c2843c131e)]:
+  - @softistx/alxia@0.29.0
+  - @softistx/alxia-language@0.4.1
+
 ## 0.7.0
 
 ### Minor Changes

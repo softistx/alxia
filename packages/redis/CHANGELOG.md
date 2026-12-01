@@ -2,6 +2,15 @@
 
 > Released as `@alxia/redis` up to 0.7.9; `@softistx/alxia-redis` from 0.8.0.
 
+## 0.9.1
+
+### Patch Changes
+
+- Updated dependencies [[`c00b48d`](https://github.com/softistx/alxia/commit/c00b48deec926c30cffc8faf94f604c2843c131e)]:
+  - @softistx/alxia@0.29.0
+  - @softistx/alxia-cache@0.4.1
+  - @softistx/alxia-rate-limit@0.7.1
+
 ## 0.9.0
 
 ### Minor Changes

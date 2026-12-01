@@ -2,6 +2,14 @@
 
 > Released as `@alxia/graphql` up to 0.18.5; `@softistx/alxia-graphql` from 0.19.0.
 
+## 0.21.1
+
+### Patch Changes
+
+- [#1006](https://github.com/softistx/alxia/pull/1006) [`c00b48d`](https://github.com/softistx/alxia/commit/c00b48deec926c30cffc8faf94f604c2843c131e) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `ctx.timeout(seconds)`: it gives the request being served `seconds` of idle time (`0` for none) through Bun's `server.timeout`, bound to the request Bun handed over. Under a `bodyLimit` `ctx.request` is a copy that Bun ignores, so `server.timeout(ctx.request, …)` did nothing there, and a GraphQL operation could not extend its own idle time. A resolver now calls `context.timeout(150)` (graphql forwards it in the server context). It does nothing without a server (`app.request`).
+- Updated dependencies [[`c00b48d`](https://github.com/softistx/alxia/commit/c00b48deec926c30cffc8faf94f604c2843c131e)]:
+  - @softistx/alxia@0.29.0
+
 ## 0.21.0
 
 ### Minor Changes
