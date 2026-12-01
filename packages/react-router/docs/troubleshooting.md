@@ -67,6 +67,7 @@ a loader, a message React Router or the browser prints, or an error from
 - [`TypeError: defineWorkerContract(): cacheVersion must be a non-empty name without '-', …`](#typeerror-defineworkercontract-cacheversion-must-be-a-non-empty-name-without---)
 - [`parseBrowserManifest(): not React Router's browser manifest …`](#parsebrowsermanifest-not-react-routers-browser-manifest-)
 - [`error: Cannot find package 'react' from '…/@softistx/alxia-react-router/dist/pwa/react/index.js'`](#error-cannot-find-package-react-from-softistxalxia-react-routerdistpwareactindexjs)
+- [`usePushSubscription: no service worker is registered; register the service worker first`](#usepushsubscription-no-service-worker-is-registered-register-the-service-worker-first)
 - [`error: Cannot find package 'isbot' from '…/@softistx/alxia-react-router/dist/entry/index.js'`](#error-cannot-find-package-isbot-from-softistxalxia-react-routerdistentryindexjs)
 - [`error: Cannot find package '@softistx/alxia-proxy' from '…/@softistx/alxia-react-router/dist/mcp/index.js'`](#error-cannot-find-package-softistxalxia-proxy-from-softistxalxia-react-routerdistmcpindexjs)
 - [`TypeError: proxy(): the target must be an absolute URL, http:// or https://; got "…"`](#typeerror-proxy-the-target-must-be-an-absolute-url-http-or-https-got-)
@@ -1518,6 +1519,23 @@ this message too.
 **Fix:** add `react` where the page is built (`bun add react`), and import
 `/pwa/react` from the page alone. The worker and a build script import
 `@softistx/alxia-react-router/pwa`, which imports nothing.
+
+### `usePushSubscription: no service worker is registered; register the service worker first`
+
+**When:** `subscribe(vapidPublicKey)` from `usePushSubscription()` is called
+on a page where no service worker is registered. The permission prompt is
+not shown.
+
+**Why:** Web Push subscribes through the worker's registration, and
+`subscribe` checks for one before it asks the user, so nobody is prompted
+for a subscription that cannot be made. `useServiceWorker()` registers only
+when `enabled` is true (the app passes `import.meta.env.PROD`), so under
+`react-router dev` there is no worker.
+
+**Fix:** call `useServiceWorker({ enabled: import.meta.env.PROD })` in the
+root route, and try push on a production build (`react-router build`, then
+start the server). Built with `push: true` in `startWorker()`, the worker
+also shows the notices it receives.
 
 ### `error: Cannot find package 'isbot' from '…/@softistx/alxia-react-router/dist/entry/index.js'`
 

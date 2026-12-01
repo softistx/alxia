@@ -1881,6 +1881,9 @@ From `@softistx/alxia-react-router/pwa/react` (`react`, an optional peer, is its
 | `ServiceWorkerOptions` | its options |
 | `useUpdateNotice(notice?)` | the `{ reload, later }` to show while a new version waits and "Later" was not asked, else `undefined`; always `undefined` on the server |
 | `updateNotice` | the page's one `UpdateNoticeStore`, which `useServiceWorker` offers and `useUpdateNotice` reads by default |
+| `usePushSubscription()` | Web Push from the page: `status`, `supported`, `permission`, `installedPwa`, `subscription`, `subscribe(vapidPublicKey)` (asks permission only inside the call; resolves the subscription's `toJSON()`) and `unsubscribe()` (resolves the endpoint); never prompts on mount |
+| `usePushStatus()`, `derivePushStatus(facts)`, `PushStatus`, `PushFacts`, `PushPermission` | the status alone: `available`, `asking`, `granted`, `denied`, `install-required` or `unsupported`, for an opt-in card's `status` prop |
+| `PushSubscriptionState`, `PushSubscriptionJson`, `urlBase64ToBytes(key)` | the hook's return type, the `toJSON()` shape `subscribe()` resolves, and the base64url VAPID key decoder |
 
 From `@softistx/alxia-react-router/pwa/server` (`@softistx/alxia` is its only package import):
 
