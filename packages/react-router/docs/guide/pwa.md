@@ -194,16 +194,31 @@ export function PushButton({ vapidPublicKey }: { vapidPublicKey: string }) {
   `window` access happens during render. `usePushStatus()` returns just the
   status, for a presentational opt-in card's `status` prop; `derivePushStatus(facts)`
   is the pure rule.
+- **One shared state.** Every `usePushSubscription()` and `usePushStatus()` on
+  the page reads one store, so a card and a button always agree. It reads the
+  browser once something is mounted, and again when the tab shows or the
+  permission changes (`navigator.permissions` `onchange` where available, the
+  `visibilitychange` event as the fallback), so a change in the browser's
+  settings shows up.
 - **Never prompts on mount.** `subscribe(vapidPublicKey)` calls
   `Notification.requestPermission()` only inside the call, so call it from a
-  click. If permission is not granted it resolves `null`. Otherwise it calls
+  click. A second call while one runs returns the same promise. It first checks
+  that a service worker is registered (before the prompt, so the user is never
+  asked for nothing) and rejects with "register the service worker first"
+  otherwise. If permission is not granted it resolves `null`. Otherwise it calls
   `pushManager.subscribe({ userVisibleOnly: true, applicationServerKey })`
   (the base64url key decoded to bytes) and resolves with the
-  subscription's `toJSON()` for the app to send to its server.
+  subscription's `toJSON()` for the app to send to its server. On a browser
+  with no Web Push, `subscribe` and `unsubscribe` resolve `null`.
+- **A new VAPID key replaces the old subscription.** A subscription made with
+  another key (or an `InvalidStateError` from the browser) is unsubscribed and
+  made again, and the old endpoint is in `replaced` so the app can tell its
+  server (`unsubscribePush`) to drop it. A subscription already made with the
+  same key is returned as it is.
 - **`unsubscribe()`** unsubscribes and resolves with the endpoint (to tell the
   server), or `null` when there was none.
 - The state also has `supported`, `permission` (`default | granted | denied`),
-  `installedPwa` and `subscription` (`toJSON()` or `null`).
+  `installedPwa`, `subscription` (`toJSON()` or `null`) and `replaced`.
 
 ## What the worker caches
 
