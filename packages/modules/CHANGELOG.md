@@ -2,6 +2,12 @@
 
 > Released as `@alxia/modules` up to 0.5.0; `@softistx/alxia-modules` from 0.6.0.
 
+## 0.6.1
+
+### Patch Changes
+
+- [#1009](https://github.com/softistx/alxia/pull/1009) [`e4186d3`](https://github.com/softistx/alxia/commit/e4186d386a4a30cd5ba32d283f13fafcf1813e31) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Publish the package with public access on npmjs and drop the wording that called it private or restricted.
+
 ## 0.6.0
 
 ### Minor Changes

@@ -16,11 +16,11 @@
       "name": "react-router-example",
       "dependencies": {
         "@react-router/serve": "^8.5.3",
-        "@softistx/alxia": "^0.29.0",
-        "@softistx/alxia-compress": "^0.4.1",
-        "@softistx/alxia-logger": "^0.7.1",
-        "@softistx/alxia-react-router": "^0.89.1",
-        "@softistx/alxia-secure-headers": "^0.6.1",
+        "@softistx/alxia": "^0.29.1",
+        "@softistx/alxia-compress": "^0.4.2",
+        "@softistx/alxia-logger": "^0.7.2",
+        "@softistx/alxia-react-router": "^0.89.2",
+        "@softistx/alxia-secure-headers": "^0.6.2",
         "isbot": "^5.2.4",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
@@ -41,7 +41,7 @@
     },
     "packages/access": {
       "name": "@softistx/alxia-access",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "devDependencies": {
         "@softistx/alxia-modules": "workspace:^",
         "@types/bun": "^1.4.5",
@@ -53,7 +53,7 @@
     },
     "packages/cache": {
       "name": "@softistx/alxia-cache",
-      "version": "0.4.1",
+      "version": "0.4.2",
       "devDependencies": {
         "@softistx/alxia": "workspace:^",
         "@types/bun": "^1.4.5",
@@ -65,7 +65,7 @@
     },
     "packages/clavix": {
       "name": "@softistx/alxia-clavix",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "devDependencies": {
         "@softistx/alxia": "workspace:^",
         "@softistx/alxia-jwt": "workspace:^",
@@ -79,7 +79,7 @@
     },
     "packages/compress": {
       "name": "@softistx/alxia-compress",
-      "version": "0.4.1",
+      "version": "0.4.2",
       "devDependencies": {
         "@softistx/alxia": "workspace:^",
         "@types/bun": "^1.4.5",
@@ -92,7 +92,7 @@
     },
     "packages/context-storage": {
       "name": "@softistx/alxia-context-storage",
-      "version": "0.4.1",
+      "version": "0.4.2",
       "devDependencies": {
         "@softistx/alxia": "workspace:^",
         "@types/bun": "^1.4.5",
@@ -105,7 +105,7 @@
     },
     "packages/core": {
       "name": "@softistx/alxia",
-      "version": "0.29.0",
+      "version": "0.29.1",
       "devDependencies": {
         "@types/bun": "^1.4.5",
         "zod": "^4.1.0",
@@ -116,7 +116,7 @@
     },
     "packages/cors": {
       "name": "@softistx/alxia-cors",
-      "version": "0.4.1",
+      "version": "0.4.2",
       "devDependencies": {
         "@softistx/alxia": "workspace:^",
         "@types/bun": "^1.4.5",
@@ -129,7 +129,7 @@
     },
     "packages/create": {
       "name": "@softistx/alxia-create",
-      "version": "0.10.1",
+      "version": "0.10.2",
       "bin": {
         "create-alxia": "./dist/index.js",
       },
@@ -155,7 +155,7 @@
     },
     "packages/di": {
       "name": "@softistx/alxia-di",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "devDependencies": {
         "@softistx/alxia": "workspace:^",
         "@softistx/di": "^0.3.1",
@@ -169,7 +169,7 @@
     },
     "packages/env": {
       "name": "@softistx/alxia-env",
-      "version": "0.6.0",
+      "version": "0.6.1",
       "bin": {
         "alxia-env": "./dist/cli/index.js",
       },
@@ -186,7 +186,7 @@
     },
     "packages/events": {
       "name": "@softistx/alxia-events",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "devDependencies": {
         "@softistx/alxia-modules": "workspace:^",
         "@softistx/alxia-tenancy": "workspace:^",
@@ -209,7 +209,7 @@
     },
     "packages/graphql": {
       "name": "@softistx/alxia-graphql",
-      "version": "0.21.1",
+      "version": "0.21.2",
       "devDependencies": {
         "@envelop/core": "^6.0.1",
         "@envelop/depth-limit": "^7.2.1",
@@ -234,7 +234,7 @@
     },
     "packages/i18n": {
       "name": "@softistx/alxia-i18n",
-      "version": "0.7.1",
+      "version": "0.7.2",
       "devDependencies": {
         "@softistx/alxia": "workspace:^",
         "@softistx/alxia-language": "workspace:^",
@@ -250,7 +250,7 @@
     },
     "packages/janus": {
       "name": "@softistx/alxia-janus",
-      "version": "0.5.3",
+      "version": "0.5.4",
       "devDependencies": {
         "@softistx/alxia": "workspace:^",
         "@softistx/alxia-i18n": "workspace:^",
@@ -268,7 +268,7 @@
     },
     "packages/jwt": {
       "name": "@softistx/alxia-jwt",
-      "version": "0.10.1",
+      "version": "0.10.2",
       "devDependencies": {
         "@softistx/alxia": "workspace:^",
         "@types/bun": "^1.4.5",
@@ -281,7 +281,7 @@
     },
     "packages/language": {
       "name": "@softistx/alxia-language",
-      "version": "0.4.1",
+      "version": "0.4.2",
       "devDependencies": {
         "@softistx/alxia": "workspace:^",
         "@types/bun": "^1.4.5",
@@ -293,7 +293,7 @@
     },
     "packages/logger": {
       "name": "@softistx/alxia-logger",
-      "version": "0.7.1",
+      "version": "0.7.2",
       "devDependencies": {
         "@softistx/alxia": "workspace:^",
         "@types/bun": "^1.4.5",
@@ -306,7 +306,7 @@
     },
     "packages/media": {
       "name": "@softistx/alxia-media",
-      "version": "0.12.1",
+      "version": "0.12.2",
       "devDependencies": {
         "@softistx/alxia": "workspace:^",
         "@softistx/image": "^0.6.1",
@@ -325,7 +325,7 @@
     },
     "packages/modules": {
       "name": "@softistx/alxia-modules",
-      "version": "0.6.0",
+      "version": "0.6.1",
       "devDependencies": {
         "@types/bun": "^1.4.5",
       },
@@ -335,7 +335,7 @@
     },
     "packages/openapi": {
       "name": "@softistx/alxia-openapi",
-      "version": "0.7.1",
+      "version": "0.7.2",
       "devDependencies": {
         "@softistx/alxia": "workspace:^",
         "@softistx/alxia-secure-headers": "workspace:^",
@@ -349,7 +349,7 @@
     },
     "packages/proxy": {
       "name": "@softistx/alxia-proxy",
-      "version": "0.5.1",
+      "version": "0.5.2",
       "devDependencies": {
         "@softistx/alxia": "workspace:^",
         "@softistx/alxia-jwt": "workspace:^",
@@ -363,7 +363,7 @@
     },
     "packages/rate-limit": {
       "name": "@softistx/alxia-rate-limit",
-      "version": "0.7.1",
+      "version": "0.7.2",
       "devDependencies": {
         "@softistx/alxia": "workspace:^",
         "@types/bun": "^1.4.5",
@@ -376,7 +376,7 @@
     },
     "packages/react-router": {
       "name": "@softistx/alxia-react-router",
-      "version": "0.89.1",
+      "version": "0.89.2",
       "bin": {
         "alxia-react-router": "./dist/cli/index.js",
       },
@@ -448,7 +448,7 @@
     },
     "packages/records": {
       "name": "@softistx/alxia-records",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "devDependencies": {
         "@types/bun": "^1.4.5",
       },
@@ -458,7 +458,7 @@
     },
     "packages/redis": {
       "name": "@softistx/alxia-redis",
-      "version": "0.9.1",
+      "version": "0.9.2",
       "devDependencies": {
         "@softistx/alxia": "workspace:^",
         "@softistx/alxia-cache": "workspace:^",
@@ -482,7 +482,7 @@
     },
     "packages/secure-headers": {
       "name": "@softistx/alxia-secure-headers",
-      "version": "0.6.1",
+      "version": "0.6.2",
       "devDependencies": {
         "@softistx/alxia": "workspace:^",
         "@types/bun": "^1.4.5",
@@ -495,7 +495,7 @@
     },
     "packages/telemetry": {
       "name": "@softistx/alxia-telemetry",
-      "version": "0.10.1",
+      "version": "0.10.2",
       "devDependencies": {
         "@softistx/alxia": "workspace:^",
         "@softistx/telemetry": "^0.5.0",
@@ -510,7 +510,7 @@
     },
     "packages/tenancy": {
       "name": "@softistx/alxia-tenancy",
-      "version": "0.8.0",
+      "version": "0.8.1",
       "devDependencies": {
         "@softistx/alxia-modules": "workspace:^",
         "@softistx/mongo": "^0.31.0",
@@ -528,7 +528,7 @@
     },
     "packages/zod": {
       "name": "@softistx/alxia-zod",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "devDependencies": {
         "@softistx/alxia": "workspace:^",
         "@types/bun": "^1.4.5",
