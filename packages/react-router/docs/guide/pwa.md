@@ -107,6 +107,7 @@ the six `workbox-*` packages it bundles as development dependencies
 | `static` | `{ maxEntries: 100, maxAgeSeconds: 2592000 }` | the same for the other static files (30 days) |
 | `navigationPreload` | `true` | the browser starts a page load's request alongside the worker |
 | `precache` | the list the build wrote in | `[{ url, revision }]`; a worker with neither throws at once |
+| `push` | off | `true` or `{ fallbackTitle, icon, badge }`: show pushed notices and open them on click ([Push notifications](#push-notifications)) |
 
 What each answer of `cachingFor` becomes:
 
@@ -131,6 +132,35 @@ worker bundled some other way passes `precache`, or defines that global in its
 own bundle). Read without the build it is `undefined`, so the
 worker's error is [`startWorker(): no precache list`](../troubleshooting.md#startworker-no-precache-list-)
 instead of a `ReferenceError`.
+
+### Push notifications
+
+Opt in with `push: true` and the worker shows pushed notices and opens them on
+click. An app without it is unchanged: no `push` or `notificationclick`
+listener is added.
+
+```ts
+startWorker({
+	contract: workerContract,
+	push: { fallbackTitle: 'My app', icon: '/icons/192.png' },
+});
+```
+
+- **`push` event.** `handlePush` reads the JSON payload
+  `{ title, body?, url?, tag? }` and calls `showNotification`. With no payload,
+  or one that is not JSON or has no `title`, it shows `fallbackTitle`
+  (`'Notification'` by default), so a push is never silent. `icon` and
+  `badge` apply to every notice.
+- **`notificationclick` event.** `handleNotificationClick` closes the notice,
+  then focuses an open window of the app (navigating it to `url` when it can)
+  or opens `url`. Only a same-origin `url` is used: a cross-origin or
+  malformed one is refused and the app's own origin is focused or opened
+  instead.
+
+`handlePush(event, options?)` and `handleNotificationClick(event)` are also
+exported from `/pwa/worker`, for a worker of your own that registers its
+listeners itself. The subscription (VAPID key, `pushManager.subscribe`) stays
+the page's job.
 
 ## What the worker caches
 

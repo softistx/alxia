@@ -154,4 +154,17 @@ describe('startWorker', () => {
 		message?.({ data: { type: 'SKIP_WAITING' }, waitUntil() {} });
 		expect(skipWaiting).toHaveBeenCalledTimes(1);
 	});
+
+	test('push is opt-in: no listener without it, both with it', () => {
+		startWorker({ contract, precache });
+		expect([...listeners.keys()].sort()).toEqual(['activate', 'message']);
+		listeners.clear();
+		startWorker({ contract, precache, push: true });
+		expect([...listeners.keys()].sort()).toEqual([
+			'activate',
+			'message',
+			'notificationclick',
+			'push',
+		]);
+	});
 });

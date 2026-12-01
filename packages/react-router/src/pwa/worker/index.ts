@@ -7,4 +7,11 @@
 
 export { injectedPrecache } from './injected';
 export type { ExpirationOptions, WorkerOptions } from './plan';
+export type {
+	NotificationClickEventLike,
+	PushEventLike,
+	PushOptions,
+	PushPayload,
+} from './push';
+export { handleNotificationClick, handlePush } from './push';
 export { startWorker } from './start-worker';
