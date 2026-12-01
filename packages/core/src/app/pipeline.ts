@@ -30,6 +30,9 @@ export async function serve(
 		url: new URL(request.url),
 		server,
 		ip: undefined,
+		// Bound to the request Bun handed over: `server.timeout` ignores a
+		// copy, such as the one a `bodyLimit` makes.
+		timeout: (seconds: number) => server?.timeout(request, seconds),
 		route: undefined,
 		error: undefined,
 		[SERVED]: runtime.served,

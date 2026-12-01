@@ -137,9 +137,9 @@ const app = alxia()
 		server?.publish('news', JSON.stringify({ said: await request.text() }));
 		return reply(202);
 	})
-	.get('/export', ({ server, request, reply }) => {
+	.get('/export', ({ timeout, reply }) => {
 		// A long request: 120 seconds of idle time rather than Bun's default.
-		server?.timeout(request, 120);
+		timeout(120);
 		return reply(200, 'a long export');
 	});
 ```
@@ -148,8 +148,14 @@ const app = alxia()
   to `topic` ([WebSockets](websockets.md)), from a route, an action, a job.
   It is Bun's own: it sends the bytes as given, which a socket route's
   `send` schema does not check, unlike `socket.publish`.
-- **`server.timeout(request, seconds)`** gives one request more idle time
-  than the server's `idleTimeout`, or `0` for none.
+- **`ctx.timeout(seconds)`** gives the request being served more idle time
+  than the server's `idleTimeout`, or `0` for none. Prefer it to Bun's
+  `server.timeout(request, seconds)`: Bun honours that call only on the
+  `Request` it handed to the server, and under a `bodyLimit` (and so on
+  `/graphql`) `ctx.request` is a copy, where the call silently does
+  nothing. `ctx.timeout` is bound to the original request, and does nothing
+  when no server took the request (`app.request`). A GraphQL resolver reads
+  it on its context ([the typed context](../../../graphql/docs/guide/context.md#extending-an-operations-idle-time)).
 - **`server.requestIP(request)`** is the connection's address. Read
   `ctx.ip` instead: it is the same address, one text per address, and
   behind a `proxy` the client's rather than the proxy's
