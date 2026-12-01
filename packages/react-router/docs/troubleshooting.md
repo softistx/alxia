@@ -2301,19 +2301,17 @@ stepUpSteps({
 `bun add @softistx/alxia-react-router` (or any `@softistx` package) fails
 with a 401, or with `404 Not Found`, although the package exists.
 
-**Why:** the `@softistx` scope is restricted on npmjs: it is read with a
-token, and a request without one is answered as if the package did not exist.
+**Why:** the `@softistx` packages are public on npmjs, so a 401 or 404 comes
+from the registry your install actually talks to: a mirror or proxy that does
+not carry the scope, or an old `[install.scopes]` entry in a `bunfig.toml` or
+`~/.bunfig.toml` pointing at another registry.
 
-**Fix:** give Bun the token in `bunfig.toml`, from an environment variable
-(here `NPM_TOKEN`, any name works) rather than the file:
+**Fix:** remove the stale scope entry, or point the scope at npmjs:
 
 ```toml
 [install.scopes]
-"@softistx" = { url = "https://registry.npmjs.org", token = "$NPM_TOKEN" }
+"@softistx" = { url = "https://registry.npmjs.org" }
 ```
-
-Export the variable before `bun install`; an unset one is simply omitted, so
-the install fails again with the same error.
 
 ### `docs/flows/…: <what is wrong with the front-matter>`
 

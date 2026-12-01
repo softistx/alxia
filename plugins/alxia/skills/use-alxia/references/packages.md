@@ -35,7 +35,7 @@ HTTP response caching for alxia: TTL, stale-while-revalidate, one load for concu
 
 ## @softistx/alxia-clavix
 
-Verify the access tokens Clavix issues in an alxia API: a multi-tenant issuer allow-list on the RFC 9068 profile of @softistx/alxia-jwt
+Verify the access tokens an OpenID Connect identity provider issues in an alxia API: a multi-tenant issuer allow-list on the RFC 9068 profile of @softistx/alxia-jwt
 
 - Entry points: `@softistx/alxia-clavix`
 - Peers: `@softistx/alxia` `^`, `@softistx/alxia-jwt` `^`, `typescript` `^6.0.3 || ^7.0.0`

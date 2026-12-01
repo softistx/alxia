@@ -38,17 +38,9 @@ own app, and make four changes.
 bun add @softistx/alxia @softistx/alxia-react-router
 ```
 
-The `@softistx` scope is restricted on npmjs and is read with a token. Point
-Bun at it in `bunfig.toml`, with the token in an environment variable (here
-`NPM_TOKEN`):
-
-```toml
-[install.scopes]
-"@softistx" = { url = "https://registry.npmjs.org", token = "$NPM_TOKEN" }
-```
-
-A 401 or 404 on install means the token is missing
-([troubleshooting](docs/troubleshooting.md#get-httpsregistrynpmjsorgsoftistx---401-or-404-on-a-softistx-package)).
+The `@softistx` packages are public on npmjs: no token or scope entry is needed.
+A 401 or 404 on install usually means a registry mirror or a stale scope entry
+in your `bunfig.toml` ([troubleshooting](docs/troubleshooting.md#get-httpsregistrynpmjsorgsoftistx---401-or-404-on-a-softistx-package)).
 
 **2. Add the plugin** to `vite.config.ts`. It can go anywhere in `plugins`:
 

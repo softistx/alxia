@@ -113,13 +113,13 @@ export async function isPublished(
 		`${REGISTRY}/${name.replace('/', '%2F')}/${version}`,
 		{ headers: npmHeaders() },
 	);
-	// The packages are restricted: npm answers 404 for a version never published.
+	// npm answers 404 for a version never published.
 	if (res.status === 404) return false;
 	if (!res.ok) throw new Error(`${name}: npm answered ${res.status}`);
 	return true;
 }
 
-/** In CI an empty NPM_TOKEN would read every restricted package as 404. */
+/** In CI an empty NPM_TOKEN would make the publish check unreliable. */
 export function requireTokenInCi(
 	env: Record<string, string | undefined> = process.env,
 ): void {
