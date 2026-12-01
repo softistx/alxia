@@ -2,6 +2,13 @@
 
 > Released as `@alxia/rate-limit` up to 0.6.7; `@softistx/alxia-rate-limit` from 0.7.0.
 
+## 0.7.1
+
+### Patch Changes
+
+- Updated dependencies [[`c00b48d`](https://github.com/softistx/alxia/commit/c00b48deec926c30cffc8faf94f604c2843c131e)]:
+  - @softistx/alxia@0.29.0
+
 ## 0.7.0
 
 ### Minor Changes

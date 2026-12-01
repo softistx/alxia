@@ -2,6 +2,13 @@
 
 > Released as `@alxia/context-storage` up to 0.3.22; `@softistx/alxia-context-storage` from 0.4.0.
 
+## 0.4.1
+
+### Patch Changes
+
+- Updated dependencies [[`c00b48d`](https://github.com/softistx/alxia/commit/c00b48deec926c30cffc8faf94f604c2843c131e)]:
+  - @softistx/alxia@0.29.0
+
 ## 0.4.0
 
 ### Minor Changes

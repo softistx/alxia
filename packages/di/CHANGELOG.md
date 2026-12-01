@@ -2,6 +2,13 @@
 
 > Released as `@alxia/di` up to 0.2.10; `@softistx/alxia-di` from 0.3.0.
 
+## 0.3.1
+
+### Patch Changes
+
+- Updated dependencies [[`c00b48d`](https://github.com/softistx/alxia/commit/c00b48deec926c30cffc8faf94f604c2843c131e)]:
+  - @softistx/alxia@0.29.0
+
 ## 0.3.0
 
 ### Minor Changes
