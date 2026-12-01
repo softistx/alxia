@@ -283,7 +283,7 @@ app.listen({ port: 3000, idleTimeout: 30 }); // seconds, longer than the 12 s pi
 ```
 
 Calling `server.timeout(request, 0)` from a resolver does not lift it for the
-stream. Behind a proxy or load balancer, its own read timeout must be longer
+stream (`context.timeout(0)` is not verified for streams either: keep `idleTimeout`). Behind a proxy or load balancer, its own read timeout must be longer
 than 12 seconds too. See
 [the troubleshooting entry](../troubleshooting.md#an-idle-subscription-over-sse-is-reset-after-about-10-seconds).
 

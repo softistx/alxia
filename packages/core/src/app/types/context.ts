@@ -13,7 +13,7 @@ export interface RequestContext {
 	 * the one a server of your own passes as `app.fetch(request, server)`.
 	 * `undefined` when no server took the request — `app.request(…)`, or
 	 * `app.fetch(request)` alone, as in a test. `publish(topic, data)` reaches
-	 * the app's socket subscribers, `timeout(request, seconds)` gives a long
+	 * the app's socket subscribers, `ctx.timeout(seconds)` gives a long
 	 * request more time; for the client's address read `ip`, which honours
 	 * `proxy`, rather than `requestIP(request)`.
 	 */
