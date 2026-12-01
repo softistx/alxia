@@ -32,7 +32,7 @@ globals only inside its functions, never at load.
 | subpath | for | needs |
 | --- | --- | --- |
 | `/pwa` | every runtime: the contract, `cachingFor`, `isStorable`, `registerServiceWorker`, `createUpdateNotice`, `manifestHref`, `webAppManifest`, `clearAppCaches`, the precache parts and `SERVICE_WORKER_URL` | nothing: it imports nothing |
-| `/pwa/react` | the page's hooks: `useServiceWorker`, `useUpdateNotice`, `useOnline` | `react` (`^19`), an optional peer. Keep it out of the worker, which would bundle React |
+| `/pwa/react` | the page's hooks: `useServiceWorker`, `useUpdateNotice`, `useOnline`, `usePushSubscription`, `usePushStatus` | `react` (`^19`), an optional peer. Keep it out of the worker, which would bundle React |
 | `/pwa/server` | the server file alone: `noCache` and `revalidated` | `@softistx/alxia`, a peer the package already has |
 | `/pwa/worker` | the service worker bundle alone: `startWorker`, `injectedPrecache` | the six `workbox-*` packages (`core`, `expiration`, `navigation-preload`, `precaching`, `routing`, `strategies`), optional peers (`^7`) |
 | `/pwa/build` | a build pipeline of your own: `buildWorker` | Bun; Node's built-ins are its only imports, and it reads `Bun` only inside the function. The Workbox peers must be installed to bundle the worker |
@@ -160,7 +160,50 @@ startWorker({
 `handlePush(event, options?)` and `handleNotificationClick(event)` are also
 exported from `/pwa/worker`, for a worker of your own that registers its
 listeners itself. The subscription (VAPID key, `pushManager.subscribe`) stays
-the page's job.
+the page's job: `usePushSubscription()` from `/pwa/react` does it
+([Subscribing from the page](#subscribing-from-the-page)).
+
+#### Subscribing from the page
+
+```tsx
+// file: app/push-button.tsx
+import { usePushSubscription } from '@softistx/alxia-react-router/pwa/react';
+
+export function PushButton({ vapidPublicKey }: { vapidPublicKey: string }) {
+	const push = usePushSubscription();
+	if (push.status === 'unsupported') return null;
+	if (push.status === 'install-required') return <p>Add the app to your home screen to get notices.</p>;
+	if (push.status === 'denied') return <p>Notices are blocked in your browser settings.</p>;
+	if (push.status === 'granted') {
+		return <button type="button" onClick={() => push.unsubscribe().then(sendEndpointToServer)}>Turn off</button>;
+	}
+	return (
+		<button type="button" disabled={push.status === 'asking'} onClick={() => push.subscribe(vapidPublicKey).then((json) => json && sendToServer(json))}>
+			Turn on
+		</button>
+	);
+}
+```
+
+- **`status`** is `available | asking | granted | denied | install-required | unsupported`.
+  `granted` means permission is granted **and** this browser holds a
+  subscription; permission with no subscription is `available`. `asking` is
+  while `subscribe()` runs. `install-required` is iOS outside an installed
+  app (no `display-mode: standalone`, no `PushManager`). On the server and
+  while hydrating it is `unsupported`; the browser is read in an effect, so no
+  `window` access happens during render. `usePushStatus()` returns just the
+  status, for a presentational opt-in card's `status` prop; `derivePushStatus(facts)`
+  is the pure rule.
+- **Never prompts on mount.** `subscribe(vapidPublicKey)` calls
+  `Notification.requestPermission()` only inside the call, so call it from a
+  click. If permission is not granted it resolves `null`. Otherwise it calls
+  `pushManager.subscribe({ userVisibleOnly: true, applicationServerKey })`
+  (the base64url key decoded to bytes) and resolves with the
+  subscription's `toJSON()` for the app to send to its server.
+- **`unsubscribe()`** unsubscribes and resolves with the endpoint (to tell the
+  server), or `null` when there was none.
+- The state also has `supported`, `permission` (`default | granted | denied`),
+  `installedPwa` and `subscription` (`toJSON()` or `null`).
 
 ## What the worker caches
 
@@ -494,6 +537,8 @@ export function UpdateBanner() {
   `undefined` on the server and while hydrating.
 - **`useOnline()`** is `navigator.onLine`, `true` on the server and while
   hydrating, so the first client render matches the server's.
+- **`usePushSubscription()`** and **`usePushStatus()`** are described under
+  [Push notifications](#push-notifications).
 - **`updateNotice`** is the page's one store. It is made in this subpath, not in
   `/pwa`, so the model a worker bundle imports does nothing at load. Both
   hooks use it unless given another `notice`; pass the same store to both
