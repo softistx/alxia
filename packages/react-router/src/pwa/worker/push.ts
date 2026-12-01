@@ -96,9 +96,10 @@ export function sameOriginUrl(
 }
 
 /**
- * Closes the notification, then focuses an open same-origin window (navigating
- * it to the notice's `url` when it can, else opening `url`) or opens `url`. A cross-origin
- * `url` is refused: the app's own page is focused or opened instead.
+ * Closes the notification, then focuses an open same-origin window
+ * (navigating it to the notice's `url` when it can, else opening `url`) or
+ * opens `url`. A cross-origin `url` is refused: the app's own page is focused
+ * or opened instead.
  */
 export function handleNotificationClick(
 	event: NotificationClickEventLike,

@@ -99,6 +99,40 @@ It uses no worker global, so it compiles under the app's DOM `tsconfig`. Add
 the six `workbox-*` packages it bundles as development dependencies
 ([the install command](../../README.md#installable-and-offline-pwa)).
 
+| option | default | |
+| --- | --- | --- |
+| `contract` | required | the app's `WorkerContract`: cache names, offline page, the worker's URL |
+| `caching` | none | `never`, `immutable`, `manifestPath` and `serviceWorkerUrl`, as `cachingFor` takes them |
+| `assets` | `{ maxEntries: 200 }` | how many hashed bundles the cache keeps (`maxEntries`, `maxAgeSeconds`) |
+| `static` | `{ maxEntries: 100, maxAgeSeconds: 2592000 }` | the same for the other static files (30 days) |
+| `navigationPreload` | `true` | the browser starts a page load's request alongside the worker |
+| `precache` | the list the build wrote in | `[{ url, revision }]`; a worker with neither throws at once |
+| `push` | off | `true` or `{ fallbackTitle, icon, badge }`: show pushed notices and open them on click ([Push notifications](#push-notifications)) |
+
+What each answer of `cachingFor` becomes:
+
+| answer | Workbox | stores |
+| --- | --- | --- |
+| `navigation` | `NetworkOnly`; the precached offline page answers when the network fails (not for an HTTP error), if the contract's `offlineUrl` is in the precache list | nothing |
+| `immutable` | `CacheFirst` on `cacheNames.assets`, with `ExpirationPlugin` | what `isStorable` accepts |
+| `static` | `StaleWhileRevalidate` on `cacheNames.static`, with `ExpirationPlugin` | what `isStorable` accepts |
+| `none` | no route: the browser | nothing |
+
+Around them: the precache route is registered first, with exact URLs only
+(`cleanURLs: false`, no directory index), so a page load still goes to the
+network; `clientsClaim()` makes a first install control the open pages at
+once; an update waits until the page posts `SKIP_WAITING`; and on `activate`
+the caches the contract no longer owns (`obsoleteCaches`) are deleted.
+
+`injectedPrecache()` (from `/pwa/worker`) returns the list the build wrote in, or `undefined`: an app can filter it and pass the result as `precache`.
+
+The precache list is the `precache` option, or else
+`globalThis.__ALXIA_PRECACHE__`, which the build writes into the bundle (a
+worker bundled some other way passes `precache`, or defines that global in its
+own bundle). Read without the build it is `undefined`, so the
+worker's error is [`startWorker(): no precache list`](../troubleshooting.md#startworker-no-precache-list-)
+instead of a `ReferenceError`.
+
 ### Push notifications
 
 Opt in with `push: true` and the worker shows pushed notices and opens them on
@@ -127,39 +161,6 @@ startWorker({
 exported from `/pwa/worker`, for a worker of your own that registers its
 listeners itself. The subscription (VAPID key, `pushManager.subscribe`) stays
 the page's job.
-
-| option | default | |
-| --- | --- | --- |
-| `contract` | required | the app's `WorkerContract`: cache names, offline page, the worker's URL |
-| `caching` | none | `never`, `immutable`, `manifestPath` and `serviceWorkerUrl`, as `cachingFor` takes them |
-| `assets` | `{ maxEntries: 200 }` | how many hashed bundles the cache keeps (`maxEntries`, `maxAgeSeconds`) |
-| `static` | `{ maxEntries: 100, maxAgeSeconds: 2592000 }` | the same for the other static files (30 days) |
-| `navigationPreload` | `true` | the browser starts a page load's request alongside the worker |
-| `precache` | the list the build wrote in | `[{ url, revision }]`; a worker with neither throws at once |
-
-What each answer of `cachingFor` becomes:
-
-| answer | Workbox | stores |
-| --- | --- | --- |
-| `navigation` | `NetworkOnly`; the precached offline page answers when the network fails (not for an HTTP error), if the contract's `offlineUrl` is in the precache list | nothing |
-| `immutable` | `CacheFirst` on `cacheNames.assets`, with `ExpirationPlugin` | what `isStorable` accepts |
-| `static` | `StaleWhileRevalidate` on `cacheNames.static`, with `ExpirationPlugin` | what `isStorable` accepts |
-| `none` | no route: the browser | nothing |
-
-Around them: the precache route is registered first, with exact URLs only
-(`cleanURLs: false`, no directory index), so a page load still goes to the
-network; `clientsClaim()` makes a first install control the open pages at
-once; an update waits until the page posts `SKIP_WAITING`; and on `activate`
-the caches the contract no longer owns (`obsoleteCaches`) are deleted.
-
-`injectedPrecache()` (from `/pwa/worker`) returns the list the build wrote in, or `undefined`: an app can filter it and pass the result as `precache`.
-
-The precache list is the `precache` option, or else
-`globalThis.__ALXIA_PRECACHE__`, which the build writes into the bundle (a
-worker bundled some other way passes `precache`, or defines that global in its
-own bundle). Read without the build it is `undefined`, so the
-worker's error is [`startWorker(): no precache list`](../troubleshooting.md#startworker-no-precache-list-)
-instead of a `ReferenceError`.
 
 ## What the worker caches
 
