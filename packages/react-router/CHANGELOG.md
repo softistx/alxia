@@ -2,6 +2,20 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.89.0
+
+### Minor Changes
+
+- [#1003](https://github.com/softistx/alxia/pull/1003) [`bb955c8`](https://github.com/softistx/alxia/commit/bb955c8b5426dc53cca7ad1a56245690861091ce) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Adds `usePushSubscription()` and `usePushStatus()` to `/pwa/react`: the page's side of Web Push. `status` is `available | asking | granted | denied | install-required | unsupported`; `subscribe(vapidPublicKey)` asks for permission only inside the call and returns the subscription's `toJSON()`, `unsubscribe()` returns the endpoint, and nothing prompts on mount or touches `window` while rendering.
+  
+  Every hook on the page reads one shared state, re-read when the permission changes or the page becomes visible. `subscribe` checks that a service worker is registered before it prompts, shares an in-flight call, and replaces a subscription made with another VAPID key (the old endpoint is in `replaced`); on a browser without Web Push both calls resolve `null`.
+
+- [#1002](https://github.com/softistx/alxia/pull/1002) [`5bf5a1e`](https://github.com/softistx/alxia/commit/5bf5a1e0622d819bef13dd2e8ccbca3e04d0445a) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Adds `handlePush` and `handleNotificationClick` to `/pwa/worker`, and `startWorker({ push: true })` (or `push: { fallbackTitle, icon, badge }`) to register them. A push shows its `{ title, body?, url?, tag? }` payload, or a generic title when there is none; a click focuses or opens a same-origin `url` and refuses a cross-origin one. Off by default: a worker without `push` is unchanged.
+
+### Patch Changes
+
+- [#998](https://github.com/softistx/alxia/pull/998) [`de7a23b`](https://github.com/softistx/alxia/commit/de7a23b7c1cfdcd2962bccaf40ca77effe4af849) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Splits the `/oidc` client into a context resolved once and one module per concern (refresh, user, callback, logout). No change to its behaviour or its exports.
+
 ## 0.88.0
 
 ### Minor Changes
