@@ -53,7 +53,7 @@ This recipe reads it, rule by rule, so you can write your own.
 FROM oven/bun:1 AS build
 WORKDIR /app
 COPY package.json bun.lock* bunfig.toml* ./
-# The token of a private @softistx registry comes from the BuildKit secret
+# The token of a private registry comes from the BuildKit secret
 # npm_token, written to ~/.bunfig.toml for this install alone and removed in
 # the same RUN: it is in no layer. Without the secret, the install is anonymous.
 RUN --mount=type=secret,id=npm_token \

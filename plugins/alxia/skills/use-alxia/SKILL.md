@@ -3,7 +3,7 @@ name: use-alxia
 description: >-
   Build an HTTP API on @softistx/alxia and its sibling packages: pick the package
   by need (validation and OpenAPI spec first, GraphQL, React Router, CORS,
-  secure headers, compression, rate limiting, caching, JWT and Clavix tokens,
+  secure headers, compression, rate limiting, caching, JWT and OpenID Connect access tokens,
   janus sessions, i18n, telemetry, media, proxy, DI, modules, tenancy, events),
   install the right peers, and respect the contract (a typed context, order is
   meaning, the spec is the source, one copy of @softistx/alxia). This is the index:
@@ -58,7 +58,7 @@ Start with `@softistx/alxia`; every other package peers it.
 | HTTP response caching | `@softistx/alxia-cache` (Redis: `@softistx/alxia-redis`) |
 | Redis in the context: idempotent routes, caches, locks | `@softistx/alxia-redis` |
 | JWT, JWKS of an identity provider, a typed bearer guard (an extra scheme, such as DPoP, plugs in with `bearer({ extension })`) | `@softistx/alxia-jwt` |
-| Access tokens issued by Clavix, multi-tenant issuers, DPoP-bound tokens (replay store: `@softistx/alxia-redis`) | `@softistx/alxia-clavix` |
+| Access tokens issued by an OpenID Connect identity provider, multi-tenant issuers, DPoP-bound tokens (replay store: `@softistx/alxia-redis`) | `@softistx/alxia-clavix` |
 | Identities and sessions on `@softistx/janus` | `@softistx/alxia-janus` |
 | Permissions, roles and guards | `@softistx/alxia-access` |
 | The request's language, translations | `@softistx/alxia-language`, `@softistx/alxia-i18n` |
@@ -77,7 +77,7 @@ Start with `@softistx/alxia`; every other package peers it.
 The peers each package adds, with their versions, are in
 `references/packages.md` and in each README. The packages need `typescript`
 6 or 7. Every `@softistx/*` peer (janus, mongo, redis, image, i18n, di, telemetry, s3…)
-is restricted on npmjs (npm Teams): `@softistx/*` and `@softistx/alxia*` install from npm with no scope entry, with an org member's read-only npm token (`NPM_SOFTISTX_READ_TOKEN`).
+is public on npmjs: `@softistx/*` and `@softistx/alxia*` install from npm with no scope entry and no token.
 
 ## 2. The wiring path
 

@@ -244,7 +244,7 @@ BuildKit secret `npm_token`, so it never lands in a layer:
 FROM oven/bun:1 AS build
 WORKDIR /app
 COPY package.json bun.lock* bunfig.toml* ./
-# The token of a private @softistx registry comes from the BuildKit secret
+# The token of a private registry comes from the BuildKit secret
 # npm_token, written to ~/.bunfig.toml for this install alone and removed in
 # the same RUN: it is in no layer. Without the secret, the install is anonymous.
 RUN --mount=type=secret,id=npm_token \
@@ -266,7 +266,7 @@ CMD ["bun", "--no-install", "dist/index.js"]
 
 ```sh
 docker build -t my-app .
-# a private @softistx registry: pass its read token as the npm_token secret
+# a private registry: pass its read token as the npm_token secret
 docker build --secret id=npm_token,env=NPM_TOKEN -t my-app .
 docker run --rm -p 3000:3000 my-app
 ```

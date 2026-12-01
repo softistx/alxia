@@ -86,8 +86,8 @@ export async function installAsConsumer(
 		`${JSON.stringify(probe, null, 2)}\n`,
 	);
 	// The probe sits outside the repository, so it does not see its bunfig.toml.
-	// Without that file, the restricted @softistx scope is read anonymously and
-	// its packages 404. A laptop hides this through ~/.bunfig.toml, but CI does not.
+	// Without that file, the install would not use the repository's registry
+	// settings. A laptop hides this through ~/.bunfig.toml, but CI does not.
 	await Bun.write(join(workdir, 'bunfig.toml'), Bun.file(REPO_BUNFIG));
 
 	console.log('Installing them as a consumer would…');

@@ -1,7 +1,7 @@
 {
 	"name": "@softistx/alxia-clavix",
 	"version": "0.3.1",
-	"description": "Verify the access tokens Clavix issues in an alxia API: a multi-tenant issuer allow-list on the RFC 9068 profile of @softistx/alxia-jwt",
+	"description": "Verify the access tokens an OpenID Connect identity provider issues in an alxia API: a multi-tenant issuer allow-list on the RFC 9068 profile of @softistx/alxia-jwt",
 	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -28,7 +28,7 @@
 	},
 	"publishConfig": {
 		"registry": "https://registry.npmjs.org",
-		"access": "restricted"
+		"access": "public"
 	},
 	"scripts": {
 		"build": "bun run ../../build.ts",
