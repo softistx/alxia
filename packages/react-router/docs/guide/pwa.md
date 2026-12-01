@@ -95,6 +95,10 @@ startWorker({
 });
 ```
 
+It uses no worker global, so it compiles under the app's DOM `tsconfig`. Add
+the six `workbox-*` packages it bundles as development dependencies
+([the install command](../../README.md#installable-and-offline-pwa)).
+
 ### Push notifications
 
 Opt in with `push: true` and the worker shows pushed notices and opens them on
@@ -123,10 +127,6 @@ startWorker({
 exported from `/pwa/worker`, for a worker of your own that registers its
 listeners itself. The subscription (VAPID key, `pushManager.subscribe`) stays
 the page's job.
-
-It uses no worker global, so it compiles under the app's DOM `tsconfig`. Add
-the six `workbox-*` packages it bundles as development dependencies
-([the install command](../../README.md#installable-and-offline-pwa)).
 
 | option | default | |
 | --- | --- | --- |

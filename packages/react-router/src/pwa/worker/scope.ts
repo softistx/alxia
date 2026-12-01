@@ -1,3 +1,5 @@
+import type { NotificationClickEventLike, PushEventLike } from './push';
+
 /**
  * The part of the service worker's global scope that `startWorker` reads,
  * declared here so no WebWorker-only type reaches the package's declarations
@@ -32,9 +34,19 @@ export interface WorkerScope {
 		openWindow(url: string): Promise<unknown>;
 	};
 	addEventListener(
-		type: 'activate' | 'message' | 'push' | 'notificationclick',
-		// biome-ignore lint/suspicious/noExplicitAny: one listener shape serves the four event kinds; each caller narrows it.
-		listener: (event: any) => void,
+		type: 'activate' | 'message',
+		listener: (event: {
+			data?: unknown;
+			waitUntil(promise: Promise<unknown>): void;
+		}) => void,
+	): void;
+	addEventListener(
+		type: 'push',
+		listener: (event: PushEventLike) => void,
+	): void;
+	addEventListener(
+		type: 'notificationclick',
+		listener: (event: NotificationClickEventLike) => void,
 	): void;
 }
 

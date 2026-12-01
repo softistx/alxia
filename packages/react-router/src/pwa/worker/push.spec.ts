@@ -6,7 +6,7 @@ const shown: Array<[string, Record<string, unknown> | undefined]> = [];
 const opened: string[] = [];
 const navigated: string[] = [];
 const focused: string[] = [];
-let windows: Array<{ url: string; navigate?: boolean }> = [];
+let windows: Array<{ url: string; navigate?: boolean | 'reject' }> = [];
 
 beforeEach(() => {
 	shown.length = opened.length = navigated.length = focused.length = 0;
@@ -24,7 +24,10 @@ beforeEach(() => {
 					url: w.url,
 					focus: async () => focused.push(w.url),
 					...(w.navigate && {
-						navigate: async (u: string) => navigated.push(u),
+						navigate: async (u: string) => {
+							if (w.navigate === 'reject') throw new TypeError('uncontrolled');
+							navigated.push(u);
+						},
 					}),
 				})),
 			openWindow: async (u: string) => opened.push(u),
@@ -118,6 +121,20 @@ describe('handleNotificationClick', () => {
 		expect(navigated).toEqual([`${ORIGIN}/inbox`]);
 		expect(focused).toEqual([`${ORIGIN}/home`]);
 		expect(opened).toEqual([]);
+	});
+
+	test('a navigate that rejects still focuses and opens the url', async () => {
+		windows = [{ url: `${ORIGIN}/home`, navigate: 'reject' }];
+		await click({ url: '/inbox' }).done();
+		expect(focused).toEqual([`${ORIGIN}/home`]);
+		expect(opened).toEqual([`${ORIGIN}/inbox`]);
+	});
+
+	test('a window without navigate focuses and opens the url', async () => {
+		windows = [{ url: `${ORIGIN}/home` }];
+		await click({ url: '/inbox' }).done();
+		expect(focused).toEqual([`${ORIGIN}/home`]);
+		expect(opened).toEqual([`${ORIGIN}/inbox`]);
 	});
 
 	test('focuses an open window without a url', async () => {

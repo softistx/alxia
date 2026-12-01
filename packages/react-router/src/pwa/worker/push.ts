@@ -97,7 +97,7 @@ export function sameOriginUrl(
 
 /**
  * Closes the notification, then focuses an open same-origin window (navigating
- * it to the notice's `url` when it has one) or opens `url`. A cross-origin
+ * it to the notice's `url` when it can, else opening `url`) or opens `url`. A cross-origin
  * `url` is refused: the app's own page is focused or opened instead.
  */
 export function handleNotificationClick(
@@ -121,12 +121,25 @@ export function handleNotificationClick(
 					return false;
 				}
 			});
-			if (open) {
-				if (target && open.navigate) await open.navigate(target);
-				await open.focus();
+			if (!open) {
+				await scope.clients.openWindow(target ?? origin);
 				return;
 			}
-			await scope.clients.openWindow(target ?? origin);
+			let navigated = !target;
+			if (target && open.navigate) {
+				try {
+					await open.navigate(target);
+					navigated = true;
+				} catch {
+					// An uncontrolled window refuses navigate(): open the url instead.
+				}
+			}
+			try {
+				await open.focus();
+			} catch {
+				// Focus is best effort.
+			}
+			if (!navigated && target) await scope.clients.openWindow(target);
 		})(),
 	);
 }
