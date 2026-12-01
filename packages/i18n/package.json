@@ -1,6 +1,6 @@
 {
 	"name": "@softistx/alxia-i18n",
-	"version": "0.7.1",
+	"version": "0.7.2",
 	"description": "Translations for alxia on @softistx/i18n: t() bound to the request's language, keys typed by your catalogue, ICU messages",
 	"license": "MIT",
 	"type": "module",
