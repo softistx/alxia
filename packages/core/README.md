@@ -744,6 +744,7 @@ What every middleware and handler reads, whatever adds to it:
 | --- | --- |
 | `request`, `url` | the request, and its URL as it arrived (`originalUrl(ctx)` behind a proxy) |
 | `server` | the `Bun.Server` serving it: `listen`'s, or the one given to `app.fetch(request, server)`; `undefined` under `app.request` or `app.fetch(request)` alone. `publish(topic, data)` to the app's sockets, `timeout(request, seconds)` for a long request ([Serving](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/serving.md#the-server-ctxserver)) |
+| `timeout(seconds)` | gives this request `seconds` of idle time (`0` for none) instead of the server's `idleTimeout`; unlike `server.timeout(request, seconds)` it also works under a `bodyLimit`, where `ctx.request` is a copy ([Serving](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/serving.md#the-server-ctxserver)) |
 | `ip` | the client's address, as `ip` or `proxy` read it; prefer it to `server.requestIP(request)` |
 | `route`, `pathParams` | the route's declared path, `undefined` where no route matched, and the path's parameters as strings |
 | `params`, `query`, `headers`, `cookies`, `body` | the request's parts, as a `validate` gave them back or as they arrived ([Requests](#requests)) |

@@ -13,11 +13,19 @@ export interface RequestContext {
 	 * the one a server of your own passes as `app.fetch(request, server)`.
 	 * `undefined` when no server took the request — `app.request(…)`, or
 	 * `app.fetch(request)` alone, as in a test. `publish(topic, data)` reaches
-	 * the app's socket subscribers, `timeout(request, seconds)` gives a long
+	 * the app's socket subscribers, `ctx.timeout(seconds)` gives a long
 	 * request more time; for the client's address read `ip`, which honours
 	 * `proxy`, rather than `requestIP(request)`.
 	 */
 	readonly server: Bun.Server<unknown> | undefined;
+	/**
+	 * Gives this request `seconds` of idle time before the server closes its
+	 * connection (`0` for none), instead of the server's `idleTimeout`. Use it
+	 * rather than `server.timeout(request, seconds)`: Bun honours that call
+	 * only on the request it handed over, and `ctx.request` is a copy under a
+	 * `bodyLimit`. A no-op when no server took the request (`app.request`).
+	 */
+	readonly timeout: (seconds: number) => void;
 	/** The client's address, as the app's `ip` option reads it. */
 	readonly ip: string | undefined;
 	/**

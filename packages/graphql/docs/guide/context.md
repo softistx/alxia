@@ -87,6 +87,28 @@ const locale = (_: unknown, __: unknown, { request }: GraphQLContext<typeof base
 	request.headers.get('accept-language') ?? 'en';
 ```
 
+## Extending an operation's idle time
+
+`/graphql` sits behind a `bodyLimit`, so `request` in a resolver's context is a
+copy, and Bun's `server.timeout(request, seconds)` does nothing on a copy.
+`timeout(seconds)` is the route's [`ctx.timeout`](../../../core/docs/guide/serving.md#the-server-ctxserver),
+bound to the request Bun handed to the server: an operation that waits long on
+a model server asks for the time it needs, without raising the server's
+`idleTimeout` for every connection.
+
+```ts
+const transcribe = async (
+	_: unknown,
+	args: { audio: string },
+	{ timeout }: GraphQLContext<typeof base>,
+) => {
+	timeout(150); // seconds of idle time for this request; 0 for none
+	return await speechToText(args.audio);
+};
+```
+
+It does nothing when no server took the request (`app.request` in a spec).
+
 ## Setting a header or a cookie
 
 `set` is the route's: what a resolver sets on it is on the response, beside
