@@ -167,7 +167,11 @@ the page's job: `usePushSubscription()` from `/pwa/react` does it
 
 ```tsx
 // file: app/push-button.tsx
-import { usePushSubscription } from '@softistx/alxia-react-router/pwa/react';
+import { type PushSubscriptionJson, usePushSubscription } from '@softistx/alxia-react-router/pwa/react';
+
+// Your own calls to the server (the subscribePush / unsubscribePush mutations).
+declare function sendToServer(subscription: PushSubscriptionJson): Promise<void>;
+declare function sendEndpointToServer(endpoint: string | null): Promise<void>;
 
 export function PushButton({ vapidPublicKey }: { vapidPublicKey: string }) {
 	const push = usePushSubscription();
@@ -204,8 +208,9 @@ export function PushButton({ vapidPublicKey }: { vapidPublicKey: string }) {
   `Notification.requestPermission()` only inside the call, so call it from a
   click. A second call while one runs returns the same promise. It first checks
   that a service worker is registered (before the prompt, so the user is never
-  asked for nothing) and rejects with "register the service worker first"
-  otherwise. If permission is not granted it resolves `null`. Otherwise it calls
+  asked for nothing) and rejects otherwise with
+  `usePushSubscription: no service worker is registered; register the service worker first`
+  ([troubleshooting](../troubleshooting.md#usepushsubscription-no-service-worker-is-registered-register-the-service-worker-first)). If permission is not granted it resolves `null`. Otherwise it calls
   `pushManager.subscribe({ userVisibleOnly: true, applicationServerKey })`
   (the base64url key decoded to bytes) and resolves with the
   subscription's `toJSON()` for the app to send to its server. On a browser
@@ -219,6 +224,11 @@ export function PushButton({ vapidPublicKey }: { vapidPublicKey: string }) {
   server), or `null` when there was none.
 - The state also has `supported`, `permission` (`default | granted | denied`),
   `installedPwa`, `subscription` (`toJSON()` or `null`) and `replaced`.
+- **Types and helpers.** `PushSubscriptionState` is the hook's return type,
+  `PushSubscriptionJson` the shape `subscribe()` resolves, `PushFacts` and
+  `PushPermission` what `derivePushStatus(facts)` reads, and
+  `urlBase64ToBytes(key)` decodes a base64url VAPID key to the bytes
+  `applicationServerKey` takes.
 
 ## What the worker caches
 
