@@ -1,9 +1,9 @@
 /**
  * The headers for a request to registry.npmjs.org. The packages are
- * public, so an anonymous query works. `NPM_TOKEN`, when set, is sent as a bearer token; otherwise
- * `NPM_SOFTISTX_READ_TOKEN`, the read token the install's bunfig.toml uses
- * (the only one a Publish job's verify step has). Without either the headers
- * carry no authorization.
+ * public, so an anonymous query works. `NPM_TOKEN`, when set, is sent as a
+ * bearer token; otherwise `NPM_SOFTISTX_READ_TOKEN`, the optional token the
+ * install's bunfig.toml uses. Without either the headers carry no
+ * authorization.
  */
 export function npmHeaders(
 	extra: Record<string, string> = {},
