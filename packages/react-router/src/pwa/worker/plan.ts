@@ -7,6 +7,7 @@ import {
 import type { PrecacheEntry } from '../model/precache-list';
 import { isStorable } from '../model/storable';
 import { SKIP_WAITING, type WorkerContract } from '../model/worker-contract';
+import type { PushOptions } from './push';
 
 /** How many files, and for how long, a runtime cache keeps. */
 export interface ExpirationOptions {
@@ -27,6 +28,12 @@ export interface WorkerOptions {
 	navigationPreload?: boolean;
 	/** The precache list. By default the one the build wrote into the worker. */
 	precache?: readonly PrecacheEntry[];
+	/**
+	 * Show pushed notices and open them on click (`handlePush`,
+	 * `handleNotificationClick`). Off by default: an app without push is
+	 * unchanged. `true` for the defaults, or the `PushOptions`.
+	 */
+	push?: boolean | PushOptions;
 }
 
 export type WorkerRoute =

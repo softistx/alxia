@@ -1895,7 +1895,8 @@ From `@softistx/alxia-react-router/pwa/worker` (the six `workbox-*` packages, op
 | export | |
 | --- | --- |
 | `startWorker(options)` | the worker's strategies: the precache route, `NetworkOnly` for a page load with the precached offline page as its fallback, `CacheFirst` for hashed bundles, `StaleWhileRevalidate` for other static files (both storing only what `isStorable` accepts), the obsolete caches swept on `activate`, and `SKIP_WAITING` applied |
-| `WorkerOptions` | `contract` (required), `caching`, `assets`, `static`, `navigationPreload`, `precache` |
+| `WorkerOptions` | `contract` (required), `caching`, `assets`, `static`, `navigationPreload`, `precache`, `push` |
+| `handlePush(event, options?)`, `handleNotificationClick(event)` | the push helpers `startWorker({ push: true })` registers: show a `{ title, body?, url?, tag? }` payload (a generic title when there is none), and on click focus or open a same-origin `url`, refusing a cross-origin one ([guide](docs/guide/pwa.md#push-notifications)) |
 | `injectedPrecache()` | the precache list the build wrote into the worker, or `undefined`; filter it and pass the result as `WorkerOptions.precache` |
 | `ExpirationOptions` | `{ maxEntries?, maxAgeSeconds? }` |
 

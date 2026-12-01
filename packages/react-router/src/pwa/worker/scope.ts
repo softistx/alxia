@@ -6,12 +6,35 @@
 export interface WorkerScope {
 	readonly location: { readonly origin: string };
 	skipWaiting(): Promise<void>;
+	readonly registration: {
+		showNotification(
+			title: string,
+			options?: {
+				body?: string;
+				tag?: string;
+				icon?: string;
+				badge?: string;
+				data?: unknown;
+			},
+		): Promise<void>;
+	};
+	readonly clients: {
+		matchAll(options: {
+			type: 'window';
+			includeUncontrolled: boolean;
+		}): Promise<
+			ReadonlyArray<{
+				url: string;
+				focus(): Promise<unknown>;
+				navigate?(url: string): Promise<unknown>;
+			}>
+		>;
+		openWindow(url: string): Promise<unknown>;
+	};
 	addEventListener(
-		type: 'activate' | 'message',
-		listener: (event: {
-			data?: unknown;
-			waitUntil(promise: Promise<unknown>): void;
-		}) => void,
+		type: 'activate' | 'message' | 'push' | 'notificationclick',
+		// biome-ignore lint/suspicious/noExplicitAny: one listener shape serves the four event kinds; each caller narrows it.
+		listener: (event: any) => void,
 	): void;
 }
 

@@ -95,6 +95,35 @@ startWorker({
 });
 ```
 
+### Push notifications
+
+Opt in with `push: true` and the worker shows pushed notices and opens them on
+click. An app without it is unchanged: no `push` or `notificationclick`
+listener is added.
+
+```ts
+startWorker({
+	contract: workerContract,
+	push: { fallbackTitle: 'My app', icon: '/icons/192.png' },
+});
+```
+
+- **`push` event.** `handlePush` reads the JSON payload
+  `{ title, body?, url?, tag? }` and calls `showNotification`. With no payload,
+  or one that is not JSON or has no `title`, it shows `fallbackTitle`
+  (`'Notification'` by default), so a push is never silent. `icon` and
+  `badge` apply to every notice.
+- **`notificationclick` event.** `handleNotificationClick` closes the notice,
+  then focuses an open window of the app (navigating it to `url` when it can)
+  or opens `url`. Only a same-origin `url` is used: a cross-origin or
+  malformed one is refused and the app's own origin is focused or opened
+  instead.
+
+`handlePush(event, options?)` and `handleNotificationClick(event)` are also
+exported from `/pwa/worker`, for a worker of your own that registers its
+listeners itself. The subscription (VAPID key, `pushManager.subscribe`) stays
+the page's job.
+
 It uses no worker global, so it compiles under the app's DOM `tsconfig`. Add
 the six `workbox-*` packages it bundles as development dependencies
 ([the install command](../../README.md#installable-and-offline-pwa)).

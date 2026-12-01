@@ -21,6 +21,7 @@ import {
 	type WorkerOptions,
 	workerPlan,
 } from './plan';
+import { handleNotificationClick, handlePush, type PushOptions } from './push';
 import { workerScope } from './scope';
 
 /**
@@ -34,6 +35,8 @@ import { workerScope } from './scope';
  *   offline page answers only when the network fails, never for an HTTP error.
  * - Hashed bundles are cache-first, other static files stale-while-revalidate;
  *   both store only what `isStorable` accepts.
+ * - `push` (off by default) adds the `push` and `notificationclick` listeners:
+ *   `handlePush` shows the notice, `handleNotificationClick` opens it.
  * - A first install controls the open pages at once; an update waits until
  *   the page posts `SKIP_WAITING`.
  */
@@ -86,4 +89,9 @@ export function startWorker(options: WorkerOptions): void {
 	scope.addEventListener('message', (event) => {
 		if (isSkipWaiting(event.data)) void scope.skipWaiting();
 	});
+	if (options.push) {
+		const push: PushOptions = options.push === true ? {} : options.push;
+		scope.addEventListener('push', (event) => handlePush(event, push));
+		scope.addEventListener('notificationclick', handleNotificationClick);
+	}
 }
