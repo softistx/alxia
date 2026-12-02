@@ -20,6 +20,9 @@ export function secretFileProblem(
 		return `${name} points at a directory, not a file`;
 	}
 	if (!stat.isFile()) return `${name} does not point at a regular file`;
+	if ((stat.mode & 0o077) !== 0) {
+		return `${name} is readable by group or others (mode ${(stat.mode & 0o777).toString(8)}); restrict it to its owner, such as chmod 600`;
+	}
 	let text: string;
 	try {
 		text = readFileSync(path, 'utf8');

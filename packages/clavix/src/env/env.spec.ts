@@ -1,5 +1,11 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+	chmodSync,
+	mkdirSync,
+	mkdtempSync,
+	rmSync,
+	writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ClavixEnvError, clavixEnv, clavixEnvShape } from './env';
@@ -9,6 +15,7 @@ let secret = '';
 let empty = '';
 let blank = '';
 let folder = '';
+let wideOpen = '';
 
 beforeAll(() => {
 	dir = mkdtempSync(join(tmpdir(), 'clavix-env-'));
@@ -16,9 +23,12 @@ beforeAll(() => {
 	empty = join(dir, 'empty');
 	blank = join(dir, 'blank');
 	folder = join(dir, 'folder');
-	writeFileSync(secret, 'whsec_x\n');
-	writeFileSync(empty, '');
-	writeFileSync(blank, ' \n');
+	writeFileSync(secret, 'whsec_x\n', { mode: 0o600 });
+	wideOpen = join(dir, 'wide');
+	writeFileSync(wideOpen, 'whsec_x\n', { mode: 0o644 });
+	chmodSync(wideOpen, 0o644);
+	writeFileSync(empty, '', { mode: 0o600 });
+	writeFileSync(blank, ' \n', { mode: 0o600 });
 	mkdirSync(folder);
 });
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -70,12 +80,9 @@ describe('clavixEnv()', () => {
 		]);
 	});
 
-	test('the issuer is https', () => {
+	test('the issuer is an http(s) URL, https in production', () => {
 		expect(
-			issues(
-				{ ...resource, CLAVIX_ISSUER: 'http://acme.clavix.example' },
-				true,
-			),
+			issues({ ...resource, CLAVIX_ISSUER: 'ftp://acme.clavix.example' }, true),
 		).toEqual([expect.objectContaining({ name: 'CLAVIX_ISSUER' })]);
 	});
 
@@ -116,6 +123,24 @@ describe('clavixEnv()', () => {
 				},
 			]);
 		}
+	});
+
+	test('a secret file readable by group or others is refused by name', () => {
+		const [found] = issues({ CLAVIX_WEBHOOK_SECRET_FILE: wideOpen });
+		expect(found?.name).toBe('CLAVIX_WEBHOOK_SECRET_FILE');
+		expect(found?.message).toContain('readable by group or others');
+		expect(found?.message).not.toContain(wideOpen);
+	});
+
+	test('an http issuer is accepted outside production only', () => {
+		expect(() =>
+			clavixEnv({ source: { CLAVIX_ISSUER: 'http://acme.example' } }),
+		).toThrow(/CLAVIX_ISSUER/);
+		const local = { CLAVIX_ISSUER: 'http://localhost:4000' };
+		expect(clavixEnv({ source: local }).issuer).toBe(local.CLAVIX_ISSUER);
+		expect(() =>
+			clavixEnv({ source: { ...local, NODE_ENV: 'production' } }),
+		).toThrow(/CLAVIX_ISSUER/);
 	});
 
 	test('a missing secret file is refused by name, without its path', () => {

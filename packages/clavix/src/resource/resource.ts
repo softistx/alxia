@@ -30,6 +30,14 @@ export function clavixResource<Viewer>(
 	options: ClavixResourceOptions<Viewer>,
 ): ClavixResource<Viewer> {
 	const { issuer, audience, origin, replay } = options;
+	if (
+		options.scope !== undefined &&
+		!/^[\x21\x23-\x5B\x5D-\x7E]*$/.test(options.scope)
+	) {
+		throw new TypeError(
+			'clavixResource: scope is one token, without spaces or quotes',
+		);
+	}
 	const tenant = options.tenant ?? tenantOf(issuer);
 	const verifier = clavix({
 		issuers: { [issuer]: tenant },

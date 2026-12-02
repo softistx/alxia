@@ -18,7 +18,7 @@ export const clavixSettings = clavixEnv({ resource: true });
 
 | Variable | Field | Meaning |
 | --- | --- | --- |
-| `CLAVIX_ISSUER` | `issuer` | the tenant's issuer, `https` only |
+| `CLAVIX_ISSUER` | `issuer` | the tenant's issuer, `https` (`http` on localhost outside production) |
 | `CLAVIX_AUDIENCE` | `audience` | the API's identifier at Clavix: a token's `aud` must contain it |
 | `CLAVIX_API_ORIGIN` | `origin` | the public origin of the API (scheme and host, no path), what a DPoP proof's `htu` starts with; `https` in production |
 | `CLAVIX_SCOPE` | `scope` | the scope every token must carry (optional) |
@@ -27,7 +27,7 @@ export const clavixSettings = clavixEnv({ resource: true });
 | `CLAVIX_MACHINE_CLIENT_ID`, `CLAVIX_MACHINE_SECRET_FILE` | `machineClientId`, `machineSecretFile` | the machine client that calls Clavix's management API: both or neither |
 
 - A `*_FILE` variable holds the **path** of a file, never the secret. It is refused, by name, when it
-  points at a directory, a missing or unreadable file, or an empty one. The content is read only to check
+  points at a directory, a missing or unreadable file, an empty one, or one readable by group or others (use `chmod 600`). The content is read only to check
   it is not blank; `clavixEnv()` returns the paths.
 - An empty variable counts as unset.
 - `production` (default: `NODE_ENV === 'production'` of the source) requires an `https` origin.
@@ -49,7 +49,10 @@ const env = z.object({ PORT: z.coerce.number(), ...clavixEnvShape() }).parse(pro
 import { alxia } from '@softistx/alxia';
 import { clavixResource } from '@softistx/alxia-clavix';
 import { redisDpopReplayStore } from '@softistx/alxia-redis';
+import { connectRedis } from '@softistx/redis';
 
+const redis = await connectRedis(Bun.env['REDIS_URL']!);
+// `accounts` stands for the app's own store of accounts
 const resource = clavixResource({
 	issuer: clavixSettings.issuer,
 	audience: clavixSettings.audience,
@@ -78,7 +81,7 @@ alxia()
 | --- | --- |
 | no `Authorization` header (or a route `carries` excludes) | goes on, `viewer: null`; a route that needs one refuses |
 | a token or proof the guard refuses | 401 with the guard's `reason` (`signature`, `expired`, `dpop_proof_replay`, …), its `WWW-Authenticate` and `DPoP-Nonce` |
-| a valid token without `scope` | 403 `insufficient_scope` |
+| a valid token without `scope` (one token, no spaces) | 403 `insufficient_scope`, with its `WWW-Authenticate` challenge |
 | `viewerOf` returns `null` | 401 `inactive`, no challenge: refreshing the token would not help |
 | the issuer's keys cannot be fetched | 503 `keys_unavailable` |
 | the replay store or `viewerOf` throws | 503 `unavailable`, after `onError(error)` |
@@ -90,7 +93,7 @@ Options beyond the four above:
 
 - `carries(request)`: the routes that carry a viewer; the others (probes, webhooks) go on anonymous and
   their `Authorization` header is not read. Every route by default.
-- `body({ status, reason })`: the JSON body of every refusal, in the API's own error shape. Left out, the
+- `body({ status, reason })`: the JSON body of every refusal, in the API's own error shape, also under `alxia({ errors: 'problem' })`. Left out, the
   guard's `{ error, reason }` is kept, and RFC 9457 problems under `alxia({ errors: 'problem' })`.
 - `onError(error)`: log what a store or `viewerOf` threw.
 - `nonce`: a `hmacDpopNonce(...)` server nonce for the proofs.
@@ -116,10 +119,10 @@ It answers `null` for any refusal. Binding a WebSocket to a proof is
 
 `ClavixResource<Viewer>`, `ClavixResourceOptions<Viewer>`, `ClavixViewerContext<Viewer>` (what a route
 reads: `{ viewer: Viewer | null }`), `ClavixViewerMiddleware<Viewer>`, `ClavixRefusal`, `ViewerOf<Viewer>`;
-from `/env`: `ClavixEnv`, `ClavixResourceEnv`, `ClavixEnvOptions`, `ClavixEnvIssue`, `ClavixEnvError`.
+from `/env`: `ClavixEnv`, `ClavixResourceEnv`, `ClavixEnvOptions`, `ClavixEnvIssue`, `ClavixEnvSource`, `ClavixEnvError`.
 
 ## Behind a proxy
 
 `origin` is configuration, never read from `Host` or `X-Forwarded-*`. A proxy that strips a path prefix
-is [#993](https://github.com/softistx/alxia/issues/993); `clavixResource` follows `dpop` and gets that
+is [#993](https://github.com/softistx/alxia/issues/993); `clavixResource` passes `origin` to `dpop` and gets that
 fix when it ships.

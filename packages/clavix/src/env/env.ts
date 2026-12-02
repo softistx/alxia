@@ -43,7 +43,7 @@ export class ClavixEnvError extends Error {
 
 /** The Clavix settings of an API, read from its environment. */
 export interface ClavixEnv {
-	/** `CLAVIX_ISSUER`: the tenant's issuer, `https` only. */
+	/** `CLAVIX_ISSUER`: the tenant's issuer, `https` (`http` on localhost outside production). */
 	readonly issuer: string | undefined;
 	/** `CLAVIX_AUDIENCE`: the API's identifier, which a token's `aud` must contain. */
 	readonly audience: string | undefined;
@@ -91,6 +91,27 @@ const secretFile = (name: string) =>
 		}),
 	);
 
+const LOCAL = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+/** `https`; outside production also `http` on localhost, as `clavix()` accepts. */
+const issuerOf = (production: boolean) =>
+	optional(
+		z.url({ protocol: /^https?$/ }).refine(
+			(value) => {
+				// Not a URL, or not http(s): the checks above already refused it.
+				if (!URL.canParse(value)) return true;
+				const url = new URL(value);
+				if (url.protocol !== 'https:' && url.protocol !== 'http:') return true;
+				return (
+					url.protocol === 'https:' || (!production && LOCAL.has(url.hostname))
+				);
+			},
+			production
+				? 'must be an https URL'
+				: 'must be an https URL (http only on localhost)',
+		),
+	);
+
 const origin = (production: boolean) =>
 	optional(
 		z.url().refine(
@@ -121,7 +142,7 @@ export function clavixEnvShape(
 	options: { readonly production?: boolean } = {},
 ) {
 	return {
-		CLAVIX_ISSUER: optional(z.url({ protocol: /^https$/ })),
+		CLAVIX_ISSUER: issuerOf(options.production ?? false),
 		CLAVIX_AUDIENCE: optional(z.string().min(1)),
 		CLAVIX_API_ORIGIN: origin(options.production ?? false),
 		CLAVIX_SCOPE: optional(z.string().min(1)),

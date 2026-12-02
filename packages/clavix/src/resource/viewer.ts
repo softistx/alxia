@@ -27,8 +27,10 @@ function refuse(
 	options: ClavixResourceOptions<unknown>,
 	refusal: ClavixRefusal,
 	extra: Readonly<Record<string, unknown>> = {},
+	challenge?: string,
 ) {
-	const headers = { 'cache-control': 'no-store' };
+	const headers: Record<string, string> = { 'cache-control': 'no-store' };
+	if (challenge !== undefined) headers['www-authenticate'] = challenge;
 	if (options.body !== undefined) {
 		return ctx.reply(refusal.status, options.body(refusal), { headers });
 	}
@@ -46,6 +48,36 @@ function refuse(
 	return ctx.reply(
 		refusal.status,
 		{ error: NAMES[refusal.status], reason: refusal.reason, ...extra },
+		{ headers },
+	);
+}
+
+/** The guard's own problem+json 401 or 503, in the app's error shape, headers kept. */
+function reshape(
+	ctx: Ctx,
+	result: unknown,
+	body: NonNullable<ClavixResourceOptions<unknown>['body']>,
+): unknown {
+	const replied = result as {
+		status?: unknown;
+		body?: { reason?: unknown } | null;
+		headers?: HeadersInit;
+	} | null;
+	if (replied === null || typeof replied !== 'object') return result;
+	const { status } = replied;
+	if (status !== 401 && status !== 503) return result;
+	const headers = new Headers(replied.headers);
+	if (!(headers.get('content-type') ?? '').includes('problem+json')) {
+		return result;
+	}
+	headers.delete('content-type');
+	const reason = replied.body?.reason;
+	return ctx.reply(
+		status,
+		body({
+			status,
+			reason: typeof reason === 'string' ? reason : 'unauthorized',
+		}),
 		{ headers },
 	);
 }
@@ -89,17 +121,23 @@ export function viewerMiddleware<Viewer>(
 						},
 					}) as Ctx);
 		let proceeded = false;
+		let entered = false;
 		try {
-			return await run(guarded, async ({ user }) => {
+			const result = await run(guarded, async ({ user }) => {
+				entered = true;
 				if (scope && !user.scopes.includes(scope)) {
+					// RFC 6750 section 3.1, as `requireScope` answers it.
+					const scheme = /^dpop\s/i.test(
+						request.headers.get('authorization') ?? '',
+					)
+						? 'DPoP'
+						: 'Bearer';
 					return refuse(
 						ctx,
 						options,
-						{
-							status: 403,
-							reason: 'insufficient_scope',
-						},
+						{ status: 403, reason: 'insufficient_scope' },
 						{ scope },
+						`${scheme} error="insufficient_scope", scope="${scope}"`,
 					);
 				}
 				const viewer = await options.viewerOf(user);
@@ -111,6 +149,10 @@ export function viewerMiddleware<Viewer>(
 				proceeded = true;
 				return next({ viewer });
 			});
+			// Under `errors: 'problem'` the guard answers through `problem()`,
+			// not `reply`: its 401 and 503 take the app's shape here.
+			if (body !== undefined && !entered) return reshape(ctx, result, body);
+			return result;
 		} catch (error) {
 			// What runs after the guard (a route, a resolver) is never taken
 			// for an outage.

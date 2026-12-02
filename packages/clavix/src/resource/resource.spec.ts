@@ -9,7 +9,11 @@ import {
 	ORIGIN,
 } from '../../test/dpop-harness';
 import { signWith } from '../../test/issuer';
-import { type DpopReplayStore, memoryDpopReplayStore } from '../dpop';
+import {
+	type DpopReplayStore,
+	hmacDpopNonce,
+	memoryDpopReplayStore,
+} from '../dpop';
 import { clavixResource } from './resource';
 import type { ClavixResourceOptions } from './types';
 
@@ -248,6 +252,77 @@ describe('clavixResource().viewer', () => {
 		expect(response.status).toBe(401);
 		expect(response.headers.get('content-type')).toContain('problem+json');
 		expect(await response.json()).toMatchObject({ reason: 'inactive' });
+		expect(response.headers.get('cache-control')).toBe('no-store');
+	});
+
+	test('errors: problem with body gives every refusal the app shape', async () => {
+		const resource = resourceOf({
+			scope: 'orders:read',
+			body: ({ status, reason }) => ({ errors: [{ status, reason }] }),
+		});
+		const app = alxia({ errors: 'problem' })
+			.use(resource.viewer)
+			.get('/me', ({ reply }) => reply(200, {}));
+		const refused = await app.request('/me', {
+			headers: { authorization: 'DPoP nope' },
+		});
+		expect(refused.status).toBe(401);
+		expect(refused.headers.get('content-type')).not.toContain('problem+json');
+		expect((await refused.json()).errors[0].status).toBe(401);
+		expect(refused.headers.get('www-authenticate')).toContain('DPoP');
+	});
+
+	test('the 403 carries the scope challenge, DPoP or Bearer', async () => {
+		const app = appOf(resourceOf({ scope: 'orders:read' }));
+		const response = await dpopCall(app);
+		expect(response.status).toBe(403);
+		expect(response.headers.get('www-authenticate')).toBe(
+			'DPoP error="insufficient_scope", scope="orders:read"',
+		);
+		expect(response.headers.get('cache-control')).toBe('no-store');
+	});
+
+	test('a scope with a space is refused at start-up', () => {
+		expect(() => resourceOf({ scope: 'a b' })).toThrow(TypeError);
+	});
+
+	test('a DPoP-Nonce survives, with and without body', async () => {
+		const nonce = hmacDpopNonce({ secret: 'a-secret-of-16-chars-or-more' });
+		for (const body of [
+			undefined,
+			({ status }: { status: number }) => ({ status }),
+		]) {
+			const app = appOf(
+				resourceOf({
+					nonce,
+					...(body === undefined ? {} : { body: body as never }),
+				}),
+			);
+			const response = await dpopCall(app);
+			expect(response.status).toBe(401);
+			expect(response.headers.get('dpop-nonce')).toBeTruthy();
+			expect(response.headers.get('www-authenticate')).toContain(
+				'use_dpop_nonce',
+			);
+		}
+	});
+});
+
+describe('clavixResource().streamViewer throws', () => {
+	test('a viewerOf that throws propagates', async () => {
+		const access = await token();
+		const resource = resourceOf({
+			viewerOf: () => {
+				throw new Error('store down');
+			},
+		});
+		await expect(
+			resource.streamViewer(
+				new Request('https://api.test/graphql', {
+					headers: { authorization: `DPoP ${access}` },
+				}),
+			),
+		).rejects.toThrow('store down');
 	});
 });
 

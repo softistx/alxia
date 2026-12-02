@@ -47,7 +47,9 @@ import { alxia } from '@softistx/alxia';
 import { clavixResource } from '@softistx/alxia-clavix';
 import { clavixEnv } from '@softistx/alxia-clavix/env';
 import { redisDpopReplayStore } from '@softistx/alxia-redis';
+import { connectRedis } from '@softistx/redis';
 
+const redis = await connectRedis(Bun.env['REDIS_URL']!);
 const settings = clavixEnv({ resource: true }); // throws a ClavixEnvError naming every refused variable
 
 const resource = clavixResource({

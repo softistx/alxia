@@ -16,7 +16,7 @@ export interface ClavixRefusal {
 	/** The status: 401 (no or a refused token or proof, or an inactive account), 403 (a missing scope) or 503 (the issuer or a store cannot answer). */
 	readonly status: 401 | 403 | 503;
 	/**
-	 * The reason: the guard's (`missing`, `signature`, `dpop_proof_replayed`,
+	 * The reason: the guard's (`missing`, `signature`, `dpop_proof_replay`,
 	 * `keys_unavailable`, …), or `inactive`, `insufficient_scope`,
 	 * `unavailable`.
 	 */
@@ -24,7 +24,7 @@ export interface ClavixRefusal {
 }
 
 export interface ClavixResourceOptions<Viewer> {
-	/** The tenant's issuer: the only one allowed, and the one whose keys `ready()` waits for. `https`. */
+	/** The tenant's issuer: the only one allowed, and the one whose keys `ready()` waits for. `https` (`http` on localhost). */
 	readonly issuer: string;
 	/** The API's identifier at Clavix: a token's `aud` must contain it. */
 	readonly audience: string;
@@ -99,7 +99,8 @@ export interface ClavixResource<Viewer> {
 	 * upgrade) from its own request: the token alone, never its proof again
 	 * (it was checked when the stream started, and its `jti` is spent).
 	 * `null` for a missing, refused or out-of-scope token, or an inactive
-	 * account.
+	 * account. A throw of `viewerOf` (its store is down) propagates: the
+	 * caller decides, there is no response to turn into a 503 here.
 	 */
 	streamViewer(request: Request): Promise<Viewer | null>;
 	/** `true` once the issuer's keys are loaded: `health({ checks: { clavix: resource.ready } })`. Never throws. */

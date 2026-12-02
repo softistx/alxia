@@ -39,8 +39,8 @@ startup (`verify` never throws), or the body of a 401 or 403.
 - [`401 … "reason": "dpop_proof_*"`](#401-reason-dpop_proof_)
 - [`401 … "reason": "dpop_nonce"`](#401-reason-dpop_nonce)
 - [`500` on a request with a DPoP proof](#500-on-a-request-with-a-dpop-proof)
-- [`503 { "error": "unavailable", "reason": "unavailable" }` from `clavixResource`](#503-unavailable-from-clavixresourceviewer)
-- [`401 … "reason": "inactive"` from `clavixResource`](#401-inactive-from-clavixresourceviewer)
+- [`503 { "error": "unavailable", "reason": "unavailable" }` from `clavixResource().viewer`](#503-unavailable-from-clavixresourceviewer)
+- [`401 … "reason": "inactive"` from `clavixResource().viewer`](#401-inactive-from-clavixresourceviewer)
 - [`403 { "error": "forbidden", "reason": "insufficient_scope" }`](#403-insufficient_scope)
 
 **Traps**
@@ -158,12 +158,14 @@ refused variable, never a value or a path:
 
 | Line | Fix |
 | --- | --- |
-| `CLAVIX_ISSUER: …` | an `https` URL |
+| `CLAVIX_ISSUER: …` | an `https` URL (`http` on localhost outside production) |
 | `CLAVIX_API_ORIGIN: …` | scheme and host only, no path or trailing slash; `https` in production |
 | `CLAVIX_ISSUER`, `CLAVIX_AUDIENCE` or `CLAVIX_API_ORIGIN`: `required` | set it: the API verifies Clavix tokens (`resource: true`) |
 | `CLAVIX_*_SECRET_FILE points at a directory, not a file` | the variable holds the path of the secret file; mount the file, not its folder |
+| `… is readable by group or others` | `chmod 600` the secret file |
 | `… points at an empty file` | the secret file has no content: write the secret to it |
 | `… points at a file that does not exist or cannot be reached` or `cannot be read` | check the path and the file's owner and mode |
+| `CLAVIX_ISSUER: required when … are set` | a client id or machine client needs the issuer it registered with |
 | `… unset while … is set` | the client id and its secret file go together, as do the machine client's |
 
 ### `TypeError: requireScope: give scopes, each a non-empty token without spaces or quotes`
