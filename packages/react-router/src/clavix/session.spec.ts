@@ -57,6 +57,44 @@ describe('the session', () => {
 		expect(response.status).toBe(200);
 	});
 
+	test('a redirect from the API comes back as it is and the foreign host is never called', async () => {
+		const s = setup();
+		const { cookie } = await signIn(s);
+		s.api.reply = () =>
+			new Response(null, {
+				status: 302,
+				headers: { location: 'https://evil.example/steal' },
+			});
+		const response = await s.clavix.sendOf(
+			get('/orders', { headers: { cookie } }),
+		)(s.clavix.apiUrl());
+		expect(response.status).toBe(302);
+		expect(response.headers.get('location')).toBe('https://evil.example/steal');
+		const calls = s.seen.filter((c) => c.url.startsWith(INTERNAL));
+		expect(calls.every((c) => c.redirect === 'manual')).toBe(true);
+		expect(s.seen.some((c) => c.url.includes('evil.example'))).toBe(false);
+	});
+
+	test('two concurrent calls that both get 401 share one refresh and the session lives', async () => {
+		const s = setup({ refuseReusedRefresh: true });
+		const { cookie } = await signIn(s);
+		const request = get('/orders', { headers: { cookie } });
+		const send = s.clavix.sendOf(request);
+		let early = 0;
+		s.api.reply = () => {
+			early += 1;
+			return early <= 2 ? new Response(null, { status: 401 }) : undefined;
+		};
+		const answers = await Promise.all([
+			send(s.clavix.apiUrl()),
+			send(s.clavix.apiUrl()),
+		]);
+		expect(answers.map((r) => r.status)).toEqual([200, 200]);
+		expect(
+			s.issuer.state.tokenGrants.filter((g) => g === 'refresh_token'),
+		).toHaveLength(1);
+	});
+
 	test('a custom expired answer is used', async () => {
 		const { clavix } = setup();
 		const error = (await clavix

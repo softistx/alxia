@@ -67,6 +67,23 @@ describe('relay', () => {
 		expect(await response.text()).toBe('signed');
 	});
 
+	test('the upstream gets a request that never follows a redirect', async () => {
+		const s = setup();
+		const { cookie } = await signIn(s);
+		const request = get('/m', { headers: { cookie } });
+		const token = await s.clavix.relay.tokenOf(request);
+		let redirect: string | undefined;
+		await s.clavix.relay.fetch(async (upstream) => {
+			redirect = upstream.redirect;
+			return new Response('ok');
+		}, request)(
+			new Request(`${INTERNAL}/m`, {
+				headers: { authorization: `Bearer ${token}` },
+			}),
+		);
+		expect(redirect).toBe('manual');
+	});
+
 	test('a call with a body (an upload) is never signed again on a nonce answer', async () => {
 		const s = setup();
 		const { cookie } = await signIn(s);

@@ -84,7 +84,10 @@ export function relays(
 					urls.internalBase,
 					urls.publicBase,
 				);
-				const retry = request.body === null ? request.clone() : null;
+				const retry =
+					request.body === null
+						? new Request(request, { redirect: 'manual' })
+						: null;
 				const sign = async (target: Request, nonce?: string) => {
 					const { authorization, dpop: proof } = await dpop.headers({
 						method: target.method,
@@ -94,8 +97,10 @@ export function relays(
 					target.headers.set('authorization', authorization);
 					target.headers.set('dpop', proof);
 				};
-				await sign(request);
-				const response = await upstream(request);
+				// The upstream never follows a redirect: it would carry the proof elsewhere.
+				const signed = new Request(request, { redirect: 'manual' });
+				await sign(signed);
+				const response = await upstream(signed);
 				const nonce = response.headers.get('dpop-nonce');
 				if (response.status === 401 && nonce && retry) {
 					await sign(retry, nonce);

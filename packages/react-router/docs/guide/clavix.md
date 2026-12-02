@@ -253,7 +253,7 @@ export const viewer = (request: Request) => clavix.viewer(request, viewerOf);
 ```
 
 It returns `null` without a session (`load` does not run), runs `load` once per
-request (a second call gets the same answer), and, when the session ended,
+request (a second call with the same `load` gets the same answer; another `load` runs), and, when the session ended,
 throws the request's answer, a redirect to sign-in for a GET, **even when your
 client swallowed the `SessionExpired`** into an error of its own. Any other
 error is rethrown and not kept. Put `withRefreshedCookies` on the response as

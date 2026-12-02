@@ -27,7 +27,12 @@ export function setup(
 	const issuer = fakeIssuer({ dpop: true, endSession: true, ...over });
 	const reached: string[] = [];
 	/** Set `status` to make the API answer that status without reaching the fake one. */
-	const api: { status?: number } = {};
+	const api: {
+		status?: number;
+		reply?: (url: string) => Response | undefined;
+	} = {};
+	/** Every call that reached the transport: its URL and its `redirect` option. */
+	const seen: { url: string; redirect?: RequestRedirect | undefined }[] = [];
 	const clavix = clavixRoutes({
 		secure: true,
 		api: { publicUrl: API, internalUrl: INTERNAL },
@@ -35,7 +40,10 @@ export function setup(
 		scopes: ['app:api'],
 		env: ENV,
 		fetch: (url, init) => {
+			seen.push({ url, redirect: init?.redirect });
 			if (url.startsWith(INTERNAL)) reached.push(url);
+			const replied = url.startsWith(INTERNAL) ? api.reply?.(url) : undefined;
+			if (replied) return Promise.resolve(replied);
 			if (api.status && url.startsWith(INTERNAL)) {
 				return Promise.resolve(new Response('down', { status: api.status }));
 			}
@@ -44,7 +52,7 @@ export function setup(
 		log: { warn: () => {} },
 		...extra,
 	});
-	return { issuer, clavix, reached, api };
+	return { issuer, clavix, reached, api, seen };
 }
 
 export const get = (path: string, init?: RequestInit) =>

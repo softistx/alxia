@@ -36,6 +36,18 @@ describe('viewer', () => {
 		expect(s.reached).toHaveLength(1);
 	});
 
+	test('another load on the same request is run, not handed the first result', async () => {
+		const s = setup();
+		const { cookie } = await signIn(s);
+		const request = get('/orders', { headers: { cookie } });
+		expect(await s.clavix.viewer(request, async () => ({ id: 1 }))).toEqual({
+			id: 1,
+		});
+		expect(await s.clavix.viewer(request, async () => ({ id: 2 }))).toEqual({
+			id: 2,
+		});
+	});
+
 	test('an ended session throws the answer, even when the client swallowed the error', async () => {
 		const s = setup({ neverSatisfied: true, refreshFails: true });
 		const { cookie } = await signIn(s);
