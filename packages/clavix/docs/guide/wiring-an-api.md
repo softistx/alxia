@@ -27,8 +27,12 @@ export const clavixSettings = clavixEnv({ resource: true });
 | `CLAVIX_MACHINE_CLIENT_ID`, `CLAVIX_MACHINE_SECRET_FILE` | `machineClientId`, `machineSecretFile` | the machine client that calls Clavix's management API: both or neither |
 
 - A `*_FILE` variable holds the **path** of a file, never the secret. It is refused, by name, when it
-  points at a directory, a missing or unreadable file, an empty one, or one readable by group or others (use `chmod 600`). The content is read only to check
+  points at a directory, a missing or unreadable file, an empty one, or one readable by group or others (use `chmod 600`, see below). The content is read only to check
   it is not blank; `clavixEnv()` returns the paths.
+- **Mounting the secret**: the mode must be owner-only. The error is
+  `CLAVIX_CLIENT_SECRET_FILE is readable by group or others (mode 644); restrict it to its owner, such as chmod 600`.
+  On Kubernetes set `defaultMode: 0400` on the secret volume; on Docker Compose or Swarm set `mode: 0400`
+  on the secret (the file must also belong to the user the API runs as).
 - An empty variable counts as unset.
 - `production` (default: `NODE_ENV === 'production'` of the source) requires an `https` origin.
 - `source` replaces `process.env`, for a spec.
@@ -106,13 +110,15 @@ import { health } from '@softistx/alxia';
 
 alxia().plugin(health({ checks: { clavix: resource.ready } }));
 
-// a subscription or a WebSocket upgrade: the token alone, not its proof again
+// a subscription or a WebSocket upgrade, from its own request
 const viewer = await resource.streamViewer(request);
 ```
 
-`streamViewer(request)` reads the `Authorization` token only (signature, `iss`, `aud`, `exp`, scope)
-and calls `viewerOf`; it never checks the proof again, whose `jti` was spent when the stream started.
-It answers `null` for any refusal. Binding a WebSocket to a proof is
+`streamViewer(request)` judges the token as a route does (signature, `iss`, `aud`, `exp`, scope) and calls
+`viewerOf`. A token bound to a key (`cnf.jkt`) needs the `DPoP` scheme and a proof for that request, whose
+`jti` is spent once; an unbound token needs the `Bearer` scheme. It answers `null` for any refusal (a
+bound token without its proof included), and a `viewerOf` that throws propagates. A client that sends the
+token in a connection message, not in the upgrade request's headers, is
 [#999](https://github.com/softistx/alxia/issues/999).
 
 ## Types
@@ -120,6 +126,12 @@ It answers `null` for any refusal. Binding a WebSocket to a proof is
 `ClavixResource<Viewer>`, `ClavixResourceOptions<Viewer>`, `ClavixViewerContext<Viewer>` (what a route
 reads: `{ viewer: Viewer | null }`), `ClavixViewerMiddleware<Viewer>`, `ClavixRefusal`, `ViewerOf<Viewer>`;
 from `/env`: `ClavixEnv`, `ClavixResourceEnv`, `ClavixEnvOptions`, `ClavixEnvIssue`, `ClavixEnvSource`, `ClavixEnvError`.
+
+## Development without Redis
+
+`memoryDpopReplayStore()` (exported by this package) keeps replayed proofs in the process. It is for
+development and tests only: with two instances, or after a restart, a proof can be replayed. Use it when
+Redis is absent instead of writing a fallback of your own; production keeps `redisDpopReplayStore`.
 
 ## Behind a proxy
 

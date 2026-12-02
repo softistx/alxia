@@ -96,8 +96,9 @@ export interface ClavixResource<Viewer> {
 	readonly viewer: ClavixViewerMiddleware<Viewer>;
 	/**
 	 * The viewer of a long-lived stream (a subscription, a WebSocket
-	 * upgrade) from its own request: the token alone, never its proof again
-	 * (it was checked when the stream started, and its `jti` is spent).
+	 * upgrade) from its own request, checked like a route's: a token bound
+	 * to a key (`cnf.jkt`) needs the `DPoP` scheme and a proof for that
+	 * request (its `jti` is spent once), an unbound one the `Bearer` scheme.
 	 * `null` for a missing, refused or out-of-scope token, or an inactive
 	 * account. A throw of `viewerOf` (its store is down) propagates: the
 	 * caller decides, there is no response to turn into a 503 here.

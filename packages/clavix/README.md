@@ -113,7 +113,7 @@ clavix({
 });
 ```
 
-`memoryDpopReplayStore()` is the replay store for tests and one instance only. No peer on
+`memoryDpopReplayStore()` is the replay store for development and tests only (use it when Redis is absent, rather than a fallback of your own). No peer on
 `@softistx/alxia-redis` is needed: its store is typed by shape.
 
 See [Security notes](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/security.md#dpop).

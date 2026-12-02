@@ -272,6 +272,34 @@ describe('clavixResource().viewer', () => {
 		expect(refused.headers.get('www-authenticate')).toContain('DPoP');
 	});
 
+	test('errors: problem with body keeps the guard reason in the body', async () => {
+		const nonce = hmacDpopNonce({ secret: 'a-secret-of-16-chars-or-more' });
+		const resource = resourceOf({
+			nonce,
+			body: ({ status, reason }) => ({ status, reason }),
+		});
+		const app = alxia({ errors: 'problem' })
+			.use(resource.viewer)
+			.get('/me', ({ reply }) => reply(200, {}));
+		const access = await token();
+		const response = await app.request('/me', {
+			headers: {
+				authorization: `DPoP ${access}`,
+				dpop: await client.proof({
+					method: 'GET',
+					url: `${ORIGIN}/me`,
+					token: access,
+				}),
+			},
+		});
+		expect(response.status).toBe(401);
+		expect(await response.json()).toEqual({
+			status: 401,
+			reason: 'dpop_nonce',
+		});
+		expect(response.headers.get('dpop-nonce')).toBeTruthy();
+	});
+
 	test('the 403 carries the scope challenge, DPoP or Bearer', async () => {
 		const app = appOf(resourceOf({ scope: 'orders:read' }));
 		const response = await dpopCall(app);
@@ -318,8 +346,15 @@ describe('clavixResource().streamViewer throws', () => {
 		});
 		await expect(
 			resource.streamViewer(
-				new Request('https://api.test/graphql', {
-					headers: { authorization: `DPoP ${access}` },
+				new Request(`${ORIGIN}/graphql`, {
+					headers: {
+						authorization: `DPoP ${access}`,
+						dpop: await client.proof({
+							method: 'GET',
+							url: `${ORIGIN}/graphql`,
+							token: access,
+						}),
+					},
 				}),
 			),
 		).rejects.toThrow('store down');
@@ -327,37 +362,62 @@ describe('clavixResource().streamViewer throws', () => {
 });
 
 describe('clavixResource().streamViewer', () => {
-	const request = (access?: string) =>
-		new Request('https://api.test/graphql', {
-			headers: access === undefined ? {} : { authorization: `DPoP ${access}` },
+	const request = (access?: string, proof?: string, scheme = 'DPoP') =>
+		new Request(`${ORIGIN}/graphql`, {
+			headers: {
+				...(access === undefined
+					? {}
+					: { authorization: `${scheme} ${access}` }),
+				...(proof === undefined ? {} : { dpop: proof }),
+			},
 		});
+	const proofFor = (access: string) =>
+		client.proof({ method: 'GET', url: `${ORIGIN}/graphql`, token: access });
 
-	test('reads the token alone, never its proof, and can be called again', async () => {
+	test('a bound token needs a valid proof for the upgrade request', async () => {
 		const resource = resourceOf();
 		const access = await token();
-		expect(await resource.streamViewer(request(access))).toEqual({
+		const proof = await proofFor(access);
+		expect(await resource.streamViewer(request(access, proof))).toEqual({
 			id: 'ada',
 			tenant: 'acme',
 		});
-		expect(await resource.streamViewer(request(access))).toEqual({
-			id: 'ada',
-			tenant: 'acme',
-		});
+		// a replayed proof, no proof, or the Bearer scheme: refused
+		expect(await resource.streamViewer(request(access, proof))).toBeNull();
+		expect(await resource.streamViewer(request(access))).toBeNull();
+		expect(
+			await resource.streamViewer(
+				request(access, await proofFor(access), 'Bearer'),
+			),
+		).toBeNull();
+		// and a fresh proof still passes
+		expect(
+			await resource.streamViewer(request(access, await proofFor(access))),
+		).toEqual({ id: 'ada', tenant: 'acme' });
 	});
 
 	test('null without a token, for a refused token, a missing scope or an inactive account', async () => {
 		expect(await resourceOf().streamViewer(request())).toBeNull();
 		expect(await resourceOf().streamViewer(request('nope'))).toBeNull();
+		const signed = async () => {
+			const access = await token();
+			return request(access, await proofFor(access));
+		};
 		expect(
-			await resourceOf({ scope: 'orders:read' }).streamViewer(
-				request(await token()),
-			),
+			await resourceOf({ scope: 'orders:read' }).streamViewer(await signed()),
 		).toBeNull();
 		expect(
-			await resourceOf({ viewerOf: () => null }).streamViewer(
-				request(await token()),
-			),
+			await resourceOf({ viewerOf: () => null }).streamViewer(await signed()),
 		).toBeNull();
+	});
+
+	test('an unbound token goes by the Bearer scheme alone', async () => {
+		const access = await token({ cnf: undefined });
+		const resource = resourceOf();
+		expect(
+			await resource.streamViewer(request(access, undefined, 'Bearer')),
+		).toEqual({ id: 'ada', tenant: 'acme' });
+		expect(await resource.streamViewer(request(access))).toBeNull();
 	});
 });
 

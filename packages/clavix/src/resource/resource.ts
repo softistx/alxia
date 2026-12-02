@@ -1,9 +1,11 @@
 import { clavix } from '../clavix';
+import { resolveDpop, verifyProof } from '../dpop';
+import { boundKey } from '../guard';
 import { principalSchema } from '../principal';
 import type { ClavixResource, ClavixResourceOptions } from './types';
 import { viewerMiddleware } from './viewer';
 
-const credentials = /^(?:Bearer|DPoP)\s+(\S+)$/i;
+const credentials = /^(Bearer|DPoP)\s+(\S+)$/i;
 
 /** The tenant of an issuer: the first label of its host. */
 const tenantOf = (issuer: string) =>
@@ -50,18 +52,43 @@ export function clavixResource<Viewer>(
 		},
 	});
 	const scope = options.scope ?? '';
+	const proofOptions = resolveDpop({
+		origin,
+		replay,
+		...(options.nonce === undefined ? {} : { nonce: options.nonce }),
+	});
 	const guard = verifier.bearer();
 	const schema = principalSchema(verifier.tenantOf)['~standard'];
 	return {
 		viewer: viewerMiddleware(options, guard),
 		ready: verifier.ready,
 		async streamViewer(request) {
-			const token = credentials.exec(
+			const found = credentials.exec(
 				request.headers.get('authorization') ?? '',
-			)?.[1];
+			);
+			const token = found?.[2];
 			if (token === undefined) return null;
 			const verified = await verifier.verify(token);
 			if (!verified.ok) return null;
+			// The key binding is checked as the guard does: a bound token needs
+			// the DPoP scheme and a proof for this very request; an unbound one
+			// the Bearer scheme.
+			const jkt = boundKey(verified.claims);
+			const viaDpop = found?.[1]?.toLowerCase() === 'dpop';
+			if (jkt === null || viaDpop !== (jkt !== undefined)) return null;
+			if (jkt !== undefined) {
+				const proof = await verifyProof(
+					{
+						proof: request.headers.get('dpop'),
+						method: request.method,
+						path: new URL(request.url).pathname,
+						accessToken: token,
+						jkt,
+					},
+					proofOptions,
+				);
+				if (!proof.ok) return null;
+			}
 			const checked = await schema.validate(verified.claims);
 			if (checked.issues !== undefined) return null;
 			const principal = checked.value;
