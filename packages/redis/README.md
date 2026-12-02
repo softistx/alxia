@@ -10,6 +10,7 @@ Bun's own Redis client, no driver, no dependency:
 - `idempotency`: a middleware, so routes run once per `Idempotency-Key`;
 - `redisCacheStore`: an `@softistx/alxia-cache` store every process shares;
 - `redisDpopReplayStore`: the single-use `jti` store of `@softistx/alxia-clavix`'s `dpop` option;
+- `redisWebhookDedupeStore`, `redisWebhookStatusOrderStore`: the shared stores of `@softistx/alxia-clavix/webhooks` (handled deliveries with an owned lease, and the last status event per user);
 - `redis`: the client, typed caches and a lock in the context;
 - `redisCheck`: a readiness check for core's `health()`.
 
@@ -46,6 +47,26 @@ instance sharing the Redis is refused. It takes a client or a handle (the handle
 front of `name`) and needs nothing else. It needs no `@softistx/alxia-clavix` peer: the store
 satisfies clavix's `DpopReplayStore` by its shape (`claim(key, ttlMs)`), and its own type is
 `RedisDpopReplayStore`.
+
+## Webhook stores
+
+```ts
+import { redisWebhookDedupeStore, redisWebhookStatusOrderStore } from '@softistx/alxia-redis';
+import { connectRedis } from '@softistx/redis';
+
+const connection = await connectRedis(Bun.env['REDIS_URL']!);
+
+// the `dedupe` and `order` options of clavixWebhooks({ … })
+const dedupe = redisWebhookDedupeStore(connection.client, { name: 'clavix-webhooks' });
+const order = redisWebhookStatusOrderStore(connection.client, { name: 'clavix-status' });
+```
+
+`dedupe` claims a delivery id with `SET … NX PX` and hands the owner a token; `complete` and `release` are
+Lua compares on it, so a handler that outlived its lease cannot finish or free the claim of the call that
+took over. `order` keeps the later instant of a user's `user.disabled` or `user.enabled` (a Lua compare), so a late
+delivery cannot undo a newer one. Both take a client or a handle and are typed by shape: no
+`@softistx/alxia-clavix` peer. The wiring is in
+[Receiving Clavix webhooks](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/receiving-webhooks.md).
 
 ## A shared rate limit
 
@@ -258,6 +279,8 @@ The package's specs run against `$REDIS_URL`, or a `redis-server` on
 | `redis(client, { caches? })`, `RedisContextOptions` | a plugin, given to `app.plugin`: `redis`, `caches`, `lock` in the context |
 | `redis(handle, { close? })`, `RedisHandleOptions`, `RedisHandleContext` | the same from an `@softistx/redis` handle: its typed caches, a prefixed `lock`, `prefix`; closes the handle in `onStop` unless `close: false` |
 | `redisDpopReplayStore(client \| handle, { name })`, `RedisDpopReplayStoreOptions`, `RedisDpopReplayStore` | the shared single-use store of DPoP proofs for `@softistx/alxia-clavix`'s `dpop.replay`; `name` is required, keys are `<prefix>:<name>:<key>` |
+| `redisWebhookDedupeStore(client \| handle, { name })`, `RedisWebhookDedupeStore`, `RedisWebhookClaim`, `RedisWebhookStoreOptions` | the shared `dedupe` of `@softistx/alxia-clavix/webhooks`: an owned lease per delivery id, keys `<prefix>:<name>:<id>` |
+| `redisWebhookStatusOrderStore(client \| handle, { name, ttlMs? })`, `RedisWebhookStatusOrderStore`, `RedisWebhookStatusOrderStoreOptions` | the shared `order` of the same receiver: the last applied status instant per user (30 days by default) |
 | `redisCheck(client \| handle, { timeout? })`, `RedisCheckOptions` | a check for core's `health({ checks })`: down when a Redis instance does not answer a `PING`; `timeout` bounds a handle's ping, a client's is bounded by `health({ timeout })` |
 | `RedisTarget` | a client or a handle: what the factories above take |
 | `IdempotencyOptions`, `IdempotencyErrorBody`, `RedisContext`, `BoundCaches` | its types |

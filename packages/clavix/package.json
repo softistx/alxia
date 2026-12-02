@@ -1,7 +1,7 @@
 {
 	"name": "@softistx/alxia-clavix",
 	"version": "0.4.1",
-	"description": "Verify the access tokens an OpenID Connect identity provider issues in an alxia API: a multi-tenant issuer allow-list on the RFC 9068 profile of @softistx/alxia-jwt",
+	"description": "Verify the access tokens an OpenID Connect identity provider issues in an alxia API: a multi-tenant issuer allow-list on the RFC 9068 profile of @softistx/alxia-jwt, a receiver for the identity provider's user webhooks and a client of its machine users API",
 	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -24,6 +24,16 @@
 			"import": "./dist/env/index.js",
 			"default": "./dist/env/index.js"
 		},
+		"./webhooks": {
+			"types": "./dist/webhooks/index.d.ts",
+			"import": "./dist/webhooks/index.js",
+			"default": "./dist/webhooks/index.js"
+		},
+		"./machine": {
+			"types": "./dist/machine/index.d.ts",
+			"import": "./dist/machine/index.js",
+			"default": "./dist/machine/index.js"
+		},
 		"./package.json": "./package.json"
 	},
 	"repository": {
@@ -43,22 +53,29 @@
 	"alxia": {
 		"entrypoints": [
 			"src/index.ts",
-			"src/env/index.ts"
+			"src/env/index.ts",
+			"src/webhooks/index.ts",
+			"src/machine/index.ts"
 		]
 	},
 	"devDependencies": {
 		"@softistx/alxia": "workspace:^",
 		"@softistx/alxia-jwt": "workspace:^",
+		"@softistx/janus-webhooks": "^0.18.6",
 		"@types/bun": "^1.4.5",
 		"zod": "^4.2.0"
 	},
 	"peerDependencies": {
 		"@softistx/alxia": "workspace:^",
 		"@softistx/alxia-jwt": "workspace:^",
+		"@softistx/janus-webhooks": "^0.18.6",
 		"typescript": "^6.0.3 || ^7.0.0",
 		"zod": "^4.2.0"
 	},
 	"peerDependenciesMeta": {
+		"@softistx/janus-webhooks": {
+			"optional": true
+		},
 		"zod": {
 			"optional": true
 		}
