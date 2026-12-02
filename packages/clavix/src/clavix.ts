@@ -14,6 +14,7 @@ import {
 } from './issuers';
 import { Lru } from './lru';
 import { principalSchema } from './principal';
+import { type ClavixSocket, type ClavixSocketOptions, socket } from './socket';
 import { unverifiedIssuer } from './unverified-issuer';
 
 export interface ClavixOptions
@@ -96,6 +97,15 @@ export interface ClavixVerifier extends Verifier {
 		/** Reads the token from this cookie when no `Authorization` header carries one. */
 		readonly cookie?: string;
 	}): ClavixGuard;
+	/**
+	 * The WebSocket path: authenticates a connection at its `connection_init`
+	 * (a `Bearer` or `DPoP` token, and the proof of a bound one, in the
+	 * payload) or by the handshake's headers, as a graxia plugin for
+	 * `graphql(app, { ws: true, plugins: [auth.socket().plugin] })`. A refused
+	 * connection is closed with 4401, a socket past its token or closed by
+	 * the app with 4403.
+	 */
+	socket(options?: ClavixSocketOptions): ClavixSocket;
 }
 
 /** The options handed on to `createJwt`: nothing else of `options` reaches it. */
@@ -207,6 +217,8 @@ export function clavix(options: ClavixOptions): ClavixVerifier {
 			),
 		bearer: (guardOptions) =>
 			guard({ jwt: self, schema, dpop, cookie: guardOptions?.cookie }),
+		socket: (socketOptions) =>
+			socket({ jwt: self, schema, dpop }, socketOptions),
 		async verify(token) {
 			const issuer = unverifiedIssuer(token);
 			if (issuer === undefined) return { ok: false, reason: 'malformed' };

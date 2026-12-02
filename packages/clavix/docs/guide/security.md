@@ -109,8 +109,19 @@ plus a 5 second margin. The access token's own `jti` is not the proof's.
 `origin` is yours, never a header. Behind a proxy the request URL is the internal one, and `Host` or
 `X-Forwarded-*` are what an attacker sends. The proof's `htu` is compared with the public origin you
 configure and the path the API receives, so a proxy that strips a path prefix breaks `htu`
-(`dpop_proof_url`). Giving a public base with a prefix is not built yet:
-[softistx/alxia#993](https://github.com/softistx/alxia/issues/993).
+(`dpop_proof_url`). When the clients call `https://example.com/api/v1/me` and the proxy strips
+`/api/v1`, give the public base instead of the origin:
+
+```ts
+dpop: {
+	base: 'https://example.com/api/v1', // origin plus the prefix the proxy strips
+	replay,
+}
+```
+
+`htu` must then equal `base` plus the path the API receives (`/me`). Give `origin` or `base`, not
+both. `base` takes http(s) only, no query, fragment or userinfo; a trailing slash is ignored. The
+prefix is yours, never read from `Host` or `X-Forwarded-*`.
 
 ### Nonces
 
@@ -121,6 +132,48 @@ does not meet a refusal. `hmacDpopNonce` is stateless (every instance with the s
 nonces of the others), derives its HMAC key from the secret with a label of its own, and expires nonces
 after `ttlMs` (5 minutes by default; a finite number above 0, else a `TypeError`). A nonce limits how long a proof can be pre-made; the `jti` check still stops
 replays.
+
+## WebSocket (graphql-ws)
+
+`auth.socket()` verifies the access token when a graphql-ws connection opens, with the same verifier,
+the same `dpop` options and the same replay store as `auth.bearer()`. A browser cannot set headers on a
+WebSocket, so the token and the proof travel in the `connection_init` payload:
+
+```ts
+import { alxia } from '@softistx/alxia';
+import { graphql } from '@softistx/alxia-graphql';
+
+// schematic: `app`, `schema` and `auth` are defined elsewhere
+const live = new Map<string, (reason?: string) => void>();
+
+const socket = auth.socket({
+	// the app keeps its own registry, so a `user.disabled` webhook can close the socket
+	onAuthenticated: ({ principal, close }) => live.set(principal.subject, close),
+});
+
+app.plugin(graphql(app, { schema, ws: {}, plugins: [socket.plugin] }));
+
+// client: connectionParams = { authorization: `DPoP ${token}`, dpop: proof }
+// webhook: live.get(userId)?.('User disabled');
+```
+
+- No new install: the plugin is typed by shape, so `@softistx/graxia` is not a peer of this package.
+- The payload keys are `authorization` (`Bearer <token>` or `DPoP <token>`) and `dpop` (rename them
+  with the `authorization` and `proof` options). A client that can set headers may send the same two
+  on the upgrade request: they are the fallback.
+- The proof is made for `GET` and for the public `http(s)` URL of the upgrade path, not a `ws(s)` one
+  (with `dpop.base` behind a prefix proxy). `ath` and the key binding are those of HTTP.
+- A token with `cnf.jkt` presented as `Bearer` is refused (`dpop_required`), as over HTTP. A token
+  without it works as `Bearer`.
+- A proof is single-use: use this check or the handshake `bearer()` guard on the upgrade request, not
+  both, or the second one meets a replay.
+- With `dpop.nonce`, a WebSocket cannot answer `use_dpop_nonce`: the client fetches a nonce with one
+  HTTP request first, and puts it in the proof.
+- A refused connection closes with **4401**. A socket whose token has expired, or that the app closes
+  with `close()`, closes with **4403**: the codes graxia uses.
+- The check runs once, at `connection_init`. The socket is closed at the token's `exp`; the package
+  does not know that a user was disabled: that is the `onAuthenticated` hook above, a registry kept by
+  the app. Operations of the socket read the principal as `user`.
 
 ## Step-up
 

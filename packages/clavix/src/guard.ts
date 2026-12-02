@@ -7,7 +7,7 @@ import {
 	type UnauthorizedProblem,
 	type Verifier,
 } from '@softistx/alxia-jwt';
-import { type DpopReason, type ResolvedDpop, verifyProof } from './dpop';
+import { checkBinding, type DpopReason, type ResolvedDpop } from './dpop';
 import type { ClavixPrincipal } from './principal';
 
 /** The body of a Clavix 401: the reasons of `@softistx/alxia-jwt`'s, and the DPoP ones. */
@@ -29,24 +29,6 @@ export interface GuardOptions {
 	readonly dpop?: ResolvedDpop | undefined;
 }
 
-/**
- * The token's `cnf.jkt`: `undefined` for a token with no key binding,
- * `null` when `cnf` is present but not a plain object, or has a `jkt` that
- * is not a non-empty string (so the
- * guard does not depend on the verifier's profile to refuse it).
- */
-function boundKey(claims: {
-	readonly cnf?: unknown;
-}): string | null | undefined {
-	const { cnf } = claims;
-	if (cnf === undefined) return undefined;
-	if (typeof cnf !== 'object' || cnf === null || Array.isArray(cnf)) {
-		return null;
-	}
-	if (!('jkt' in cnf)) return undefined;
-	return typeof cnf.jkt === 'string' && cnf.jkt !== '' ? cnf.jkt : null;
-}
-
 const isProofReason = (reason: string): boolean =>
 	reason.startsWith('dpop_proof_');
 
@@ -59,37 +41,18 @@ function dpopExtension(
 		`DPoP error="${error}"${description === undefined ? '' : `, error_description="${description}"`}, algs="${algs}"`;
 	return {
 		schemes: ['DPoP'],
-		async bound({ request, token, scheme: used, claims }) {
-			const jkt = boundKey(claims);
-			if (jkt === null) return { reason: 'dpop_malformed' };
-			if (used !== 'DPoP') {
-				// a bound token as a bearer is a stolen token: no proof was given
-				return jkt === undefined ? undefined : { reason: 'dpop_required' };
-			}
-			if (dpop === undefined) return { reason: 'dpop_unsupported' };
-			if (jkt === undefined) return { reason: 'dpop_unbound' };
-			const proof = await verifyProof(
+		bound: ({ request, token, scheme, claims }) =>
+			checkBinding(
 				{
 					proof: request.headers.get('dpop'),
 					method: request.method,
 					path: new URL(request.url).pathname,
-					accessToken: token,
-					jkt,
+					token,
+					scheme,
+					claims,
 				},
 				dpop,
-			);
-			if (proof.ok) {
-				return proof.nonce === undefined
-					? undefined
-					: { headers: { 'dpop-nonce': proof.nonce } };
-			}
-			return {
-				reason: proof.reason,
-				...(proof.nonce === undefined
-					? {}
-					: { headers: { 'dpop-nonce': proof.nonce } }),
-			};
-		},
+			),
 		challenge(reason, used) {
 			if (dpop === undefined) return undefined;
 			if (reason === 'missing') return `Bearer, DPoP algs="${algs}"`;

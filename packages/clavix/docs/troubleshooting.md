@@ -15,6 +15,8 @@ startup (`verify` never throws), or the body of a 401 or 403.
 - [`TypeError: clavix: the tenant of … is empty`](#typeerror-clavix-the-tenant-of--is-empty)
 - [`TypeError: clavix: warm issuer … is not allowed`](#typeerror-clavix-warm-issuer--is-not-allowed)
 - [`TypeError: clavix: dpop.origin must be an origin such as "https://api.example.com", got …`](#typeerror-clavix-dpoporigin-must-be-an-origin-such-as-httpsapiexamplecom-got-)
+- [`TypeError: clavix: dpop.origin or dpop.base is required, and only one of them`](#typeerror-clavix-dpoporigin-or-dpopbase-is-required-and-only-one-of-them)
+- [`TypeError: clavix: dpop.base must be an origin and an optional path prefix …`](#typeerror-clavix-dpopbase-must-be-an-origin-and-an-optional-path-prefix-such-as-httpsexamplecomapiv1-with-no-query-fragment-or-userinfo-got-)
 - [`TypeError: clavix: dpop.replay is required`](#typeerror-clavix-dpopreplay-is-required)
 - [`TypeError: clavix: dpop.algorithms takes ES256, EdDSA or both`](#typeerror-clavix-dpopalgorithms-takes-es256-eddsa-or-both)
 - [`TypeError: clavix: dpop.maxAgeSec must be a finite number above 0`](#typeerror-clavix-dpopmaxagesec-must-be-a-finite-number-above-0)
@@ -121,6 +123,14 @@ clavix({
 
 `dpop.origin` is a scheme, host and optional port, no path, query, fragment or userinfo
 (`https://api.example.com`).
+
+### `TypeError: clavix: dpop.origin or dpop.base is required, and only one of them`
+
+Give the public origin (`origin`) or the origin and a path prefix (`base`), not both and not neither.
+
+### `TypeError: clavix: dpop.base must be an origin and an optional path prefix such as "https://example.com/api/v1", with no query, fragment or userinfo, got …`
+
+`base` is `http(s)://host[:port][/prefix]`: remove the query, the fragment or the credentials.
 
 ### `TypeError: clavix: dpop.replay is required`
 
@@ -230,7 +240,7 @@ token (send the proof at the token endpoint) or use `Bearer`.
 | `dpop_proof_key` | the header `jwk` is absent, not a P-256 or Ed25519 public key, or has a private member |
 | `dpop_proof_signature` | the proof is not signed by its own `jwk` |
 | `dpop_proof_method` | `htm` is not the request's method |
-| `dpop_proof_url` | `htu` is not `dpop.origin` plus the path (userinfo, another host or a trailing slash differ); check `origin`, and a proxy that rewrites the path ([#993](https://github.com/softistx/alxia/issues/993)) |
+| `dpop_proof_url` | `htu` is not `dpop.origin` plus the path (userinfo, another host or a trailing slash differ); check `origin`; behind a proxy that strips a path prefix, use `dpop.base` (origin plus prefix); over a WebSocket the `htu` is the `http(s)` URL, not `ws(s)` |
 | `dpop_proof_iat` | `iat` is more than `maxAgeSec` old or more than `clockSkewSec` ahead: fix the client's clock, or make one proof per request |
 | `dpop_proof_jti` | no `jti`, or one over 256 characters |
 | `dpop_proof_ath` | `ath` is not the SHA-256 of this access token: the proof was made for another token, or for none |
@@ -243,6 +253,16 @@ token (send the proof at the token endpoint) or use `Bearer`.
 proof carries no valid nonce. Retry once with a new proof whose `nonce` claim is that header's value;
 keep the latest `DPoP-Nonce` a response gives (a successful response carries one too when the nonce is
 near its end). An expired nonce (older than `ttlMs`) is answered the same way with a fresh one.
+
+### WebSocket closed with 4401 or 4403
+
+`4401` (graphql-transport-ws "Unauthorized"): `auth.socket()` refused `connection_init`. The reason is
+not sent to the client: it is one of the 401 reasons above, so reproduce it on HTTP. Frequent causes:
+no `authorization` in the connection params, a `Bearer` token that has `cnf.jkt` (use `DPoP`), a
+proof made for a `ws(s)://` URL or a `POST` (it is `GET` and the `http(s)` URL), a proof already used
+(one proof for the handshake guard and again for `connection_init`), or a missing nonce.
+`4403` (Forbidden): the token expired while the socket was open, or the app called `close()`
+(for example for a disabled user). Reconnect with a fresh token. An operation sent on a socket past its token fails with `clavix: the token of this connection has expired` and closes it.
 
 ### 500 on a request with a DPoP proof
 

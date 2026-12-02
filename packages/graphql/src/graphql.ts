@@ -18,7 +18,12 @@ import {
 	type RemovedOptions,
 } from './options';
 import type { SandboxOptions } from './sandbox';
-import { checkKeepAlive, type GraphQLWsOptions, graphqlSocket } from './ws';
+import {
+	checkKeepAlive,
+	type GraphQLWsOptions,
+	type GraphQLWsSocket,
+	graphqlSocket,
+} from './ws';
 
 /** The parts of a route's context graxia owns, or that mean nothing to a resolver. */
 type RouteOnly =
@@ -39,6 +44,8 @@ export type ServerContext<Ctx> = Omit<BaseContext & Ctx, RouteOnly>;
 /** What an operation over WebSocket adds to its context: the client's `connectionParams`. */
 export interface GraphQLWsContext {
 	readonly connectionParams?: Readonly<Record<string, unknown>>;
+	/** The operation's socket, which a resolver or a plugin closes (`close(4403, 'Forbidden')`); `undefined` over HTTP. */
+	readonly socket?: GraphQLWsSocket;
 }
 
 /**

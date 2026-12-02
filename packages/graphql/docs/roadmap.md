@@ -22,6 +22,8 @@ number on it. Every release, with each change it made, is in
 
 ### Unreleased
 
+- **A `socket` handle on the WebSocket context.** `close(code?, reason?)` lets a plugin close a connection after `connection_init` (an expired token, a disabled user).
+
 - **graxia 0.10.** `@graxia/core` `^0.10.0` (and `@graxia/graphiql` `^0.2.4`) is the peer floor: an error's `extensions.http.status` and headers set the HTTP response again, as under Yoga, and `errorHttp: false` turns it off. `freshPerMutation` takes the array of resolver maps `createSchema` accepts and returns it as an array. A field defined twice across maps throws (graxia's rule, not last wins). The migration guide covers `janusGraxia` and `extensions['http']`.
 - **Runs on graxia.** `@alxia/graphql` serves the endpoint with `@graxia/core` (0.10) instead of graphql-yoga: graxia's plugins (and Envelop's through `@graxia/envelop`), limits, caches, refusal codes, CSRF check, server-sent events and WebSocket, and `@graxia/graphiql` for the IDE. A breaking release: see [Migrating to graxia](migrating-to-graxia.md).
 - **Two temporary workarounds dropped.** graxia 0.8.0 ships `telemetry.operationSpans: false` (graxia#137) and hands a plugin the `serverContext` at validation (graxia#135), so `graphql()` sets `telemetry: { operationSpans: false }` and a validation failure over a socket reaches its observers natively; a throwing subscription source is seen by `onResultChunk` too (graxia#136).

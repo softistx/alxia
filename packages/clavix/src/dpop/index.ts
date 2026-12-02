@@ -1,3 +1,4 @@
+export { type BindingInput, checkBinding } from './binding';
 export { jwkThumbprint } from './jwk';
 export { type DpopNonce, hmacDpopNonce } from './nonce';
 export {

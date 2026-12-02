@@ -127,7 +127,7 @@ async function checkClaims(
 	if (claims.htm !== input.method) return 'dpop_proof_method';
 	if (
 		typeof claims.htu !== 'string' ||
-		!sameUrl(claims.htu, options.origin, input.path)
+		!sameUrl(claims.htu, options.origin, input.path, options.prefix)
 	) {
 		return 'dpop_proof_url';
 	}
