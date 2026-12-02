@@ -1,0 +1,411 @@
+import { describe, expect, test } from 'bun:test';
+import { chmodSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { alxia } from '@softistx/alxia';
+import { mintWebhookSecret } from '@softistx/janus-webhooks';
+import { memoryDedupeStore } from './dedupe';
+import { clavixWebhookRoute } from './route';
+import type { ClavixWebhookCall, ClavixWebhooksOptions } from './types';
+import { clavixWebhooks } from './webhooks';
+
+const secret = mintWebhookSecret();
+
+async function sign(
+	key: string,
+	id: string,
+	stamp: number,
+	body: string,
+): Promise<string> {
+	const hmac = await crypto.subtle.importKey(
+		'raw',
+		Buffer.from(key.slice('whsec_'.length), 'base64'),
+		{ name: 'HMAC', hash: 'SHA-256' },
+		false,
+		['sign'],
+	);
+	const mac = await crypto.subtle.sign(
+		'HMAC',
+		hmac,
+		new TextEncoder().encode(`${id}.${stamp}.${body}`),
+	);
+	return `v1,${Buffer.from(mac).toString('base64')}`;
+}
+
+interface Sent {
+	id?: string;
+	secret?: string;
+	stamp?: number;
+	body?: string;
+	method?: string;
+	headers?: Record<string, string>;
+}
+
+async function delivery(payload: unknown, sent: Sent = {}): Promise<Request> {
+	const body = sent.body ?? JSON.stringify(payload);
+	const id = sent.id ?? `msg_${crypto.randomUUID()}`;
+	const stamp = sent.stamp ?? Math.floor(Date.now() / 1000);
+	return new Request('https://app.example/webhooks/clavix', {
+		method: sent.method ?? 'POST',
+		headers: {
+			'content-type': 'application/json',
+			'webhook-id': id,
+			'webhook-timestamp': String(stamp),
+			'webhook-signature': await sign(sent.secret ?? secret, id, stamp, body),
+			...sent.headers,
+		},
+		...(sent.method === 'GET' ? {} : { body }),
+	});
+}
+
+const event = (type: string, userId = 'sub-1', extra = {}) => ({
+	type,
+	timestamp: '2026-12-01T10:00:00.000Z',
+	data: { tenantId: 't1', userId },
+	...extra,
+});
+
+interface AppUser {
+	readonly id: string;
+}
+
+function receiver(extra: Partial<ClavixWebhooksOptions<AppUser>> = {}) {
+	const calls: ClavixWebhookCall<AppUser>[] = [];
+	const logs: string[] = [];
+	const webhooks = clavixWebhooks<AppUser>({
+		secret,
+		dedupe: memoryDedupeStore(),
+		resolve: (sub) => (sub === 'sub-1' ? { id: 'u1' } : null),
+		on: {
+			'user.deleted': (call) => void calls.push(call),
+			'user.disabled': (call) => void calls.push(call),
+			'user.enabled': (call) => void calls.push(call),
+		},
+		onLog: (message) => void logs.push(message),
+		...extra,
+	});
+	return { webhooks, calls, logs };
+}
+
+describe('clavixWebhooks', () => {
+	test('a signed user.deleted reaches its handler with the resolved user', async () => {
+		const { webhooks, calls } = receiver();
+		const response = await webhooks.handler(
+			await delivery(event('user.deleted'), { id: 'msg_1' }),
+		);
+		expect(response.status).toBe(200);
+		expect(response.headers.get('cache-control')).toBe('no-store');
+		expect(calls).toHaveLength(1);
+		expect(calls[0]?.user).toEqual({ id: 'u1' });
+		expect(calls[0]?.id).toBe('msg_1');
+		expect(calls[0]?.event).toEqual({
+			type: 'user.deleted',
+			sub: 'sub-1',
+			tenantId: 't1',
+		});
+		expect(calls[0]?.at?.toISOString()).toBe('2026-12-01T10:00:00.000Z');
+	});
+
+	test('the three types go to their own handler', async () => {
+		const { webhooks, calls } = receiver();
+		for (const type of ['user.disabled', 'user.enabled']) {
+			expect(
+				(await webhooks.receive(await delivery(event(type)))).valueOf(),
+			).toBe(200);
+		}
+		expect(calls.map((call) => call.event.type)).toEqual([
+			'user.disabled',
+			'user.enabled',
+		]);
+	});
+
+	test('a sub that is not the primary identity of a user is skipped with a 200', async () => {
+		const { webhooks, calls, logs } = receiver();
+		const status = await webhooks.receive(
+			await delivery(event('user.deleted', 'linked-only-sub')),
+		);
+		expect(status).toBe(200);
+		expect(calls).toHaveLength(0);
+		expect(logs.join()).toContain('no primary account');
+	});
+
+	test('a repeat of a handled id is a 200 that runs nothing again', async () => {
+		const { webhooks, calls } = receiver();
+		const first = await delivery(event('user.disabled'), { id: 'msg_dup' });
+		const again = await delivery(event('user.disabled'), { id: 'msg_dup' });
+		expect(await webhooks.receive(first)).toBe(200);
+		expect(await webhooks.receive(again)).toBe(200);
+		expect(calls).toHaveLength(1);
+	});
+
+	test('a handler that throws is a 500, and the retry runs it again', async () => {
+		let attempts = 0;
+		const { webhooks, logs } = receiver({
+			on: {
+				'user.deleted': () => {
+					attempts += 1;
+					if (attempts === 1) throw new Error('database down');
+				},
+			},
+		});
+		expect(
+			await webhooks.receive(
+				await delivery(event('user.deleted'), { id: 'msg_r' }),
+			),
+		).toBe(500);
+		expect(logs.join()).toContain('database down');
+		expect(
+			await webhooks.receive(
+				await delivery(event('user.deleted'), { id: 'msg_r' }),
+			),
+		).toBe(200);
+		expect(attempts).toBe(2);
+	});
+
+	test('a resolve that throws is a 500', async () => {
+		const { webhooks } = receiver({
+			resolve: () => {
+				throw new Error('store down');
+			},
+		});
+		expect(await webhooks.receive(await delivery(event('user.deleted')))).toBe(
+			500,
+		);
+	});
+
+	test('a delivery still being handled is a 503 with a retry-after', async () => {
+		let release: () => void = () => undefined;
+		const gate = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		const { webhooks } = receiver({ on: { 'user.deleted': () => gate } });
+		const first = webhooks.receive(
+			await delivery(event('user.deleted'), { id: 'msg_slow' }),
+		);
+		await Bun.sleep(5);
+		const second = await webhooks.handler(
+			await delivery(event('user.deleted'), { id: 'msg_slow' }),
+		);
+		expect(second.status).toBe(503);
+		expect(second.headers.get('retry-after')).toBe('30');
+		release();
+		expect(await first).toBe(200);
+	});
+
+	test('a bad signature, a stale timestamp and a wrong secret are 401', async () => {
+		const { webhooks, calls } = receiver();
+		const bad = await delivery(event('user.deleted'), {
+			headers: { 'webhook-signature': 'v1,AAAA' },
+		});
+		const stale = await delivery(event('user.deleted'), {
+			stamp: Math.floor(Date.now() / 1000) - 3600,
+		});
+		const other = await delivery(event('user.deleted'), {
+			secret: mintWebhookSecret(),
+		});
+		for (const request of [bad, stale, other]) {
+			expect(await webhooks.receive(request)).toBe(401);
+		}
+		expect(calls).toHaveLength(0);
+	});
+
+	test('a tampered body is a 401', async () => {
+		const { webhooks } = receiver();
+		const signed = await delivery(event('user.deleted'));
+		const forged = new Request(signed.url, {
+			method: 'POST',
+			headers: signed.headers,
+			body: JSON.stringify(event('user.deleted', 'sub-2')),
+		});
+		expect(await webhooks.receive(forged)).toBe(401);
+	});
+
+	test('a signed body that is not JSON is a 400', async () => {
+		const { webhooks } = receiver();
+		expect(
+			await webhooks.receive(await delivery(null, { body: 'not json' })),
+		).toBe(400);
+	});
+
+	test('a user event with no userId, and a body that is not an object, are 400', async () => {
+		const { webhooks } = receiver();
+		for (const payload of [
+			{ type: 'user.deleted', data: {} },
+			{ type: 'user.deleted', data: { userId: 7 } },
+			{ type: 'user.deleted' },
+			{ data: { userId: 'sub-1' } },
+			[1, 2],
+		]) {
+			expect(await webhooks.receive(await delivery(payload))).toBe(400);
+		}
+	});
+
+	test('a type that is not a user event is a 200 and ignored', async () => {
+		const { webhooks, calls, logs } = receiver();
+		expect(await webhooks.receive(await delivery(event('user.created')))).toBe(
+			200,
+		);
+		expect(calls).toHaveLength(0);
+		expect(logs.join()).toContain('user.created ignored');
+	});
+
+	test('an event with no handler is a 200 and resolves nothing', async () => {
+		let resolved = 0;
+		const { webhooks } = receiver({
+			on: {},
+			resolve: () => {
+				resolved += 1;
+				return { id: 'u1' };
+			},
+		});
+		expect(await webhooks.receive(await delivery(event('user.deleted')))).toBe(
+			200,
+		);
+		expect(resolved).toBe(0);
+	});
+
+	test('a body over maxBytes is a 413, declared or not', async () => {
+		const { webhooks } = receiver({ maxBytes: 100 });
+		const big = JSON.stringify(event('user.deleted', 'x'.repeat(200)));
+		expect(await webhooks.receive(await delivery(null, { body: big }))).toBe(
+			413,
+		);
+		const request = await delivery(null, { body: big });
+		request.headers.set('content-length', '10');
+		expect(await webhooks.receive(request)).toBe(413);
+	});
+
+	test('a method other than POST is a 405 with allow', async () => {
+		const { webhooks } = receiver();
+		const response = await webhooks.handler(
+			await delivery(event('user.deleted'), { method: 'GET' }),
+		);
+		expect(response.status).toBe(405);
+		expect(response.headers.get('allow')).toBe('POST');
+	});
+
+	test('both secrets are accepted while Clavix rolls it', async () => {
+		const next = mintWebhookSecret();
+		const { webhooks } = receiver({ secret: [secret, next] });
+		expect(
+			await webhooks.receive(
+				await delivery(event('user.deleted'), { secret: next }),
+			),
+		).toBe(200);
+	});
+
+	test('the tolerance is configurable', async () => {
+		const { webhooks } = receiver({ tolerance: 5_000_000 });
+		const old = await delivery(event('user.deleted'), {
+			stamp: Math.floor(Date.now() / 1000) - 3600,
+		});
+		expect(await webhooks.receive(old)).toBe(200);
+	});
+});
+
+describe('the secret', () => {
+	const dir = mkdtempSync(join(tmpdir(), 'clavix-webhooks-'));
+	const fileOf = (name: string, text: string, mode = 0o600) => {
+		const path = join(dir, name);
+		writeFileSync(path, text);
+		chmodSync(path, mode);
+		return path;
+	};
+	const make = (extra: Partial<ClavixWebhooksOptions<AppUser>>) => () =>
+		clavixWebhooks<AppUser>({
+			dedupe: memoryDedupeStore(),
+			resolve: () => null,
+			on: {},
+			...extra,
+		});
+
+	test('a secretFile is read once, white space around it ignored', async () => {
+		const path = fileOf('ok', `${secret}\n`);
+		const { webhooks } = receiver({ secret: undefined, secretFile: path });
+		expect(await webhooks.receive(await delivery(event('user.deleted')))).toBe(
+			200,
+		);
+	});
+
+	test('a file readable by others is refused, without its content', () => {
+		const path = fileOf('open', secret, 0o644);
+		expect(make({ secretFile: path })).toThrow(
+			/clavixWebhooks: secretFile is readable by group or others/,
+		);
+	});
+
+	test('a missing and an empty file are refused', () => {
+		expect(make({ secretFile: join(dir, 'nope') })).toThrow(
+			/secretFile points at a file that does not exist/,
+		);
+		expect(make({ secretFile: fileOf('empty', ' \n') })).toThrow(
+			/secretFile points at an empty file/,
+		);
+	});
+
+	test('no secret, both, and a malformed one are refused, naming no value', () => {
+		expect(make({})).toThrow(
+			'clavixWebhooks: give secret or secretFile, one of them',
+		);
+		expect(make({ secret, secretFile: join(dir, 'ok') })).toThrow(
+			'clavixWebhooks: give secret or secretFile, one of them',
+		);
+		const bad = 'whsec_AAAA';
+		expect(make({ secret: bad })).toThrow(
+			'clavixWebhooks: secret 1 is not a whsec_ secret (base64 of 24 to 64 bytes)',
+		);
+		expect(make({ secret: [secret, secret, secret] })).toThrow(
+			'clavixWebhooks: give one whsec_ secret, or two while Clavix rolls it',
+		);
+	});
+});
+
+describe('clavixWebhookRoute', () => {
+	test('serves POST /webhooks/clavix in an alxia app, with the receiver answers', async () => {
+		const { webhooks, calls } = receiver();
+		const app = alxia().plugin(clavixWebhookRoute(webhooks));
+		const ok = await delivery(event('user.deleted'));
+		const response = await app.request('/webhooks/clavix', {
+			method: 'POST',
+			headers: ok.headers,
+			body: await ok.text(),
+		});
+		expect(response.status).toBe(200);
+		expect(calls).toHaveLength(1);
+		const refused = await app.request('/webhooks/clavix', {
+			method: 'POST',
+			headers: { 'webhook-id': 'x' },
+			body: '{}',
+		});
+		expect(refused.status).toBe(401);
+	});
+
+	test('takes another path', async () => {
+		const { webhooks } = receiver();
+		const app = alxia().plugin(clavixWebhookRoute(webhooks, '/hooks/idp'));
+		const ok = await delivery(event('user.deleted'));
+		const response = await app.request('/hooks/idp', {
+			method: 'POST',
+			headers: ok.headers,
+			body: await ok.text(),
+		});
+		expect(response.status).toBe(200);
+	});
+});
+
+describe('memoryDedupeStore', () => {
+	test('claims once, completes, forgets after the ttl and releases', async () => {
+		let now = 0;
+		const store = memoryDedupeStore(() => now);
+		expect(await store.claim('a', 100)).toBe('new');
+		expect(await store.claim('a', 100)).toBe('processing');
+		await store.complete('a', 1000);
+		expect(await store.claim('a', 100)).toBe('done');
+		now = 1001;
+		expect(await store.claim('a', 100)).toBe('new');
+		await store.release('a');
+		expect(await store.claim('a', 100)).toBe('new');
+		now = 2000;
+		expect(await store.claim('a', 100)).toBe('new');
+	});
+});

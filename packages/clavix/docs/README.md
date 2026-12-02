@@ -10,6 +10,8 @@ The [package README](../README.md) is the short version. This folder is the long
 | [The principal and scopes](guide/principal-and-scopes.md) | reading `user` in a route, guarding a route with `requireScope`, or reading the 401 and 403 |
 | [Wiring an API to Clavix](guide/wiring-an-api.md) | moving an API to Clavix: `clavixEnv()`, `clavixResource({ viewerOf })`, the viewer middleware and its 401, 403 and 503 |
 | [Readiness and warm-up](guide/readiness.md) | wiring `/ready`, choosing `warm` issuers, or sizing `maxIssuers` |
+| [Receiving Clavix webhooks](guide/receiving-webhooks.md) | handling `user.deleted`, `user.disabled` and `user.enabled`: the answers, the linked-identity rule, de-duplication and order |
+| [Managing users with the machine client](guide/machine-users.md) | inviting, creating, importing, disabling or deleting users, or finding a user's `sub` by address |
 | [Security notes](guide/security.md) | exposing the API to many tenants, wildcard DNS, DPoP, step-up |
 | [Troubleshooting](troubleshooting.md) | something went wrong and you have the message |
 | [Roadmap](roadmap.md) | wondering what is coming, and what is not planned |

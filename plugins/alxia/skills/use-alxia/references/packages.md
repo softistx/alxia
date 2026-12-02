@@ -35,16 +35,18 @@ HTTP response caching for alxia: TTL, stale-while-revalidate, one load for concu
 
 ## @softistx/alxia-clavix
 
-Verify the access tokens an OpenID Connect identity provider issues in an alxia API: a multi-tenant issuer allow-list on the RFC 9068 profile of @softistx/alxia-jwt
+Verify the access tokens an OpenID Connect identity provider issues in an alxia API: a multi-tenant issuer allow-list on the RFC 9068 profile of @softistx/alxia-jwt, a receiver for the identity provider's user webhooks and a client of its machine users API
 
-- Entry points: `@softistx/alxia-clavix`, `@softistx/alxia-clavix/env`
-- Peers: `@softistx/alxia` `^`, `@softistx/alxia-jwt` `^`, `typescript` `^6.0.3 || ^7.0.0`, `zod` `^4.2.0` (optional)
+- Entry points: `@softistx/alxia-clavix`, `@softistx/alxia-clavix/env`, `@softistx/alxia-clavix/webhooks`, `@softistx/alxia-clavix/machine`
+- Peers: `@softistx/alxia` `^`, `@softistx/alxia-jwt` `^`, `@softistx/janus-webhooks` `^0.18.6` (optional), `typescript` `^6.0.3 || ^7.0.0`, `zod` `^4.2.0` (optional)
 - Read first: `node_modules/@softistx/alxia-clavix/README.md` (its API section)
 - Shipped docs:
   - `node_modules/@softistx/alxia-clavix/docs/README.md`: @softistx/alxia-clavix documentation
   - `node_modules/@softistx/alxia-clavix/docs/guide/issuers-and-tenants.md`: Issuers and tenants
+  - `node_modules/@softistx/alxia-clavix/docs/guide/machine-users.md`: Managing users with the machine client
   - `node_modules/@softistx/alxia-clavix/docs/guide/principal-and-scopes.md`: The principal and scopes
   - `node_modules/@softistx/alxia-clavix/docs/guide/readiness.md`: Readiness and warm-up
+  - `node_modules/@softistx/alxia-clavix/docs/guide/receiving-webhooks.md`: Receiving Clavix webhooks
   - `node_modules/@softistx/alxia-clavix/docs/guide/security.md`: Security notes
   - `node_modules/@softistx/alxia-clavix/docs/guide/wiring-an-api.md`: Wiring an API to Clavix
   - `node_modules/@softistx/alxia-clavix/docs/roadmap.md`: Roadmap
