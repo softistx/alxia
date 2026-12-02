@@ -37,8 +37,8 @@ HTTP response caching for alxia: TTL, stale-while-revalidate, one load for concu
 
 Verify the access tokens an OpenID Connect identity provider issues in an alxia API: a multi-tenant issuer allow-list on the RFC 9068 profile of @softistx/alxia-jwt
 
-- Entry points: `@softistx/alxia-clavix`
-- Peers: `@softistx/alxia` `^`, `@softistx/alxia-jwt` `^`, `typescript` `^6.0.3 || ^7.0.0`
+- Entry points: `@softistx/alxia-clavix`, `@softistx/alxia-clavix/env`
+- Peers: `@softistx/alxia` `^`, `@softistx/alxia-jwt` `^`, `typescript` `^6.0.3 || ^7.0.0`, `zod` `^4.2.0` (optional)
 - Read first: `node_modules/@softistx/alxia-clavix/README.md` (its API section)
 - Shipped docs:
   - `node_modules/@softistx/alxia-clavix/docs/README.md`: @softistx/alxia-clavix documentation
@@ -46,6 +46,7 @@ Verify the access tokens an OpenID Connect identity provider issues in an alxia 
   - `node_modules/@softistx/alxia-clavix/docs/guide/principal-and-scopes.md`: The principal and scopes
   - `node_modules/@softistx/alxia-clavix/docs/guide/readiness.md`: Readiness and warm-up
   - `node_modules/@softistx/alxia-clavix/docs/guide/security.md`: Security notes
+  - `node_modules/@softistx/alxia-clavix/docs/guide/wiring-an-api.md`: Wiring an API to Clavix
   - `node_modules/@softistx/alxia-clavix/docs/roadmap.md`: Roadmap
   - `node_modules/@softistx/alxia-clavix/docs/troubleshooting.md`: Troubleshooting
 

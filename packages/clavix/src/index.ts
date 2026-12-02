@@ -17,6 +17,15 @@ export type {
 } from './guard';
 export type { ClavixPrincipal } from './principal';
 export {
+	type ClavixRefusal,
+	type ClavixResource,
+	type ClavixResourceOptions,
+	type ClavixViewerContext,
+	type ClavixViewerMiddleware,
+	clavixResource,
+	type ViewerOf,
+} from './resource';
+export {
 	type InsufficientScopeBody,
 	type InsufficientScopeProblem,
 	type RequireScope,

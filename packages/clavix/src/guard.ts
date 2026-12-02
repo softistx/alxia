@@ -43,7 +43,7 @@ export interface GuardOptions {
  * is not a non-empty string (so the
  * guard does not depend on the verifier's profile to refuse it).
  */
-function boundKey(claims: {
+export function boundKey(claims: {
 	readonly cnf?: unknown;
 }): string | null | undefined {
 	const { cnf } = claims;
