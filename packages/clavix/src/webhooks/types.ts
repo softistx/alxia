@@ -113,14 +113,18 @@ export interface ClavixWebhooksOptions<User> {
 	 * With a store, a `user.disabled` or `user.enabled` whose body `timestamp`
 	 * is older than the last one applied to the same user is skipped with a 200
 	 * and `on` is not called. Without one, deliveries are applied as they come
-	 * and `call.at` is for the app to compare. Deliveries of one user are
-	 * serialised by a lease in `dedupe` (a 503 for the one that waits), so with
+	 * and `call.at` is for the app to compare. Every event of one user
+	 * (`user.deleted` too) is serialised by a lease in `dedupe` (a 503 for the one that waits), so with
 	 * several instances `dedupe` must be shared by all of them.
 	 */
 	readonly order?: StatusOrderStore;
 	/** How long a handled id is remembered (default 7 days, longer than Clavix retries). */
 	readonly dedupeTtlMs?: number;
-	/** How long a running handler holds its id (default 5 minutes). */
+	/**
+	 * How long a running handler holds its id, and with `order` its user
+	 * (default 5 minutes). Keep it above the slowest handler: past it, two
+	 * deliveries for one user can overlap (no abort or renewal yet).
+	 */
 	readonly leaseMs?: number;
 	/** Told of a failure, a skip or an ignored type; never given a secret or a body. */
 	readonly onLog?: (message: string) => void;

@@ -212,4 +212,35 @@ describe('the lease', () => {
 		expect(await webhooks.receive(request)).toBe(200);
 		expect(applied).toEqual(['enabled']);
 	});
+
+	test('a deletion waits for a running disable of the same user', async () => {
+		let release: () => void = () => undefined;
+		const gate = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		const applied: string[] = [];
+		const webhooks = clavixWebhooks({
+			secret,
+			dedupe: memoryDedupeStore(),
+			order: memoryStatusOrderStore(),
+			resolve: () => ({ id: 'u1' }),
+			on: {
+				'user.disabled': async () => {
+					await gate;
+					applied.push('disabled');
+				},
+				'user.deleted': () => void applied.push('deleted'),
+			},
+		});
+		const disable = webhooks.receive(
+			await post('user.disabled', '2026-12-01T10:00:00Z', 'msg_d1'),
+		);
+		await Bun.sleep(10);
+		const erase = await post('user.deleted', '2026-12-01T10:01:00Z', 'msg_d2');
+		expect(await webhooks.receive(erase.clone())).toBe(503);
+		release();
+		expect(await disable).toBe(200);
+		expect(await webhooks.receive(erase)).toBe(200);
+		expect(applied).toEqual(['disabled', 'deleted']);
+	});
 });

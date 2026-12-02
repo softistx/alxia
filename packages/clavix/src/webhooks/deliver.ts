@@ -61,8 +61,8 @@ async function apply<User>(
 }
 
 /**
- * Handles one verified delivery once: claims its id, and, when the delivery is
- * ordered, holds the user's lease around the stale check, the handler and the
+ * Handles one verified delivery once: claims its id, and, when `order` is
+ * set, holds the user's lease (every event of the user) around the stale check, the handler and the
  * order write, so two deliveries for one user (two ids) never interleave.
  * Answers 200 or 503; a throw is the caller's 500, after the claims are freed.
  */
@@ -81,7 +81,7 @@ export async function deliver<User>(
 	const free = (key: string, token: string) =>
 		ctx.dedupe.release(key, token).catch(() => undefined);
 	try {
-		if (ctx.order !== undefined && ordered(delivery.event, delivery.at)) {
+		if (ctx.order !== undefined) {
 			const key = userKey(delivery.event.sub);
 			const lease = await ctx.dedupe.claim(key, ctx.leaseMs);
 			if (lease.status !== 'new') {

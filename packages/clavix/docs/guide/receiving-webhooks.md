@@ -62,7 +62,7 @@ A bad `secret` or `secretFile` throws when `clavixWebhooks` is called, not on th
 | `tolerance` | `300000` (5 minutes) | how old or new the signed timestamp may be, in milliseconds |
 | `maxBytes` | `65536` | the largest body read; a longer one is a 413 |
 | `dedupeTtlMs` | 7 days | how long a handled id is remembered; keep it longer than Clavix retries |
-| `leaseMs` | 5 minutes | how long a running handler holds its id; past it another delivery may take over |
+| `leaseMs` | 5 minutes | how long a running handler holds its id; past it another delivery may take over. Keep it above your slowest handler: past it, two deliveries for one user can overlap (no abort or renewal yet) |
 | `onLog` | none | told of a failure, a skip or an ignored type; never given a secret or a body |
 
 ## What the receiver answers
@@ -120,12 +120,12 @@ header, which is signed again at every attempt).
 
 Give `order` a `StatusOrderStore` and the receiver does the comparing: it keeps, per `sub`, the last `at` it
 applied for `user.disabled` and `user.enabled`, and a delivery older than that is answered 200 without
-calling `on`. The receiver holds a lease on the `sub` (a claim in the `dedupe` store) around the comparison, the
+calling `on`. With `order`, every event of a user (`user.deleted` included) holds a lease on the `sub` (a claim in the `dedupe` store) around the comparison, the
 handler and the write of `at`, so two deliveries for one user never interleave: the second one waits with a 503
 (`retry-after: 30`) and Clavix retries it. `memoryStatusOrderStore()` and `memoryDedupeStore()` are for specs and
 one instance; with several instances, `order` needs a `dedupe` store shared by all of them
 (`redisWebhookDedupeStore`) beside `redisWebhookStatusOrderStore` from `@softistx/alxia-redis`. A `user.deleted`
-is never skipped and takes no lease. Without `order`, deliveries are
+is never skipped as stale, but it takes the lease too, so a deletion never interleaves with a disable. Without `order`, deliveries are
 applied as they come and `at` is yours to compare:
 
 ```ts
