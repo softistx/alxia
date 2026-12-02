@@ -1,0 +1,5 @@
+---
+'@softistx/alxia-react-router': patch
+---
+
+`help check` (and `loadHelpFlows`) now refuse front matter a strict YAML parser rejects: a quoted scalar holding a bare quote (`alt: "A card with an "or" divider"`) fails with the file and line, instead of passing and breaking later on GitHub or in `Bun.YAML.parse`.

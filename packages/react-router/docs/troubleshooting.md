@@ -2327,7 +2327,7 @@ one of:
 - `front-matter "roles" must be a list of non-empty strings, e.g. roles: [a, b]`.
 - `capture step 5 is not a step of this flow (it has 3)`, `capture "x" needs an "alt" text`, `step 2 has two captures; a step has one`.
 - `flow id "x" is already used by …`: ids are unique per language.
-- `indent with spaces, not tabs`, `duplicate key "x"`, `expected "key: value", got: …`, `unclosed list: …`: YAML syntax; quote a value that contains ` #`.
+- `indent with spaces, not tabs`, `duplicate key "x"`, `expected "key: value", got: …`, `unclosed list: …`, `bare " inside a double-quoted string …`, `bare ' inside a single-quoted string …`: YAML syntax; quote a value that contains ` #`. A quote inside a quoted value is escaped (`"say \"hi\""`, `'it''s'`) or replaced by a typographic one (`“or”`): a strict parser (`Bun.YAML.parse`, GitHub's front-matter view) rejects `alt: "A card with an "or" divider"`, so `help check` does too.
 
 See [the front-matter](guide/help.md#front-matter).
 

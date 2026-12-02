@@ -59,7 +59,11 @@ Press **Save**: the post is a draft until you submit it.
 
 An unknown key is an error, so a typo does not go unnoticed. The front-matter is
 a small YAML: `key: value`, inline lists (`[a, b]`), block lists and block lists
-of maps as above, `"quoted"` or `'quoted'` strings and `# comments`.
+of maps as above, `"quoted"` or `'quoted'` strings and `# comments`. Quoting is
+strict, as in `Bun.YAML.parse` and GitHub's front-matter view: a quote inside a
+quoted value is escaped (`"say \"hi\""`, `'it''s'`) or replaced by a typographic
+one (`“or”`); `alt: "A card with an "or" divider"` fails `help check` with its
+file and line.
 
 ### Steps
 

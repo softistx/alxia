@@ -9,7 +9,7 @@ import {
 	resolveHelp,
 	useHelpFlows,
 } from './index';
-import { parseYaml } from './yaml';
+import { parseYaml, YamlError } from './yaml';
 
 const FLOW = `---
 id: editor-create
@@ -87,7 +87,35 @@ describe('parseYaml', () => {
 	});
 });
 
+describe('parseYaml strict quoting', () => {
+	test('refuses a bare double quote inside a double-quoted scalar', () => {
+		expect(() => parseYaml('a: 1\nalt: "A card with an "or" divider"')).toThrow(
+			/bare "/,
+		);
+		expect(() => parseYaml('alt: "x "y" z"', 5)).toThrow(YamlError);
+	});
+	test('refuses a lone single quote inside a single-quoted scalar', () => {
+		expect(() => parseYaml("alt: 'it's'")).toThrow(/bare '/);
+	});
+	test('accepts escaped and doubled quotes', () => {
+		expect(parseYaml('a: "say \\"hi\\""\nb: \'it\'\'s\'')).toEqual({
+			a: 'say "hi"',
+			b: "it's",
+		});
+	});
+});
+
 describe('parseFlow', () => {
+	test('names the file and line of a bare quote in a capture alt', () => {
+		const source = FLOW.replace(
+			'alt: "The form, empty"',
+			'alt: "A card with an "or" divider"',
+		);
+		const line = source.split('\n').findIndex((l) => l.includes('"or"')) + 1;
+		expect(() => parseFlow(source, 'a.en.md')).toThrow(
+			new RegExp(`^a\\.en\\.md:${line}: `),
+		);
+	});
 	test('reads front-matter, steps (not inside fences) and captures', () => {
 		const flow = parseFlow(FLOW, 'x/editor-create.en.md');
 		expect(flow).toMatchObject({

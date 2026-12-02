@@ -3,7 +3,8 @@
  * lists (`[a, b]`), block lists (`- a`) and block lists of maps
  * (`- key: value`, then the map's other keys indented). Scalars are strings,
  * `true`/`false` or numbers; `"…"` and `'…'` quote one. No anchors, no
- * multi-line scalars: a flow's front-matter has no need of them.
+ * multi-line scalars: a flow's front-matter has no need of them. Quoting is
+ * strict, as in any YAML parser: a quote inside a quoted scalar is escaped.
  */
 export type YamlValue =
 	| string
@@ -31,6 +32,17 @@ function scalar(text: string, line: number): YamlValue {
 			throw new YamlError(line, `unterminated quoted string: ${value}`);
 		}
 		const inner = value.slice(1, -1);
+		// A strict YAML parser ends the scalar at the first unescaped quote.
+		const bare =
+			quote === '"' ? /(?:^|[^\\])(?:\\\\)*"/ : /(?:^|[^'])(?:'')*'(?!')/;
+		if (bare.test(inner)) {
+			throw new YamlError(
+				line,
+				quote === '"'
+					? `bare " inside a double-quoted string (escape it as \\" or use typographic quotes): ${value}`
+					: `bare ' inside a single-quoted string (double it as '' or use typographic quotes): ${value}`,
+			);
+		}
 		return quote === '"'
 			? inner.replace(/\\(["\\nt])/g, (_, c: string) =>
 					c === 'n' ? '\n' : c === 't' ? '\t' : c,
