@@ -87,14 +87,14 @@ export function unquote(value: string, line: number): string {
 			out += char;
 			continue;
 		}
-		const next = inner[++i];
+		const next = inner[++i] as string;
 		if (next === undefined) {
 			throw new YamlError(
 				line,
 				`unterminated escape at the end of a double-quoted string: ${value}`,
 			);
 		}
-		const digits = next === undefined ? undefined : HEX[next];
+		const digits = HEX[next];
 		const hex =
 			digits === undefined
 				? null
@@ -109,12 +109,12 @@ export function unquote(value: string, line: number): string {
 			}
 			out += String.fromCodePoint(code);
 			i += hex[0].length;
-		} else if (next !== undefined && next in ESCAPES) {
+		} else if (next in ESCAPES) {
 			out += ESCAPES[next];
 		} else {
 			throw new YamlError(
 				line,
-				`unknown escape "\\${next ?? ''}" in a double-quoted string: ${value}`,
+				`unknown escape "\\${next}" in a double-quoted string: ${value}`,
 			);
 		}
 	}
