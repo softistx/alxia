@@ -2327,7 +2327,7 @@ one of:
 - `front-matter "roles" must be a list of non-empty strings, e.g. roles: [a, b]`.
 - `capture step 5 is not a step of this flow (it has 3)`, `capture "x" needs an "alt" text`, `step 2 has two captures; a step has one`.
 - `flow id "x" is already used by …`: ids are unique per language.
-- `indent with spaces, not tabs`, `duplicate key "x"`, `expected "key: value", got: …`, `unclosed list: …`: YAML syntax; quote a value that contains ` #`. A quote inside a quoted value is escaped (`"say \"hi\""`, `'it''s'`) or replaced by a typographic one (`“or”`): a strict parser (`Bun.YAML.parse`, GitHub's front-matter view) rejects `alt: "A card with an "or" divider"`, so `help check` does too.
+- `indent with spaces, not tabs`, `duplicate key "x"`, `expected "key: value", got: …`, `unclosed list: …`: YAML syntax; quote a value that contains ` #`. For quotes, see the quote errors below.
 
 See [the front-matter](guide/help.md#front-matter).
 
@@ -2346,7 +2346,11 @@ The same for a single-quoted value: write `'it''s'`, or quote with `"…"`.
 
 ### `unknown escape "\q" in a double-quoted string: …`
 
-A double-quoted value supports the YAML 1.2 escapes: `\0 \a \b \t \n \v \f \r \e \" \/ \\ \N \_ \L \P`, an escaped space, and `\xXX`, `\uXXXX` and `\UXXXXXXXX` (a code point up to U+10FFFF, surrogates excluded). Any other backslash sequence, a hex escape with too few digits or a code point above U+10FFFF is an error, as in strict YAML.
+A double-quoted value supports the YAML 1.2 escapes: `\0 \a \b \t \n \v \f \r \e \" \/ \\ \N \_ \L \P`, an escaped space or tab, and `\xXX`, `\uXXXX` and `\UXXXXXXXX` (a code point up to U+10FFFF). A lone surrogate is refused; a full `😀` pair or `\U0001F600` is fine. Any other backslash sequence, or a hex escape with too few digits, is an error, as in strict YAML.
+
+### `escape "\U00110000" is above U+10FFFF in a double-quoted string: …`
+
+Use a code point of at most U+10FFFF.
 
 ### `escape "\uD83D" is a lone surrogate in a double-quoted string; write the character itself or a \U escape: …`
 

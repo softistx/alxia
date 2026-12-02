@@ -63,7 +63,10 @@ of maps as above, `"quoted"` or `'quoted'` strings and `# comments`. Quoting is
 strict, as in `Bun.YAML.parse` and GitHub's front-matter view: a quote inside a
 quoted value is escaped (`"say \"hi\""`, `'it''s'`) or replaced by a typographic
 one (`“or”`); `alt: "A card with an "or" divider"` fails `help check` with its
-file and line. Double-quoted values decode the YAML 1.2 escapes: `\0 \a \b \t \n \v \f \r \e \" \/ \\ \N \_ \L \P`, an escaped space, and `\xXX`, `\uXXXX` and `\UXXXXXXXX` (a code point up to U+10FFFF, surrogates excluded: write `\U0001F600` or the character, not `\uD83D\uDE00` halves alone); another escape is an error.
+file and line. Double-quoted values decode the YAML 1.2 escapes: `\0 \a \b \t \n \v \f \r \e \" \/ \\ \N \_ \L \P`, an escaped space or tab, and
+`\xXX`, `\uXXXX` and `\UXXXXXXXX` (a code point up to U+10FFFF). A lone
+surrogate is refused; a full `😀` pair or `\U0001F600` is fine. Another escape
+is an error.
 
 ### Steps
 
