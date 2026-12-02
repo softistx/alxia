@@ -2,6 +2,12 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.89.4
+
+### Patch Changes
+
+- [`db1f947`](https://github.com/softistx/alxia/commit/db1f9474e05b9ffcd8dbe3f8c04c44dccf3cc3a7) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `signIn.signInStep` now carries `throttled: true` and `retryAfter` in its answer for every timed wait (a `429`, or a refusal with `reason: "throttled"`), as the mail-link steps already did. The API's per-IP `429 auth.errors.too-many-attempts` has no `reason`, so a password sign-in form got no `retryAfter` and showed a fixed sentence instead of its countdown. Fixes [#1018](https://github.com/softistx/alxia/issues/1018).
+
 ## 0.89.3
 
 ### Patch Changes
