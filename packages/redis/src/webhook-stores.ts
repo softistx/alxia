@@ -123,8 +123,11 @@ export interface RedisWebhookStatusOrderStoreOptions
 /**
  * The `order` option of `@softistx/alxia-clavix/webhooks`, in Redis: the
  * instant of the last `user.disabled` or `user.enabled` applied to each user,
- * written only when it is later than the kept one (a Lua compare), so a late
- * delivery cannot undo a newer one on any instance.
+ * written only when it is later than the kept one (a Lua compare). The receiver
+ * serialises the deliveries of one user through its dedupe store (a lease per
+ * user), so a late delivery cannot undo a newer one on every instance that
+ * shares that dedupe store (`redisWebhookDedupeStore`); with a per-process
+ * dedupe store, order holds on one instance only.
  */
 export function redisWebhookStatusOrderStore(
 	target: RedisTarget,

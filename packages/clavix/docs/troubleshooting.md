@@ -508,7 +508,7 @@ The body is over `maxBytes` (default 65536). A genuine event is far smaller: che
 
 ### `Webhook receiver: 503`
 
-The same delivery is still being processed by another call (`retry-after: 30`), under a claim not yet past `leaseMs` (5 minutes). Clavix retries; if it never clears, a handler runs longer than `leaseMs`: raise it. See [Receiving Clavix webhooks](guide/receiving-webhooks.md#what-the-receiver-answers).
+The same delivery, or with `order` another delivery for the same user, is still being processed by another call (`retry-after: 30`), under a claim not yet past `leaseMs` (5 minutes). Clavix retries; if it never clears, a handler runs longer than `leaseMs`: raise it. See [Receiving Clavix webhooks](guide/receiving-webhooks.md#what-the-receiver-answers).
 
 ## Traps
 

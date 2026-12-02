@@ -61,8 +61,7 @@ The issuer must be `https` (`http` on localhost). Every call throws a `ClavixMac
 
 ### `ensureUserByEmail` is an import
 
-The machine API has no read by e-mail yet (a true read is on the way: "Clavix machine API read, planned",
-tracked as softistx/clavix-api#642). Until then `importUsers` is the one call that answers the `sub` whether it
+The machine API has no read by e-mail yet (a true read is planned in Clavix's machine API). Until then `importUsers` is the one call that answers the `sub` whether it
 created the account or found it, so `ensureUserByEmail` is an import of one row. That has three consequences:
 
 - **It spends the import budget.** Imports are rate limited per machine client (10 an hour). Past it the call

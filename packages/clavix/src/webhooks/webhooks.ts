@@ -1,5 +1,6 @@
 import { verifyStandardWebhook } from '@softistx/janus-webhooks';
 import { readBounded } from './body';
+import { deliver } from './deliver';
 import { parseEvent } from './events';
 import { secretsOf } from './secrets';
 import type {
@@ -63,23 +64,18 @@ export function clavixWebhooks<User>(
 	const toleranceMs = options.tolerance ?? 300_000;
 	const ttl = options.dedupeTtlMs ?? DEDUPE_TTL_MS;
 	const lease = options.leaseMs ?? LEASE_MS;
-	const { dedupe, resolve, on, order } = options;
-	const log = options.onLog ?? (() => undefined);
+	const context = {
+		dedupe: options.dedupe,
+		order: options.order,
+		resolve: options.resolve,
+		on: options.on,
+		ttl,
+		leaseMs: lease,
+		log: options.onLog ?? (() => undefined),
+	};
+	const log = context.log;
 	const reason = (error: unknown) =>
 		error instanceof Error ? error.message : 'unknown';
-
-	/** A `user.disabled` or `user.enabled` older than the last one applied. */
-	async function stale(
-		sub: string,
-		type: string,
-		at: Date | undefined,
-	): Promise<boolean> {
-		if (order === undefined || at === undefined || type === 'user.deleted') {
-			return false;
-		}
-		const last = await order.lastAt(sub);
-		return last !== undefined && at.getTime() < last.getTime();
-	}
 
 	async function receive(request: Request): Promise<ClavixWebhookStatus> {
 		if (request.method !== 'POST') return 405;
@@ -104,32 +100,7 @@ export function clavixWebhooks<User>(
 				return 200;
 			}
 			const { event, at } = parsed;
-			const handler = on[event.type];
-			if (handler === undefined) {
-				log(`clavix webhook ${event.type} has no handler, skipped`);
-				return 200;
-			}
-			const claim = await dedupe.claim(id, lease);
-			if (claim.status === 'done') return 200;
-			if (claim.status === 'processing') return 503;
-			try {
-				const user = await resolve(event.sub, event);
-				if (user === null) {
-					log(`clavix webhook ${event.type}: no primary account, skipped`);
-				} else if (await stale(event.sub, event.type, at)) {
-					log(`clavix webhook ${event.type}: older than the last, skipped`);
-				} else {
-					await handler({ user, event, id, at });
-					if (order !== undefined && at !== undefined) {
-						if (event.type !== 'user.deleted') await order.setAt(event.sub, at);
-					}
-				}
-				await dedupe.complete(id, claim.token, ttl);
-			} catch (error) {
-				await dedupe.release(id, claim.token).catch(() => undefined);
-				throw error;
-			}
-			return 200;
+			return await deliver(context, { id, event, at });
 		} catch (error) {
 			log(`clavix webhook ${id} failed: ${reason(error)}`);
 			return 500;

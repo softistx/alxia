@@ -120,8 +120,12 @@ header, which is signed again at every attempt).
 
 Give `order` a `StatusOrderStore` and the receiver does the comparing: it keeps, per `sub`, the last `at` it
 applied for `user.disabled` and `user.enabled`, and a delivery older than that is answered 200 without
-calling `on`. `memoryStatusOrderStore()` is for specs and one instance, `redisWebhookStatusOrderStore` from
-`@softistx/alxia-redis` for several. A `user.deleted` is never skipped. Without `order`, deliveries are
+calling `on`. The receiver holds a lease on the `sub` (a claim in the `dedupe` store) around the comparison, the
+handler and the write of `at`, so two deliveries for one user never interleave: the second one waits with a 503
+(`retry-after: 30`) and Clavix retries it. `memoryStatusOrderStore()` and `memoryDedupeStore()` are for specs and
+one instance; with several instances, `order` needs a `dedupe` store shared by all of them
+(`redisWebhookDedupeStore`) beside `redisWebhookStatusOrderStore` from `@softistx/alxia-redis`. A `user.deleted`
+is never skipped and takes no lease. Without `order`, deliveries are
 applied as they come and `at` is yours to compare:
 
 ```ts

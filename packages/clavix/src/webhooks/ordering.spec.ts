@@ -159,4 +159,57 @@ describe('the lease', () => {
 		expect(await webhooks.receive(request)).toBe(500);
 		expect(logs.some((line) => line.includes('headers broke'))).toBe(true);
 	});
+
+	test('two deliveries for one user never interleave: the newer waits, and wins once retried', async () => {
+		const applied: string[] = [];
+		let release: () => void = () => undefined;
+		const gate = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		const webhooks = clavixWebhooks({
+			secret,
+			dedupe: memoryDedupeStore(),
+			order: memoryStatusOrderStore(),
+			resolve: () => ({ id: 'u1' }),
+			on: {
+				'user.disabled': async () => {
+					await gate;
+					applied.push('disabled');
+				},
+				'user.enabled': () => void applied.push('enabled'),
+			},
+		});
+		const older = webhooks.receive(
+			await post('user.disabled', '2026-12-01T10:00:00Z', 'msg_old'),
+		);
+		await Bun.sleep(10);
+		const newer = await post('user.enabled', '2026-12-01T10:05:00Z', 'msg_new');
+		expect(await webhooks.receive(newer.clone())).toBe(503);
+		release();
+		expect(await older).toBe(200);
+		expect(await webhooks.receive(newer)).toBe(200);
+		expect(applied).toEqual(['disabled', 'enabled']);
+	});
+
+	test('the user lease is freed when the handler throws, so a retry runs', async () => {
+		let fail = true;
+		const applied: string[] = [];
+		const webhooks = clavixWebhooks({
+			secret,
+			dedupe: memoryDedupeStore(),
+			order: memoryStatusOrderStore(),
+			resolve: () => ({ id: 'u1' }),
+			on: {
+				'user.enabled': () => {
+					if (fail) throw new Error('boom');
+					applied.push('enabled');
+				},
+			},
+		});
+		const request = await post('user.enabled', '2026-12-01T10:00:00Z', 'msg_t');
+		expect(await webhooks.receive(request.clone())).toBe(500);
+		fail = false;
+		expect(await webhooks.receive(request)).toBe(200);
+		expect(applied).toEqual(['enabled']);
+	});
 });

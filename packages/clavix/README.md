@@ -126,7 +126,7 @@ const { sub, created } = await machine.ensureUserByEmail({ email: 'ada@example.c
 | `timeoutMs` | `10000` |
 | `fetch`, `now` | the global `fetch`, `Date.now` |
 
-`ensureUserByEmail` is an import of one row: it creates the account when the tenant has none, spends the tenant's import budget, takes its import lock (a call made during another import fails with a retryable `SERVICE_UNAVAILABLE`) and, with `emailVerified: true`, verifies an existing account. `emailVerified` defaults to `false`. The machine API has no read by address yet (Clavix machine API read, planned: softistx/clavix-api#642). See [Receiving Clavix webhooks](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/receiving-webhooks.md) and [Managing users with the machine client](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/machine-users.md).
+`ensureUserByEmail` is an import of one row: it creates the account when the tenant has none, spends the tenant's import budget, takes its import lock (a call made during another import fails with a retryable `SERVICE_UNAVAILABLE`) and, with `emailVerified: true`, verifies an existing account. `emailVerified` defaults to `false`. The machine API has no read by address yet (a read is planned in Clavix's machine API). See [Receiving Clavix webhooks](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/receiving-webhooks.md) and [Managing users with the machine client](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/machine-users.md).
 
 ## Issuers and tenants
 
