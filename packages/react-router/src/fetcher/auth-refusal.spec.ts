@@ -6,21 +6,32 @@ describe('authRefusal', () => {
 		expect(authRefusal({ sent: true }, ['email'])).toBeUndefined();
 	});
 
-	test('carries the form message, the wait and the listed fields', () => {
+	test('carries the form message and the listed fields', () => {
 		const refusal = authRefusal(
 			{
-				formError: 'Too many tries',
-				retryAfter: 30,
+				formError: 'Wrong password',
 				fieldErrors: { email: 'Invalid', password: 'Too short', other: 'x' },
 			},
 			['email', 'password'],
 		);
 		expect(refusal).toEqual({
-			form: 'Too many tries',
-			retryAfter: 30,
+			form: 'Wrong password',
 			email: 'Invalid',
 			password: 'Too short',
 		});
+	});
+
+	test('leaves the form message out of a timed refusal: the forms word the wait', () => {
+		const refusal = authRefusal(
+			{
+				formError: 'Too many tries',
+				retryAfter: 30,
+				fieldErrors: { email: 'Invalid' },
+			},
+			['email'],
+		);
+		expect(refusal).toEqual({ retryAfter: 30, email: 'Invalid' });
+		expect(refusal && 'form' in refusal).toBe(false);
 	});
 
 	test('leaves out the fields it was not asked for', () => {

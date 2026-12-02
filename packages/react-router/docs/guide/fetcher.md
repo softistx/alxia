@@ -169,6 +169,10 @@ const onSubmit = async (values: { email: string; password: string }) => {
 - Otherwise it returns `form` (from `formError`), `retryAfter`, and for each
   name in `fields` the matching `fieldErrors` entry. The result is typed with
   those names (`refusal.email`).
+- When `retryAfter` is set, `form` is left out: material's auth forms treat
+  `form` as the reason and add their own live "Try again in {time}.", so
+  carrying the action's `formError` too would say the wait twice, with two
+  different values. A refusal without a wait keeps `form`.
 - A field error whose name is not in `fields` is left out: list every field
   the form shows.
 - An answer with no `sent` and no message is still a refusal (all keys
