@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, expectTypeOf, test } from 'bun:test';
 import { alxia, type Reply } from '@softistx/alxia';
 import { z } from 'zod';
 import {
@@ -7,6 +7,11 @@ import {
 	bearer,
 	type UnauthorizedBody,
 } from './bearer';
+import type {
+	UnauthorizedProblem,
+	UnavailableBody,
+	UnavailableProblem,
+} from './index';
 import { createJwt } from './jwt';
 
 const jwt = createJwt({ secret: 'a-secret-of-at-least-thirty-two-bytes!' });
@@ -185,5 +190,15 @@ describe('bearer() extension types', () => {
 		// @ts-expect-error not a reason
 		const bad: Extract<Body, UnauthorizedBody<Extra>>['reason'] = 'other';
 		expect([reason, bad].length).toBe(2);
+	});
+
+	test("the route's reply includes the 503, and the 401 is unchanged", () => {
+		type Out = Awaited<ReturnType<Bearer<undefined, Extra>>>;
+		expectTypeOf<Extract<Out, Reply<503, unknown>>>().toEqualTypeOf<
+			Reply<503, UnavailableBody | UnavailableProblem>
+		>();
+		expectTypeOf<Extract<Out, Reply<401, unknown>>>().toEqualTypeOf<
+			Reply<401, UnauthorizedBody<Extra> | UnauthorizedProblem<Extra>>
+		>();
 	});
 });

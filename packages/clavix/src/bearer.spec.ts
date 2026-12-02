@@ -2,6 +2,7 @@ import { afterAll, describe, expect, expectTypeOf, test } from 'bun:test';
 import { alxia } from '@softistx/alxia';
 import { issuerServer, signWith, testKey } from '../test/issuer';
 import { clavix } from './clavix';
+import { memoryDpopReplayStore } from './dpop';
 import type { ClavixPrincipal } from './principal';
 import { requireScope } from './scope';
 
@@ -88,6 +89,48 @@ describe('clavix().bearer()', () => {
 				'malformed',
 			);
 		}
+	});
+
+	test('503 keys_unavailable, not 401, when the issuer keys cannot be fetched; an expired token stays 401', async () => {
+		const down = alxia()
+			.use(
+				clavix({
+					issuers: { [issuerOf('ghost')]: 'ghost' },
+					audience: AUD,
+				}).bearer(),
+			)
+			.get('/me', ({ reply }) => reply(200, { ok: true }));
+		const token = await signWith(key, claims({ iss: issuerOf('ghost') }));
+		const response = await down.request('/me', {
+			headers: { authorization: `Bearer ${token}` },
+		});
+		expect(response.status).toBe(503);
+		expect(response.headers.get('www-authenticate')).toBeNull();
+		expect(await response.json()).toEqual({
+			error: 'unavailable',
+			reason: 'keys_unavailable',
+		});
+		const expired = await get('/me', await bearerOf({ exp: now - 600 }));
+		expect(expired.status).toBe(401);
+	});
+
+	test('a DPoP-scheme token whose issuer keys are unavailable is 503, with no DPoP-Nonce and no challenge', async () => {
+		const down = alxia()
+			.use(
+				clavix({
+					issuers: { [issuerOf('ghost')]: 'ghost' },
+					audience: AUD,
+					dpop: { origin: AUD, replay: memoryDpopReplayStore() },
+				}).bearer(),
+			)
+			.get('/me', ({ reply }) => reply(200, { ok: true }));
+		const token = await signWith(key, claims({ iss: issuerOf('ghost') }));
+		const response = await down.request('/me', {
+			headers: { authorization: `DPoP ${token}` },
+		});
+		expect(response.status).toBe(503);
+		expect(response.headers.get('dpop-nonce')).toBeNull();
+		expect(response.headers.get('www-authenticate')).toBeNull();
 	});
 
 	test('401 with the challenge: missing, and a refused issuer', async () => {

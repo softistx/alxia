@@ -128,7 +128,8 @@ through [`bearer`'s extension point](bearer-guard.md#extending-the-guard-another
   provider send a short `max-age`, when you need a revocation sooner;
   `exp` is what bounds a stolen token.
 - **Fail closed, with a grace period.** With nothing cached and the issuer
-  unreachable, every token is refused as `keys_unavailable`. With a set
+  unreachable, every token is answered `keys_unavailable`: a
+  [503, not a 401](bearer-guard.md#the-503-the-issuers-keys-are-unavailable), since the token was not judged. With a set
   cached, an outage is ridden out: the expired set stays usable for
   `staleMs` (a day by default), because an issuer's keys change rarely and
   its outage should not take your API down. After that, `keys_unavailable`.
@@ -137,7 +138,7 @@ through [`bearer`'s extension point](bearer-guard.md#extending-the-guard-another
   is down: choose `staleMs` by which risk you mind more.
 - **Fetch at startup.** `await jwt.refresh()` warms the cache, so the first
   request pays no fetch and a wrong URL shows at boot (it never throws:
-  the verifier answers `keys_unavailable` until it can fetch).
+  the verifier answers `keys_unavailable`, which `bearer()` turns into a 503, until it can fetch).
 - **Report readiness.** `await jwt.ready()` answers whether keys are loaded:
   `true` while a set is within `cacheMs`; past it, a refetch is tried
   (within `refetchMs`) and the stale set still counts until `cacheMs` plus

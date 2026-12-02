@@ -85,7 +85,7 @@ export interface ClavixVerifier extends Verifier {
 	 */
 	ready(): Promise<boolean>;
 	/**
-	 * A guard, as `@softistx/alxia-jwt`'s `bearer()` (same 401s and cookie mode): the
+	 * A guard, as `@softistx/alxia-jwt`'s `bearer()` (same 401s, the 503 `keys_unavailable` when the issuer's keys cannot be fetched, and cookie mode): the
 	 * routes after it read a `ClavixPrincipal` as `user`. A token whose claims
 	 * are malformed (no `sub`, `iss` or `client_id`, a bad `scope`, `roles`,
 	 * `permissions` or `cnf`) is a 401 `malformed`, refused by the RFC 9068

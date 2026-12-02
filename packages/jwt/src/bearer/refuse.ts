@@ -25,6 +25,36 @@ export type UnauthorizedProblem<Extra extends string = never> = Problem<
 	Omit<UnauthorizedBody<Extra>, 'error'>
 >;
 
+/** The body of the 503: the issuer's signing keys cannot be had, the token was not judged. */
+export interface UnavailableBody {
+	readonly error: 'unavailable';
+	readonly reason: 'keys_unavailable';
+}
+
+/** The 503 under `alxia({ errors: 'problem' })`. */
+export type UnavailableProblem = Problem<503, Omit<UnavailableBody, 'error'>>;
+
+/**
+ * The 503 for `keys_unavailable`: the issuer's keys could not be fetched, so
+ * the token was not judged. It is the service failing, not the caller's
+ * session (a 401 reads as an expired one), hence no challenge.
+ */
+export function unavailable(
+	ctx: BaseContext,
+): Reply<503, UnavailableBody | UnavailableProblem> {
+	const why = { reason: 'keys_unavailable' } as const;
+	if (errorFormat(ctx) === 'problem') {
+		return problem(
+			problemOf(ctx, {
+				status: 503,
+				detail: "The issuer's signing keys are unavailable",
+				...why,
+			}),
+		);
+	}
+	return ctx.reply(503, { error: 'unavailable', ...why });
+}
+
 /** The 401, with its challenge, in the format of the app that serves the request. */
 export function refuse<Extra extends string>(
 	ctx: BaseContext,

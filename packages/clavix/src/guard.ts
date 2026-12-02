@@ -5,6 +5,8 @@ import {
 	bearer,
 	type UnauthorizedBody,
 	type UnauthorizedProblem,
+	type UnavailableBody,
+	type UnavailableProblem,
 	type Verifier,
 } from '@softistx/alxia-jwt';
 import { type DpopReason, type ResolvedDpop, verifyProof } from './dpop';
@@ -16,7 +18,13 @@ export type ClavixUnauthorizedBody = UnauthorizedBody<DpopReason>;
 /** The 401 under `alxia({ errors: 'problem' })`. */
 export type ClavixUnauthorizedProblem = UnauthorizedProblem<DpopReason>;
 
-/** What `clavix().bearer()` makes: a middleware that gives `user`, or answers the 401. */
+/** The body of the 503 a Clavix guard answers when the issuer's signing keys cannot be fetched. */
+export type ClavixUnavailableBody = UnavailableBody;
+
+/** The 503 under `alxia({ errors: 'problem' })`. */
+export type ClavixUnavailableProblem = UnavailableProblem;
+
+/** What `clavix().bearer()` makes: a middleware that gives `user`, answers the 401, or answers the 503 when the issuer's keys are unavailable. */
 export type ClavixGuard = Bearer<
 	StandardSchemaV1<unknown, ClavixPrincipal>,
 	DpopReason

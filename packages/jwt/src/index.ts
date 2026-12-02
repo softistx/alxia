@@ -8,6 +8,8 @@ export {
 	bearer,
 	type UnauthorizedBody,
 	type UnauthorizedProblem,
+	type UnavailableBody,
+	type UnavailableProblem,
 } from './bearer';
 export type { Jwk, JwksAlgorithm } from './jwk';
 export {
