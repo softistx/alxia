@@ -236,7 +236,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 A call to any address other than `api.publicUrl` or `api.internalUrl` (a
 lookalike host, a `user@host` trick, another port or scheme) throws
 `ClavixOriginError` before anything is signed: a DPoP-bound token never goes to
-another origin. The relays' `fetch` does the same.
+another origin. `sendOf` does not follow a redirect either (`redirect: 'manual'`: a 3xx comes back as is). The relays' `fetch` checks the origin the same way; the upstream the app passes it must not follow redirects to another origin.
 
 ### The viewer, without the plumbing
 

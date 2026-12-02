@@ -64,7 +64,8 @@ export function sender(
 				onUser: (next) => {
 					state.latest = next;
 				},
-			})(input, init);
+				// A redirect is never followed: it could carry the proof to another origin.
+			})(input, { ...init, redirect: 'manual' });
 		let response: Response;
 		try {
 			response = await attempt(state.latest);
