@@ -1,5 +1,5 @@
 import { dpopFetch, type OidcClient, OidcError, type OidcUser } from '../oidc';
-import type { Send } from './api-url';
+import { assertApiUrl, type Send } from './api-url';
 import type { RequestState } from './state';
 
 /**
@@ -21,6 +21,13 @@ export class SessionExpired extends Error {
 
 const expiredAnswers = new WeakSet<object>();
 
+/** The ending a request met, whatever a client did with the error it was thrown through. */
+const endings = new WeakMap<Request, SessionExpired>();
+
+/** The `SessionExpired` the calls of `request` met, if any. */
+export const endedOf = (request: Request): SessionExpired | undefined =>
+	endings.get(request);
+
 /** Whether a thrown value is the answer of an ended session (what a route may rethrow for a `SessionExpired`). */
 export const isExpiredAnswer = (value: unknown): value is Response =>
 	typeof value === 'object' && value !== null && expiredAnswers.has(value);
@@ -31,16 +38,24 @@ export const isExpiredAnswer = (value: unknown): value is Response =>
  * nonce retry, a refresh before the token ends, and, on a 401 that remains,
  * one forced refresh and one retry. A refresh that fails throws
  * `SessionExpired` carrying `expired()`. Any other answer (a 503 included) is
- * returned as it is: an unreachable API is never a sign-out.
+ * returned as it is: an unreachable API is never a sign-out. A URL outside
+ * the API's two addresses throws `ClavixOriginError` before anything is signed.
  */
 export function sender(
 	oidc: () => Promise<OidcClient>,
 	stateOf: (request: Request) => Promise<RequestState>,
 	request: Request,
 	expired: () => Response,
+	urls: { readonly publicBase: string; readonly internalBase: string },
 ): Send {
-	const ended = (reason: string) => new SessionExpired(reason, expired());
+	const ended = (reason: string) => {
+		const error = new SessionExpired(reason, expired());
+		endings.set(request, error);
+		return error;
+	};
 	return async (input, init) => {
+		// A DPoP-bound token is only ever signed for the API's own addresses.
+		assertApiUrl(input, urls);
 		const client = await oidc();
 		const state = await stateOf(request);
 		if (!state.latest) throw ended('no session');

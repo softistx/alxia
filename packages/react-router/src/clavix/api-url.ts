@@ -76,3 +76,54 @@ export function publicUrlOf(
 		? `${trimmed(publicUrl)}${url.slice(from.length)}`
 		: url;
 }
+
+/** A call to an address that is neither the API's public nor its internal one: no DPoP-bound token goes there. */
+export class ClavixOriginError extends Error {
+	override readonly name = 'ClavixOriginError';
+	constructor(origin: string) {
+		super(
+			`clavixRoutes(): refusing to sign a call to ${origin}: it is not api.publicUrl or api.internalUrl.`,
+		);
+	}
+}
+
+/**
+ * Whether `url` is under one of the API's two addresses: the same origin
+ * (scheme, host and port, parsed, so a lookalike host or a `user@host` trick
+ * does not match), no credentials, and a path inside the address's own path.
+ */
+export function isApiUrl(
+	url: string,
+	urls: { readonly publicBase: string; readonly internalBase: string },
+): boolean {
+	let target: URL;
+	try {
+		target = new URL(url);
+	} catch {
+		return false;
+	}
+	if (target.username || target.password) return false;
+	return [urls.publicBase, urls.internalBase].some((base) => {
+		const root = new URL(base);
+		const prefix = root.pathname.replace(/\/+$/, '');
+		return (
+			target.origin === root.origin &&
+			(prefix === '' ||
+				target.pathname === prefix ||
+				target.pathname.startsWith(`${prefix}/`))
+		);
+	});
+}
+
+/** Throws {@link ClavixOriginError} unless `url` is under the API's addresses. */
+export function assertApiUrl(
+	url: string,
+	urls: { readonly publicBase: string; readonly internalBase: string },
+): void {
+	if (isApiUrl(url, urls)) return;
+	let origin = 'an invalid URL';
+	try {
+		origin = new URL(url).origin;
+	} catch {}
+	throw new ClavixOriginError(origin);
+}

@@ -1795,7 +1795,7 @@ export const clavix = clavixRoutes({
 	appOrigin: () => 'https://app.example.com',
 });
 // routes: clavix.routes.start, clavix.routes.callback, clavix.routes.signOut,
-// and `clavix.landing(request)` in the sign-in loader
+// `clavix.landing(request)` in the sign-in loader, `clavix.viewer(request, viewerOf)` for the user
 ```
 
 See the [Clavix guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/clavix.md).

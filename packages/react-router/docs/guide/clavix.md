@@ -233,9 +233,31 @@ export async function loader({ request }: Route.LoaderArgs) {
 - The refreshed cookie rides on the response: `withRefreshedCookies(request,
   response)`, or `refreshedCookies(request)` for the raw `Set-Cookie` lines.
 
+A call to any address other than `api.publicUrl` or `api.internalUrl` (a
+lookalike host, a `user@host` trick, another port or scheme) throws
+`ClavixOriginError` before anything is signed: a DPoP-bound token never goes to
+another origin. The relays' `fetch` does the same.
+
+### The viewer, without the plumbing
+
 A GraphQL client that turns every error from `fetch` into a 503 hides the
-`SessionExpired`; catch it in the client's `fetch` (as above) or rethrow its
-`answer` from the loader.
+`SessionExpired`. `clavix.viewer(request, load)` takes the plumbing: you write
+only the query, as `load(send)`.
+
+```ts
+// app/session.server.ts, in the middleware or a loader
+import { clavix } from './clavix.server';
+import { viewerOf } from './viewer.server'; // the app's own query: (send) => Promise<Viewer | null>
+
+export const viewer = (request: Request) => clavix.viewer(request, viewerOf);
+```
+
+It returns `null` without a session (`load` does not run), runs `load` once per
+request (a second call gets the same answer), and, when the session ended,
+throws the request's answer, a redirect to sign-in for a GET, **even when your
+client swallowed the `SessionExpired`** into an error of its own. Any other
+error is rethrown and not kept. Put `withRefreshedCookies` on the response as
+usual.
 
 `userOf(request)` gives the signed-in user (`claims`, `accessToken`, …) or
 `null`, read once per request. `hasSession(request)` only looks at the cookie
@@ -284,8 +306,8 @@ pair is `userOf(request)`'s `claims.iss` and `claims.sub`.
 
 - The sign-in page and its button, with the app's i18n and design system
   (this guide's snippets are the starting point).
-- The session middleware that asks the API for the viewer: it needs the app's
-  GraphQL document and client.
+- The viewer's GraphQL query, `(send) => Promise<Viewer | null>`, which needs
+  the app's document and client; `clavix.viewer` runs it.
 - Linking an existing account, or any other sign-in method the app keeps
   (pass `otherMethods: true`).
 - Forwarding webhooks and a machine client.
@@ -296,9 +318,11 @@ pair is `userOf(request)`'s `claims.iss` and `claims.sub`.
   against its public address behind its own proxy is the API's setting
   (the `CLAVIX_API_ORIGIN` variable of `clavixEnv` in `@softistx/alxia-clavix`),
   not this package's.
-- Clavix's end-session address (`<issuer>/end-session?client_id=…`) is built
-  without an `id_token_hint`, since the BFF holds no token once it signed out:
-  Clavix asks its own confirmation.
+- The sign-out action leaves for Clavix's `end_session_endpoint` with the
+  session's `id_token_hint`, so Clavix ends its own session without asking. The
+  « also sign out of Clavix » link of the signed-out page (`endSessionUrl`) has no
+  token left to send: Clavix then shows its confirmation page and ends nothing
+  until the visitor confirms.
 - The messages cover English and French; any other language words the
   `notice.kind` itself.
 - The relays hash the token with `Bun.CryptoHasher`, so `/clavix` runs on Bun,

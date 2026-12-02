@@ -4,11 +4,16 @@
  * sign-out route modules, the sign-in page's decision, the session helpers
  * (a DPoP `fetch` for the API at its internal address, an ended session, the
  * refreshed cookie) and the relays for `/media` and `/live`. It sits on `/oidc`
- * and imports `react-router`, `/session`'s cookie helpers and `jose` (an
- * optional peer), nothing else; it does not need `@softistx/alxia-clavix`.
+ * and imports `react-router`, `/session`'s cookie helpers, `/errors`' `page-path`
+ * and `jose` (an optional peer), nothing else; it does not need `@softistx/alxia-clavix`.
  */
 
-export { type ApiUrls, rewritingFetch, type Send } from './api-url';
+export {
+	type ApiUrls,
+	ClavixOriginError,
+	rewritingFetch,
+	type Send,
+} from './api-url';
 export {
 	type ClavixPaths,
 	type ClavixRoutes,
@@ -36,5 +41,6 @@ export {
 	needsReference,
 	supportReference,
 } from './refusal';
+export type { ClavixRelay } from './relay';
 export { isExpiredAnswer, SessionExpired } from './send';
 export { appendSetCookies } from './state';

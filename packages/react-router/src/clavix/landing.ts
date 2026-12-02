@@ -119,3 +119,20 @@ export function expiredAnswerOf(
 	}
 	return Response.json({ code: 'session-expired' }, { status: 401 });
 }
+
+/** The issuer's `end-session` address for the signed-out page. With no `id_token_hint` (the tokens are gone), Clavix shows its own confirmation page before it ends anything. */
+export function endSessionUrlOf(settings: {
+	readonly issuer: string;
+	readonly clientId: string;
+	readonly postLogoutRedirectUri?: string | undefined;
+}): string {
+	const url = new URL(`${settings.issuer.replace(/\/+$/, '')}/end-session`);
+	url.searchParams.set('client_id', settings.clientId);
+	if (settings.postLogoutRedirectUri) {
+		url.searchParams.set(
+			'post_logout_redirect_uri',
+			settings.postLogoutRedirectUri,
+		);
+	}
+	return url.toString();
+}

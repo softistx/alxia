@@ -1,5 +1,5 @@
 import type { OidcUser } from '../oidc';
-import { publicUrlOf } from './api-url';
+import { assertApiUrl, publicUrlOf } from './api-url';
 
 /** What a relay (`/media`, `/live`) needs of the session. */
 interface Session {
@@ -70,6 +70,7 @@ export function relays(
 		 */
 		fetch(upstream: (request: Request) => Promise<Response>, source?: Request) {
 			return async (request: Request): Promise<Response> => {
+				assertApiUrl(request.url, urls);
 				const token = bearerOf(request);
 				const from =
 					source ??
@@ -105,3 +106,6 @@ export function relays(
 		},
 	};
 }
+
+/** What {@link relays} gives: the relay side of the session. */
+export type ClavixRelay = ReturnType<typeof relays>;
