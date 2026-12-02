@@ -108,7 +108,7 @@ See [Security notes](https://github.com/softistx/alxia/blob/develop/packages/cla
 | `auth.tenantOf(issuer)` | the tenant of an allowed issuer; `undefined` if refused or listed without a tenant |
 | `requireScope(...scopes)` | a guard after `bearer()`: every scope required, else a 403 `insufficient_scope` |
 | `ClavixPrincipal` | `subject`, `tenant`, `issuer`, `clientId`, `scopes`, `roles`, `claims` |
-| `ClavixOptions`, `ClavixVerifier`, `DpopOptions`, `DpopReplayStore`, `DpopNonce`, `DpopReason`, `ClavixGuard`, `RequireScope`, `InsufficientScopeBody`, `InsufficientScopeProblem` | the types |
+| `ClavixOptions`, `ClavixVerifier`, `DpopOptions`, `DpopReplayStore`, `DpopNonce`, `DpopReason`, `ClavixGuard`, `ClavixUnauthorizedBody`, `ClavixUnauthorizedProblem`, `ClavixUnavailableBody`, `ClavixUnavailableProblem`, `RequireScope`, `InsufficientScopeBody`, `InsufficientScopeProblem` | the types |
 
 Why a token is refused (`verify` result, or the 401 `reason`; `keys_unavailable` is answered as a 503): `malformed` (not a JWT, no readable
 `iss`, a required RFC 9068 claim missing or empty, or a `scope`, `roles`, `permissions` or `cnf` of the wrong shape), `issuer` (not allowed; nothing is fetched),
