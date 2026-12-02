@@ -17,6 +17,7 @@ import type {
 } from './flow-types';
 import { samesitePost } from './guard';
 import { landReplacing } from './land';
+import { isTimedWait } from './timed-wait';
 
 /** The default wait wording: `minutes` is the `retryAfter` rounded up, `undefined` when the API sent none. */
 function throttledMessage(minutes: number | undefined, language: string) {
@@ -106,9 +107,9 @@ export async function signInStep<L extends string, C, T extends object>(
 		if (!isApiErrorLike(error)) return unreachable();
 		const own = refused?.(error);
 		if (own instanceof Response) return own;
-		// A throttled refusal also hands its wait to the page, beside the words.
+		// A timed wait (a 429, or a throttled reason) also hands its wait to the page, beside the words.
 		const retryAfter = retryAfterOf(error);
-		const wait = isThrottledReason(error)
+		const wait = isTimedWait(error)
 			? {
 					throttled: true as const,
 					...(retryAfter === undefined ? {} : { retryAfter }),
