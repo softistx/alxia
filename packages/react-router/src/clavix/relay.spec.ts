@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { get, INTERNAL, setup, signIn } from './spec-setup';
+import { get, INTERNAL, setup, signIn } from '../../test/clavix/setup';
 
 describe('relay', () => {
 	test('a relay call is signed for the public URL; with no session it is answered 401', async () => {

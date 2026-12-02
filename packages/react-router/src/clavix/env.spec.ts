@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
+import { ENV, get, INTERNAL, setup, signIn } from '../../test/clavix/setup';
 import { API, APP, cookiesOf, ISSUER } from '../../test/oidc/fake-issuer';
 import { OidcEnvError } from '../oidc';
 import { clavixRoutes } from './client';
-import { ENV, get, INTERNAL, setup, signIn } from './spec-setup';
 
 describe('the environment', () => {
 	test('ready() lists every problem by name in one OidcEnvError, never a value', async () => {

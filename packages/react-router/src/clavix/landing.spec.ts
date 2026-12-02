@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
+import { get, setup, signIn } from '../../test/clavix/setup';
 import { APP, ISSUER } from '../../test/oidc/fake-issuer';
-import { get, setup, signIn } from './spec-setup';
 
 describe('landing', () => {
 	const redirected = async (promise: Promise<unknown>) =>

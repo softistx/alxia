@@ -1,4 +1,6 @@
 // Shared set-up of the clavixRoutes specs: a fake issuer with the API at an internal address.
+
+import { clavixRoutes } from '../../src/clavix/client';
 import {
 	API,
 	APP,
@@ -6,8 +8,7 @@ import {
 	fakeIssuer,
 	ISSUER,
 	SESSION_SECRET,
-} from '../../test/oidc/fake-issuer';
-import { clavixRoutes } from './client';
+} from '../oidc/fake-issuer';
 
 export const INTERNAL = 'http://api.internal:3000';
 

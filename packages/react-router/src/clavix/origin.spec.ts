@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
+import { get, INTERNAL, setup, signIn } from '../../test/clavix/setup';
 import { API } from '../../test/oidc/fake-issuer';
 import { ClavixOriginError, isApiUrl } from './api-url';
-import { get, INTERNAL, setup, signIn } from './spec-setup';
 
 const urls = { publicBase: API, internalBase: INTERNAL };
 

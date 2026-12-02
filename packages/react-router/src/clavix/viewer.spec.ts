@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
+import { get, setup, signIn } from '../../test/clavix/setup';
 import { isExpiredAnswer } from './send';
-import { get, setup, signIn } from './spec-setup';
 
 const asked = async (promise: Promise<unknown>) =>
 	(await promise.then(

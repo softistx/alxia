@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
+import { get, INTERNAL, setup, signIn } from '../../test/clavix/setup';
 import { API, APP, ISSUER } from '../../test/oidc/fake-issuer';
 import { isExpiredAnswer, SessionExpired } from './send';
-import { get, INTERNAL, setup, signIn } from './spec-setup';
 
 describe('the session', () => {
 	test('sendOf calls the API at its internal address with a proof for the public URL', async () => {
