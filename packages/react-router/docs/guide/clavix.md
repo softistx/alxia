@@ -8,7 +8,7 @@ profile, so the UI side of an app is a few lines of wiring.
 
 | subpath | holds | imports |
 | --- | --- | --- |
-| `@softistx/alxia-react-router/clavix` | `clavixRoutes`, `SessionExpired`, `isExpiredAnswer`, `appendSetCookies`, `rewritingFetch`, `clavixRefusalOf`, `needsReference`, `supportReference`, `isSupportReference`, `clavixNoticeOf`, `clavixToneOf`, `clavixNoticeText`, `clavixMessages`, `CLAVIX_PARAMS`, `CLAVIX_REFUSALS`, and the types `ClavixRoutesOptions`, `ClavixRoutes`, `ClavixPaths`, `ClavixLanding`, `LandingOptions`, `ClavixNotice`, `ClavixTone`, `ClavixRefusal`, `ClavixMessages`, `ApiUrls`, `Send` | `react-router`, `/session`'s cookie helpers, `jose` (optional peer) |
+| `@softistx/alxia-react-router/clavix` | `clavixRoutes`, `SessionExpired`, `isExpiredAnswer` (recognises the `answer` of a `SessionExpired`, not the error), `ClavixOriginError`, `appendSetCookies`, `rewritingFetch`, `clavixRefusalOf`, `needsReference`, `supportReference`, `isSupportReference`, `clavixNoticeOf`, `clavixToneOf`, `clavixNoticeText`, `clavixMessages`, `CLAVIX_PARAMS`, `CLAVIX_REFUSALS`, and the types `ClavixRoutesOptions`, `ClavixRoutes`, `ClavixPaths`, `ClavixLanding`, `LandingOptions`, `ClavixNotice`, `ClavixTone`, `ClavixRefusal`, `ClavixMessages`, `ClavixRelay`, `ApiUrls`, `Send` | `react-router`, `/session`'s cookie helpers, `jose` (optional peer) |
 
 Install the peer: `bun add jose`. The subpath sits on [`/oidc`](oidc.md) and
 shares its `OidcError`; it does not need `@softistx/alxia-clavix`, which is the
@@ -198,7 +198,7 @@ The sign-in button is a link (a GET), since a content security policy's
 
 ```ts
 // app/routes/orders.tsx
-import { isExpiredAnswer } from '@softistx/alxia-react-router/clavix';
+import { SessionExpired } from '@softistx/alxia-react-router/clavix';
 import { clavix } from '../clavix.server';
 import type { Route } from './+types/orders';
 
@@ -213,7 +213,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 		return await clavix.withRefreshedCookies(request, response);
 	} catch (error) {
 		// A GET goes to /sign-in?next=…&expired=1, any other method gets a 401 `session-expired`.
-		if (isExpiredAnswer(error)) return error;
+		if (error instanceof SessionExpired) return error.answer;
 		throw error;
 	}
 }

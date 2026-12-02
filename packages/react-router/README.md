@@ -1783,7 +1783,7 @@ announces one, else ends the local session only. See the
 
 ### Signing in with Clavix: `clavixRoutes`
 
-`@softistx/alxia-react-router/clavix` (over `/oidc`; `react-router` and `jose` only) is the whole BFF side of a sign-in with Clavix: PAR, DPoP, the sign-in, callback and sign-out routes, provider-only by default (no page with a lone button), the refusal notices with a support reference, and the relays for `/media` and `/live`. Env is read at start-up and a bad one throws one `OidcEnvError`.
+`@softistx/alxia-react-router/clavix` (over `/oidc`; `react-router` and `jose` only) is the whole BFF side of a sign-in with Clavix: PAR, DPoP, the sign-in, callback and sign-out routes, provider-only by default (no page with a lone button), the refusal notices with a support reference, and the relays for `/media` (the `/media` subpath) and `/live`. Env is read at start-up and a bad one throws one `OidcEnvError`.
 
 ```ts no-check
 // app/clavix.server.ts
@@ -2072,6 +2072,15 @@ From `@softistx/alxia-react-router/oauth` (`react-router` is its only package im
 | `followableRedirect(value)` | the normalised address when `http:` or `https:`, else `undefined` |
 | `isRouteRefusal(value)`, `routeRefusalStatus(value)`, `RouteRefusal`, `DataRefusal` | re-exported from `/errors`, to recognise what the consent action throws and read its status |
 | `ConsentAnswer`, `ConsentDecisionIntent` | the types of the action's answer and of `'approve' \| 'deny'` |
+
+From `@softistx/alxia-react-router/clavix` (`react-router`, `/session`'s cookies and `jose`, an optional peer; see [the guide](docs/guide/clavix.md)):
+
+| export | |
+| --- | --- |
+| `clavixRoutes(options)`, `ClavixRoutesOptions`, `ClavixRoutes`, `ClavixPaths`, `ClavixRelay` | the sign-in, callback and sign-out routes, `landing`, `sendOf`, `viewer`, `relay`, `apiUrl`, `withRefreshedCookies`, `ready` |
+| `SessionExpired`, `isExpiredAnswer`, `ClavixOriginError` | an ended session (its `answer` is the redirect or the 401) and the refusal of a call outside `api.publicUrl` and `api.internalUrl` |
+| `appendSetCookies`, `rewritingFetch`, `ApiUrls`, `Send` | cookie and fetch helpers, and the types of `sendOf` |
+| `clavixRefusalOf`, `needsReference`, `supportReference`, `isSupportReference`, `clavixNoticeOf`, `clavixToneOf`, `clavixNoticeText`, `clavixMessages`, `CLAVIX_PARAMS`, `CLAVIX_REFUSALS`, `ClavixLanding`, `LandingOptions`, `ClavixNotice`, `ClavixTone`, `ClavixRefusal`, `ClavixMessages` | Clavix's refusals and notices, worded for the page |
 
 From `@softistx/alxia-react-router/oidc` (`react-router`, `/session`'s cookies and `jose`, an optional peer):
 
