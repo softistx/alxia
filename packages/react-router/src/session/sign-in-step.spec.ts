@@ -87,6 +87,18 @@ describe('signInStep', () => {
 			expect('retryAfter' in result.data).toBe(false);
 		});
 
+		test('a 429 without a reason still carries throttled and retryAfter', async () => {
+			const result = await run(
+				refusal('auth.errors.too-many-attempts', 'Too many tries', {
+					http: { status: 429 },
+					retryAfter: 30,
+				}),
+			);
+			expect(result.init.status).toBe(429);
+			expect(result.data['throttled']).toBe(true);
+			expect(result.data['retryAfter']).toBe(30);
+		});
+
 		test('a plain refusal carries neither', async () => {
 			const result = await run(api(401));
 			expect('throttled' in result.data).toBe(false);
