@@ -10,6 +10,7 @@ and guard themselves with `requireScope`.
 
 ```sh
 bun add @softistx/alxia-clavix @softistx/alxia-jwt @softistx/alxia
+bun add @softistx/janus-webhooks # only for /webhooks
 bun add -d typescript
 ```
 
@@ -69,15 +70,25 @@ See [Wiring an API to Clavix](https://github.com/softistx/alxia/blob/develop/pac
 
 ## Webhooks and machine users
 
-`@softistx/alxia-clavix/webhooks` receives Clavix's user events (`user.deleted`, `user.disabled`, `user.enabled`) as [Standard Webhooks](https://www.standardwebhooks.com/): signature, repeats dropped, a handler per event. `resolve` answers `null` for a `sub` that is only a linked identity, so the event is skipped. It needs the optional peer `@softistx/janus-webhooks`.
+`@softistx/alxia-clavix/webhooks` receives Clavix's user events (`user.deleted`, `user.disabled`, `user.enabled`) as [Standard Webhooks](https://www.standardwebhooks.com/): signature, repeats dropped, a handler per event. `resolve` answers `null` for a `sub` that is only a linked identity, so the event is skipped. Pass an `order` store and a status event that arrives after a newer one is skipped too (see [Order](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/receiving-webhooks.md#order)); the answers, 503 included, are in [What the receiver answers](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/receiving-webhooks.md#what-the-receiver-answers). It needs the optional peer `@softistx/janus-webhooks`.
+
+```sh
+bun add @softistx/alxia-clavix @softistx/janus-webhooks
+```
 
 ```ts
 import { alxia } from '@softistx/alxia';
+import { clavixEnv } from '@softistx/alxia-clavix/env';
 import { clavixWebhookRoute, clavixWebhooks, memoryDedupeStore } from '@softistx/alxia-clavix/webhooks';
+
+declare function findUserByClavixSub(sub: string): Promise<{ id: string } | undefined>; // your own lookup
+declare function revokeSessions(userId: string): Promise<void>; // your own effect
+
+const settings = clavixEnv();
 
 const webhooks = clavixWebhooks({
 	secretFile: settings.webhookSecretFile,
-	dedupe: memoryDedupeStore(), // a shared store with several instances
+	dedupe: memoryDedupeStore(), // redisWebhookDedupeStore from @softistx/alxia-redis with several instances
 	resolve: async (sub) => (await findUserByClavixSub(sub)) ?? null,
 	on: { 'user.disabled': async ({ user }) => revokeSessions(user.id) },
 });
@@ -85,21 +96,37 @@ const webhooks = clavixWebhooks({
 alxia().plugin(clavixWebhookRoute(webhooks)); // POST /webhooks/clavix
 ```
 
+| Option | Default |
+| --- | --- |
+| `secret` or `secretFile` | one of them, required |
+| `dedupe`, `resolve`, `on` | required |
+| `order` | none (no ordering) |
+| `tolerance` | `300000` ms |
+| `maxBytes` | `65536` |
+| `dedupeTtlMs` | 7 days |
+| `leaseMs` | 5 minutes |
+| `onLog` | none |
+
 `@softistx/alxia-clavix/machine` is the client of Clavix's machine users API (`client_credentials`, DPoP-bound tokens, cached):
 
 ```ts
+import { clavixEnv } from '@softistx/alxia-clavix/env';
 import { clavixMachine } from '@softistx/alxia-clavix/machine';
 
-const machine = clavixMachine({
-	issuer: settings.issuer,
-	clientId: settings.machineClientId ?? '',
-	clientSecretFile: settings.machineSecretFile,
-});
+const machine = clavixMachine.fromEnv(clavixEnv({ resource: true }));
 
-const { sub, created } = await machine.resolveByEmail({ email: 'ada@example.com', emailVerified: true });
+const { sub, created } = await machine.ensureUserByEmail({ email: 'ada@example.com' });
 ```
 
-`resolveByEmail` creates the account when the tenant has none: Clavix has no read by e-mail. See [Receiving Clavix webhooks](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/receiving-webhooks.md) and [Managing users with the machine client](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/machine-users.md).
+| Option | Default |
+| --- | --- |
+| `issuer`, `clientId` | required (`fromEnv`: `CLAVIX_ISSUER`, `CLAVIX_MACHINE_CLIENT_ID`) |
+| `clientSecret` or `clientSecretFile` | one of them, required (`fromEnv`: `CLAVIX_MACHINE_SECRET_FILE`) |
+| `dpop` | `true` |
+| `timeoutMs` | `10000` |
+| `fetch`, `now` | the global `fetch`, `Date.now` |
+
+`ensureUserByEmail` is an import of one row: it creates the account when the tenant has none, spends the tenant's import budget, takes its import lock (a call made during another import fails with a retryable `SERVICE_UNAVAILABLE`) and, with `emailVerified: true`, verifies an existing account. `emailVerified` defaults to `false`. The machine API has no read by address yet (Clavix machine API read, planned: softistx/clavix-api#642). See [Receiving Clavix webhooks](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/receiving-webhooks.md) and [Managing users with the machine client](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/machine-users.md).
 
 ## Issuers and tenants
 
@@ -172,10 +199,10 @@ See [Security notes](https://github.com/softistx/alxia/blob/develop/packages/cla
 | `requireScope(...scopes)` | a guard after `bearer()`: every scope required, else a 403 `insufficient_scope` |
 | `clavixResource({ issuer, audience, origin, replay, viewerOf, scope?, nonce?, tenant?, carries?, body?, onError? })` | a `ClavixResource<Viewer>`: `viewer` (middleware giving routes `viewer`), `streamViewer(request)` and `ready()` |
 | `clavixEnv({ source?, production?, resource? })`, `clavixEnvShape({ production? })`, `ClavixEnvError` (`@softistx/alxia-clavix/env`) | the `CLAVIX_*` variables parsed eagerly into a `ClavixEnv`, or the zod shape to compose; each refused variable named in `error.issues` |
-| `clavixWebhooks(options)`, `clavixWebhookRoute(webhooks, path?)`, `CLAVIX_WEBHOOK_PATH`, `memoryDedupeStore()` (`@softistx/alxia-clavix/webhooks`) | the Clavix event receiver: `handler(request)`, `receive(request)`, an alxia route at `/webhooks/clavix`; options `secret` or `secretFile`, `dedupe`, `resolve`, `on`, `tolerance`, `maxBytes`, `dedupeTtlMs`, `leaseMs`, `onLog` |
-| `ClavixWebhooksOptions`, `ClavixWebhooks`, `ClavixWebhookCall`, `ClavixWebhookHandler`, `ClavixWebhookStatus`, `ClavixUserEvent`, `ClavixUserEventType`, `DedupeStore` | the webhook types |
-| `clavixMachine(options)`, `ClavixMachineError`, `CLAVIX_USERS_SCOPE` (`@softistx/alxia-clavix/machine`) | the machine users client: `machine`, `inviteUser`, `createUser`, `importUsers`, `resolveByEmail`, `disableUser`, `deleteUser`; options `issuer`, `clientId`, `clientSecret` or `clientSecretFile`, `dpop`, `timeoutMs`, `fetch`, `now` |
-| `ClavixMachineOptions`, `ClavixMachine`, `ClavixMachineIdentity`, `ClavixInvitation`, `ClavixTenantUser`, `ClavixCreateUserInput`, `ClavixImportUser`, `ClavixImportedUser`, `ClavixResolveInput`, `ClavixResolvedUser`, `ClavixMachineReason`, `ClavixMachineCode` | the machine types |
+| `clavixWebhooks(options)`, `clavixWebhookRoute(webhooks, path?)`, `CLAVIX_WEBHOOK_PATH`, `memoryDedupeStore()`, `memoryStatusOrderStore()` (`@softistx/alxia-clavix/webhooks`) | the Clavix event receiver: `handler(request)`, `receive(request)`, an alxia route at `/webhooks/clavix`; options `secret` or `secretFile`, `dedupe`, `resolve`, `on`, `order`, `tolerance`, `maxBytes`, `dedupeTtlMs`, `leaseMs`, `onLog` |
+| `ClavixWebhooksOptions`, `ClavixWebhooks`, `ClavixWebhookCall`, `ClavixWebhookHandler`, `ClavixWebhookStatus`, `ClavixUserEvent`, `ClavixUserEventType`, `DedupeStore`, `DedupeClaim`, `StatusOrderStore` | the webhook types |
+| `clavixMachine(options)`, `clavixMachine.fromEnv(env, extra?)`, `ClavixMachineError`, `CLAVIX_USERS_SCOPE` (`@softistx/alxia-clavix/machine`) | the machine users client: `machine`, `inviteUser`, `createUser`, `importUsers`, `ensureUserByEmail`, `disableUser`, `deleteUser`; options `issuer`, `clientId`, `clientSecret` or `clientSecretFile`, `dpop`, `timeoutMs`, `fetch`, `now` |
+| `ClavixMachineOptions`, `ClavixMachine`, `ClavixMachineIdentity`, `ClavixInvitation`, `ClavixTenantUser`, `ClavixCreateUserInput`, `ClavixImportUser`, `ClavixImportedUser`, `ClavixEnsureUserInput`, `ClavixEnsuredUser`, `ClavixMachineEnv`, `ClavixMachineReason`, `ClavixMachineCode` | the machine types |
 | `ClavixPrincipal` | `subject`, `tenant`, `issuer`, `clientId`, `scopes`, `roles`, `claims` |
 | `ClavixOptions`, `ClavixVerifier`, `DpopOptions`, `DpopReplayStore`, `DpopNonce`, `DpopReason`, `ClavixGuard`, `ClavixUnauthorizedBody`, `ClavixUnauthorizedProblem`, `ClavixUnavailableBody`, `ClavixUnavailableProblem`, `RequireScope`, `InsufficientScopeBody`, `InsufficientScopeProblem`, `ClavixResource`, `ClavixResourceOptions`, `ClavixViewerContext`, `ClavixViewerMiddleware`, `ClavixRefusal`, `ViewerOf` (and from `/env`: `ClavixEnv`, `ClavixResourceEnv`, `ClavixEnvOptions`, `ClavixEnvIssue`, `ClavixEnvSource`) | the types |
 

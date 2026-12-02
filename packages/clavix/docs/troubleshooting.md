@@ -1,7 +1,8 @@
 # Troubleshooting
 
-Each entry is headed by the text you see: an exception thrown by `clavix` or `requireScope` at
-startup (`verify` never throws), or the body of a 401 or 403.
+Each entry is headed by the text you see: an exception thrown at startup by `clavix`, `requireScope`,
+`clavixWebhooks`, `clavixMachine` or `clavixMachine.fromEnv` (`verify` never throws), the body of a 401, 403 or
+503, the message of a `ClavixMachineError`, or the status the webhook receiver answers.
 
 **Startup**
 
@@ -25,7 +26,7 @@ startup (`verify` never throws), or the body of a 401 or 403.
 - [`TypeError: clavixResource: scope is one token, without spaces or quotes`](#typeerror-clavixresource-scope-is-one-token-without-spaces-or-quotes)
 - [`TypeError: requireScope: give scopes, each a non-empty token without spaces or quotes`](#typeerror-requirescope-give-scopes-each-a-non-empty-token-without-spaces-or-quotes)
 - [`TypeError: clavixWebhooks: give secret or secretFile, one of them`](#typeerror-clavixwebhooks-give-secret-or-secretfile-one-of-them)
-- [`TypeError: clavixWebhooks: secret N is not a whsec_ secret (base64 of 24 to 64 bytes)`](#typeerror-clavixwebhooks-secret-n-is-not-a-whsec_-secret-base64-of-24-to-64-bytes)
+- [`TypeError: clavixWebhooks: secret N is not a valid whsec_ secret (...)`](#typeerror-clavixwebhooks-secret-n-is-not-a-valid-whsec_-secret-)
 - [`TypeError: clavixWebhooks: give one whsec_ secret, or two while Clavix rolls it`](#typeerror-clavixwebhooks-give-one-whsec_-secret-or-two-while-clavix-rolls-it)
 - [`TypeError: clavixWebhooks: secretFile …`](#typeerror-clavixwebhooks-secretfile-)
 - [`TypeError: clavixMachine: give clientSecret or clientSecretFile, one of them`](#typeerror-clavixmachine-give-clientsecret-or-clientsecretfile-one-of-them)
@@ -34,6 +35,9 @@ startup (`verify` never throws), or the body of a 401 or 403.
 - [`TypeError: clavixMachine: issuer is not a URL: …`](#typeerror-clavixmachine-issuer-is-not-a-url-)
 - [`TypeError: clavixMachine: issuer must be an https URL: …`](#typeerror-clavixmachine-issuer-must-be-an-https-url-)
 - [`TypeError: clavixMachine: clientSecretFile …`](#typeerror-clavixmachine-clientsecretfile-)
+- [`TypeError: clavixMachine: CLAVIX_ISSUER is not set`](#typeerror-clavixmachine-clavix_issuer-is-not-set)
+- [`TypeError: clavixMachine: CLAVIX_MACHINE_CLIENT_ID is not set`](#typeerror-clavixmachine-clavix_machine_client_id-is-not-set)
+- [`TypeError: clavixMachine: CLAVIX_MACHINE_SECRET_FILE is not set`](#typeerror-clavixmachine-clavix_machine_secret_file-is-not-set)
 
 **Responses**
 
@@ -55,10 +59,19 @@ startup (`verify` never throws), or the body of a 401 or 403.
 - [`403 { "error": "forbidden", "reason": "insufficient_scope" }`](#403-insufficient_scope)
 - [`Clavix machine API: token_refused (invalid_client)`](#clavix-machine-api-token_refused-invalid_client)
 - [`Clavix machine API: refused (USER_EXISTS)`](#clavix-machine-api-refused-user_exists)
+- [`Clavix machine API: refused (INVITE_TOO_SOON)`](#clavix-machine-api-refused-invite_too_soon)
+- [`Clavix machine API: refused (PENDING_INVITATIONS_LIMIT)`](#clavix-machine-api-refused-pending_invitations_limit)
+- [`Clavix machine API: refused (SERVICE_UNAVAILABLE)`](#clavix-machine-api-refused-service_unavailable)
+- [`Clavix machine API: refused (IMPORT_INVALID)`](#clavix-machine-api-refused-import_invalid)
 - [`Clavix machine API: refused (RATE_LIMITED)`](#clavix-machine-api-refused-rate_limited)
 - [`Clavix machine API: unreachable`](#clavix-machine-api-unreachable)
 - [`Clavix machine API: invalid_response`](#clavix-machine-api-invalid_response)
-- [`Webhook receiver: 401, 400, 413, 405, 500 and 503`](#webhook-receiver-401-400-413-405-500-and-503)
+- [`Webhook receiver: 401`](#webhook-receiver-401)
+- [`Webhook receiver: 400`](#webhook-receiver-400)
+- [`Webhook receiver: 405`](#webhook-receiver-405)
+- [`Webhook receiver: 413`](#webhook-receiver-413)
+- [`Webhook receiver: 500`](#webhook-receiver-500)
+- [`Webhook receiver: 503`](#webhook-receiver-503)
 
 **Traps**
 
@@ -205,9 +218,12 @@ Give exactly one of `secret` and `secretFile`.
 clavixWebhooks({ secretFile: settings.webhookSecretFile, dedupe, resolve, on })
 ```
 
-### `TypeError: clavixWebhooks: secret N is not a whsec_ secret (base64 of 24 to 64 bytes)`
+### `TypeError: clavixWebhooks: secret N is not a valid whsec_ secret (...)`
 
-A secret is not the `whsec_…` value Clavix shows when it creates the endpoint. Copy it whole, without quotes or a trailing line.
+Secret number N (1 or 2) is not the `whsec_…` value Clavix shows when it creates the endpoint. The text in
+parentheses is the verifier's own reason (a missing prefix, a bad base64, a length outside 24 to 64 bytes); it
+never holds the value. Copy the secret whole, without quotes or a trailing line. The check runs when
+`clavixWebhooks` is called, so a wrong secret stops the start-up and not the first delivery.
 
 ```ts
 clavixWebhooks({ secret: 'whsec_…', dedupe, resolve, on })
@@ -223,7 +239,11 @@ clavixWebhooks({ secret: [oldSecret, newSecret], dedupe, resolve, on })
 
 ### `TypeError: clavixWebhooks: secretFile …`
 
-The file is missing, empty, a directory, or readable by group or others. Run `chmod 600` on it; the message names the problem.
+The file is missing, empty, a directory, or readable by group or others. The message names the problem, with
+one of these endings: `points at a file that does not exist or cannot be reached`, `points at a directory,
+not a file`, `does not point at a regular file`, `is readable by group or others (mode …); restrict it to its
+owner, such as chmod 600`, `points at a file that cannot be read: check its permissions`, `points at an empty
+file`. Run `chmod 600` on it.
 
 ```ts
 clavixWebhooks({ secretFile: '/run/secrets/clavix_webhook', dedupe, resolve, on })
@@ -247,10 +267,11 @@ clavixMachine({ issuer, clientId, clientSecretFile })
 
 ### `TypeError: clavixMachine: clientId is empty`
 
-`clientId` is blank: set `CLAVIX_MACHINE_CLIENT_ID`.
+`clientId` is blank: set `CLAVIX_MACHINE_CLIENT_ID`, or build the client with `clavixMachine.fromEnv`, which
+names the variable when it is missing.
 
 ```ts
-clavixMachine({ issuer, clientId: settings.machineClientId ?? '', clientSecretFile })
+clavixMachine({ issuer, clientId: 'provisioner', clientSecretFile })
 ```
 
 ### `TypeError: clavixMachine: issuer is not a URL: …`
@@ -271,10 +292,38 @@ clavixMachine({ issuer: 'https://acme.clavix.example.com', clientId, clientSecre
 
 ### `TypeError: clavixMachine: clientSecretFile …`
 
-Same as the webhook secret file: missing, empty, or readable by group or others. Run `chmod 600`.
+Same as the webhook secret file: missing, empty, or readable by group or others, with the same endings but
+for `clientSecretFile`. Run `chmod 600`.
 
 ```ts
 clavixMachine({ issuer, clientId, clientSecretFile: '/run/secrets/clavix_machine' })
+```
+
+### `TypeError: clavixMachine: CLAVIX_ISSUER is not set`
+
+`clavixMachine.fromEnv(env)` got a `ClavixEnv` with no issuer. Set `CLAVIX_ISSUER`, and call
+`clavixEnv({ resource: true })` so the machine variables are read too.
+
+```ts
+const machine = clavixMachine.fromEnv(clavixEnv({ resource: true }));
+```
+
+### `TypeError: clavixMachine: CLAVIX_MACHINE_CLIENT_ID is not set`
+
+`fromEnv` found no machine client. Register a confidential client with the `clavix:users` scope in Clavix and
+set its id in `CLAVIX_MACHINE_CLIENT_ID`.
+
+```ts
+const machine = clavixMachine.fromEnv(clavixEnv({ resource: true }));
+```
+
+### `TypeError: clavixMachine: CLAVIX_MACHINE_SECRET_FILE is not set`
+
+`fromEnv` found no secret file. Set `CLAVIX_MACHINE_SECRET_FILE` to the path of a `0600` file holding the
+client's secret.
+
+```ts
+const machine = clavixMachine.fromEnv(clavixEnv({ resource: true }));
 ```
 
 ## Responses
@@ -407,11 +456,27 @@ Clavix refused the client: a wrong id or secret, a client without the `clavix:us
 
 ### `Clavix machine API: refused (USER_EXISTS)`
 
-The address already has an account in the tenant. Treat it as success, or use `resolveByEmail`, which answers the existing `sub`. Other codes (`IMPORT_INVALID`, `BAD_USER_INPUT`, `FORBIDDEN`, `NOT_FOUND`) are read from `error.code`.
+The address already has an account in the tenant (`inviteUser`, `createUser`). Treat it as success, or use `ensureUserByEmail`, which answers the existing `sub`.
+
+### `Clavix machine API: refused (INVITE_TOO_SOON)`
+
+The address was invited a moment ago. It is retryable: wait `error.retryAfterMs` when it is set (otherwise a few minutes) before inviting again, rather than inviting in a loop.
+
+### `Clavix machine API: refused (PENDING_INVITATIONS_LIMIT)`
+
+The tenant holds the most pending invitations it allows. It is not retryable as is: wait for invitations to be accepted or to expire, then invite again.
+
+### `Clavix machine API: refused (SERVICE_UNAVAILABLE)`
+
+Clavix could not take the call now. For `importUsers` and `ensureUserByEmail` the usual cause is the tenant's import lock: another import is running and a second does not wait. It is retryable: call again after a short delay, with a bounded number of tries (see the example in [Managing users with the machine client](guide/machine-users.md#ensureuserbyemail-is-an-import)).
+
+### `Clavix machine API: refused (IMPORT_INVALID)`
+
+`importUsers` (or `ensureUserByEmail`) refused a row: a bad address, an `externalId` outside 1 to 200 characters, a repeated one, or more than 500 rows. Nothing was imported (all or nothing). Fix the input; retrying the same rows fails again.
 
 ### `Clavix machine API: refused (RATE_LIMITED)`
 
-Clavix is limiting the client. `error.retryable` is true and `error.retryAfterMs` carries `Retry-After`: wait that long, then call again.
+Clavix is limiting the client. Imports have their own budget (10 an hour per machine client), so a loop of `ensureUserByEmail` runs into it first. `error.retryable` is true and `error.retryAfterMs` carries `Retry-After`: wait that long, then call again, and keep the `sub` you were given instead of asking again.
 
 ### `Clavix machine API: unreachable`
 
@@ -421,9 +486,29 @@ Clavix did not answer within `timeoutMs` (default 10 s) or the connection failed
 
 Clavix answered something the client does not understand: a proxy page, or a version mismatch. The message carries no body; check that the issuer URL is Clavix and not a proxy.
 
-### `Webhook receiver: 401, 400, 413, 405, 500 and 503`
+### `Webhook receiver: 401`
 
-`401`: the signature does not match: the secret is wrong (or Clavix rolled it: give both), or the body was changed by a proxy before the receiver read it (give it the raw body). `400`: the body is not a known Clavix user event. `413`: it is over `maxBytes`. `405`: Clavix posts, nothing else is accepted. `500`: `resolve` or a handler threw; Clavix retries, and the claim was released so the handler runs again. `503` with `retry-after: 30`: the same delivery is still running in another call. See [Receiving Clavix webhooks](guide/receiving-webhooks.md#what-the-receiver-answers).
+The signature does not match, or its timestamp or a header is wrong. Check that the secret is the endpoint's current one (while Clavix rolls it, give both), that no proxy changed the body before the receiver read it (give it the raw body), and that the server clock is within `tolerance` (300000 ms) of Clavix's. Clavix retries.
+
+### `Webhook receiver: 400`
+
+The body is not JSON, or not an event this receiver knows the shape of (a user event with a `sub`). Clavix stops retrying after its limit; read `onLog`.
+
+### `Webhook receiver: 405`
+
+The request was not a `POST` (`allow: POST`). Clavix posts; nothing else is accepted.
+
+### `Webhook receiver: 413`
+
+The body is over `maxBytes` (default 65536). A genuine event is far smaller: check what is posting. Raise `maxBytes` only if a proxy adds to the body.
+
+### `Webhook receiver: 500`
+
+`resolve` or a handler threw, `dedupe.claim` threw, or the verification itself threw an unexpected error (the last goes through `onLog`). The claim was released, so Clavix's retry runs the handler again: keep handlers idempotent and fix the cause named in the log.
+
+### `Webhook receiver: 503`
+
+The same delivery is still being processed by another call (`retry-after: 30`), under a claim not yet past `leaseMs` (5 minutes). Clavix retries; if it never clears, a handler runs longer than `leaseMs`: raise it. See [Receiving Clavix webhooks](guide/receiving-webhooks.md#what-the-receiver-answers).
 
 ## Traps
 

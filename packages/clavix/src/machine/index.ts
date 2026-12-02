@@ -7,13 +7,14 @@ export { clavixMachine } from './machine';
 export { CLAVIX_USERS_SCOPE } from './token';
 export type {
 	ClavixCreateUserInput,
+	ClavixEnsuredUser,
+	ClavixEnsureUserInput,
 	ClavixImportedUser,
 	ClavixImportUser,
 	ClavixInvitation,
 	ClavixMachine,
+	ClavixMachineEnv,
 	ClavixMachineIdentity,
 	ClavixMachineOptions,
-	ClavixResolvedUser,
-	ClavixResolveInput,
 	ClavixTenantUser,
 } from './types';

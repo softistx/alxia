@@ -28,3 +28,12 @@ export {
 	idempotencyResult,
 } from './idempotency-response';
 export { type RedisStoreOptions, redisStore } from './store';
+export {
+	type RedisWebhookClaim,
+	type RedisWebhookDedupeStore,
+	type RedisWebhookStatusOrderStore,
+	type RedisWebhookStatusOrderStoreOptions,
+	type RedisWebhookStoreOptions,
+	redisWebhookDedupeStore,
+	redisWebhookStatusOrderStore,
+} from './webhook-stores';

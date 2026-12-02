@@ -1,9 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { verifyStandardWebhook } from '@softistx/janus-webhooks';
 import { secretFileProblem } from '../env/secret-file';
-
-// `whsec_` and the base64 of 24 to 64 bytes: what verifyStandardWebhook accepts
-// (anything else it throws on, at the first request).
-const SHAPE = /^whsec_[A-Za-z0-9+/]+={0,2}$/;
 
 const fail = (reason: string): never => {
 	throw new TypeError(`clavixWebhooks: ${reason}`);
@@ -11,16 +8,26 @@ const fail = (reason: string): never => {
 
 export type Secrets = readonly [string, ...string[]];
 
+/**
+ * The verifier itself decides what a secret is: it parses the key before it
+ * reads a header, so a call on an empty request throws for a bad secret and
+ * answers `null` for a good one. Its message never holds the value.
+ */
 function checked(secrets: readonly string[]): Secrets {
 	const [first, ...rest] = secrets;
 	if (first === undefined || rest.length > 1) {
 		return fail('give one whsec_ secret, or two while Clavix rolls it');
 	}
 	secrets.forEach((secret, index) => {
-		const bytes = Buffer.from(secret.slice('whsec_'.length), 'base64').length;
-		if (!SHAPE.test(secret) || bytes < 24 || bytes > 64) {
+		try {
+			verifyStandardWebhook({
+				secrets: [secret],
+				headers: new Headers(),
+				body: '',
+			});
+		} catch (error) {
 			fail(
-				`secret ${index + 1} is not a whsec_ secret (base64 of 24 to 64 bytes)`,
+				`secret ${index + 1} is not a valid whsec_ secret (${error instanceof Error ? error.message : 'refused'})`,
 			);
 		}
 	});

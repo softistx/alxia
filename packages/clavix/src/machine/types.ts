@@ -63,7 +63,7 @@ export interface ClavixCreateUserInput {
 }
 
 export interface ClavixImportUser {
-	/** The app's id for the user, unique in the call; it only comes back in the answer. */
+	/** The app's id for the user, 1 to 200 characters, unique in the call; never stored, it only comes back in the answer. */
 	readonly externalId: string;
 	/** The id to keep as the Clavix user id (a lowercase UUIDv7, 36 characters); Clavix mints one without it. */
 	readonly id?: string | undefined;
@@ -78,20 +78,20 @@ export interface ClavixImportedUser {
 	readonly externalId: string;
 	/** The Clavix user id: the `sub` of the user's tokens. */
 	readonly sub: string;
-	/** True when this call created the account, false when the tenant already had it (left as it was). */
+	/** True when this call created the account, false when the tenant already had it (its fields are left as they were). */
 	readonly created: boolean;
 	readonly emailVerified: boolean;
 }
 
-export interface ClavixResolveInput {
+export interface ClavixEnsureUserInput {
 	readonly email: string;
 	readonly name?: string | null | undefined;
 	readonly locale?: string | null | undefined;
-	/** Whether the app has proved the address (default `false`). */
+	/** Whether the app has proved the address (default `false`). `true` also verifies an existing unverified account. */
 	readonly emailVerified?: boolean | undefined;
 }
 
-export interface ClavixResolvedUser {
+export interface ClavixEnsuredUser {
 	/** The Clavix user id: the `sub` of the user's tokens. */
 	readonly sub: string;
 	/** True when this call created the account, false when it already existed. */
@@ -108,18 +108,37 @@ export interface ClavixMachine {
 	inviteUser(email: string): Promise<ClavixInvitation>;
 	/** Creates an active, passwordless user. `USER_EXISTS` when the address has an account. */
 	createUser(input: ClavixCreateUserInput): Promise<ClavixTenantUser>;
-	/** Imports up to 500 users, all or nothing; an existing address is left as it is. */
+	/**
+	 * Imports up to 500 users, all or nothing. A row whose address already has
+	 * an account is not created again and its fields are not rewritten, but an
+	 * unverified account is marked verified when the row says
+	 * `emailVerified: true`. It spends the tenant's import budget and takes its
+	 * import lock: a call made while another import runs fails with
+	 * `SERVICE_UNAVAILABLE`, which is retryable.
+	 */
 	importUsers(
 		users: readonly ClavixImportUser[],
 	): Promise<readonly ClavixImportedUser[]>;
 	/**
-	 * The `sub` of an address, creating the account when the tenant has none:
-	 * Clavix has no read by e-mail, and `importUsers` is the one call that
-	 * answers the id whether it created the account or found it.
+	 * The `sub` of an address, creating the account when the tenant has none.
+	 * The machine API has no read by address yet (a read is planned), and
+	 * `importUsers` is the one call that answers the id whether it created the
+	 * account or found it: this is an import of one row, with its cost (the
+	 * tenant's import budget, its import lock, retryable `SERVICE_UNAVAILABLE`)
+	 * and its effect: `emailVerified: true` verifies an existing unverified
+	 * account. `emailVerified` defaults to `false`; pass `true` only for an
+	 * address the app has proved.
 	 */
-	resolveByEmail(input: ClavixResolveInput): Promise<ClavixResolvedUser>;
+	ensureUserByEmail(input: ClavixEnsureUserInput): Promise<ClavixEnsuredUser>;
 	/** Disables a user: sessions end, no sign-in. Idempotent. There is no enable here. */
 	disableUser(userId: string): Promise<ClavixTenantUser>;
 	/** Deletes a user for good; `true` also when already gone. */
 	deleteUser(userId: string): Promise<boolean>;
+}
+
+/** The part of `clavixEnv()`'s result `clavixMachine.fromEnv` reads. */
+export interface ClavixMachineEnv {
+	readonly issuer: string | undefined;
+	readonly machineClientId: string | undefined;
+	readonly machineSecretFile: string | undefined;
 }

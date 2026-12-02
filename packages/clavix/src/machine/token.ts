@@ -84,7 +84,9 @@ export function tokenSource(options: {
 		return {
 			value: body['access_token'],
 			type,
-			expiresAt: now() + seconds * 1000 - SKEW_MS,
+			// The skew is at most half the lifetime: a short token is not born expired.
+			expiresAt:
+				now() + seconds * 1000 - Math.min(SKEW_MS, (seconds * 1000) / 2),
 		};
 	}
 

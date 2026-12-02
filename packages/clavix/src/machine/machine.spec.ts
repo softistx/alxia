@@ -171,6 +171,21 @@ describe('the token', () => {
 		expect(state.tokens).toBe(2);
 	});
 
+	test('a token shorter than the margin is kept for half its life, not born expired', async () => {
+		let at = 1_000_000;
+		const state = fake();
+		state.token = (call) =>
+			json({ access_token: `t-${call}`, token_type: 'DPoP', expires_in: 20 });
+		const machine = clientOf(state, { now: () => at });
+		await machine.machine().catch(() => 0);
+		at += 5_000;
+		await machine.machine().catch(() => 0);
+		expect(state.tokens).toBe(1);
+		at += 6_000; // 11 s: past half of 20 s
+		await machine.machine().catch(() => 0);
+		expect(state.tokens).toBe(2);
+	});
+
 	test('is asked again once when the API answers 401, and the call then succeeds', async () => {
 		const state = fake();
 		state.graphql = (_body, call) =>
@@ -339,13 +354,13 @@ describe('the calls', () => {
 		]);
 	});
 
-	test('resolveByEmail imports one address keyed by itself, trims the name and drops a bad locale', async () => {
+	test('ensureUserByEmail imports one address under a constant externalId, trims the name and drops a bad locale', async () => {
 		const state = fake();
 		state.graphql = (body) => {
 			expect(body.variables).toEqual({
 				users: [
 					{
-						externalId: 'ada@example.com',
+						externalId: '1',
 						email: 'ada@example.com',
 						emailVerified: false,
 						name: 'Ada',
@@ -356,7 +371,7 @@ describe('the calls', () => {
 				data: {
 					importUsers: [
 						{
-							externalId: 'ada@example.com',
+							externalId: '1',
 							sub: 's-1',
 							status: 'EXISTING',
 							emailVerified: false,
@@ -365,7 +380,7 @@ describe('the calls', () => {
 				},
 			});
 		};
-		const resolved = await clientOf(state).resolveByEmail({
+		const resolved = await clientOf(state).ensureUserByEmail({
 			email: 'ada@example.com',
 			name: '  Ada ',
 			locale: 'not a locale',
@@ -518,6 +533,37 @@ describe('the options', () => {
 		expect(() =>
 			clavixMachine({ issuer: ISSUER, clientId: ' ', clientSecret: 's' }),
 		).toThrow('clavixMachine: clientId is empty');
+	});
+
+	test('fromEnv reads the issuer, the client id and the secret file of ClavixEnv', async () => {
+		const state = fake();
+		const machine = clavixMachine.fromEnv(
+			{
+				issuer: ISSUER,
+				machineClientId: 'provisioner',
+				machineSecretFile: file('env', SECRET),
+			},
+			{ fetch: state.fetch },
+		);
+		await machine.machine().catch(() => 0);
+		expect(state.seen[0]?.url).toBe(`${ISSUER}/token`);
+	});
+
+	test('fromEnv names the variable that is missing', () => {
+		const env = {
+			issuer: ISSUER,
+			machineClientId: 'c',
+			machineSecretFile: file('env2', 's'),
+		};
+		expect(() => clavixMachine.fromEnv({ ...env, issuer: undefined })).toThrow(
+			'clavixMachine: CLAVIX_ISSUER is not set',
+		);
+		expect(() =>
+			clavixMachine.fromEnv({ ...env, machineClientId: undefined }),
+		).toThrow('clavixMachine: CLAVIX_MACHINE_CLIENT_ID is not set');
+		expect(() =>
+			clavixMachine.fromEnv({ ...env, machineSecretFile: undefined }),
+		).toThrow('clavixMachine: CLAVIX_MACHINE_SECRET_FILE is not set');
 	});
 
 	test('http is allowed on localhost', () => {

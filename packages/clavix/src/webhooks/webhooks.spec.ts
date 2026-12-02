@@ -102,6 +102,7 @@ describe('clavixWebhooks', () => {
 			type: 'user.deleted',
 			sub: 'sub-1',
 			tenantId: 't1',
+			userType: undefined,
 		});
 		expect(calls[0]?.at?.toISOString()).toBe('2026-12-01T10:00:00.000Z');
 	});
@@ -352,7 +353,7 @@ describe('the secret', () => {
 		);
 		const bad = 'whsec_AAAA';
 		expect(make({ secret: bad })).toThrow(
-			'clavixWebhooks: secret 1 is not a whsec_ secret (base64 of 24 to 64 bytes)',
+			/^clavixWebhooks: secret 1 is not a valid whsec_ secret \(.*24 bytes/,
 		);
 		expect(make({ secret: [secret, secret, secret] })).toThrow(
 			'clavixWebhooks: give one whsec_ secret, or two while Clavix rolls it',
@@ -397,15 +398,32 @@ describe('memoryDedupeStore', () => {
 	test('claims once, completes, forgets after the ttl and releases', async () => {
 		let now = 0;
 		const store = memoryDedupeStore(() => now);
-		expect(await store.claim('a', 100)).toBe('new');
-		expect(await store.claim('a', 100)).toBe('processing');
-		await store.complete('a', 1000);
-		expect(await store.claim('a', 100)).toBe('done');
+		const first = await store.claim('a', 100);
+		expect(first.status).toBe('new');
+		expect((await store.claim('a', 100)).status).toBe('processing');
+		if (first.status !== 'new') throw new Error('claim');
+		await store.complete('a', first.token, 1000);
+		expect((await store.claim('a', 100)).status).toBe('done');
 		now = 1001;
-		expect(await store.claim('a', 100)).toBe('new');
-		await store.release('a');
-		expect(await store.claim('a', 100)).toBe('new');
-		now = 2000;
-		expect(await store.claim('a', 100)).toBe('new');
+		const second = await store.claim('a', 100);
+		expect(second.status).toBe('new');
+		if (second.status !== 'new') throw new Error('claim');
+		await store.release('a', second.token);
+		expect((await store.claim('a', 100)).status).toBe('new');
+	});
+
+	test('a stale token neither releases nor completes the call that took over', async () => {
+		let now = 0;
+		const store = memoryDedupeStore(() => now);
+		const old = await store.claim('a', 100);
+		now = 101;
+		const fresh = await store.claim('a', 100);
+		if (old.status !== 'new' || fresh.status !== 'new')
+			throw new Error('claim');
+		await store.release('a', old.token);
+		await store.complete('a', old.token, 1000);
+		expect((await store.claim('a', 100)).status).toBe('processing');
+		await store.complete('a', fresh.token, 1000);
+		expect((await store.claim('a', 100)).status).toBe('done');
 	});
 });

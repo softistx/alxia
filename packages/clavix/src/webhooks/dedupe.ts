@@ -2,11 +2,14 @@ import type { DedupeStore } from './types';
 
 /**
  * A `DedupeStore` in process: for a spec, or a single instance in development
- * (lost at a restart, not shared). In production use a shared store: the
- * three calls are `SET NX PX`, `SET PX` and `DEL` in Redis.
+ * (lost at a restart, not shared). With several instances use
+ * `redisWebhookDedupeStore` of `@softistx/alxia-redis`.
  */
 export function memoryDedupeStore(now: () => number = Date.now): DedupeStore {
-	const entries = new Map<string, { until: number; done: boolean }>();
+	const entries = new Map<
+		string,
+		{ until: number; done: boolean; token: string }
+	>();
 	const live = (id: string) => {
 		const entry = entries.get(id);
 		if (entry !== undefined && entry.until <= now()) {
@@ -18,15 +21,20 @@ export function memoryDedupeStore(now: () => number = Date.now): DedupeStore {
 	return {
 		async claim(id, leaseMs) {
 			const entry = live(id);
-			if (entry !== undefined) return entry.done ? 'done' : 'processing';
-			entries.set(id, { until: now() + leaseMs, done: false });
-			return 'new';
+			if (entry !== undefined) {
+				return { status: entry.done ? 'done' : 'processing' };
+			}
+			const token = crypto.randomUUID();
+			entries.set(id, { until: now() + leaseMs, done: false, token });
+			return { status: 'new', token };
 		},
-		async complete(id, ttlMs) {
-			entries.set(id, { until: now() + ttlMs, done: true });
+		async complete(id, token, ttlMs) {
+			const entry = live(id);
+			if (entry !== undefined && entry.token !== token) return;
+			entries.set(id, { until: now() + ttlMs, done: true, token });
 		},
-		async release(id) {
-			entries.delete(id);
+		async release(id, token) {
+			if (live(id)?.token === token) entries.delete(id);
 		},
 	};
 }

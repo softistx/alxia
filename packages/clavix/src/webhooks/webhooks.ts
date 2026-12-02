@@ -63,58 +63,77 @@ export function clavixWebhooks<User>(
 	const toleranceMs = options.tolerance ?? 300_000;
 	const ttl = options.dedupeTtlMs ?? DEDUPE_TTL_MS;
 	const lease = options.leaseMs ?? LEASE_MS;
-	const { dedupe, resolve, on } = options;
+	const { dedupe, resolve, on, order } = options;
 	const log = options.onLog ?? (() => undefined);
+	const reason = (error: unknown) =>
+		error instanceof Error ? error.message : 'unknown';
+
+	/** A `user.disabled` or `user.enabled` older than the last one applied. */
+	async function stale(
+		sub: string,
+		type: string,
+		at: Date | undefined,
+	): Promise<boolean> {
+		if (order === undefined || at === undefined || type === 'user.deleted') {
+			return false;
+		}
+		const last = await order.lastAt(sub);
+		return last !== undefined && at.getTime() < last.getTime();
+	}
 
 	async function receive(request: Request): Promise<ClavixWebhookStatus> {
 		if (request.method !== 'POST') return 405;
-		const body = await readBounded(request, max);
-		if (body === null) return 413;
-		const delivery = verifyStandardWebhook({
-			secrets,
-			headers: request.headers,
-			body,
-			toleranceMs,
-		});
-		// The verifier answers null for a bad signature, a stale timestamp and a
-		// body that is not JSON alike: tell the last one apart.
-		if (delivery === null) return isJson(body) ? 401 : 400;
-		const parsed = parseEvent(delivery.payload);
-		if (parsed.kind === 'malformed') return 400;
-		if (parsed.kind === 'ignored') {
-			log(`clavix webhook ${parsed.type} ignored`);
-			return 200;
-		}
-		const { event, at } = parsed;
-		const handler = on[event.type];
-		if (handler === undefined) {
-			log(`clavix webhook ${event.type} has no handler, skipped`);
-			return 200;
-		}
-		const { id } = delivery;
+		let id = 'unknown';
 		try {
+			const body = await readBounded(request, max);
+			if (body === null) return 413;
+			const delivery = verifyStandardWebhook({
+				secrets,
+				headers: request.headers,
+				body,
+				toleranceMs,
+			});
+			// The verifier answers null for a bad signature, a stale timestamp and a
+			// body that is not JSON alike: tell the last one apart.
+			if (delivery === null) return isJson(body) ? 401 : 400;
+			id = delivery.id;
+			const parsed = parseEvent(delivery.payload);
+			if (parsed.kind === 'malformed') return 400;
+			if (parsed.kind === 'ignored') {
+				log(`clavix webhook ${parsed.type} ignored`);
+				return 200;
+			}
+			const { event, at } = parsed;
+			const handler = on[event.type];
+			if (handler === undefined) {
+				log(`clavix webhook ${event.type} has no handler, skipped`);
+				return 200;
+			}
 			const claim = await dedupe.claim(id, lease);
-			if (claim === 'done') return 200;
-			if (claim === 'processing') return 503;
+			if (claim.status === 'done') return 200;
+			if (claim.status === 'processing') return 503;
 			try {
 				const user = await resolve(event.sub, event);
 				if (user === null) {
 					log(`clavix webhook ${event.type}: no primary account, skipped`);
+				} else if (await stale(event.sub, event.type, at)) {
+					log(`clavix webhook ${event.type}: older than the last, skipped`);
 				} else {
 					await handler({ user, event, id, at });
+					if (order !== undefined && at !== undefined) {
+						if (event.type !== 'user.deleted') await order.setAt(event.sub, at);
+					}
 				}
+				await dedupe.complete(id, claim.token, ttl);
 			} catch (error) {
-				await dedupe.release(id).catch(() => undefined);
+				await dedupe.release(id, claim.token).catch(() => undefined);
 				throw error;
 			}
-			await dedupe.complete(id, ttl);
+			return 200;
 		} catch (error) {
-			log(
-				`clavix webhook ${id} failed: ${error instanceof Error ? error.message : 'unknown'}`,
-			);
+			log(`clavix webhook ${id} failed: ${reason(error)}`);
 			return 500;
 		}
-		return 200;
 	}
 
 	return {

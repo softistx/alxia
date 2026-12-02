@@ -44,7 +44,7 @@ export function parseEvent(payload: unknown): ParsedEvent {
 	if (typeof type !== 'string' || type === '') return { kind: 'malformed' };
 	if (!isType(type)) return { kind: 'ignored', type };
 	if (!isObject(data)) return { kind: 'malformed' };
-	const { userId, tenantId } = data;
+	const { userId, tenantId, userType } = data;
 	if (typeof userId !== 'string' || userId === '' || userId.length > 256) {
 		return { kind: 'malformed' };
 	}
@@ -54,6 +54,7 @@ export function parseEvent(payload: unknown): ParsedEvent {
 			type,
 			sub: userId,
 			tenantId: typeof tenantId === 'string' ? tenantId : undefined,
+			userType: typeof userType === 'string' ? userType : undefined,
 		},
 		at: timeOf(payload['timestamp']),
 	};

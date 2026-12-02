@@ -29,6 +29,8 @@ Nothing scheduled yet.
 
 ### Unreleased
 
+- **`redisWebhookDedupeStore` and `redisWebhookStatusOrderStore`.** The shared stores of `@softistx/alxia-clavix/webhooks`: handled deliveries with an owned lease, and the last status event per user.
+
 - **`redisDpopReplayStore`.** The shared single-use store of DPoP proofs for `@softistx/alxia-clavix`'s `dpop` option.
 
 ### Peer range 0.14 through 0.24

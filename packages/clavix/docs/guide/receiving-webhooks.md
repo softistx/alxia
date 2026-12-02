@@ -15,13 +15,22 @@ bun add @softistx/janus-webhooks
 ```ts
 import { alxia } from '@softistx/alxia';
 import { clavixEnv } from '@softistx/alxia-clavix/env';
-import { clavixWebhookRoute, clavixWebhooks, memoryDedupeStore } from '@softistx/alxia-clavix/webhooks';
+import { clavixWebhookRoute, clavixWebhooks } from '@softistx/alxia-clavix/webhooks';
+import { redisWebhookDedupeStore, redisWebhookStatusOrderStore } from '@softistx/alxia-redis';
+import { connectRedis } from '@softistx/redis';
+
+// Your own lookups and effects, declared here so the example stands alone.
+declare function findUserByClavixSub(sub: string): Promise<{ id: string } | undefined>;
+declare function revokeSessions(userId: string): Promise<void>;
+declare function eraseAccount(userId: string): Promise<void>;
 
 const settings = clavixEnv();
+const connection = await connectRedis(Bun.env['REDIS_URL'] ?? 'redis://localhost:6379');
 
 const webhooks = clavixWebhooks({
 	secretFile: settings.webhookSecretFile, // CLAVIX_WEBHOOK_SECRET_FILE
-	dedupe: memoryDedupeStore(), // one instance only; see "De-duplication"
+	dedupe: redisWebhookDedupeStore(connection.client, { name: 'clavix-webhooks' }),
+	order: redisWebhookStatusOrderStore(connection.client, { name: 'clavix-status' }),
 	resolve: async (sub) => (await findUserByClavixSub(sub)) ?? null,
 	on: {
 		'user.disabled': async ({ user }) => revokeSessions(user.id),
@@ -38,16 +47,34 @@ alxia()
 `/webhooks/clavix`). Without alxia, `webhooks.handler(request)` is a `Request` in, `Response` out;
 `webhooks.receive(request)` answers the status alone.
 
+A bad `secret` or `secretFile` throws when `clavixWebhooks` is called, not on the first delivery: see
+[Troubleshooting](../troubleshooting.md#startup).
+
+## Options
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `secret` / `secretFile` | none, one of them is required | the `whsec_` signing secret, or both while Clavix rolls it; a file is read once and refused when missing, empty or readable by group or others |
+| `dedupe` | none, required | the `DedupeStore` of handled deliveries; `memoryDedupeStore()` for a spec or one instance, `redisWebhookDedupeStore` otherwise |
+| `resolve` | none, required | the app's user whose primary Clavix identity is `sub`, or `null` |
+| `on` | none, required | one handler per event type; an event with no handler is skipped with a 200 |
+| `order` | none | a `StatusOrderStore`: a stale `user.disabled` or `user.enabled` is skipped with a 200 (see [Order](#order)) |
+| `tolerance` | `300000` (5 minutes) | how old or new the signed timestamp may be, in milliseconds |
+| `maxBytes` | `65536` | the largest body read; a longer one is a 413 |
+| `dedupeTtlMs` | 7 days | how long a handled id is remembered; keep it longer than Clavix retries |
+| `leaseMs` | 5 minutes | how long a running handler holds its id; past it another delivery may take over |
+| `onLog` | none | told of a failure, a skip or an ignored type; never given a secret or a body |
+
 ## What the receiver answers
 
 | Status | When | Clavix then |
 | --- | --- | --- |
-| 200 | handled; a repeat of a handled delivery; a type the app does not handle; a `sub` that `resolve` answers `null` for | stops |
+| 200 | handled; a repeat of a handled delivery; a type the app does not handle; a `sub` that `resolve` answers `null` for; a stale status event skipped by `order` | stops |
 | 400 | the body is not JSON, or not an event this receiver knows the shape of | stops retrying after its limit |
 | 401 | the signature, its timestamp or a header is wrong | retries |
 | 405 | not a POST (`allow: POST`) | n/a |
-| 413 | the body is over `maxBytes` (default 64 KiB) | retries |
-| 500 | `resolve` or a handler threw (the claim is released) | retries |
+| 413 | the body is over `maxBytes` | retries |
+| 500 | `resolve` or a handler threw (the claim is released), or the verification itself threw (reported through `onLog`) | retries |
 | 503 | the same delivery is still being processed by another call (`retry-after: 30`) | retries |
 
 ## The linked-identity rule
@@ -61,44 +88,59 @@ and Clavix delivers again.
 ## De-duplication
 
 Delivery is at least once: a retry of a handled event must not run the handler twice. The `dedupe` option is
-a `DedupeStore` with three calls, shared by every instance of the API:
+a `DedupeStore` with three calls, shared by every instance of the API, and the claim is owned:
 
-- `claim(id, leaseMs)` is atomic: `new` when this call owns the id, `processing` while another does,
-  `done` once handled;
-- `complete(id, ttlMs)` records the id as handled (default 7 days);
-- `release(id)` frees the claim after a failure so the retry runs again.
+- `claim(id, leaseMs)` is atomic: `{ status: 'new', token }` when this call owns the id, `processing` while
+  another does, `done` once handled;
+- `complete(id, token, ttlMs)` records the id as handled (default 7 days), only while `token` still owns it;
+- `release(id, token)` frees the claim after a failure so the retry runs again, only while `token` still owns it.
 
-`memoryDedupeStore()` is for specs and a single instance. With several instances use Redis:
+A handler that outlives its lease cannot free or finish the claim of the call that took over. If `claim`
+throws, the answer is a 500; if `complete` throws, the claim is released so the retry runs the handler again
+(handlers are at-least-once: keep them idempotent).
+
+`memoryDedupeStore()` is for specs and a single instance. With several instances use Redis, from
+`@softistx/alxia-redis`:
 
 ```ts
-import type { DedupeStore } from '@softistx/alxia-clavix/webhooks';
-import type { RedisClient } from '@softistx/redis';
+import { redisWebhookDedupeStore } from '@softistx/alxia-redis';
+import { connectRedis } from '@softistx/redis';
 
-export const redisDedupeStore = (redis: RedisClient, prefix = 'clavix:wh:'): DedupeStore => ({
-	async claim(id, leaseMs) {
-		const claimed = await redis.set(`${prefix}${id}`, 'processing', { NX: true, PX: leaseMs });
-		if (claimed !== null) return 'new';
-		return (await redis.get(`${prefix}${id}`)) === 'done' ? 'done' : 'processing';
-	},
-	async complete(id, ttlMs) {
-		await redis.set(`${prefix}${id}`, 'done', { PX: ttlMs });
-	},
-	async release(id) {
-		await redis.del(`${prefix}${id}`);
-	},
-});
+const connection = await connectRedis(Bun.env['REDIS_URL'] ?? 'redis://localhost:6379');
+
+// Keys are <prefix>:<name>:<id>; one name per app or deployment.
+export const dedupe = redisWebhookDedupeStore(connection.client, { name: 'clavix-webhooks' });
 ```
 
 ## Order
 
-Deliveries may arrive out of order. The `at` of the call is the time of the event, read from the body's
-`timestamp` (never the `webhook-timestamp` header, which is signed again at every attempt). Keep the last
-`at` you applied per user and ignore an older `user.enabled` after a newer `user.disabled`. The receiver
-holds no such state itself.
+Deliveries may arrive out of order: a `user.enabled` sent before a `user.disabled` can land after it. The
+`at` of the call is the time of the event, read from the body's `timestamp` (never the `webhook-timestamp`
+header, which is signed again at every attempt).
+
+Give `order` a `StatusOrderStore` and the receiver does the comparing: it keeps, per `sub`, the last `at` it
+applied for `user.disabled` and `user.enabled`, and a delivery older than that is answered 200 without
+calling `on`. `memoryStatusOrderStore()` is for specs and one instance, `redisWebhookStatusOrderStore` from
+`@softistx/alxia-redis` for several. A `user.deleted` is never skipped. Without `order`, deliveries are
+applied as they come and `at` is yours to compare:
+
+```ts
+import type { ClavixWebhookCall } from '@softistx/alxia-clavix/webhooks';
+
+declare const lastAppliedAt: Map<string, Date>; // your own record, per user
+declare function disable(userId: string): Promise<void>;
+
+export async function onDisabled({ user, at }: ClavixWebhookCall<{ id: string }>): Promise<void> {
+	const last = lastAppliedAt.get(user.id);
+	if (at !== undefined && last !== undefined && at < last) return; // a stale event
+	await disable(user.id);
+}
+```
 
 ## The secret
 
 `whsec_` secrets are the base64 of 24 to 64 bytes. Give `secret` (a string, or an array of two) or
 `secretFile`, a file holding it (or both, separated by white space), read once at construction and refused
 when missing, empty or readable by group or others (`chmod 600`). While Clavix rolls the secret, the old and
-the new one are both accepted: give both, then drop the old one once the roll is done.
+the new one are both accepted: give both, then drop the old one once the roll is done. Each secret is checked
+when the receiver is made: a value that is not a valid `whsec_` secret throws then, naming its position.

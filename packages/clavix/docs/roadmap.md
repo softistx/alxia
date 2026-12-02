@@ -26,7 +26,7 @@ Nothing scheduled yet.
 
 ### Unreleased
 
-- **Clavix webhooks and machine users.** `@softistx/alxia-clavix/webhooks` receives user events as Standard Webhooks (signature with one or two secrets, repeats dropped behind a `DedupeStore`, a linked identity skipped), and `@softistx/alxia-clavix/machine` calls the machine users API with `client_credentials` and DPoP (`inviteUser`, `createUser`, `importUsers`, `resolveByEmail`, `disableUser`, `deleteUser`). An app drops its own receiver and client.
+- **Clavix webhooks and machine users.** `@softistx/alxia-clavix/webhooks` receives user events as Standard Webhooks (signature with one or two secrets, repeats dropped behind an owned-lease `DedupeStore`, stale status events skipped behind an optional `StatusOrderStore`, a linked identity skipped; the shared Redis stores are in `@softistx/alxia-redis`), and `@softistx/alxia-clavix/machine` calls the machine users API with `client_credentials` and DPoP (`inviteUser`, `createUser`, `importUsers`, `ensureUserByEmail`, `disableUser`, `deleteUser`, built `fromEnv`). An app drops its own receiver and client.
 
 - **An API on Clavix in a few lines.** `clavixResource({ viewerOf })` gives the verifier, the DPoP replay store, a `viewer` middleware (401, 403 and 503 told apart) and a stream viewer, and `clavixEnv()` from `@softistx/alxia-clavix/env` reads the `CLAVIX_*` variables eagerly, refusing each wrong one by name. The app writes only `viewerOf`.
 

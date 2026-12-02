@@ -11,6 +11,8 @@ export interface ClavixUserEvent {
 	readonly sub: string;
 	/** Clavix's own tenant id, when the event carries one. */
 	readonly tenantId: string | undefined;
+	/** Clavix's kind of user (`data.userType`), when the event carries one. */
+	readonly userType: string | undefined;
 }
 
 /** What a handler is given. */
@@ -33,22 +35,43 @@ export type ClavixWebhookHandler<User> = (
 	call: ClavixWebhookCall<User>,
 ) => void | Promise<void>;
 
+/** What `DedupeStore.claim` answers. */
+export type DedupeClaim =
+	/** This call owns the id until `leaseMs` pass; `token` proves it. */
+	| { readonly status: 'new'; readonly token: string }
+	/** Another call owns the id and is still handling it. */
+	| { readonly status: 'processing' }
+	/** The id was handled. */
+	| { readonly status: 'done' };
+
 /**
  * Where the ids of handled deliveries are kept, shared by every instance.
  * Delivery is at least once: a retry of an event already handled is answered
  * 200 without running the handler.
  *
- * `claim` is atomic (one handler per id, even for two concurrent retries):
- * `new` when this call owns the id for `leaseMs`, `processing` while another
- * call owns it, `done` once `complete` ran. `release` frees a claim after a
- * failure, so the retry runs the handler again. In Redis, `claim` is
- * `SET key 1 NX PX leaseMs`, `complete` a `SET … PX ttlMs` and `release` a
- * `DEL`.
+ * `claim` is atomic (one handler per id, even for two concurrent retries) and
+ * hands the owner a `token`. `complete` and `release` act only while that
+ * token still owns the id: a handler that outlived its lease cannot free or
+ * finish the claim of the call that took over. `release` frees a claim after
+ * a failure, so the retry runs the handler again. `redisWebhookDedupeStore`
+ * of `@softistx/alxia-redis` is the shared implementation.
  */
 export interface DedupeStore {
-	claim(id: string, leaseMs: number): Promise<'new' | 'processing' | 'done'>;
-	complete(id: string, ttlMs: number): Promise<void>;
-	release(id: string): Promise<void>;
+	claim(id: string, leaseMs: number): Promise<DedupeClaim>;
+	complete(id: string, token: string, ttlMs: number): Promise<void>;
+	release(id: string, token: string): Promise<void>;
+}
+
+/**
+ * The instant of the last `user.disabled` or `user.enabled` applied to each
+ * user, so a delivery that arrives late cannot undo a newer one. Optional;
+ * `redisWebhookStatusOrderStore` of `@softistx/alxia-redis` is the shared
+ * implementation.
+ */
+export interface StatusOrderStore {
+	lastAt(sub: string): Promise<Date | undefined>;
+	/** Records `at` unless a later instant is already kept. */
+	setAt(sub: string, at: Date): Promise<void>;
 }
 
 export interface ClavixWebhooksOptions<User> {
@@ -86,6 +109,13 @@ export interface ClavixWebhooksOptions<User> {
 		readonly 'user.disabled'?: ClavixWebhookHandler<User>;
 		readonly 'user.enabled'?: ClavixWebhookHandler<User>;
 	};
+	/**
+	 * With a store, a `user.disabled` or `user.enabled` whose body `timestamp`
+	 * is older than the last one applied to the same user is skipped with a 200
+	 * and `on` is not called. Without one, deliveries are applied as they come
+	 * and `call.at` is for the app to compare.
+	 */
+	readonly order?: StatusOrderStore;
 	/** How long a handled id is remembered (default 7 days, longer than Clavix retries). */
 	readonly dedupeTtlMs?: number;
 	/** How long a running handler holds its id (default 5 minutes). */
