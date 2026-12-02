@@ -29,6 +29,7 @@ Nothing scheduled yet.
 ### Unreleased
 
 - **`bearer({ extension })`.** Another `Authorization` scheme, a step run once the token verified and its own challenges, so a package can bind tokens to more than their signature ([guide](guide/bearer-guard.md#extending-the-guard-another-scheme)).
+- **`keys_unavailable` is a 503.** `bearer()` answers `503 { error: 'unavailable' }` instead of a 401 when the issuer's keys cannot be fetched, so a BFF does not read it as an expired session ([guide](guide/bearer-guard.md#the-503-the-issuers-keys-are-unavailable)).
 - **A malformed `cnf.jkt` fails closed.** Under `profile: 'rfc9068'`, a non-string `cnf.jkt` is `malformed`.
 
 ### 0.8.0

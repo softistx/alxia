@@ -75,7 +75,8 @@ Every request the guard runs on needs a valid token — `Authorization: Bearer`,
 or the cookie named by `cookie` — and reads its claims, checked by `schema`
 (any Standard Schema), as `user`. Otherwise a 401 with `WWW-Authenticate:
 Bearer` (`Bearer error="invalid_token"` when a token was given and
-refused) and `{ error: 'unauthorized', reason }`. Given to `app.use`, it also
+refused) and `{ error: 'unauthorized', reason }`; a JWKS verifier whose issuer's
+keys cannot be fetched (`keys_unavailable`) gets a 503 `{ error: 'unavailable', reason }` instead, with no challenge. Given to `app.use`, it also
 refuses a request no route matches, before its 404: an anonymous request to a
 missing path gets the 401. Put the guard in a `group` to guard only some routes.
 
@@ -100,13 +101,13 @@ route behind the guard. `user` types `acr`, `amr` and `auth_time`.
 | `createJwt(options)` | `sign(claims, { expiresIn? })`, `verify(token)` |
 | `JwtOptions` | its options: `algorithm` with `secret`, or with `privateKey` and `publicKey`; `issuer`, `audience`, `expiresIn`, `clockTolerance` |
 | `createJwt({ jwks \| discovery, … })` | a verifier by an issuer's key set (`JwksJwt`): `verify(token)`, `refresh()`, `ready()` (whether keys are loaded); options `JwksOptions`: `issuer`, `audience`, `clockTolerance`, `cacheMs`, `staleMs`, `refetchMs`, `timeoutMs`, `algorithms`, `profile` |
-| `bearer({ jwt, schema?, cookie?, authentication?, extension? })` | the guard: a middleware that gives `user`, or answers the 401 |
+| `bearer({ jwt, schema?, cookie?, authentication?, extension? })` | the guard: a middleware that gives `user`, answers the 401, or answers the 503 when the issuer's keys are unavailable |
 | `BearerOptions` | its options: `jwt` (any `Verifier`), `schema`, `cookie`, `authentication`, `extension` |
 | `BearerExtension`, `BearerRefusal`, `BearerAccepted` | the extension point: an extra scheme, a `bound` step run once the token verified, and a `challenge` provider; how `@softistx/alxia-clavix` adds DPoP ([guide](https://github.com/softistx/alxia/blob/develop/packages/jwt/docs/guide/bearer-guard.md#extending-the-guard-another-scheme)) |
 | `requireAuthentication(ctx, claims, requirement)` | `undefined` when the caller's `acr` and `auth_time` meet `requirement` (`AuthenticationRequirement`: `acr`, `maxAge`, `acrOrder`), else the RFC 9470 401 to return |
 | `checkAuthentication(claims, requirement)` | the same test as a boolean |
 | `base64url(bytes)` | bytes as base64url |
-| `Bearer`, `Jwt`, `JwksJwt`, `Verifier`, `Jwk`, `JwksAlgorithm`, `JwtClaims`, `VerifyResult`, `UnauthorizedBody`, `UnauthorizedProblem`, `StepUpBody`, `StepUpProblem`, `AuthenticationRequirement`, `Algorithm`, `HmacAlgorithm`, `KeyAlgorithm` | its types; `UnauthorizedProblem` is the 401 under `@softistx/alxia`'s `alxia({ errors: 'problem' })`, an RFC 9457 problem with `reason` and `issues` |
+| `Bearer`, `Jwt`, `JwksJwt`, `Verifier`, `Jwk`, `JwksAlgorithm`, `JwtClaims`, `VerifyResult`, `UnauthorizedBody`, `UnauthorizedProblem`, `UnavailableBody`, `UnavailableProblem`, `StepUpBody`, `StepUpProblem`, `AuthenticationRequirement`, `Algorithm`, `HmacAlgorithm`, `KeyAlgorithm` | its types; `UnauthorizedProblem` is the 401 under `@softistx/alxia`'s `alxia({ errors: 'problem' })`, an RFC 9457 problem with `reason` and `issues`; `UnavailableBody` and `UnavailableProblem` are the 503 for `keys_unavailable` |
 
 ## Documentation
 

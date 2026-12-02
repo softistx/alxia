@@ -2,7 +2,7 @@
 
 This page covers `bearer`: a middleware that makes every request it runs on
 require a valid token, reads the token's claims as a typed `user`, and
-answers a 401 otherwise.
+answers a 401 otherwise (or a 503 when the issuer's signing keys cannot be fetched: [below](#the-503-the-issuers-keys-are-unavailable)).
 
 ```ts
 import { alxia } from '@softistx/alxia';
@@ -28,12 +28,16 @@ curl localhost:3000/me -H "authorization: Bearer $TOKEN"
 function bearer<Schema extends StandardSchemaV1 | undefined = undefined>(
 	options: BearerOptions<Schema>,
 ): Bearer<Schema>;
-// a middleware that gives `user`, or answers the 401
+// a middleware that gives `user`, or answers the 401 (the 503 when the issuer's keys are unavailable)
 // User<Schema>: the schema's output, or JwtClaims without one
 
 type Bearer<Schema extends StandardSchemaV1 | undefined = undefined> = Middleware<
 	Empty,
-	Promise<Reply<401, UnauthorizedBody | UnauthorizedProblem> | Next<{ user: User<Schema> }>>
+	Promise<
+		| Reply<401, UnauthorizedBody | UnauthorizedProblem>
+		| Reply<503, UnavailableBody | UnavailableProblem>
+		| Next<{ user: User<Schema> }>
+	>
 >;
 
 interface BearerOptions<Schema extends StandardSchemaV1 | undefined> {
@@ -153,24 +157,8 @@ The guard reads the format of the app serving the request
 
 The `verify` reasons are explained on [Signing and verifying](tokens.md#verify),
 and each one, with its fix, in [Troubleshooting](../troubleshooting.md#responses).
-### The 503: the issuer's keys are unavailable
-
-With a JWKS verifier, a token that cannot be checked because the issuer's
-keys cannot be fetched (nothing cached within its lifetime plus `staleMs`)
-is not a refused token: the guard answers `503 Service Unavailable`, with no
-`WWW-Authenticate`, so a BFF does not read it as an expired session and
-sign the user out. Invalid and expired tokens keep answering `401`. The
-guard knows no retry time, so there is no `Retry-After`.
-
-```text
-503 {"error":"unavailable","reason":"keys_unavailable"}
-503 application/problem+json {"type":"about:blank","title":"Service Unavailable","status":503,"detail":"The issuer's signing keys are unavailable","instance":"/me","reason":"keys_unavailable"}
-```
-
-Types: `UnavailableBody` and `UnavailableProblem`, part of `Bearer`'s reply.
-
-Every route after the guard may answer this 401: declare it in your
-OpenAPI document, and the client you generate from it (with
+Every route after the guard may answer this 401 or the 503 below: declare
+both in your OpenAPI document, and the client you generate from it (with
 `@nxgt/openapi-codegen`, say) reads it typed. In the handler, `user` is
 the schema's output:
 
@@ -188,6 +176,22 @@ cookie named by `cookie`.
 guarded route is either let through or answered this 401 — never a 500. A
 key that does not fit the algorithm is refused earlier, by `createJwt`, at
 startup ([Algorithms and keys](algorithms-and-keys.md#a-key-pair)).
+
+## The 503: the issuer's keys are unavailable
+
+With a JWKS verifier, a token that cannot be checked because the issuer's
+keys cannot be fetched (nothing cached within its lifetime plus `staleMs`)
+is not a refused token: the guard answers `503 Service Unavailable`, with no
+`WWW-Authenticate`, so a BFF does not read it as an expired session and
+sign the user out. Invalid and expired tokens keep answering `401`. The
+guard knows no retry time, so there is no `Retry-After`.
+
+```text
+503 {"error":"unavailable","reason":"keys_unavailable"}
+503 application/problem+json {"type":"about:blank","title":"Service Unavailable","status":503,"detail":"The issuer's signing keys are unavailable","instance":"/me","reason":"keys_unavailable"}
+```
+
+Types: `UnavailableBody` and `UnavailableProblem`, part of `Bearer`'s reply.
 
 ## Step-up authentication (RFC 9470)
 

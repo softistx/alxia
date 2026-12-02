@@ -12,6 +12,8 @@ export type {
 	ClavixGuard,
 	ClavixUnauthorizedBody,
 	ClavixUnauthorizedProblem,
+	ClavixUnavailableBody,
+	ClavixUnavailableProblem,
 } from './guard';
 export type { ClavixPrincipal } from './principal';
 export {

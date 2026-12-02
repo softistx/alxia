@@ -102,9 +102,27 @@ describe('bearer() with a JWKS key', () => {
 			'application/problem+json',
 		);
 		expect(response.headers.get('www-authenticate')).toBeNull();
-		expect(await response.json()).toMatchObject({
+		expect(await response.json()).toEqual({
+			type: 'about:blank',
+			title: 'Service Unavailable',
 			status: 503,
+			detail: "The issuer's signing keys are unavailable",
+			instance: '/me',
 			reason: 'keys_unavailable',
 		});
+	});
+
+	test('answers 503 for a cookie token as well, no challenge', async () => {
+		const gone = issuer([key]);
+		const url = gone.jwksUrl;
+		gone.stop();
+		const guarded = alxia()
+			.use(bearer({ jwt: createJwt({ jwks: url }), cookie: 'session' }))
+			.get('/me', ({ reply }) => reply(200, { ok: true }));
+		const response = await guarded.request('/me', {
+			headers: { cookie: `session=${await signWith(key)}` },
+		});
+		expect(response.status).toBe(503);
+		expect(response.headers.get('www-authenticate')).toBeNull();
 	});
 });
