@@ -98,7 +98,7 @@ Vite's preview server, as `bun run start` would: the pages, `/api`, the
 client's files and the app's middlewares. So does React Router's prerendering.
 
 `@softistx/alxia` and `react-router` 8 are peers, and `vite` 7 or 8 is an
-optional peer, for `/vite`; `react` 19 is an optional peer, for `/pwa/react`, `/fetcher`, `/lists`, `/navigation` and `/oauth/react`; `jose` 6 is an optional peer, for `/oidc`. The six `workbox-*`
+optional peer, for `/vite`; `react` 19 is an optional peer, for `/pwa/react`, `/fetcher`, `/lists`, `/navigation` and `/oauth/react`; `jose` 6 is an optional peer, for `/oidc` and `/clavix`. The six `workbox-*`
 packages (`workbox-core`, `workbox-expiration`, `workbox-navigation-preload`,
 `workbox-precaching`, `workbox-routing`, `workbox-strategies`) are optional
 peers too, for `/pwa/worker` (the [PWA section](#installable-and-offline-pwa) has the install line). `@softistx/alxia-proxy` is an optional peer, for `/mcp` (`bun add @softistx/alxia-proxy`); `/mcp` also reads `@softistx/alxia`'s `MCP_RELAY_PATHS`. `react-hook-form` (7.55 or later) is an optional peer: `SectionForm`, the form `useSectionSave` and `useRowSave` take from `/fetcher`, is the shape of its `useForm()` result. `@softistx/graphql-client` (`^0.9.0 || ^0.10.0 || ^0.11.0 || ^0.12.0 || ^0.13.0`) is an optional peer, for `/subscription/react` (`bun add @softistx/graphql-client`). `/errors` imports `react-router`, a required peer that is already installed. The package declares no dependency.
@@ -1781,6 +1781,25 @@ export async function loader({ request }: LoaderFunctionArgs) {
 announces one, else ends the local session only. See the
 [OIDC guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/oidc.md#less-glue).
 
+### Signing in with Clavix: `clavixRoutes`
+
+`@softistx/alxia-react-router/clavix` (over `/oidc`; `react-router` and `jose` only) is the whole BFF side of a sign-in with Clavix: PAR, DPoP, the sign-in, callback and sign-out routes, provider-only by default (no page with a lone button), the refusal notices with a support reference, and the relays for `/media` and `/live`. Env is read at start-up and a bad one throws one `OidcEnvError`.
+
+```ts no-check
+// app/clavix.server.ts
+import { clavixRoutes } from '@softistx/alxia-react-router/clavix';
+
+export const clavix = clavixRoutes({
+	secure: !import.meta.env.DEV,
+	api: { publicUrl: 'https://api.example.com', internalUrl: 'http://api:3000' },
+	appOrigin: () => 'https://app.example.com',
+});
+// routes: clavix.routes.start, clavix.routes.callback, clavix.routes.signOut,
+// and `clavix.landing(request)` in the sign-in loader
+```
+
+See the [Clavix guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/clavix.md).
+
 ## Traps
 
 - **A context key made in `app/` reaches the loaders only through the
@@ -2147,6 +2166,7 @@ The `alxia-react-router` bin, run with `bunx`:
 ## Documentation
 
 - [Documentation index](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/README.md): every page, and when to read it.
+- [A BFF signing in with Clavix](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/clavix.md): `clavixRoutes`, the sign-in landing, the refusal notices and the relays.
 - [A relying party of an OIDC issuer](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/oidc.md): `oidcClient`, `oidcFromEnv`, the route helpers, `dpopFetch`, the options and the limits.
 - [Flow docs per role](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/help.md): the `docs/flows` format, loading, `useHelpFlows`, the lazy `HelpPanel`, `useGuideRole` and the coverage check.
 - [Getting started](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/getting-started.md): a new app, the official template or an existing app.

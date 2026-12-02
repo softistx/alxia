@@ -4033,3 +4033,19 @@ default export, and the next open retries.
 
 **Fix:** export the sheet as the module's default, taking `HelpPanelSheetProps`
 (see the [lazy panel](guide/help.md#the-lazy-panel-helppanel)).
+
+### `The OIDC environment is not usable:` (clavixRoutes)
+
+`clavixRoutes` reads `CLAVIX_ISSUER`, `CLAVIX_CLIENT_ID`, the secrets
+(`CLAVIX_CLIENT_SECRET[_FILE]`, `CLAVIX_SESSION_SECRET[_FILE]`) and
+`CLAVIX_AUDIENCE` at boot (`await clavix.ready()`) or on the first request, and lists every problem
+in one `OidcEnvError` (`problems`). Set each variable it names; a `_FILE`
+secret must be readable by its owner only. A failed read is not cached: the
+next request reads again. See the [Clavix guide](guide/clavix.md#set-it-up).
+
+### The sign-in page redirects straight to Clavix and never shows
+
+That is the provider-only default: `clavix.landing` throws a redirect to the
+start route when it has nothing to say. It shows the page after a sign-out, a
+refused sign-in, an expired session, or with `otherMethods: true`. See
+[the sign-in page](guide/clavix.md#the-sign-in-page).

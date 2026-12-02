@@ -117,7 +117,12 @@ const viewer = await resource.streamViewer(request);
 `streamViewer(request)` judges the token as a route does (signature, `iss`, `aud`, `exp`, scope) and calls
 `viewerOf`. A token bound to a key (`cnf.jkt`) needs the `DPoP` scheme and a proof for that request, whose
 `jti` is spent once; an unbound token needs the `Bearer` scheme. It answers `null` for any refusal (a
-bound token without its proof included), and a `viewerOf` that throws propagates. A client that sends the
+bound token without its proof included), and a `viewerOf` that throws propagates, as does a replay
+store that is down (it throws from the proof check: a proof is never accepted unchecked), so the caller
+decides what a stream does then. With `nonce` set, a proof whose nonce is missing, stale or expired is
+`null` too, and the client never gets a `DPoP-Nonce` there (a stream has no response to carry it): the
+client reads its nonce from an HTTP call to a route behind `viewer` first, and signs the stream's proof
+with it. A client that sends the
 token in a connection message, not in the upgrade request's headers, is
 [#999](https://github.com/softistx/alxia/issues/999).
 

@@ -3,11 +3,15 @@ import type { JwtClaims } from '@softistx/alxia-jwt';
 
 /** Who a verified Clavix access token stands for: what routes behind `bearer()` read as `user`. */
 export interface ClavixPrincipal {
-	/** The token's `sub`. */
+	/**
+	 * The token's `sub`. With `issuer` it is the `(iss, sub)` key of the
+	 * account: what `@softistx/notify` keys subscriptions and notices on, so
+	 * an app never derives a key of its own.
+	 */
 	readonly subject: string;
 	/** The tenant of the issuer: the slug of a pattern issuer, or the mapped name of a listed one. */
 	readonly tenant: string;
-	/** The token's `iss`. */
+	/** The token's `iss`: the first half of the `(iss, sub)` key, with `subject`. */
 	readonly issuer: string;
 	/** The client the token was issued to (`client_id`). */
 	readonly clientId: string;

@@ -7,6 +7,12 @@ number on it. Every release, with each change it made, is in
 
 ## Now
 
+- **`@softistx/alxia-react-router/clavix`: a BFF signing in with Clavix.**
+  `clavixRoutes` gives the sign-in, callback and sign-out routes over `/oidc`
+  (PAR, DPoP, a resource), provider-only by default, with the sign-in page's
+  landing and refusal notices, an internal-origin client and the `/media` and
+  `/live` relays. See the [Clavix guide](guide/clavix.md).
+
 - **The client build, served compressed.** `react-router build` writes `.br`
   and `.gz` copies beside the compressible files of `build/client`, and the
   server sends the one a browser accepts, with `Vary: Accept-Encoding` and

@@ -1,0 +1,308 @@
+# Signing in with Clavix
+
+A BFF that signs its users in with Clavix is an [OpenID Connect relying
+party](oidc.md) with a fixed profile: pushed authorization requests, DPoP-bound
+tokens, a sealed `__Host-` cookie, the API as the token's resource, and
+Clavix's own refusals to word. `@softistx/alxia-react-router/clavix` is that
+profile, so the UI side of an app is a few lines of wiring.
+
+| subpath | holds | imports |
+| --- | --- | --- |
+| `@softistx/alxia-react-router/clavix` | `clavixRoutes`, `SessionExpired`, `isExpiredAnswer`, `appendSetCookies`, `rewritingFetch`, `clavixRefusalOf`, `needsReference`, `supportReference`, `isSupportReference`, `clavixNoticeOf`, `clavixToneOf`, `clavixNoticeText`, `clavixMessages`, `CLAVIX_PARAMS`, `CLAVIX_REFUSALS`, and the types `ClavixRoutesOptions`, `ClavixRoutes`, `ClavixPaths`, `ClavixLanding`, `LandingOptions`, `ClavixNotice`, `ClavixTone`, `ClavixRefusal`, `ClavixMessages`, `ApiUrls`, `Send` | `react-router`, `/session`'s cookie helpers, `jose` (optional peer) |
+
+Install the peer: `bun add jose`. The subpath sits on [`/oidc`](oidc.md) and
+shares its `OidcError`; it does not need `@softistx/alxia-clavix`, which is the
+API side.
+
+## What it does
+
+- **The routes.** `/auth/clavix` starts the sign-in (PAR, PKCE, DPoP),
+  `/auth/clavix/callback` finishes it, `/sign-out` revokes the tokens, clears
+  the cookie and goes to Clavix's `end_session_endpoint`.
+- **Provider-only by default.** When Clavix is the app's only way in, every
+  "Sign in" goes straight to it: no page showing a lone button. The sign-in
+  page shows only when it has something to say (below).
+- **The API called as the user.** A `fetch` that signs each call with a DPoP
+  proof for the API's *public* URL while the call goes to its *internal*
+  address, refreshes the token before it ends, retries once on a 401 and turns
+  an ended session into a `SessionExpired`.
+- **Refusals worded.** The issuer's refusals become a bounded set of notices
+  (cancelled, suspended, expired, down, provider, generic), each with a tone,
+  an English and a French sentence, and a support reference when the visitor
+  cannot fix it alone.
+- **The relays.** `/media` and `/live` forwarded with `Authorization: DPoP`.
+
+## Set it up
+
+```ts
+// app/clavix.server.ts
+import { clavixRoutes } from '@softistx/alxia-react-router/clavix';
+
+export const clavix = clavixRoutes({
+	secure: !import.meta.env.DEV,
+	api: {
+		publicUrl: process.env.API_PUBLIC_URL ?? 'https://api.example.com',
+		internalUrl: process.env.API_URL,
+	},
+	appOrigin: process.env.APP_ORIGIN,
+	scopes: ['example:api'],
+});
+
+// Boot: a bad environment stops here, with every variable named.
+await clavix.ready();
+```
+
+The routes are three files:
+
+```ts
+// app/routes/auth.clavix.ts
+import { clavix } from '../clavix.server';
+
+export const { loader } = clavix.routes.start;
+```
+
+```ts
+// app/routes/auth.clavix.callback.ts
+import { clavix } from '../clavix.server';
+
+export const { loader } = clavix.routes.callback;
+```
+
+```ts
+// app/routes/sign-out.ts
+import { clavix } from '../clavix.server';
+
+export const { action, loader } = clavix.routes.signOut;
+```
+
+Register `https://<app>/auth/clavix/callback` (and `https://<app>/sign-in` as
+the post-logout address) with the Clavix client. Both default from
+`appOrigin`.
+
+### Environment
+
+`ready()` reads and checks the environment once. A missing or malformed
+variable is listed by name, never by value, in one `OidcEnvError`; a failure is
+not cached, so a fixed environment is read again at the next request.
+
+| variable | |
+| --- | --- |
+| `CLAVIX_ISSUER` | required, Clavix's `https:` URL (`http:` on loopback) |
+| `CLAVIX_CLIENT_ID` | required |
+| `CLAVIX_CLIENT_SECRET_FILE` or `CLAVIX_CLIENT_SECRET` | the secret of a confidential client |
+| `CLAVIX_SESSION_SECRET_FILE` or `CLAVIX_SESSION_SECRET` | required, 32 characters or more; seals the cookie |
+| `CLAVIX_REDIRECT_URI` | `<appOrigin>/auth/clavix/callback` by default |
+| `CLAVIX_POST_LOGOUT_REDIRECT_URI` | `<appOrigin>/sign-in` by default |
+| `CLAVIX_COOKIE_NAME` | `clavix` by default |
+| `CLAVIX_AUDIENCE` | the resource (RFC 8707) the token is for; the API's `<publicUrl>/graphql` by default |
+
+A `_FILE` variable names a file only its owner can read (`chmod 600`); see
+[`oidcFromEnv`](oidc.md#oidcfromenv).
+
+### Options
+
+| option | |
+| --- | --- |
+| `secure` | required. `Secure` and `__Host-` cookies: `!import.meta.env.DEV`. It is not read from the environment, since a built `dist` has no `import.meta.env` |
+| `api.publicUrl` | the API's public address, what a proof's `htu` names |
+| `api.internalUrl` | what this server calls instead; omit it when the API is reached at its public address |
+| `api.graphqlPath` | `/graphql`; the default resource is `publicUrl + graphqlPath` |
+| `appOrigin` | a string or a function; the registered addresses default from it and sign-out checks the request against it |
+| `scopes` | beside `openid`, `profile`, `email` and `offline_access`, such as the API's own scope |
+| `paths` | `{ start, callback, signIn }`: `/auth/clavix`, `/auth/clavix/callback`, `/sign-in` |
+| `env`, `readFile`, `statFile` | for tests |
+| `fetch` | every call to Clavix and the API; the global `fetch` by default |
+| `log` | `console` by default; a refusal is logged there under its reference |
+| `onRevokeError` | a failed revocation at sign-out; the sign-out goes on |
+
+The client is fixed to `par: 'always'`, `dpop: {}` and `revokeOnLogout: true`.
+
+## The sign-in page
+
+```ts
+// app/routes/sign-in.tsx
+import { data } from 'react-router';
+import type { Route } from './+types/sign-in';
+import { clavix } from '../clavix.server';
+
+export async function loader({ request }: Route.LoaderArgs) {
+	// Throws the redirect when the page is not shown.
+	const { headers, ...page } = await clavix.landing(request);
+	return data(page, { headers });
+}
+```
+
+`landing` decides, in this order:
+
+1. A signed-in visitor goes to `next` (a path of this site; anything else is
+   `/`).
+2. A session cookie that no longer opens (its refresh token is gone) is
+   cleared, so `/` stops sending the visitor back.
+3. The signed-out cookie that sign-out sets (the end-session redirect cannot
+   carry a query) becomes `?signed-out=1`: a reload keeps the page instead of
+   sending the visitor to Clavix, whose single sign-on would sign them straight
+   back in.
+4. With nothing to say, a document redirect (`redirectDocument`) to
+   `/auth/clavix?next=…`.
+
+The page stays, and `landing` returns what to show, when:
+
+| it has to say | URL | `notice.kind` |
+| --- | --- | --- |
+| the visitor signed out | `?signed-out=1` | `signed-out`, with `endSessionUrl` for an "also sign out of Clavix" link |
+| the session ended | `?expired=1` | `session-expired` |
+| a sign-in was refused | `?clavix-error=<kind>[&ref=XXXX-XXXX]` | `cancelled`, `suspended`, `expired`, `down`, `provider` or `generic`, with a `reference` for the last three |
+| other methods exist | | none: pass `{ otherMethods: true }` |
+| the app's own state | | none: pass `{ speakingParams: ['spent'] }` |
+
+Only the bounded set is read from the URL: a crafted `clavix-error` or `ref`
+shows nothing. A refusal is never redirected away, since a loop would hide the
+error.
+
+The page itself stays in the app, because it is the app's UI and i18n.
+`clavixNoticeText` words a notice in English or French, the tone says how loud:
+
+```tsx no-check
+// app/routes/sign-in.tsx, the component
+import {
+	clavixMessages,
+	clavixNoticeText,
+	clavixToneOf,
+} from '@softistx/alxia-react-router/clavix';
+import { AuthCard } from '@softistx/material/auth';
+import type { Route } from './+types/sign-in';
+
+export default function SignIn({ loaderData }: Route.ComponentProps) {
+	const { notice, startHref, endSessionUrl } = loaderData;
+	const words = clavixMessages.en;
+	const said = notice ? clavixNoticeText(notice, words) : null;
+	return (
+		<AuthCard icon={<ClavixMark />} title={words.continue}>
+			{said ? (
+				<p role="alert" data-tone={clavixToneOf(notice!)}>
+					{said.text} {said.reference}
+				</p>
+			) : null}
+			<a href={startHref}>{words.continue}</a>
+			{endSessionUrl ? <a href={endSessionUrl}>{words.signOutOfProvider}</a> : null}
+		</AuthCard>
+	);
+}
+```
+
+The sign-in button is a link (a GET), since a content security policy's
+`form-action` may refuse a form posting to Clavix. `AuthCard`'s `icon` prop
+(`@softistx/material` 3.353.0 and later) carries the provider's mark.
+
+## Calling the API as the user
+
+```ts
+// app/routes/orders.tsx
+import { isExpiredAnswer } from '@softistx/alxia-react-router/clavix';
+import { clavix } from '../clavix.server';
+import type { Route } from './+types/orders';
+
+export async function loader({ request }: Route.LoaderArgs) {
+	const send = clavix.sendOf(request);
+	try {
+		const response = await send(clavix.apiUrl(), {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ query: '{ viewer { id } }' }),
+		});
+		return await clavix.withRefreshedCookies(request, response);
+	} catch (error) {
+		// A GET goes to /sign-in?next=…&expired=1, any other method gets a 401 `session-expired`.
+		if (isExpiredAnswer(error)) return error;
+		throw error;
+	}
+}
+```
+
+`sendOf(request)` is a `fetch` for one request's calls:
+
+- Pass it the **public** URL (`clavix.apiUrl()`); the call is signed for it and
+  sent to `api.internalUrl`. A proof for the internal address would not match
+  the `htu` the API checks.
+- It refreshes the token before it ends, signs again on `use_dpop_nonce`, and
+  on a 401 that remains forces one refresh and retries once.
+- A refresh that fails, or no session, throws `SessionExpired`, whose `answer`
+  is a redirect to the sign-in page (a GET) or a 401 JSON (anything else);
+  `sendOf(request, { expired })` gives another answer. Any other answer, a 503
+  included, is returned as it is: an unreachable API is never a sign-out.
+- The refreshed cookie rides on the response: `withRefreshedCookies(request,
+  response)`, or `refreshedCookies(request)` for the raw `Set-Cookie` lines.
+
+A GraphQL client that turns every error from `fetch` into a 503 hides the
+`SessionExpired`; catch it in the client's `fetch` (as above) or rethrow its
+`answer` from the loader.
+
+`userOf(request)` gives the signed-in user (`claims`, `accessToken`, …) or
+`null`, read once per request. `hasSession(request)` only looks at the cookie
+header. `clearCookie()` is the `Set-Cookie` that ends a cookie that no longer
+opens.
+
+## Relays for `/media` and `/live`
+
+The relay libraries put the session's access token in `Authorization: Bearer`;
+`clavix.relay.fetch` turns that into `Authorization: DPoP` with a proof for the
+public URL, and signs again once on `use_dpop_nonce` when the call has no body
+to replay. A call whose user is not found is answered 401, never forwarded with
+a bare bearer token.
+
+```ts
+// app/routes/media.ts
+import { proxyMediaRead, proxyMediaWrite, type MediaProxyOptions } from '@softistx/alxia-react-router/media';
+import type { ActionFunctionArgs, LoaderFunctionArgs } from 'react-router';
+import { clavix } from '../clavix.server';
+
+const optionsOf = (request: Request): MediaProxyOptions => ({
+	api: 'https://api.internal:3000', // the same address as `api.internalUrl`, so the proof's `htu` is rewritten
+	kinds: { avatars: { maxBytes: 512 * 1024 } },
+	getToken: (incoming) => clavix.relay.tokenOf(incoming),
+	// signs each upstream call with DPoP; `request` finds the user
+	fetch: clavix.relay.fetch((upstream) => fetch(upstream), request),
+});
+
+export const loader = (args: LoaderFunctionArgs) => proxyMediaRead(args, optionsOf(args.request));
+export const action = (args: ActionFunctionArgs) => proxyMediaWrite(args, optionsOf(args.request));
+```
+
+A relay built once for every call (`/live`) is not given the request: take its
+token with `liveTokenOf(request)`, which remembers the request under the
+token's hash, and call `forget(request)` when the relay has answered.
+
+## The user is `(issuer, subject)`
+
+`ClavixPrincipal.issuer` and `subject` (on the API, with
+[`@softistx/alxia-clavix`](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/principal-and-scopes.md))
+are the identity key, and `@softistx/notify` keys its push subscriptions and
+notices on exactly `(principal.issuer, principal.subject)`. On the BFF the same
+pair is `userOf(request)`'s `claims.iss` and `claims.sub`.
+
+## What stays in the app
+
+- The sign-in page and its button, with the app's i18n and design system
+  (this guide's snippets are the starting point).
+- The session middleware that asks the API for the viewer: it needs the app's
+  GraphQL document and client.
+- Linking an existing account, or any other sign-in method the app keeps
+  (pass `otherMethods: true`).
+- Forwarding webhooks and a machine client.
+
+## Limits
+
+- `api.internalUrl` rewrites the *client's* calls. The API verifying a proof
+  against its public address behind its own proxy is the API's setting
+  (the `CLAVIX_API_ORIGIN` variable of `clavixEnv` in `@softistx/alxia-clavix`),
+  not this package's.
+- Clavix's end-session address (`<issuer>/end-session?client_id=…`) is built
+  without an `id_token_hint`, since the BFF holds no token once it signed out:
+  Clavix asks its own confirmation.
+- The messages cover English and French; any other language words the
+  `notice.kind` itself.
+- The relays hash the token with `Bun.CryptoHasher`, so `/clavix` runs on Bun,
+  as the rest of the stack does.
+
+See also: [A relying party of an OpenID Connect issuer](oidc.md), and the
+[troubleshooting](../troubleshooting.md).
