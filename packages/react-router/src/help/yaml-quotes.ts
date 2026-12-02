@@ -51,6 +51,10 @@ const ESCAPES: Record<string, string> = {
 	'\t': '\t',
 };
 
+/** A surrogate half with no partner: Bun.YAML.parse refuses it. */
+const LONE_SURROGATE =
+	/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+
 /** The hex escapes and their digit counts. */
 const HEX: Record<string, number> = { x: 2, u: 4, U: 8 };
 
@@ -84,6 +88,12 @@ export function unquote(value: string, line: number): string {
 			continue;
 		}
 		const next = inner[++i];
+		if (next === undefined) {
+			throw new YamlError(
+				line,
+				`unterminated escape at the end of a double-quoted string: ${value}`,
+			);
+		}
 		const digits = next === undefined ? undefined : HEX[next];
 		const hex =
 			digits === undefined
@@ -107,6 +117,14 @@ export function unquote(value: string, line: number): string {
 				`unknown escape "\\${next ?? ''}" in a double-quoted string: ${value}`,
 			);
 		}
+	}
+	const lone = LONE_SURROGATE.exec(out);
+	if (lone) {
+		const hex = (lone[0].codePointAt(0) as number).toString(16).toUpperCase();
+		throw new YamlError(
+			line,
+			`escape "\\u${hex}" is a lone surrogate in a double-quoted string; write the character itself or a \\U escape: ${value}`,
+		);
 	}
 	return out;
 }

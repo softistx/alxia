@@ -131,6 +131,15 @@ describe('parseYaml quotes and escapes', () => {
 		expect(() => parseYaml('a: "\\x4"')).toThrow(/unknown escape/);
 		expect(() => parseYaml('a: "\\U00110000"')).toThrow(/escape/);
 	});
+	test('refuses a lone surrogate, accepts a pair', () => {
+		expect(() => parseYaml('a: "\\uD83D"')).toThrow(/surrogate/);
+		expect(() => parseYaml('a: "\\U0000D83D"')).toThrow(/surrogate/);
+		expect(() => parseYaml('a: "\\uDE00"')).toThrow(/surrogate/);
+		expect(parseYaml('a: "\\uD83D\\uDE00"')).toEqual({ a: '\u{1F600}' });
+	});
+	test('refuses a backslash at the end of the scalar', () => {
+		expect(() => parseYaml('a: "abc\\"')).toThrow(/unterminated escape/);
+	});
 	test('refuses a bare quote in an inline-list item', () => {
 		expect(() => parseYaml('a: [ "a "b" ]')).toThrow(/bare "/);
 	});

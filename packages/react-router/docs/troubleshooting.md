@@ -2346,7 +2346,15 @@ The same for a single-quoted value: write `'it''s'`, or quote with `"…"`.
 
 ### `unknown escape "\q" in a double-quoted string: …`
 
-A double-quoted value supports the YAML 1.2 escapes: `\0 \a \b \t \n \v \f \r \e \" \/ \\ \N \_ \L \P`, an escaped space, and `\xXX`, `\uXXXX` and `\UXXXXXXXX` (a code point up to U+10FFFF). Any other backslash sequence, a hex escape with too few digits or a code point above U+10FFFF is an error, as in strict YAML.
+A double-quoted value supports the YAML 1.2 escapes: `\0 \a \b \t \n \v \f \r \e \" \/ \\ \N \_ \L \P`, an escaped space, and `\xXX`, `\uXXXX` and `\UXXXXXXXX` (a code point up to U+10FFFF, surrogates excluded). Any other backslash sequence, a hex escape with too few digits or a code point above U+10FFFF is an error, as in strict YAML.
+
+### `escape "\uD83D" is a lone surrogate in a double-quoted string; write the character itself or a \U escape: …`
+
+A `\u` or `\U` escape decoded to half of a surrogate pair, which `Bun.YAML.parse` refuses. Write the character itself or one `\U0001F600` escape. A full pair (`\uD83D\uDE00`) is accepted.
+
+### `unterminated escape at the end of a double-quoted string: …`
+
+The value ends with a backslash that escapes nothing (`"abc\"` closes on the quote the backslash escapes). Double the backslash (`"abc\\"`) or drop it.
 
 ### `capture file x.1440.light.webp is missing from docs/flows/captures/`
 
