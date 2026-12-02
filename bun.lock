@@ -65,7 +65,7 @@
     },
     "packages/clavix": {
       "name": "@softistx/alxia-clavix",
-      "version": "0.3.2",
+      "version": "0.3.3",
       "devDependencies": {
         "@softistx/alxia": "workspace:^",
         "@softistx/alxia-jwt": "workspace:^",
@@ -268,7 +268,7 @@
     },
     "packages/jwt": {
       "name": "@softistx/alxia-jwt",
-      "version": "0.10.2",
+      "version": "0.11.0",
       "devDependencies": {
         "@softistx/alxia": "workspace:^",
         "@types/bun": "^1.4.5",

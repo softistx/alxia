@@ -2,6 +2,12 @@
 
 > Released as `@alxia/jwt` up to 0.8.2; `@softistx/alxia-jwt` from 0.9.0.
 
+## 0.11.0
+
+### Minor Changes
+
+- [#1012](https://github.com/softistx/alxia/pull/1012) [`aaf9da8`](https://github.com/softistx/alxia/commit/aaf9da894e6bfcfd6ea44155fda14d5f6952c12a) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `bearer()` (and `clavix().bearer()`) now answers `503` with `{ "error": "unavailable", "reason": "keys_unavailable" }` instead of `401` when the issuer's signing keys cannot be fetched, with no `WWW-Authenticate`, so a BFF no longer reads it as an expired session. Invalid and expired tokens still answer `401`. `Bearer`'s reply type gains `Reply<503, UnavailableBody | UnavailableProblem>`; `@softistx/alxia-jwt` exports the new types `UnavailableBody` and `UnavailableProblem`, and `@softistx/alxia-clavix` exports `ClavixUnavailableBody` and `ClavixUnavailableProblem`. Fixes [#1011](https://github.com/softistx/alxia/issues/1011).
+
 ## 0.10.2
 
 ### Patch Changes
