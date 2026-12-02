@@ -2,6 +2,12 @@
 
 > Released as `@alxia/clavix` up to 0.1.7; `@softistx/alxia-clavix` from 0.2.0.
 
+## 0.4.1
+
+### Patch Changes
+
+- [#1030](https://github.com/softistx/alxia/pull/1030) [`e09a7e9`](https://github.com/softistx/alxia/commit/e09a7e9dcbcb8a4ed45e0c2a0df38714b3b4f077) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Documentation and JSDoc follow-ups of `clavixResource()`: the principal and scope guide, the wiring guide, a troubleshooting entry and the `ClavixPrincipal` and resource option comments now say what a refused token, proof or scope answers.
+
 ## 0.4.0
 
 ### Minor Changes
