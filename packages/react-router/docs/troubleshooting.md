@@ -2346,8 +2346,7 @@ The same for a single-quoted value: write `'it''s'`, or quote with `"…"`.
 
 ### `unknown escape "\q" in a double-quoted string: …`
 
-A double-quoted value supports `\n`, `\t`, `\r`, `\0`, `\/`, `\\`, `\"` and
-`\uXXXX`. Any other backslash sequence is an error, as in strict YAML.
+A double-quoted value supports the YAML 1.2 escapes: `\0 \a \b \t \n \v \f \r \e \" \/ \\ \N \_ \L \P`, an escaped space, and `\xXX`, `\uXXXX` and `\UXXXXXXXX` (a code point up to U+10FFFF). Any other backslash sequence, a hex escape with too few digits or a code point above U+10FFFF is an error, as in strict YAML.
 
 ### `capture file x.1440.light.webp is missing from docs/flows/captures/`
 

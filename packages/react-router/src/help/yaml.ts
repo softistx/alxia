@@ -1,4 +1,7 @@
+import { YamlError } from './yaml-error';
 import { quoteStep, unquote } from './yaml-quotes';
+
+export { YamlError };
 
 /**
  * The small YAML a flow's front-matter uses: `key: value` lines, inline
@@ -14,17 +17,6 @@ export type YamlValue =
 	| boolean
 	| readonly YamlValue[]
 	| { readonly [key: string]: YamlValue };
-
-/** A syntax error, with its 1-based line in the front-matter. */
-export class YamlError extends Error {
-	constructor(
-		readonly line: number,
-		message: string,
-	) {
-		super(message);
-		this.name = 'YamlError';
-	}
-}
 
 function scalar(text: string, line: number): YamlValue {
 	const value = text.trim();

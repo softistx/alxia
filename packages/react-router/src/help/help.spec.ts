@@ -124,6 +124,13 @@ describe('parseYaml quotes and escapes', () => {
 		expect(parseYaml('a: "\\u00e9\\n\\t\\\\"')).toEqual({ a: 'é\n\t\\' });
 		expect(() => parseYaml('a: "\\q"')).toThrow(/unknown escape/);
 	});
+	test('decodes the YAML 1.2 escapes', () => {
+		expect(
+			parseYaml('a: "\\x41\\e\\a\\b\\f\\v\\N\\_\\L\\P\\U0001F600\\ \\\t"'),
+		).toEqual({ a: 'A\x1b\x07\b\f\v\u0085\u00a0\u2028\u2029\u{1F600} \t' });
+		expect(() => parseYaml('a: "\\x4"')).toThrow(/unknown escape/);
+		expect(() => parseYaml('a: "\\U00110000"')).toThrow(/escape/);
+	});
 	test('refuses a bare quote in an inline-list item', () => {
 		expect(() => parseYaml('a: [ "a "b" ]')).toThrow(/bare "/);
 	});

@@ -1,4 +1,4 @@
-import { YamlError } from './yaml';
+import { YamlError } from './yaml-error';
 
 /**
  * Where a quote opens or closes at `text[i]`, given the quote `quote` that is
@@ -38,7 +38,21 @@ const ESCAPES: Record<string, string> = {
 	'/': '/',
 	'\\': '\\',
 	'"': '"',
+	a: '\x07',
+	b: '\b',
+	e: '\x1b',
+	f: '\f',
+	v: '\v',
+	N: '\u0085',
+	_: '\u00a0',
+	L: '\u2028',
+	P: '\u2029',
+	' ': ' ',
+	'\t': '\t',
 };
+
+/** The hex escapes and their digit counts. */
+const HEX: Record<string, number> = { x: 2, u: 4, U: 8 };
 
 /** The value of a quoted scalar; a bare quote or unknown escape is an error. */
 export function unquote(value: string, line: number): string {
@@ -70,11 +84,21 @@ export function unquote(value: string, line: number): string {
 			continue;
 		}
 		const next = inner[++i];
+		const digits = next === undefined ? undefined : HEX[next];
 		const hex =
-			next === 'u' ? /^[0-9a-fA-F]{4}/.exec(inner.slice(i + 1)) : null;
+			digits === undefined
+				? null
+				: new RegExp(`^[0-9a-fA-F]{${digits}}`).exec(inner.slice(i + 1));
 		if (hex) {
-			out += String.fromCharCode(Number.parseInt(hex[0], 16));
-			i += 4;
+			const code = Number.parseInt(hex[0], 16);
+			if (code > 0x10ffff) {
+				throw new YamlError(
+					line,
+					`escape "\\${next}${hex[0]}" is above U+10FFFF in a double-quoted string: ${value}`,
+				);
+			}
+			out += String.fromCodePoint(code);
+			i += hex[0].length;
 		} else if (next !== undefined && next in ESCAPES) {
 			out += ESCAPES[next];
 		} else {
