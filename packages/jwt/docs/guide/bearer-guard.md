@@ -112,7 +112,7 @@ them.
 
 ## The 401
 
-Every refusal is a `401` with a `WWW-Authenticate` header and this body. The
+Every refusal is a `401`, except `keys_unavailable` (below), with a `WWW-Authenticate` header and this body. The
 header is a bare `Bearer` when the request carried no token (`missing`), and
 `Bearer error="invalid_token"` when a token was given and refused, as RFC 6750
 section 3.1 asks:
@@ -124,7 +124,7 @@ interface UnauthorizedBody {
 		| 'missing'                                   // no token found
 		| 'malformed' | 'algorithm' | 'signature'     // from verify
 		| 'expired' | 'not_yet_valid' | 'issuer' | 'audience'
-		| 'key' | 'keys_unavailable' | 'type'             // a JWKS verifier only ('type': profile rfc9068)
+		| 'key' | 'type'                              // a JWKS verifier only ('type': profile rfc9068)
 		| 'claims'                                    // refused by the schema
 		| 'insufficient_user_authentication';         // valid, but weaker or older than `authentication` asks (RFC 9470)
 	readonly issues?: readonly ValidationIssue[];   // with 'claims' only
@@ -153,6 +153,22 @@ The guard reads the format of the app serving the request
 
 The `verify` reasons are explained on [Signing and verifying](tokens.md#verify),
 and each one, with its fix, in [Troubleshooting](../troubleshooting.md#responses).
+### The 503: the issuer's keys are unavailable
+
+With a JWKS verifier, a token that cannot be checked because the issuer's
+keys cannot be fetched (nothing cached within its lifetime plus `staleMs`)
+is not a refused token: the guard answers `503 Service Unavailable`, with no
+`WWW-Authenticate`, so a BFF does not read it as an expired session and
+sign the user out. Invalid and expired tokens keep answering `401`. The
+guard knows no retry time, so there is no `Retry-After`.
+
+```text
+503 {"error":"unavailable","reason":"keys_unavailable"}
+503 application/problem+json {"type":"about:blank","title":"Service Unavailable","status":503,"detail":"The issuer's signing keys are unavailable","instance":"/me","reason":"keys_unavailable"}
+```
+
+Types: `UnavailableBody` and `UnavailableProblem`, part of `Bearer`'s reply.
+
 Every route after the guard may answer this 401: declare it in your
 OpenAPI document, and the client you generate from it (with
 `@nxgt/openapi-codegen`, say) reads it typed. In the handler, `user` is

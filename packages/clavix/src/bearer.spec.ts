@@ -90,6 +90,29 @@ describe('clavix().bearer()', () => {
 		}
 	});
 
+	test('503 keys_unavailable, not 401, when the issuer keys cannot be fetched; an expired token stays 401', async () => {
+		const down = alxia()
+			.use(
+				clavix({
+					issuers: { [issuerOf('ghost')]: 'ghost' },
+					audience: AUD,
+				}).bearer(),
+			)
+			.get('/me', ({ reply }) => reply(200, { ok: true }));
+		const token = await signWith(key, claims({ iss: issuerOf('ghost') }));
+		const response = await down.request('/me', {
+			headers: { authorization: `Bearer ${token}` },
+		});
+		expect(response.status).toBe(503);
+		expect(response.headers.get('www-authenticate')).toBeNull();
+		expect(await response.json()).toEqual({
+			error: 'unavailable',
+			reason: 'keys_unavailable',
+		});
+		const expired = await get('/me', await bearerOf({ exp: now - 600 }));
+		expect(expired.status).toBe(401);
+	});
+
 	test('401 with the challenge: missing, and a refused issuer', async () => {
 		const missing = await get('/me');
 		expect(missing.status).toBe(401);

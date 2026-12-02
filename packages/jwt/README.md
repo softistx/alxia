@@ -55,7 +55,7 @@ Web Crypto: `RS256/384/512`, `PS256/384/512`, `ES256/384/512`, `EdDSA`. An unkno
 `kid` refetches once (at most every `refetchMs`, 30 s), the set is cached for
 `Cache-Control: max-age` or `cacheMs` (10 min) and kept `staleMs` (a day)
 past its lifetime if the provider is down; with nothing cached the guard fails
-closed (`keys_unavailable`). `alg: none`, every `HS*` token and a key of
+closed (`keys_unavailable`, which `bearer()` answers as a 503, not a 401). `alg: none`, every `HS*` token and a key of
 another kind than the algorithm are refused, so a public key cannot be used as
 a secret. `profile: 'rfc9068'` accepts RFC 9068 access tokens alone: header `typ` `at+jwt` (else `type`), and `iss`, `aud`, `exp`, `iat`, `sub`, `client_id`, `jti` present (else `malformed`); `scope`, `roles`, `permissions`, `cnf` and `client_id` are typed on the claims. Give it to `bearer({ jwt })` as any other. [Guide](https://github.com/softistx/alxia/blob/develop/packages/jwt/docs/guide/jwks.md).
 

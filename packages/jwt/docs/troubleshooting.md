@@ -41,7 +41,7 @@ Problems that show no message are under [Traps](#traps), by symptom.
 - [`401 {"error":"unauthorized","reason":"audience"}`](#401-errorunauthorizedreasonaudience)
 - [`401 {"error":"unauthorized","reason":"type"}`](#401-errorunauthorizedreasontype)
 - [`401 {"error":"unauthorized","reason":"key"}`](#401-errorunauthorizedreasonkey)
-- [`401 {"error":"unauthorized","reason":"keys_unavailable"}`](#401-errorunauthorizedreasonkeys_unavailable)
+- [`503 {"error":"unavailable","reason":"keys_unavailable"}`](#503-errorunavailablereasonkeys_unavailable)
 - [`401 {"error":"unauthorized","reason":"claims","issues":[…]}`](#401-errorunauthorizedreasonclaimsissues)
 
 **Traps**
@@ -309,7 +309,7 @@ const jwt = createJwt({ algorithm: 'ES256', privateKey, publicKey });
 be an https URL`, a `discovery`) that is plain `http`, or another scheme.
 The same text names `jwks_uri` when an issuer's discovery document points
 there: that one is a failed fetch, so it surfaces as
-[`keys_unavailable`](#401-errorunauthorizedreasonkeys_unavailable).
+[`keys_unavailable`](#503-errorunavailablereasonkeys_unavailable).
 
 **Why:** keys fetched over `http` can be swapped on the way, and whoever
 swaps them signs tokens your app accepts. Only `http` on `localhost`,
@@ -601,7 +601,7 @@ faster, lower `refetchMs`:
 createJwt({ jwks: Bun.env['JWKS_URL']!, refetchMs: 5_000 });
 ```
 
-### `401 {"error":"unauthorized","reason":"keys_unavailable"}`
+### `503 {"error":"unavailable","reason":"keys_unavailable"}`
 
 **When:** a verifier created with `jwks` or `discovery` has no keys: the
 issuer cannot be reached (refused connection, timeout after `timeoutMs`,
@@ -610,7 +610,9 @@ over 256 KiB, a discovery document that names another issuer or has no
 `jwks_uri`) and nothing cached is within its lifetime plus `staleMs`.
 
 **Why:** the guard fails closed: with no key to check a signature against,
-no token is accepted. A set that was fetched once keeps working through an
+no token is accepted. The answer is a `503` with no `WWW-Authenticate`, not a
+`401`: the token was not judged, so a client must not treat it as an expired
+session. A set that was fetched once keeps working through an
 outage for `staleMs` (a day by default) after its lifetime. A failed fetch
 is not retried before `refetchMs`, so an issuer that is down is not
 hammered, and an app that starts while it is down recovers within

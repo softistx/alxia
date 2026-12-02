@@ -33,7 +33,7 @@ startup (`verify` never throws), or the body of a 401 or 403.
 - [`401 … "reason": "malformed"`](#401-reason-malformed)
 - [`401 … "reason": "claims"`](#401-reason-claims)
 - [`401 … "reason": "expired"` or `"not_yet_valid"`](#401-reason-expired-or-not_yet_valid)
-- [`401 … "reason": "key"` or `"keys_unavailable"`](#401-reason-key-or-keys_unavailable)
+- [`401 … "reason": "key"`, and the 503 `keys_unavailable`](#401-reason-key-and-503-keys_unavailable)
 - [`401 … "reason": "dpop_required"`, `"dpop_unsupported"`, `"dpop_malformed"` or `"dpop_unbound"`](#401-reason-dpop_required-dpop_unsupported-dpop_malformed-or-dpop_unbound)
 - [`401 … "reason": "dpop_proof_*"`](#401-reason-dpop_proof_)
 - [`401 … "reason": "dpop_nonce"`](#401-reason-dpop_nonce)
@@ -200,10 +200,11 @@ are `malformed`, not `claims`.
 The token's `exp` has passed, or its `nbf` is in the future. Refresh the token, or check the
 clocks; `clockTolerance` (seconds) allows for small skew.
 
-### 401 reason `key` or `keys_unavailable`
+### 401 reason `key`, and 503 `keys_unavailable`
 
 `key`: no published key matches the token's `kid` (after one refetch). `keys_unavailable`: the issuer's
-keys could not be fetched and none is cached. Check that the issuer's discovery document is reachable
+keys could not be fetched and none is cached; the guard answers `503 {"error":"unavailable","reason":"keys_unavailable"}` with no
+`WWW-Authenticate` (never a 401, so a BFF does not read it as an expired session). Check that the issuer's discovery document is reachable
 from the API (egress, DNS, `timeoutMs`). See
 [`@softistx/alxia-jwt`'s JWKS guide](https://github.com/softistx/alxia/blob/develop/packages/jwt/docs/guide/jwks.md).
 

@@ -113,7 +113,7 @@ See [Security notes](https://github.com/softistx/alxia/blob/develop/packages/cla
 Why a token is refused (`verify` result or the 401 `reason`): `malformed` (not a JWT, no readable
 `iss`, a required RFC 9068 claim missing or empty, or a `scope`, `roles`, `permissions` or `cnf` of the wrong shape), `issuer` (not allowed; nothing is fetched),
 `audience`, `type` (header `typ` is not `at+jwt`), `signature`, `algorithm`, `expired`,
-`not_yet_valid`, `key`, `keys_unavailable`, and from the guard `missing`, `claims` and the DPoP ones (`dpop_required`, `dpop_unsupported`, `dpop_malformed`, `dpop_unbound`, `dpop_proof_*`, `dpop_nonce`: see [Troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/troubleshooting.md)).
+`not_yet_valid`, `key`, `keys_unavailable` (the guard answers it as a 503 `{ error: 'unavailable' }`, never a 401: the token was not judged), and from the guard `missing`, `claims` and the DPoP ones (`dpop_required`, `dpop_unsupported`, `dpop_malformed`, `dpop_unbound`, `dpop_proof_*`, `dpop_nonce`: see [Troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/troubleshooting.md)).
 
 ## Documentation
 

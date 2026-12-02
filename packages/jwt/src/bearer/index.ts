@@ -22,6 +22,9 @@ import {
 	refuse,
 	type UnauthorizedBody,
 	type UnauthorizedProblem,
+	type UnavailableBody,
+	type UnavailableProblem,
+	unavailable,
 } from './refuse';
 
 export type {
@@ -29,7 +32,12 @@ export type {
 	BearerExtension,
 	BearerRefusal,
 } from './extension';
-export type { UnauthorizedBody, UnauthorizedProblem } from './refuse';
+export type {
+	UnauthorizedBody,
+	UnauthorizedProblem,
+	UnavailableBody,
+	UnavailableProblem,
+} from './refuse';
 
 export interface BearerOptions<
 	Schema extends StandardSchemaV1 | undefined,
@@ -56,7 +64,7 @@ type User<Schema> = Schema extends StandardSchemaV1
 	: JwtClaims;
 
 /**
- * What `bearer()` makes: a middleware that gives `user`, or answers the 401.
+ * What `bearer()` makes: a middleware that gives `user`, or answers the 401 (or the 503 when the issuer's keys are unavailable).
  */
 export type Bearer<
 	Schema extends StandardSchemaV1 | undefined = undefined,
@@ -65,6 +73,7 @@ export type Bearer<
 	Empty,
 	Promise<
 		| Reply<401, UnauthorizedBody<Extra> | UnauthorizedProblem<Extra>>
+		| Reply<503, UnavailableBody | UnavailableProblem>
 		| Next<{ user: User<Schema> }>
 	>
 >;
@@ -96,8 +105,10 @@ export function bearer<
 		if (read === 'missing') return refuse(ctx, extension, 'missing');
 		const { token, scheme, from } = read;
 		const verified = await options.jwt.verify(token);
-		if (!verified.ok)
+		if (!verified.ok) {
+			if (verified.reason === 'keys_unavailable') return unavailable(ctx);
 			return refuse(ctx, extension, verified.reason, { scheme });
+		}
 		const outcome = await extension?.bound({
 			request,
 			token,

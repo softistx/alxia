@@ -69,7 +69,7 @@ describe('bearer() with a JWKS key', () => {
 		);
 	});
 
-	test('answers 401 keys_unavailable, never 200, when the issuer cannot be reached', async () => {
+	test('answers 503 keys_unavailable (never 401, never 200), when the issuer cannot be reached', async () => {
 		const gone = issuer([key]);
 		const url = gone.jwksUrl;
 		gone.stop();
@@ -79,9 +79,31 @@ describe('bearer() with a JWKS key', () => {
 		const response = await guarded.request('/me', {
 			headers: { authorization: `Bearer ${await signWith(key)}` },
 		});
-		expect(response.status).toBe(401);
+		expect(response.status).toBe(503);
+		expect(response.headers.get('www-authenticate')).toBeNull();
 		expect(await response.json()).toEqual({
-			error: 'unauthorized',
+			error: 'unavailable',
+			reason: 'keys_unavailable',
+		});
+	});
+
+	test('answers a 503 problem under errors: problem, no challenge', async () => {
+		const gone = issuer([key]);
+		const url = gone.jwksUrl;
+		gone.stop();
+		const guarded = alxia({ errors: 'problem' })
+			.use(bearer({ jwt: createJwt({ jwks: url }) }))
+			.get('/me', ({ reply }) => reply(200, { ok: true }));
+		const response = await guarded.request('/me', {
+			headers: { authorization: `Bearer ${await signWith(key)}` },
+		});
+		expect(response.status).toBe(503);
+		expect(response.headers.get('content-type')).toBe(
+			'application/problem+json',
+		);
+		expect(response.headers.get('www-authenticate')).toBeNull();
+		expect(await response.json()).toMatchObject({
+			status: 503,
 			reason: 'keys_unavailable',
 		});
 	});
