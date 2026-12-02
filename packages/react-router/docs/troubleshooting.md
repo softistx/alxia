@@ -2327,9 +2327,27 @@ one of:
 - `front-matter "roles" must be a list of non-empty strings, e.g. roles: [a, b]`.
 - `capture step 5 is not a step of this flow (it has 3)`, `capture "x" needs an "alt" text`, `step 2 has two captures; a step has one`.
 - `flow id "x" is already used by …`: ids are unique per language.
-- `indent with spaces, not tabs`, `duplicate key "x"`, `expected "key: value", got: …`, `unclosed list: …`, `bare " inside a double-quoted string …`, `bare ' inside a single-quoted string …`: YAML syntax; quote a value that contains ` #`. A quote inside a quoted value is escaped (`"say \"hi\""`, `'it''s'`) or replaced by a typographic one (`“or”`): a strict parser (`Bun.YAML.parse`, GitHub's front-matter view) rejects `alt: "A card with an "or" divider"`, so `help check` does too.
+- `indent with spaces, not tabs`, `duplicate key "x"`, `expected "key: value", got: …`, `unclosed list: …`: YAML syntax; quote a value that contains ` #`. A quote inside a quoted value is escaped (`"say \"hi\""`, `'it''s'`) or replaced by a typographic one (`“or”`): a strict parser (`Bun.YAML.parse`, GitHub's front-matter view) rejects `alt: "A card with an "or" divider"`, so `help check` does too.
 
 See [the front-matter](guide/help.md#front-matter).
+
+### `bare " inside a double-quoted string (escape it as \" or use typographic quotes): …`
+
+`help check` (and `loadHelpFlows`) reject a double-quoted front-matter value
+that holds an unescaped `"`, such as `alt: "A card with an "or" divider"`: a
+strict YAML parser (`Bun.YAML.parse`, GitHub's front-matter view) rejects it
+too. Escape it (`"A card with an \"or\" divider"`) or use typographic quotes
+(`“or”`). A doc that loaded before now fails at startup or build, naming the
+file and line.
+
+### `bare ' inside a single-quoted string (double it as '' or use typographic quotes): …`
+
+The same for a single-quoted value: write `'it''s'`, or quote with `"…"`.
+
+### `unknown escape "\q" in a double-quoted string: …`
+
+A double-quoted value supports `\n`, `\t`, `\r`, `\0`, `\/`, `\\`, `\"` and
+`\uXXXX`. Any other backslash sequence is an error, as in strict YAML.
 
 ### `capture file x.1440.light.webp is missing from docs/flows/captures/`
 

@@ -105,6 +105,33 @@ describe('parseYaml strict quoting', () => {
 	});
 });
 
+describe('parseYaml quotes and escapes', () => {
+	test('an escaped quote does not end the scalar for a comment', () => {
+		expect(parseYaml('a: "a \\" # b \\" c" # real')).toEqual({
+			a: 'a " # b " c',
+		});
+	});
+	test('an escaped quote does not end the scalar for a list comma', () => {
+		expect(parseYaml('a: ["a \\", b", c]')).toEqual({ a: ['a ", b', 'c'] });
+	});
+	test("a doubled '' does not end a single-quoted scalar", () => {
+		expect(parseYaml("a: 'it''s # x, y' # c\nb: ['p''q, r', s]")).toEqual({
+			a: "it's # x, y",
+			b: ["p'q, r", 's'],
+		});
+	});
+	test('decodes \\u, \\n, \\t and \\\\; refuses an unknown escape', () => {
+		expect(parseYaml('a: "\\u00e9\\n\\t\\\\"')).toEqual({ a: 'é\n\t\\' });
+		expect(() => parseYaml('a: "\\q"')).toThrow(/unknown escape/);
+	});
+	test('refuses a bare quote in an inline-list item', () => {
+		expect(() => parseYaml('a: [ "a "b" ]')).toThrow(/bare "/);
+	});
+	test('a plain scalar may hold an apostrophe', () => {
+		expect(parseYaml("alt: Can't stop")).toEqual({ alt: "Can't stop" });
+	});
+});
+
 describe('parseFlow', () => {
 	test('names the file and line of a bare quote in a capture alt', () => {
 		const source = FLOW.replace(

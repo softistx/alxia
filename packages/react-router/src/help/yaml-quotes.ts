@@ -1,0 +1,88 @@
+import { YamlError } from './yaml';
+
+/**
+ * Where a quote opens or closes at `text[i]`, given the quote `quote` that is
+ * open ('' for none). `width` is how many characters the step consumes: 2 for
+ * an escaped `\"`-style pair in double quotes or a doubled `''` in single
+ * quotes, so a caller skips them. A quote opens only at the start of a token
+ * (after a space, `[`, `{`, `,` or `:`), so `Can't` stays a plain scalar.
+ */
+export function quoteStep(
+	text: string,
+	i: number,
+	quote: string,
+): { quote: string; width: number } {
+	const char = text[i] as string;
+	if (quote === '"') {
+		if (char === '\\') return { quote, width: 2 };
+		return { quote: char === '"' ? '' : quote, width: 1 };
+	}
+	if (quote === "'") {
+		if (char === "'" && text[i + 1] === "'") return { quote, width: 2 };
+		return { quote: char === "'" ? '' : quote, width: 1 };
+	}
+	if (
+		(char === '"' || char === "'") &&
+		(i === 0 || /[\s[{,:]/.test(text[i - 1] as string))
+	) {
+		return { quote: char, width: 1 };
+	}
+	return { quote: '', width: 1 };
+}
+
+const ESCAPES: Record<string, string> = {
+	n: '\n',
+	t: '\t',
+	r: '\r',
+	'0': '\0',
+	'/': '/',
+	'\\': '\\',
+	'"': '"',
+};
+
+/** The value of a quoted scalar; a bare quote or unknown escape is an error. */
+export function unquote(value: string, line: number): string {
+	const quote = value[0] as string;
+	if (value.length < 2 || !value.endsWith(quote)) {
+		throw new YamlError(line, `unterminated quoted string: ${value}`);
+	}
+	const inner = value.slice(1, -1);
+	if (quote === "'") {
+		if (/(?:^|[^'])(?:'')*'(?!')/.test(inner)) {
+			throw new YamlError(
+				line,
+				`bare ' inside a single-quoted string (double it as '' or use typographic quotes): ${value}`,
+			);
+		}
+		return inner.replace(/''/g, "'");
+	}
+	let out = '';
+	for (let i = 0; i < inner.length; i++) {
+		const char = inner[i] as string;
+		if (char === '"') {
+			throw new YamlError(
+				line,
+				`bare " inside a double-quoted string (escape it as \\" or use typographic quotes): ${value}`,
+			);
+		}
+		if (char !== '\\') {
+			out += char;
+			continue;
+		}
+		const next = inner[++i];
+		const hex =
+			next === 'u' ? /^[0-9a-fA-F]{4}/.exec(inner.slice(i + 1)) : null;
+		if (hex) {
+			out += String.fromCharCode(Number.parseInt(hex[0], 16));
+			i += 4;
+		} else if (next !== undefined && next in ESCAPES) {
+			out += ESCAPES[next];
+		} else {
+			throw new YamlError(
+				line,
+				`unknown escape "\\${next ?? ''}" in a double-quoted string: ${value}`,
+			);
+		}
+	}
+	return out;
+}
