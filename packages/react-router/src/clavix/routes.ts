@@ -1,0 +1,63 @@
+import { redirect } from 'react-router';
+import { callbackRoute, type OidcError, signOutRoute } from '../oidc';
+import { serializeCookie } from '../session/serialize';
+import type { ClavixCore } from './core';
+import { CLAVIX_PARAMS } from './notice';
+import { clavixRefusalOf, needsReference, supportReference } from './refusal';
+import { appendSetCookies } from './state';
+import type { ClavixRoutes } from './types';
+
+/** The callback's answer to a refusal: logged under a reference, then the sign-in page with the kind. */
+const refusal =
+	(c: ClavixCore) =>
+	(error: OidcError): Response => {
+		const reference = supportReference();
+		c.log.warn(
+			`clavix sign-in refused [${reference}] ${error.code}: ${error.message}`,
+		);
+		const kind = clavixRefusalOf(error.code, error.message);
+		// Logged for every refusal; shown only when the visitor cannot fix it alone.
+		const query = new URLSearchParams({ [CLAVIX_PARAMS.error]: kind });
+		if (needsReference(kind)) query.set(CLAVIX_PARAMS.reference, reference);
+		return redirect(`${c.paths.signIn}?${query}`, { headers: error.headers });
+	};
+
+/** The three route modules of {@link clavixRoutes}. */
+export function routeModules(c: ClavixCore): ClavixRoutes['routes'] {
+	const callback = callbackRoute(c.lazy, { onError: refusal(c) });
+	const signOut = signOutRoute(c.lazy, { origin: c.origin });
+	return {
+		start: {
+			async loader({ request }) {
+				await c.core();
+				return c.lazy.signIn(request);
+			},
+		},
+		callback: {
+			async loader({ request }) {
+				await c.core();
+				return callback.loader({ request });
+			},
+		},
+		signOut: {
+			/**
+			 * Ends the session at once: the tokens are revoked (a slow revocation never
+			 * holds it), the cookie goes, and the browser leaves for the issuer's
+			 * `end-session` with the id token as hint, which returns to the sign-in page,
+			 * where a notice says so.
+			 */
+			async action({ request }) {
+				await c.core();
+				const response = await signOut.action({ request });
+				const name = await c.signedOutName();
+				return appendSetCookies(response, [
+					serializeCookie(name, '1', { maxAge: 120, secure: c.secure }),
+				]);
+			},
+			async loader({ request }) {
+				await c.core();
+				return signOut.loader({ request });
+			},
+		},
+	};
+}

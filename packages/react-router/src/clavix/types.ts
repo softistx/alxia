@@ -1,0 +1,98 @@
+import type { OidcClient, OidcEnvSource, OidcError, OidcUser } from '../oidc';
+import type { ApiUrls, Send } from './api-url';
+import type { ClavixLanding, LandingOptions } from './landing';
+import type { ClavixRelay } from './relay';
+
+/** The route paths; each has a default. */
+export interface ClavixPaths {
+	/** Starts the sign-in (PAR, PKCE, DPoP). `/auth/clavix` by default. */
+	readonly start?: string | undefined;
+	/** The issuer's return address. `/auth/clavix/callback` by default; register it with the client. */
+	readonly callback?: string | undefined;
+	/** The app's sign-in page. `/sign-in` by default. */
+	readonly signIn?: string | undefined;
+}
+
+/** Options of {@link clavixRoutes}. */
+export interface ClavixRoutesOptions {
+	/** Whether cookies are `Secure` and `__Host-` prefixed: `!import.meta.env.DEV`. Not read from the environment: a built `dist` has no `import.meta.env`. */
+	readonly secure: boolean;
+	/** The API the session calls, at its public and internal addresses. */
+	readonly api: ApiUrls & {
+		/** The API's GraphQL path, under `publicUrl`; the resource (RFC 8707) the token is for unless `CLAVIX_AUDIENCE` says otherwise. `/graphql` by default. */
+		readonly graphqlPath?: string | undefined;
+	};
+	/** The app's own origin (or a function giving it), from which `CLAVIX_REDIRECT_URI` and `CLAVIX_POST_LOGOUT_REDIRECT_URI` default, and which sign-out checks the request against. */
+	readonly appOrigin?: string | (() => string | undefined) | undefined;
+	/** Scopes beside `openid`, `profile`, `email` and `offline_access`, such as the API's own scope. */
+	readonly scopes?: readonly string[] | undefined;
+	readonly paths?: ClavixPaths | undefined;
+	/** The environment; `process.env` by default. */
+	readonly env?: OidcEnvSource['env'];
+	/** Reads a secret file; for a test. */
+	readonly readFile?: OidcEnvSource['readFile'];
+	/** Stats a secret file; for a test. */
+	readonly statFile?: OidcEnvSource['statFile'];
+	/** Every call to the issuer and the API; the global `fetch` by default (read at each call). */
+	readonly fetch?: Send | undefined;
+	/** Logs a refusal under its reference; `console` by default. */
+	readonly log?: Pick<Console, 'warn'> | undefined;
+	/** Called when a token revocation at sign-out fails (the sign-out goes on). Logs a warning by default. */
+	readonly onRevokeError?: ((error: OidcError) => void) | undefined;
+}
+
+export type Args = { readonly request: Request };
+
+/** What {@link clavixRoutes} gives. */
+export interface ClavixRoutes {
+	/** Reads and checks `CLAVIX_*` now, so a bad environment stops the boot with named problems (`OidcEnvError`). Called by every route, so a first request fails the same way. A failure is not cached. */
+	ready(): Promise<void>;
+	/** The relying party, built on first use. */
+	oidc(): Promise<OidcClient>;
+	/** The API's public URL for a path (`/graphql` by default): the one a proof names. Pass it to the client you send with `sendOf`. */
+	apiUrl(path?: string): string;
+	/** The route modules, as the router file exports them. */
+	readonly routes: {
+		/** `/auth/clavix`: `loader` redirects to the issuer. */
+		readonly start: { loader: (args: Args) => Promise<Response> };
+		/** `/auth/clavix/callback`: `loader` finishes the sign-in, or redirects a refusal to the sign-in page. */
+		readonly callback: { loader: (args: Args) => Promise<Response> };
+		/** `/sign-out`: `action` ends the session and goes to the issuer's `end_session_endpoint`; a GET only redirects home. */
+		readonly signOut: {
+			action: (args: Args) => Promise<Response>;
+			loader: (args: Args) => Promise<Response>;
+		};
+	};
+	/** The sign-in page's loader decision; see {@link LandingOptions}. Throws a redirect when the page is not shown. */
+	landing(request: Request, options?: LandingOptions): Promise<ClavixLanding>;
+	/** Whether the request carries the sealed token cookie, read from its `Cookie` header alone. */
+	hasSession(request: Request): Promise<boolean>;
+	/** The signed-in user (refreshed when due), `null` without a session; read once per request. */
+	userOf(request: Request): Promise<OidcUser | null>;
+	/** A `fetch` for the request's calls to the API as the user. Throws `SessionExpired` when the session ended. */
+	sendOf(
+		request: Request,
+		options?: { readonly expired?: (() => Response) | undefined },
+	): Send;
+	/** What a request gets for an ended session: a redirect to sign-in for a GET or HEAD, a 401 `session-expired` JSON otherwise. */
+	expiredAnswer(request: Request): Response;
+	/** The `Set-Cookie` of a refresh this request made, to put on its response. */
+	refreshedCookies(request: Request): Promise<string[]>;
+	/** The response with the request's refreshed cookies added (the relays cannot set a cookie themselves). */
+	withRefreshedCookies(request: Request, response: Response): Promise<Response>;
+	/** A `Set-Cookie` that ends the sealed token cookie, for one that no longer opens. */
+	clearCookie(): Promise<string>;
+	/**
+	 * The signed-in viewer of the request, loaded once per request through the app's own
+	 * function: `load(send)` runs the app's GraphQL query with `send` (the request's `sendOf`).
+	 * `null` without a session. A session that ended throws the answer (a redirect to sign-in
+	 * for a GET, a 401 otherwise), even when the GraphQL client swallowed the `SessionExpired`.
+	 * Put `withRefreshedCookies` on the response as usual.
+	 */
+	viewer<T>(
+		request: Request,
+		load: (send: Send) => Promise<T | null>,
+	): Promise<T | null>;
+	/** The relays' side: `/media` and `/live` through DPoP. */
+	readonly relay: ClavixRelay;
+}

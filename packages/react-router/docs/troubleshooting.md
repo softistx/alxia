@@ -4033,3 +4033,44 @@ default export, and the next open retries.
 
 **Fix:** export the sheet as the module's default, taking `HelpPanelSheetProps`
 (see the [lazy panel](guide/help.md#the-lazy-panel-helppanel)).
+
+### `The OIDC environment is not usable:` (clavixRoutes)
+
+`clavixRoutes` reads `CLAVIX_ISSUER`, `CLAVIX_CLIENT_ID`, the secrets
+(`CLAVIX_CLIENT_SECRET[_FILE]`, `CLAVIX_SESSION_SECRET[_FILE]`) and
+`CLAVIX_AUDIENCE` at boot (`await clavix.ready()`) or on the first request, and lists every problem
+in one `OidcEnvError` (`problems`). Set each variable it names; a `_FILE`
+secret must be readable by its owner only. A failed read is not cached: the
+next request reads again. See the [Clavix guide](guide/clavix.md#set-it-up).
+
+### `clavixRoutes(): api.publicUrl is not an absolute URL.`
+
+`api.publicUrl` (or `api.internalUrl`, named in the message) is not a URL
+`new URL()` reads. Give the address with its scheme, such as
+`https://api.example.com`. The same entry covers `api.publicUrl must be an
+http(s) URL with no query or fragment`: pass the origin and path only; the
+GraphQL path is `api.graphqlPath`.
+
+### `clavixRoutes(): refusing to sign a call to … it is not api.publicUrl or api.internalUrl.`
+
+`ClavixOriginError`: `sendOf` or a relay's `fetch` was given a URL outside the
+API's two addresses, and a DPoP-bound token never goes to another origin. Build
+the URL with `clavix.apiUrl(path)`, or fix `api.publicUrl` / `api.internalUrl`
+when the API really lives elsewhere (a media relay's `api` option must be the
+same address as `api.internalUrl`).
+
+### `SessionExpired`, a 503 from the GraphQL client, or a 401 `session-expired`
+
+The session ended and cannot be refreshed. `sendOf` throws `SessionExpired`
+whose `answer` is a redirect to sign-in for a GET and a 401 `{ "code":
+"session-expired" }` otherwise. A GraphQL client that turns every `fetch` error
+into a 503 hides it: read the viewer with `clavix.viewer(request, load)`, which
+throws the answer whatever the client did, or return `error.answer` from the
+loader. See [the guide](guide/clavix.md#the-viewer-without-the-plumbing).
+
+### The sign-in page redirects straight to Clavix and never shows
+
+That is the provider-only default: `clavix.landing` throws a redirect to the
+start route when it has nothing to say. It shows the page after a sign-out, a
+refused sign-in, an expired session, or with `otherMethods: true`. See
+[the sign-in page](guide/clavix.md#the-sign-in-page).

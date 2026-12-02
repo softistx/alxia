@@ -22,6 +22,7 @@ startup (`verify` never throws), or the body of a 401 or 403.
 - [`TypeError: clavix: the dpop nonce secret needs 16 characters`](#typeerror-clavix-the-dpop-nonce-secret-needs-16-characters)
 - [`TypeError: clavix: the dpop nonce ttlMs must be a finite number above 0`](#typeerror-clavix-the-dpop-nonce-ttlms-must-be-a-finite-number-above-0)
 - [`Invalid CLAVIX_* environment`](#invalid-clavix_-environment)
+- [`TypeError: clavixResource: scope is one token, without spaces or quotes`](#typeerror-clavixresource-scope-is-one-token-without-spaces-or-quotes)
 - [`TypeError: requireScope: give scopes, each a non-empty token without spaces or quotes`](#typeerror-requirescope-give-scopes-each-a-non-empty-token-without-spaces-or-quotes)
 
 **Responses**
@@ -167,6 +168,13 @@ refused variable, never a value or a path:
 | `… points at a file that does not exist or cannot be reached` or `cannot be read` | check the path and the file's owner and mode |
 | `CLAVIX_ISSUER: required when … are set` | a client id or machine client needs the issuer it registered with |
 | `… unset while … is set` | the client id and its secret file go together, as do the machine client's |
+
+### `TypeError: clavixResource: scope is one token, without spaces or quotes`
+
+`clavixResource({ scope })` takes one scope, such as `'api'`: a token the OAuth grammar allows (RFC 6749
+section 3.3), with no space, quote or backslash. A value like `'read write'` is two scopes and would never
+match one entry of the token's `scope`. Ask for several scopes with `requireScope('read', 'write')` on the
+routes that need them, and keep `scope` for the one scope every token must carry.
 
 ### `TypeError: requireScope: give scopes, each a non-empty token without spaces or quotes`
 

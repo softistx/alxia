@@ -1,5 +1,8 @@
 # A relying party of an external OpenID Connect issuer
 
+> Signing in with Clavix? [`clavixRoutes`](clavix.md) is this client with PAR, DPoP, the
+> sign-in, callback and sign-out routes and the refusal pages already set.
+
 A BFF that signs its users in with an issuer it does not own (Keycloak,
 Authentik, Google, Microsoft Entra, an in-house provider) is an OpenID
 Connect *relying party*. The API's own sessions (`/session`) and a social

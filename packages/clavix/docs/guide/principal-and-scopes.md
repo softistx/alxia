@@ -29,6 +29,12 @@ alxia()
 | `roles` | `roles`, `[]` when absent |
 | `claims` | the verified claims, untouched (`permissions`, `cnf`, …) |
 
+`issuer` and `subject` together are the identity key of an account: `(iss, sub)`. Key an app's own
+records on that pair (a `sub` is only unique within one issuer), and use it, never a value of your own
+making, wherever another package asks who the user is: `@softistx/notify` keys its push subscriptions
+and notices on exactly `(principal.issuer, principal.subject)`, so an app that derives another key
+splits one person's notices in two.
+
 A token with a missing or empty `sub`, `iss` or `client_id`, or a `scope`, `roles`, `permissions` or
 `cnf` of the wrong shape, is a 401 `malformed`: the RFC 9068 profile refuses it before the principal is
 built. Reason `claims` (with the `issues` listed, `iss` first) is only for an issuer that has no

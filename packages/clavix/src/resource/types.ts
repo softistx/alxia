@@ -101,7 +101,13 @@ export interface ClavixResource<Viewer> {
 	 * request (its `jti` is spent once), an unbound one the `Bearer` scheme.
 	 * `null` for a missing, refused or out-of-scope token, or an inactive
 	 * account. A throw of `viewerOf` (its store is down) propagates: the
-	 * caller decides, there is no response to turn into a 503 here.
+	 * caller decides, there is no response to turn into a 503 here. So does a
+	 * replay store that is down (a throw from the proof's `claim`): a proof is
+	 * never accepted unchecked. With `nonce` set, a missing, stale or expired
+	 * nonce is `null` too and the client never receives `DPoP-Nonce` here (a
+	 * stream has no response to carry it): the client takes its nonce from an
+	 * HTTP call to a route behind `viewer` first and signs the stream's proof
+	 * with it.
 	 */
 	streamViewer(request: Request): Promise<Viewer | null>;
 	/** `true` once the issuer's keys are loaded: `health({ checks: { clavix: resource.ready } })`. Never throws. */

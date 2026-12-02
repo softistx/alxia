@@ -1,0 +1,52 @@
+import type { OidcClient, OidcUser } from '../oidc';
+
+/** What a request holds while it runs: the user read from its cookie, and the newest one after a refresh. */
+export interface RequestState {
+	user: OidcUser | null;
+	latest: OidcUser | null;
+}
+
+/** The request-scoped reads of the session, over one relying party. */
+export function requestStates(oidc: () => Promise<OidcClient>) {
+	const states = new WeakMap<Request, Promise<RequestState>>();
+	return {
+		/** The signed-in user of the request, read once per request. `null` without a cookie, or when a refresh failed on an ended access token. */
+		of(request: Request): Promise<RequestState> {
+			let state = states.get(request);
+			if (!state) {
+				state = oidc()
+					.then((client) => client.oidcUser(request))
+					.then((user) => ({ user, latest: user }));
+				states.set(request, state);
+			}
+			return state;
+		},
+		/** The `Set-Cookie` of a rotation this request made, `[]` when the cookie it came with is current. */
+		async refreshed(request: Request): Promise<string[]> {
+			const state = states.get(request);
+			if (!state) return [];
+			const { user, latest } = await state;
+			return latest && latest !== user ? latest.headers.getSetCookie() : [];
+		},
+	};
+}
+
+/**
+ * The response with `cookies` added to its `Set-Cookie`. A Response made by
+ * `fetch` or `redirect()` may have immutable headers, so a new one is built
+ * from it; the same response when there is nothing to add.
+ */
+export function appendSetCookies(
+	response: Response,
+	cookies: Iterable<string>,
+): Response {
+	const added = [...cookies];
+	if (added.length === 0) return response;
+	const headers = new Headers(response.headers);
+	for (const cookie of added) headers.append('Set-Cookie', cookie);
+	return new Response(response.body, {
+		status: response.status,
+		statusText: response.statusText,
+		headers,
+	});
+}
