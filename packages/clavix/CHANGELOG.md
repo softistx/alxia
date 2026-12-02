@@ -2,6 +2,12 @@
 
 > Released as `@alxia/clavix` up to 0.1.7; `@softistx/alxia-clavix` from 0.2.0.
 
+## 0.4.0
+
+### Minor Changes
+
+- [#1028](https://github.com/softistx/alxia/pull/1028) [`365d787`](https://github.com/softistx/alxia/commit/365d7872e1de272faecc16dbaaffac845d16c114) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Wire Clavix as an API's identity provider in a few lines. `clavixResource({ issuer, audience, origin, replay, viewerOf })` builds the warmed verifier with DPoP proofs checked against a shared replay store (`redisDpopReplayStore` from `@softistx/alxia-redis`), a `viewer` middleware that gives every route its app viewer (a 401 for a refused token, proof or inactive account, a 403 for a missing scope, a 503 when the issuer, the replay store or the viewer's own read cannot answer), a `streamViewer` for long-lived streams (a key-bound token needs its DPoP proof there too) and `ready`; the app only writes `viewerOf(principal)`. The new `@softistx/alxia-clavix/env` subpath adds `clavixEnv()` and `clavixEnvShape()`, which read the `CLAVIX_*` variables eagerly and refuse each wrong or partial one by name (a secret path that is a directory, a missing file, an empty file or a file readable by group or others included: mount it `0400`, `defaultMode: 0400` on Kubernetes or `mode: 0400` on Compose and Swarm). `zod` is an optional peer, needed by that subpath only. New exported types: `ClavixResource`, `ClavixResourceOptions`, `ClavixViewerContext`, `ClavixViewerMiddleware`, `ClavixRefusal`, `ViewerOf`, `ClavixEnv`, `ClavixResourceEnv`, `ClavixEnvIssue`, `ClavixEnvOptions`.
+
 ## 0.3.3
 
 ### Patch Changes
