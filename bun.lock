@@ -68,8 +68,11 @@
       "version": "0.3.2",
       "devDependencies": {
         "@softistx/alxia": "workspace:^",
+        "@softistx/alxia-graphql": "workspace:^",
         "@softistx/alxia-jwt": "workspace:^",
+        "@softistx/graxia": "^0.20.1",
         "@types/bun": "^1.4.5",
+        "graphql": "^17.1.0",
       },
       "peerDependencies": {
         "@softistx/alxia": "workspace:^",

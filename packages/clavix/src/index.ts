@@ -20,3 +20,14 @@ export {
 	type RequireScope,
 	requireScope,
 } from './scope';
+export {
+	type ClavixConnection,
+	type ClavixSocket,
+	type ClavixSocketInput,
+	type ClavixSocketOptions,
+	type ClavixSocketPlugin,
+	type ClavixSocketReason,
+	type ClavixSocketResult,
+	SOCKET_FORBIDDEN,
+	SOCKET_UNAUTHORIZED,
+} from './socket';

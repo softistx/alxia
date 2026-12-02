@@ -24,6 +24,16 @@ export interface GraphQLWsOptions {
 }
 
 const KEY = 'graxiaSocket';
+const LINK = 'graphqlSocketLink';
+
+/**
+ * The socket of an operation, as its context gives it: what closes the
+ * connection from a plugin or a resolver (a revoked session, a disabled user).
+ * It does nothing before the socket is open or once it is closed.
+ */
+export interface GraphQLWsSocket {
+	close(code?: number, reason?: string): void;
+}
 
 /** Refuses, where `graphql()` is declared, a `keepAlive` that would ping in a loop. */
 export function checkKeepAlive(options: GraphQLWsOptions): void {
@@ -57,18 +67,37 @@ export function graphqlSocket(
 				return true;
 			},
 		};
-		const host = serverContext(ctx as never);
+		let open: Socket<unknown, unknown> | undefined;
+		const link: GraphQLWsSocket = {
+			close(code, reason) {
+				try {
+					open?.close(code, reason);
+				} catch {
+					// already closed
+				}
+			},
+		};
+		const host = {
+			...serverContext(ctx as never),
+			socket: link,
+		};
 		const refused = await (graxia.upgrade as any)(ctx.request, standIn, host);
 		if (refused !== undefined || captured === undefined) return refused;
 		for (const [name, value] of new Headers(captured.headers)) {
 			ctx.set.headers.set(name, value);
 		}
-		return next({ [KEY]: captured.data } as never);
+		return next({
+			[KEY]: captured.data,
+			[LINK]: (socket: Socket<unknown, unknown>) => {
+				open = socket;
+			},
+		} as never);
 	}
 	type GraphQLSocket = Socket<Record<string, any> & BaseContext, unknown>;
 	const handlers = {
 		open(socket: GraphQLSocket) {
 			Object.assign(socket.raw.data as object, socket.data[KEY]);
+			(socket.data[LINK] as (socket: unknown) => void)(socket);
 			graxia.websocket.open?.(socket.raw as never);
 		},
 		async message(socket: GraphQLSocket, message: unknown) {

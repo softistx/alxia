@@ -229,7 +229,7 @@ const client = createClient({ url: 'wss://api.example.com/graphql', connectionPa
 
 The upgrade runs the app's middlewares — a guard's `401` refuses the
 socket, what they add is in the context, beside the `connectionParams`
-the client sent — each operation runs through
+the client sent and a `socket` handle a plugin closes the connection with — each operation runs through
 graxia's plugins, and a shutdown closes the sockets with `1001`, completing
 their subscriptions. `ws: { path, keepAlive }` moves the socket or spaces
 its pings. See [the WebSocket guide](https://github.com/softistx/alxia/blob/develop/packages/graphql/docs/guide/websockets.md),

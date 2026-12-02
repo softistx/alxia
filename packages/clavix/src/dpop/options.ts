@@ -10,7 +10,15 @@ export interface DpopOptions {
 	 * a proof's `htu` must start with. Behind a proxy the request's own URL is
 	 * the internal one: this is the public one, never read from a header.
 	 */
-	readonly origin: string;
+	readonly origin?: string;
+	/**
+	 * The public base clients call, origin plus path prefix
+	 * (`https://example.com/api/v1`), for a proxy that strips the prefix before
+	 * the API sees the request: a proof's `htu` must then be this base plus the
+	 * path the API receives. Give `origin` or `base`, not both. Never read from
+	 * a header; no query, fragment or userinfo.
+	 */
+	readonly base?: string;
 	/** Where the `jti` of accepted proofs are remembered: `redisDpopReplayStore` in production, `memoryDpopReplayStore()` for tests. */
 	readonly replay: DpopReplayStore;
 	/** Proof algorithms accepted, `['ES256', 'EdDSA']` by default. */
@@ -25,6 +33,8 @@ export interface DpopOptions {
 
 export interface ResolvedDpop {
 	readonly origin: string;
+	/** The public path prefix: `''`, or `/api/v1` (no trailing slash). */
+	readonly prefix: string;
 	readonly replay: DpopReplayStore;
 	readonly algorithms: readonly DpopAlgorithm[];
 	readonly maxAgeSec: number;
@@ -32,27 +42,45 @@ export interface ResolvedDpop {
 	readonly nonce: DpopNonce | undefined;
 }
 
-/** The options, checked, with their defaults. */
-export function resolveDpop(options: DpopOptions): ResolvedDpop {
-	let origin: string;
+/** The public origin and path prefix the options name (a TypeError when they are no such base). */
+function publicBase(options: DpopOptions): {
+	readonly origin: string;
+	readonly prefix: string;
+} {
+	const given = (options.origin ?? options.base) as string;
+	const name = options.origin === undefined ? 'base' : 'origin';
 	try {
-		const url = new URL(options.origin);
+		const url = new URL(given);
 		if (
 			(url.protocol !== 'https:' && url.protocol !== 'http:') ||
-			url.pathname !== '/' ||
+			(options.origin !== undefined && url.pathname !== '/') ||
+			given.includes('?') ||
+			given.includes('#') ||
 			url.search !== '' ||
 			url.hash !== '' ||
 			url.username !== '' ||
 			url.password !== ''
 		) {
-			throw new Error('not an origin');
+			throw new Error('not a base');
 		}
-		origin = url.origin;
+		return { origin: url.origin, prefix: url.pathname.replace(/\/+$/, '') };
 	} catch {
 		throw new TypeError(
-			`clavix: dpop.origin must be an origin such as "https://api.example.com", got ${JSON.stringify(options.origin)}`,
+			name === 'origin'
+				? `clavix: dpop.origin must be an origin such as "https://api.example.com", got ${JSON.stringify(given)}`
+				: `clavix: dpop.base must be an origin and an optional path prefix such as "https://example.com/api/v1", with no query, fragment or userinfo, got ${JSON.stringify(given)}`,
 		);
 	}
+}
+
+/** The options, checked, with their defaults. */
+export function resolveDpop(options: DpopOptions): ResolvedDpop {
+	if ((options.origin === undefined) === (options.base === undefined)) {
+		throw new TypeError(
+			'clavix: dpop.origin or dpop.base is required, and only one of them',
+		);
+	}
+	const { origin, prefix } = publicBase(options);
 	if (typeof options.replay?.claim !== 'function') {
 		throw new TypeError('clavix: dpop.replay is required');
 	}
@@ -77,6 +105,7 @@ export function resolveDpop(options: DpopOptions): ResolvedDpop {
 	}
 	return {
 		origin,
+		prefix,
 		replay: options.replay,
 		algorithms,
 		maxAgeSec,

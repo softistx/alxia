@@ -84,6 +84,8 @@ clavix({
 });
 ```
 
+Behind a proxy that strips a path prefix, give `base: 'https://api.example.com/api/v1'` instead of `origin`.
+
 `memoryDpopReplayStore()` is the replay store for tests and one instance only. No peer on
 `@softistx/alxia-redis` is needed: its store is typed by shape.
 
@@ -101,14 +103,15 @@ See [Security notes](https://github.com/softistx/alxia/blob/develop/packages/cla
 | `options.probation` | issuers not yet verified, kept in a cache of their own and promoted after one verified token (default `min(maxIssuers, 16)`) |
 | `options.warm` | issuers whose keys `ready` waits for; each must be allowed; pinned, never evicted, not counted in `maxIssuers` |
 | `cacheMs`, `staleMs`, `refetchMs`, `timeoutMs`, `clockTolerance`, `algorithms` | passed to `createJwt`; defaults as in [`@softistx/alxia-jwt`](https://github.com/softistx/alxia/blob/develop/packages/jwt/docs/guide/jwks.md); nothing else reaches it |
-| `options.dpop` | `{ origin, replay, algorithms?, maxAgeSec?, clockSkewSec?, nonce? }`: verifies DPoP proofs and accepts the `DPoP` scheme; without it a token with `cnf.jkt` is refused |
+| `options.dpop` | `{ origin or base, replay, algorithms?, maxAgeSec?, clockSkewSec?, nonce? }`: verifies DPoP proofs and accepts the `DPoP` scheme; without it a token with `cnf.jkt` is refused |
 | `hmacDpopNonce({ secret, ttlMs? })`, `memoryDpopReplayStore({ maxEntries? })`, `jwkThumbprint(jwk)` | a stateless server nonce; an in-process replay store (tests, one instance, bounded); the RFC 7638 thumbprint. The shared replay store is `redisDpopReplayStore` in `@softistx/alxia-redis` |
+| `auth.socket({ authorization?, proof?, onAuthenticated? })` | `{ authenticate, plugin }`: a graxia plugin for `@softistx/alxia-graphql`'s `plugins` that verifies a Bearer or DPoP token at graphql-ws `connection_init` (close 4401 refused, 4403 expired or closed by `close()`). See [WebSocket](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/security.md#websocket-graphql-ws) |
 | `auth.bearer({ cookie? })` | the guard: routes after it read a `ClavixPrincipal` as `user`; a malformed token is a 401 `malformed`, and `claims` only means the issuer has no tenant |
 | `auth.ready()` | `Promise<boolean>`, never throws: `true` once every `warm` issuer's keys are loaded (always `true` with none) |
 | `auth.tenantOf(issuer)` | the tenant of an allowed issuer; `undefined` if refused or listed without a tenant |
 | `requireScope(...scopes)` | a guard after `bearer()`: every scope required, else a 403 `insufficient_scope` |
 | `ClavixPrincipal` | `subject`, `tenant`, `issuer`, `clientId`, `scopes`, `roles`, `claims` |
-| `ClavixOptions`, `ClavixVerifier`, `DpopOptions`, `DpopReplayStore`, `DpopNonce`, `DpopReason`, `ClavixGuard`, `RequireScope`, `InsufficientScopeBody`, `InsufficientScopeProblem` | the types |
+| `ClavixOptions`, `ClavixVerifier`, `DpopOptions`, `DpopReplayStore`, `DpopNonce`, `DpopReason`, `ClavixSocket`, `ClavixSocketOptions`, `ClavixSocketPlugin`, `ClavixSocketInput`, `ClavixSocketResult`, `ClavixSocketReason`, `ClavixConnection`, `SOCKET_UNAUTHORIZED`, `SOCKET_FORBIDDEN`, `ClavixGuard`, `RequireScope`, `InsufficientScopeBody`, `InsufficientScopeProblem` | the types |
 
 Why a token is refused (`verify` result or the 401 `reason`): `malformed` (not a JWT, no readable
 `iss`, a required RFC 9068 claim missing or empty, or a `scope`, `roles`, `permissions` or `cnf` of the wrong shape), `issuer` (not allowed; nothing is fetched),

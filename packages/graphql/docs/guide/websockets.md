@@ -138,6 +138,11 @@ const schema = createSchema<GraphQLContext<typeof app>>()({
 });
 ```
 
+- `socket` (a `GraphQLWsSocket`): `{ close(code?, reason?) }`, the connection's own socket. It is how a plugin closes a
+  connection after `connection_init` (a token that expired, a disabled user); it does nothing
+  before the socket opens or once it is closed. It is also on the plugins' `serverContext` at
+  `onConnect`. `@softistx/alxia-clavix`'s `socket()` plugin uses it.
+
 `connectionParams` is `Readonly<Record<string, unknown>>`: parse it
 before you trust it. A header the upgrade's middlewares set with
 `set.headers` is sent with the `101`; set during an operation, it goes

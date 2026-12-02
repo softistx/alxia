@@ -33,4 +33,4 @@ export {
 	oncePerRequest,
 } from './once-per-request';
 export type { SandboxOptions } from './sandbox';
-export type { GraphQLWsOptions } from './ws';
+export type { GraphQLWsOptions, GraphQLWsSocket } from './ws';

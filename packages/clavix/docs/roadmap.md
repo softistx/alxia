@@ -29,7 +29,12 @@ Nothing scheduled yet.
 - **DPoP proofs checked.** `clavix({ dpop })` accepts the `DPoP` scheme and verifies each proof
   (`typ`, ES256 or EdDSA, `htm`, `htu` from the public origin, fresh `iat`, single-use `jti`, `ath`,
   key thumbprint equal to `cnf.jkt`), with an optional `DPoP-Nonce` and `WWW-Authenticate: DPoP`
-  answers. A token with `cnf.jkt` sent as `Bearer` is now refused (behaviour change: bound-token clients move to the `DPoP` scheme). Known limit: [a proxy that strips a path prefix](https://github.com/softistx/alxia/issues/993).
+  answers. A token with `cnf.jkt` sent as `Bearer` is now refused (behaviour change: bound-token clients move to the `DPoP` scheme).
+- **DPoP behind a prefix proxy.** `dpop.base` (origin plus path prefix) replaces `origin` when the
+  proxy strips a prefix.
+- **WebSocket authentication.** `auth.socket()` verifies Bearer and DPoP tokens at graphql-ws
+  `connection_init`, closes with 4401 or 4403, and offers an `onAuthenticated` hook to close the
+  socket of a disabled user.
 
 ### 0.1.0
 
