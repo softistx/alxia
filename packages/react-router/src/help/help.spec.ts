@@ -9,7 +9,7 @@ import {
 	resolveHelp,
 	useHelpFlows,
 } from './index';
-import { parseYaml } from './yaml';
+import { parseYaml, YamlError } from './yaml';
 
 const FLOW = `---
 id: editor-create
@@ -87,7 +87,78 @@ describe('parseYaml', () => {
 	});
 });
 
+describe('parseYaml strict quoting', () => {
+	test('refuses a bare double quote inside a double-quoted scalar', () => {
+		expect(() => parseYaml('a: 1\nalt: "A card with an "or" divider"')).toThrow(
+			/bare "/,
+		);
+		expect(() => parseYaml('alt: "x "y" z"', 5)).toThrow(YamlError);
+	});
+	test('refuses a lone single quote inside a single-quoted scalar', () => {
+		expect(() => parseYaml("alt: 'it's'")).toThrow(/bare '/);
+	});
+	test('accepts escaped and doubled quotes', () => {
+		expect(parseYaml('a: "say \\"hi\\""\nb: \'it\'\'s\'')).toEqual({
+			a: 'say "hi"',
+			b: "it's",
+		});
+	});
+});
+
+describe('parseYaml quotes and escapes', () => {
+	test('an escaped quote does not end the scalar for a comment', () => {
+		expect(parseYaml('a: "a \\" # b \\" c" # real')).toEqual({
+			a: 'a " # b " c',
+		});
+	});
+	test('an escaped quote does not end the scalar for a list comma', () => {
+		expect(parseYaml('a: ["a \\", b", c]')).toEqual({ a: ['a ", b', 'c'] });
+	});
+	test("a doubled '' does not end a single-quoted scalar", () => {
+		expect(parseYaml("a: 'it''s # x, y' # c\nb: ['p''q, r', s]")).toEqual({
+			a: "it's # x, y",
+			b: ["p'q, r", 's'],
+		});
+	});
+	test('decodes \\u, \\n, \\t and \\\\; refuses an unknown escape', () => {
+		expect(parseYaml('a: "\\u00e9\\n\\t\\\\"')).toEqual({ a: 'é\n\t\\' });
+		expect(() => parseYaml('a: "\\q"')).toThrow(/unknown escape/);
+	});
+	test('decodes the YAML 1.2 escapes', () => {
+		expect(
+			parseYaml('a: "\\x41\\e\\a\\b\\f\\v\\N\\_\\L\\P\\U0001F600\\ \\\t"'),
+		).toEqual({ a: 'A\x1b\x07\b\f\v\u0085\u00a0\u2028\u2029\u{1F600} \t' });
+		expect(() => parseYaml('a: "\\x4"')).toThrow(/unknown escape/);
+		expect(() => parseYaml('a: "\\U00110000"')).toThrow(/escape/);
+	});
+	test('refuses a lone surrogate, accepts a pair', () => {
+		expect(() => parseYaml('a: "\\uD83D"')).toThrow(/surrogate/);
+		expect(() => parseYaml('a: "\\U0000D83D"')).toThrow(/surrogate/);
+		expect(() => parseYaml('a: "\\uDE00"')).toThrow(/surrogate/);
+		expect(parseYaml('a: "\\uD83D\\uDE00"')).toEqual({ a: '\u{1F600}' });
+	});
+	test('refuses a backslash at the end of the scalar', () => {
+		expect(() => parseYaml('a: "abc\\"')).toThrow(/unterminated escape/);
+	});
+	test('refuses a bare quote in an inline-list item', () => {
+		expect(() => parseYaml('a: [ "a "b" ]')).toThrow(/bare "/);
+	});
+	test('a plain scalar may hold an apostrophe', () => {
+		expect(parseYaml("alt: Can't stop")).toEqual({ alt: "Can't stop" });
+	});
+});
+
 describe('parseFlow', () => {
+	test('names the file and line of a bare quote in a capture alt', () => {
+		const source = FLOW.replace(
+			'alt: "The form, empty"',
+			'alt: "A card with an "or" divider"',
+		);
+		const line = source.split('\n').findIndex((l) => l.includes('"or"')) + 1;
+		expect(() => parseFlow(source, 'a.en.md')).toThrow(
+			new RegExp(`^a\\.en\\.md:${line}: `),
+		);
+	});
 	test('reads front-matter, steps (not inside fences) and captures', () => {
 		const flow = parseFlow(FLOW, 'x/editor-create.en.md');
 		expect(flow).toMatchObject({

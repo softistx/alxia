@@ -1,9 +1,15 @@
+import { YamlError } from './yaml-error';
+import { quoteStep, unquote } from './yaml-quotes';
+
+export { YamlError };
+
 /**
  * The small YAML a flow's front-matter uses: `key: value` lines, inline
  * lists (`[a, b]`), block lists (`- a`) and block lists of maps
  * (`- key: value`, then the map's other keys indented). Scalars are strings,
  * `true`/`false` or numbers; `"…"` and `'…'` quote one. No anchors, no
- * multi-line scalars: a flow's front-matter has no need of them.
+ * multi-line scalars: a flow's front-matter has no need of them. Quoting is
+ * strict, as in any YAML parser: a quote inside a quoted scalar is escaped.
  */
 export type YamlValue =
 	| string
@@ -12,30 +18,10 @@ export type YamlValue =
 	| readonly YamlValue[]
 	| { readonly [key: string]: YamlValue };
 
-/** A syntax error, with its 1-based line in the front-matter. */
-export class YamlError extends Error {
-	constructor(
-		readonly line: number,
-		message: string,
-	) {
-		super(message);
-		this.name = 'YamlError';
-	}
-}
-
 function scalar(text: string, line: number): YamlValue {
 	const value = text.trim();
 	if (value.startsWith('"') || value.startsWith("'")) {
-		const quote = value[0] as string;
-		if (value.length < 2 || !value.endsWith(quote)) {
-			throw new YamlError(line, `unterminated quoted string: ${value}`);
-		}
-		const inner = value.slice(1, -1);
-		return quote === '"'
-			? inner.replace(/\\(["\\nt])/g, (_, c: string) =>
-					c === 'n' ? '\n' : c === 't' ? '\t' : c,
-				)
-			: inner.replace(/''/g, "'");
+		return unquote(value, line);
 	}
 	if (value === 'true') return true;
 	if (value === 'false') return false;
@@ -49,11 +35,16 @@ function splitFlow(text: string): string[] {
 	let current = '';
 	let quote = '';
 	let depth = 0;
-	for (const char of text) {
-		if (quote) {
-			if (char === quote) quote = '';
-		} else if (char === '"' || char === "'") quote = char;
-		else if (char === '[' || char === '{') depth++;
+	for (let i = 0; i < text.length; i++) {
+		const char = text[i] as string;
+		const step = quoteStep(text, i, quote);
+		if (step.width > 1 || quote || step.quote) {
+			current += text.slice(i, i + step.width);
+			quote = step.quote;
+			i += step.width - 1;
+			continue;
+		}
+		if (char === '[' || char === '{') depth++;
 		else if (char === ']' || char === '}') depth--;
 		else if (char === ',' && depth === 0) {
 			parts.push(current);
@@ -97,11 +88,14 @@ function keyValue(text: string, line: number): [string, string] {
 function stripComment(text: string): string {
 	let quote = '';
 	for (let i = 0; i < text.length; i++) {
-		const char = text[i] as string;
-		if (quote) {
-			if (char === quote) quote = '';
-		} else if (char === '"' || char === "'") quote = char;
-		else if (char === '#' && (i === 0 || /\s/.test(text[i - 1] as string))) {
+		const step = quoteStep(text, i, quote);
+		if (step.width > 1 || quote || step.quote) {
+			quote = step.quote;
+			i += step.width - 1;
+		} else if (
+			text[i] === '#' &&
+			(i === 0 || /\s/.test(text[i - 1] as string))
+		) {
 			return text.slice(0, i);
 		}
 	}
