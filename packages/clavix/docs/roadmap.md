@@ -26,6 +26,8 @@ Nothing scheduled yet.
 
 ### Unreleased
 
+- **An API on Clavix in a few lines.** `clavixResource({ viewerOf })` gives the verifier, the DPoP replay store, a `viewer` middleware (401, 403 and 503 told apart) and a stream viewer, and `clavixEnv()` from `@softistx/alxia-clavix/env` reads the `CLAVIX_*` variables eagerly, refusing each wrong one by name. The app writes only `viewerOf`.
+
 - **DPoP proofs checked.** `clavix({ dpop })` accepts the `DPoP` scheme and verifies each proof
   (`typ`, ES256 or EdDSA, `htm`, `htu` from the public origin, fresh `iat`, single-use `jti`, `ath`,
   key thumbprint equal to `cnf.jkt`), with an optional `DPoP-Nonce` and `WWW-Authenticate: DPoP`

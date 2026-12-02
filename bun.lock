@@ -70,12 +70,17 @@
         "@softistx/alxia": "workspace:^",
         "@softistx/alxia-jwt": "workspace:^",
         "@types/bun": "^1.4.5",
+        "zod": "^4.2.0",
       },
       "peerDependencies": {
         "@softistx/alxia": "workspace:^",
         "@softistx/alxia-jwt": "workspace:^",
         "typescript": "^6.0.3 || ^7.0.0",
+        "zod": "^4.2.0",
       },
+      "optionalPeers": [
+        "zod",
+      ],
     },
     "packages/compress": {
       "name": "@softistx/alxia-compress",

@@ -21,6 +21,7 @@ startup (`verify` never throws), or the body of a 401 or 403.
 - [`TypeError: clavix: dpop.clockSkewSec must be a finite number, 0 or more`](#typeerror-clavix-dpopclockskewsec-must-be-a-finite-number-0-or-more)
 - [`TypeError: clavix: the dpop nonce secret needs 16 characters`](#typeerror-clavix-the-dpop-nonce-secret-needs-16-characters)
 - [`TypeError: clavix: the dpop nonce ttlMs must be a finite number above 0`](#typeerror-clavix-the-dpop-nonce-ttlms-must-be-a-finite-number-above-0)
+- [`Invalid CLAVIX_* environment`](#invalid-clavix_-environment)
 - [`TypeError: requireScope: give scopes, each a non-empty token without spaces or quotes`](#typeerror-requirescope-give-scopes-each-a-non-empty-token-without-spaces-or-quotes)
 
 **Responses**
@@ -38,6 +39,8 @@ startup (`verify` never throws), or the body of a 401 or 403.
 - [`401 … "reason": "dpop_proof_*"`](#401-reason-dpop_proof_)
 - [`401 … "reason": "dpop_nonce"`](#401-reason-dpop_nonce)
 - [`500` on a request with a DPoP proof](#500-on-a-request-with-a-dpop-proof)
+- [`503 { "error": "unavailable", "reason": "unavailable" }` from `clavixResource`](#503-unavailable-from-clavixresourceviewer)
+- [`401 … "reason": "inactive"` from `clavixResource`](#401-inactive-from-clavixresourceviewer)
 - [`403 { "error": "forbidden", "reason": "insufficient_scope" }`](#403-insufficient_scope)
 
 **Traps**
@@ -148,6 +151,21 @@ Give `dpop.replay`: `redisDpopReplayStore(connection.client, { name: 'dpop' })` 
 
 `hmacDpopNonce({ ttlMs })` takes a finite number of milliseconds above 0 (default 300000, 5 minutes).
 
+### `Invalid CLAVIX_* environment`
+
+`clavixEnv()` (from `@softistx/alxia-clavix/env`) throws a `ClavixEnvError` at start-up, one line per
+refused variable, never a value or a path:
+
+| Line | Fix |
+| --- | --- |
+| `CLAVIX_ISSUER: …` | an `https` URL |
+| `CLAVIX_API_ORIGIN: …` | scheme and host only, no path or trailing slash; `https` in production |
+| `CLAVIX_ISSUER`, `CLAVIX_AUDIENCE` or `CLAVIX_API_ORIGIN`: `required` | set it: the API verifies Clavix tokens (`resource: true`) |
+| `CLAVIX_*_SECRET_FILE points at a directory, not a file` | the variable holds the path of the secret file; mount the file, not its folder |
+| `… points at an empty file` | the secret file has no content: write the secret to it |
+| `… points at a file that does not exist or cannot be reached` or `cannot be read` | check the path and the file's owner and mode |
+| `… unset while … is set` | the client id and its secret file go together, as do the machine client's |
+
 ### `TypeError: requireScope: give scopes, each a non-empty token without spaces or quotes`
 
 `requireScope()` got no scope, or one with a space, a quote or a backslash. One argument per scope:
@@ -252,6 +270,21 @@ Every DPoP request fails with a 500 until it answers, on purpose: a proof is nev
 Check the Redis connection (`/ready`, the `connectRedis` handle); `Bearer` tokens without `cnf.jkt`
 are not affected. `memoryDpopReplayStore` throws `memoryDpopReplayStore: full (use a shared store)`
 past `maxEntries` live proofs: use a shared store.
+
+### 503 `unavailable` from `clavixResource().viewer`
+
+```json
+{ "error": "unavailable", "reason": "unavailable" }
+```
+
+The replay store (Redis) or the app's `viewerOf` threw, so the request was not judged. It is an
+outage, not a refusal: check the store, and the `onError` log. With the bare `bearer()` guard the same
+failure is a 500; `clavixResource` answers a 503. A 503 `keys_unavailable` is the issuer's keys.
+
+### 401 `inactive` from `clavixResource().viewer`
+
+`viewerOf` returned `null`: the token is valid but the app's account is disabled or erased. There is
+no `WWW-Authenticate`, since a new token would not help.
 
 ### 403 `insufficient_scope`
 

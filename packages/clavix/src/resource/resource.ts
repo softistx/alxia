@@ -1,0 +1,64 @@
+import { clavix } from '../clavix';
+import { principalSchema } from '../principal';
+import type { ClavixResource, ClavixResourceOptions } from './types';
+import { viewerMiddleware } from './viewer';
+
+const credentials = /^(?:Bearer|DPoP)\s+(\S+)$/i;
+
+/** The tenant of an issuer: the first label of its host. */
+const tenantOf = (issuer: string) =>
+	new URL(issuer).hostname.split('.')[0] ?? '';
+
+/**
+ * Clavix as the identity provider of an API, in a few lines: the verifier
+ * of the tenant's issuer (warmed, DPoP proofs checked with the replay
+ * store), a middleware that gives every route a `viewer`, and the viewer
+ * of a stream. The app writes `viewerOf(principal)`.
+ *
+ * ```ts
+ * const resource = clavixResource({
+ *   issuer: settings.issuer,
+ *   audience: settings.audience,
+ *   origin: settings.origin,
+ *   replay: redisDpopReplayStore(redis.client, { name: 'dpop' }),
+ *   viewerOf: (principal) => viewers.find(principal.subject),
+ * });
+ * alxia().use(resource.viewer).get('/me', ({ viewer, reply }) => reply(200, viewer));
+ * ```
+ */
+export function clavixResource<Viewer>(
+	options: ClavixResourceOptions<Viewer>,
+): ClavixResource<Viewer> {
+	const { issuer, audience, origin, replay } = options;
+	const tenant = options.tenant ?? tenantOf(issuer);
+	const verifier = clavix({
+		issuers: { [issuer]: tenant },
+		audience,
+		warm: [issuer],
+		dpop: {
+			origin,
+			replay,
+			...(options.nonce === undefined ? {} : { nonce: options.nonce }),
+		},
+	});
+	const scope = options.scope ?? '';
+	const guard = verifier.bearer();
+	const schema = principalSchema(verifier.tenantOf)['~standard'];
+	return {
+		viewer: viewerMiddleware(options, guard),
+		ready: verifier.ready,
+		async streamViewer(request) {
+			const token = credentials.exec(
+				request.headers.get('authorization') ?? '',
+			)?.[1];
+			if (token === undefined) return null;
+			const verified = await verifier.verify(token);
+			if (!verified.ok) return null;
+			const checked = await schema.validate(verified.claims);
+			if (checked.issues !== undefined) return null;
+			const principal = checked.value;
+			if (scope && !principal.scopes.includes(scope)) return null;
+			return options.viewerOf(principal);
+		},
+	};
+}

@@ -38,6 +38,33 @@ A request without a valid token is a 401 `{ error: 'unauthorized', reason }` (a 
 scope is a 403 `{ error: 'forbidden', reason: 'insufficient_scope', scope }` with a
 `WWW-Authenticate` challenge.
 
+## An API on Clavix in a few lines
+
+`clavixEnv()` reads the `CLAVIX_*` variables at start-up and refuses each wrong one by name (`zod` is an optional peer, needed by the `/env` subpath only); `clavixResource({ viewerOf })` wires the verifier, the DPoP replay store and a `viewer` middleware, and the app writes only `viewerOf(principal)`.
+
+```ts
+import { alxia } from '@softistx/alxia';
+import { clavixResource } from '@softistx/alxia-clavix';
+import { clavixEnv } from '@softistx/alxia-clavix/env';
+import { redisDpopReplayStore } from '@softistx/alxia-redis';
+
+const settings = clavixEnv({ resource: true }); // throws a ClavixEnvError naming every refused variable
+
+const resource = clavixResource({
+	issuer: settings.issuer,
+	audience: settings.audience,
+	origin: settings.origin,
+	replay: redisDpopReplayStore(redis.client, { name: 'dpop' }),
+	viewerOf: async (principal) => ({ id: principal.subject, tenant: principal.tenant }),
+});
+
+alxia()
+	.use(resource.viewer) // routes read `viewer`: 401 refused, 403 scope, 503 issuer or store down
+	.get('/me', ({ viewer, reply }) => reply(200, { viewer }));
+```
+
+See [Wiring an API to Clavix](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/wiring-an-api.md).
+
 ## Issuers and tenants
 
 An issuer is allowed when it is listed (byte for byte) or is exactly `https://<one label>.<domain>`
@@ -107,8 +134,10 @@ See [Security notes](https://github.com/softistx/alxia/blob/develop/packages/cla
 | `auth.ready()` | `Promise<boolean>`, never throws: `true` once every `warm` issuer's keys are loaded (always `true` with none) |
 | `auth.tenantOf(issuer)` | the tenant of an allowed issuer; `undefined` if refused or listed without a tenant |
 | `requireScope(...scopes)` | a guard after `bearer()`: every scope required, else a 403 `insufficient_scope` |
+| `clavixResource({ issuer, audience, origin, replay, viewerOf, scope?, nonce?, tenant?, carries?, body?, onError? })` | a `ClavixResource<Viewer>`: `viewer` (middleware giving routes `viewer`), `streamViewer(request)` and `ready()` |
+| `clavixEnv({ source?, production?, resource? })`, `clavixEnvShape({ production? })`, `ClavixEnvError` (`@softistx/alxia-clavix/env`) | the `CLAVIX_*` variables parsed eagerly into a `ClavixEnv`, or the zod shape to compose; each refused variable named in `error.issues` |
 | `ClavixPrincipal` | `subject`, `tenant`, `issuer`, `clientId`, `scopes`, `roles`, `claims` |
-| `ClavixOptions`, `ClavixVerifier`, `DpopOptions`, `DpopReplayStore`, `DpopNonce`, `DpopReason`, `ClavixGuard`, `ClavixUnauthorizedBody`, `ClavixUnauthorizedProblem`, `ClavixUnavailableBody`, `ClavixUnavailableProblem`, `RequireScope`, `InsufficientScopeBody`, `InsufficientScopeProblem` | the types |
+| `ClavixOptions`, `ClavixVerifier`, `DpopOptions`, `DpopReplayStore`, `DpopNonce`, `DpopReason`, `ClavixGuard`, `ClavixUnauthorizedBody`, `ClavixUnauthorizedProblem`, `ClavixUnavailableBody`, `ClavixUnavailableProblem`, `RequireScope`, `InsufficientScopeBody`, `InsufficientScopeProblem`, `ClavixResource`, `ClavixResourceOptions`, `ClavixViewerContext`, `ClavixViewerMiddleware`, `ClavixRefusal`, `ViewerOf` (and from `/env`: `ClavixEnv`, `ClavixResourceEnv`, `ClavixEnvOptions`, `ClavixEnvIssue`, `ClavixEnvSource`) | the types |
 
 Why a token is refused (`verify` result, or the 401 `reason`; `keys_unavailable` is answered as a 503): `malformed` (not a JWT, no readable
 `iss`, a required RFC 9068 claim missing or empty, or a `scope`, `roles`, `permissions` or `cnf` of the wrong shape), `issuer` (not allowed; nothing is fetched),
@@ -117,7 +146,7 @@ Why a token is refused (`verify` result, or the 401 `reason`; `keys_unavailable`
 
 ## Documentation
 
-- [Guide](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/README.md): issuers and tenants, the principal and scopes, readiness and warm-up, security notes.
+- [Guide](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/README.md): wiring an API to Clavix, issuers and tenants, the principal and scopes, readiness and warm-up, security notes.
 - [Troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/troubleshooting.md): an error message, and what to do about it.
 - [Roadmap](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/roadmap.md): what is coming, and what is not planned.
 - [Authenticate requests](https://github.com/softistx/alxia/blob/develop/docs/recipes/authentication.md): the recipe for bearer tokens in general.
