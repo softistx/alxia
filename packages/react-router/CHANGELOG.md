@@ -2,6 +2,12 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.90.0
+
+### Minor Changes
+
+- [#1030](https://github.com/softistx/alxia/pull/1030) [`e09a7e9`](https://github.com/softistx/alxia/commit/e09a7e9dcbcb8a4ed45e0c2a0df38714b3b4f077) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `@softistx/alxia-react-router/clavix`: `clavixRoutes()` for a BFF signing in with Clavix, over `/oidc`. It gives the start, callback and sign-out routes (PAR, DPoP, a resource, `offline_access`), provider-only by default with a sign-in landing that stays after a sign-out, a refused sign-in or an expired session, env read at start-up with one `OidcEnvError`, refusal kinds with a support reference and English and French wording, a client that calls the API on its internal origin with the public `htu`, and the `/media` and `/live` relays. Exports `clavixRoutes`, `ClavixRoutesOptions`, `ClavixLanding`, `LandingOptions`, `ClavixNotice`, `ClavixRefusal`, `clavixMessages`, `clavixNoticeText`, `rewritingFetch`, `SessionExpired`, `isExpiredAnswer` and `appendSetCookies`, `ClavixOriginError` (a call outside `api.publicUrl` and `api.internalUrl` is refused before anything is signed), `viewer(request, load)` (the app's viewer query run once per request, an ended session thrown as its redirect), `ClavixRelay`, `ClavixPaths`, `ClavixRoutes`, `ClavixMessages`, `ClavixTone`, `ApiUrls`, `Send`, with the refusal, notice and wording helpers (`clavixRefusalOf`, `clavixNoticeOf`, `clavixToneOf`, `needsReference`, `isSupportReference`, `supportReference`, `CLAVIX_PARAMS`, `CLAVIX_REFUSALS`).
+
 ## 0.89.5
 
 ### Patch Changes
