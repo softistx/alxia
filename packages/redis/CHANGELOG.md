@@ -2,6 +2,12 @@
 
 > Released as `@alxia/redis` up to 0.7.9; `@softistx/alxia-redis` from 0.8.0.
 
+## 0.10.0
+
+### Minor Changes
+
+- [#1032](https://github.com/softistx/alxia/pull/1032) [`d4c93f1`](https://github.com/softistx/alxia/commit/d4c93f1b326f904e0810ef7fcde016ffecef4531) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `redisWebhookDedupeStore` and `redisWebhookStatusOrderStore`, the shared stores of `@softistx/alxia-clavix/webhooks`: delivery de-duplication with an owned lease (claim, complete and release compare the owner's token in Lua) and the last applied `user.disabled` or `user.enabled` instant per user.
+
 ## 0.9.2
 
 ### Patch Changes
