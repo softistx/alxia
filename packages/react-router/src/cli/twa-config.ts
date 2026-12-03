@@ -9,8 +9,8 @@ export class TwaCommandError extends Error {
 export interface TwaConfig {
 	readonly packageId: string;
 	readonly host: string;
-	/** The web app manifest, as JSON (`webAppManifest()`'s output saved to a file). */
-	readonly manifest: string;
+	/** A web app manifest JSON file; the site's own (`https://<host>/manifest.webmanifest`) when left out. */
+	readonly manifest?: string;
 	readonly appVersionName: string;
 	readonly appVersionCode: number;
 	/** Where the Android project and its outputs go: `android` by default. */
@@ -22,8 +22,12 @@ export interface TwaConfig {
 		readonly storePasswordFile: string;
 		readonly keyPasswordFile: string;
 	};
-	/** The `keytool` program: the one on the PATH by default. */
-	readonly keytool: string;
+	/** Show Android notifications from the site (`false` by default). */
+	readonly enableNotifications?: boolean;
+	/** The dark theme colour, `#rrggbb`: Bubblewrap's default when left out. */
+	readonly themeColorDark?: string;
+	/** The `keytool` program: the JDK Bubblewrap downloaded, else the one on the PATH. A leading `~` is expanded. */
+	readonly keytool?: string;
 }
 
 export const DEFAULT_CONFIG_FILE = 'twa.config.json';
@@ -46,6 +50,15 @@ export function parseTwaConfig(raw: unknown, file: string): TwaConfig {
 			`${file}: "appVersionCode" must be an integer of at least 1.`,
 		);
 	}
+	const enableNotifications = object['enableNotifications'];
+	if (
+		enableNotifications !== undefined &&
+		typeof enableNotifications !== 'boolean'
+	) {
+		throw new TwaCommandError(
+			`${file}: "enableNotifications" must be true or false.`,
+		);
+	}
 	const keystore = asObject(object['keystore'], 'keystore', file);
 	const where = `${file}: keystore`;
 	const shortcuts = object['shortcuts'] ?? [];
@@ -55,7 +68,7 @@ export function parseTwaConfig(raw: unknown, file: string): TwaConfig {
 	return {
 		packageId: text('packageId'),
 		host: text('host'),
-		manifest: text('manifest'),
+		...(object['manifest'] !== undefined && { manifest: text('manifest') }),
 		appVersionName: text('appVersionName'),
 		appVersionCode: code,
 		directory:
@@ -76,8 +89,21 @@ export function parseTwaConfig(raw: unknown, file: string): TwaConfig {
 			storePasswordFile: text('storePasswordFile', keystore, where),
 			keyPasswordFile: text('keyPasswordFile', keystore, where),
 		},
-		keytool: object['keytool'] === undefined ? 'keytool' : text('keytool'),
+		...(enableNotifications !== undefined && { enableNotifications }),
+		...(object['themeColorDark'] !== undefined && {
+			themeColorDark: hex(text('themeColorDark'), file),
+		}),
+		...(object['keytool'] !== undefined && { keytool: text('keytool') }),
 	};
+}
+
+function hex(value: string, file: string): string {
+	if (!/^#[0-9A-Fa-f]{6}$/.test(value)) {
+		throw new TwaCommandError(
+			`${file}: "themeColorDark" must be a hex colour such as #121212.`,
+		);
+	}
+	return value;
 }
 
 function asObject(

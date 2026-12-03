@@ -63,7 +63,8 @@ function fakeRunner(
 ) {
 	const calls: Call[] = [];
 	const runner: Runner = async (argv, options) => {
-		calls.push({ argv, options });
+		// The `keytool -help` start check is not one of the steps under test.
+		if (argv[1] !== '-help') calls.push({ argv, options });
 		const result = answer(argv);
 		return { code: result.code, stdout: result.stdout ?? '' };
 	};
@@ -96,7 +97,7 @@ describe('twaBuild', () => {
 
 	test('writes the manifest, runs update then build then keytool, and returns the fingerprint', async () => {
 		const { runner, calls } = fakeRunner();
-		const result = await twaBuild(root, {}, runner, say);
+		const result = await twaBuild(root, { home: root }, runner, say);
 
 		const written = JSON.parse(
 			await readFile(join(root, 'android/twa-manifest.json'), 'utf8'),
@@ -143,7 +144,7 @@ describe('twaBuild', () => {
 
 	test('hands the passwords over in the environment of build only, never in argv or output', async () => {
 		const { runner, calls } = fakeRunner();
-		await twaBuild(root, {}, runner, say);
+		await twaBuild(root, { home: root }, runner, say);
 
 		expect(calls[1]?.options.env).toEqual({
 			BUBBLEWRAP_KEYSTORE_PASSWORD: STORE_PASSWORD,
@@ -162,18 +163,23 @@ describe('twaBuild', () => {
 	});
 
 	test('appends the ignore entries once, the secret files included', async () => {
-		await twaBuild(root, {}, fakeRunner().runner, say);
+		await twaBuild(root, { home: root }, fakeRunner().runner, say);
 		const first = await readFile(join(root, '.gitignore'), 'utf8');
 		expect(first).toContain('android/build/');
 		expect(first).toContain('android/*.aab');
 		expect(first).toContain('.secrets/upload.keystore');
 		expect(first).toContain('.secrets/store.pass');
-		await twaBuild(root, {}, fakeRunner().runner, say);
+		await twaBuild(root, { home: root }, fakeRunner().runner, say);
 		expect(await readFile(join(root, '.gitignore'), 'utf8')).toBe(first);
 	});
 
 	test('leaves .gitignore alone with gitignore: false', async () => {
-		await twaBuild(root, { gitignore: false }, fakeRunner().runner, say);
+		await twaBuild(
+			root,
+			{ gitignore: false, home: root },
+			fakeRunner().runner,
+			say,
+		);
 		expect(await Bun.file(join(root, '.gitignore')).exists()).toBe(false);
 	});
 
@@ -186,7 +192,7 @@ describe('twaBuild', () => {
 		async (label, file) => {
 			await chmod(join(root, file), 0o644);
 			const { runner, calls } = fakeRunner();
-			const failure = twaBuild(root, {}, runner, say);
+			const failure = twaBuild(root, { home: root }, runner, say);
 			await expect(failure).rejects.toThrow(TwaCommandError);
 			await expect(failure).rejects.toThrow(
 				`${label[0]?.toUpperCase()}${label.slice(1)} ${join(root, file)} has mode 0644: it must be owner only (e.g. 0600 or 0400)`,
@@ -201,43 +207,44 @@ describe('twaBuild', () => {
 	test('accepts a read-only owner file (0400)', async () => {
 		await chmod(join(root, '.secrets/key.pass'), 0o400);
 		const { runner, calls } = fakeRunner();
-		await twaBuild(root, {}, runner, say);
+		await twaBuild(root, { home: root }, runner, say);
 		expect(calls.length).toBe(3);
 	});
 
 	test('refuses a file open to the group, even when the owner can read it', async () => {
 		await chmod(join(root, '.secrets/store.pass'), 0o640);
-		await expect(twaBuild(root, {}, fakeRunner().runner, say)).rejects.toThrow(
-			'has mode 0640',
-		);
+		await expect(
+			twaBuild(root, { home: root }, fakeRunner().runner, say),
+		).rejects.toThrow('has mode 0640');
 	});
 
 	test('refuses a missing or empty secret file', async () => {
 		await rm(join(root, '.secrets/key.pass'));
-		await expect(twaBuild(root, {}, fakeRunner().runner, say)).rejects.toThrow(
-			'does not exist',
-		);
+		await expect(
+			twaBuild(root, { home: root }, fakeRunner().runner, say),
+		).rejects.toThrow('does not exist');
 		await secret('.secrets/key.pass', '\n');
-		await expect(twaBuild(root, {}, fakeRunner().runner, say)).rejects.toThrow(
-			'key.pass is empty',
-		);
+		await expect(
+			twaBuild(root, { home: root }, fakeRunner().runner, say),
+		).rejects.toThrow('key.pass is empty');
 	});
 
 	test('reports a failed Bubblewrap step with its exit code', async () => {
 		const { runner, calls } = fakeRunner((argv) =>
 			argv[2] === 'build' ? { code: 2 } : { code: 0 },
 		);
-		await expect(twaBuild(root, {}, runner, say)).rejects.toThrow(
+		await expect(twaBuild(root, { home: root }, runner, say)).rejects.toThrow(
 			'Bubblewrap build failed (exit 2)',
 		);
 		expect(calls).toHaveLength(2);
 	});
 
 	test('reports a program that cannot start', async () => {
-		const runner: Runner = async () => {
-			throw new Error('spawn ENOENT');
+		const runner: Runner = async (argv) => {
+			if (argv[0] === 'bunx') throw new Error('spawn ENOENT');
+			return { code: 0, stdout: KEYTOOL_OUTPUT };
 		};
-		await expect(twaBuild(root, {}, runner, say)).rejects.toThrow(
+		await expect(twaBuild(root, { home: root }, runner, say)).rejects.toThrow(
 			'Could not start bunx',
 		);
 	});
@@ -266,7 +273,7 @@ describe('twaBuild', () => {
 	});
 
 	test('refuses a bad config, a missing manifest and a manifest the generator refuses', async () => {
-		const run = () => twaBuild(root, {}, fakeRunner().runner, say);
+		const run = () => twaBuild(root, { home: root }, fakeRunner().runner, say);
 		await rm(join(root, 'twa.config.json'));
 		await expect(run()).rejects.toThrow('The config file');
 		await writeFile(join(root, 'twa.config.json'), '{');
@@ -309,7 +316,12 @@ describe('twaBuild', () => {
 				],
 			}),
 		);
-		await twaBuild(root, { config: 'other.json' }, fakeRunner().runner, say);
+		await twaBuild(
+			root,
+			{ config: 'other.json', home: root },
+			fakeRunner().runner,
+			say,
+		);
 		const written = JSON.parse(
 			await readFile(join(root, 'mobile/android/twa-manifest.json'), 'utf8'),
 		);
