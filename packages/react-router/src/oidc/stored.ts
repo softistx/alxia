@@ -8,6 +8,8 @@ export interface Flow {
 	readonly next: string;
 	readonly exp: number;
 	/** The `acr_values` this sign-in asked for (a step-up): the id token's `acr` must be one of them. */
+	/** The `sub` of the session live when a step-up started: the callback refuses another subject. */
+	readonly sub?: string | undefined;
 	readonly acr?: readonly string[] | undefined;
 	readonly dpop?: DpopKey | undefined;
 }
@@ -39,6 +41,8 @@ export const isFlow = (value: unknown): value is Flow =>
 		(key) => typeof (value as Record<string, unknown>)[key] === 'string',
 	) &&
 	typeof (value as Record<string, unknown>)['exp'] === 'number' &&
+	(typeof (value as Record<string, unknown>)['sub'] === 'string' ||
+		(value as Record<string, unknown>)['sub'] === undefined) &&
 	(acrOf(value) === undefined ||
 		(Array.isArray(acrOf(value)) &&
 			(acrOf(value) as unknown[]).every((v) => typeof v === 'string'))) &&

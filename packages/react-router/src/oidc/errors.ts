@@ -11,6 +11,7 @@ export type OidcErrorCode =
 	| 'invalid-id-token'
 	| 'nonce-mismatch'
 	| 'acr-mismatch'
+	| 'subject-mismatch'
 	| 'refresh-failed'
 	| 'par-failed'
 	| 'revoke-failed'
@@ -23,6 +24,11 @@ export type OidcErrorCode =
  */
 export class OidcError extends Error {
 	override readonly name = 'OidcError';
+	/**
+	 * Where a refused step-up goes back to: the `next` of a sign-in that asked for `acr_values`,
+	 * so the visitor who is still signed in lands where they were. Unset for any other sign-in.
+	 */
+	next: string | undefined;
 	constructor(
 		readonly code: OidcErrorCode,
 		message: string,

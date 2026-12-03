@@ -2,6 +2,7 @@ import type { OidcClient, OidcEnvSource, OidcError, OidcUser } from '../oidc';
 import type { ApiUrls, Send } from './api-url';
 import type { ClavixLanding, LandingOptions } from './landing';
 import type { ClavixRelay } from './relay';
+import type { ClavixStepUpUrlOptions } from './step-up';
 
 /** The route paths; each has a default. */
 export interface ClavixPaths {
@@ -17,9 +18,10 @@ export interface ClavixPaths {
 export interface ClavixStepUp {
 	/**
 	 * The authentication levels (`acr_values`) the start route may request, in the issuer's
-	 * words. Clavix issues `urn:clavix:acr:mfa` and the bare `phr`, and a user-verified
-	 * passkey (`phr`) ranks above a second factor (`mfa`): list both, or passkey users are refused.
-	 * The callback accepts an id token whose `acr` is any one of them.
+	 * words. Clavix issues `urn:clavix:acr:mfa` and the bare `phr`, and answers with the
+	 * weakest requested value the session meets: `['urn:clavix:acr:mfa']` alone accepts
+	 * passkey users too (the `acr` comes back as `mfa`), `['phr']` alone requires a passkey,
+	 * and listing both is harmless. The callback accepts an id token whose `acr` is any one of them.
 	 */
 	readonly acrValues: readonly string[];
 	/** Always send `prompt=login` on a step-up, so the issuer asks again even with a live session. */
@@ -117,7 +119,7 @@ export interface ClavixRoutes {
 	/** The start URL of a step-up for `next` (see {@link clavixStepUpUrl}), on this app's start path. */
 	stepUpUrl(
 		next?: string | null,
-		options?: { readonly prompt?: boolean },
+		options?: Omit<ClavixStepUpUrlOptions, 'start'>,
 	): string;
 	/** The relays' side: `/media` and `/live` through DPoP. */
 	readonly relay: ClavixRelay;

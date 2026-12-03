@@ -1,5 +1,6 @@
 import { redirect } from 'react-router';
 import { callbackRoute, type OidcError, signOutRoute } from '../oidc';
+import { safeNext } from '../session/model/safe-next';
 import { serializeCookie } from '../session/serialize';
 import type { ClavixCore } from './core';
 import { CLAVIX_PARAMS } from './notice';
@@ -20,6 +21,8 @@ const refusal =
 		// Logged for every refusal; shown only when the visitor cannot fix it alone.
 		const query = new URLSearchParams({ [CLAVIX_PARAMS.error]: kind });
 		if (needsReference(kind)) query.set(CLAVIX_PARAMS.reference, reference);
+		// A refused step-up keeps its `next`, so the page can show the notice to a live session.
+		if (error.next !== undefined) query.set('next', safeNext(error.next));
 		return redirect(`${c.paths.signIn}?${query}`, { headers: error.headers });
 	};
 

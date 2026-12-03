@@ -1,7 +1,10 @@
 import { describe, expect, test } from 'bun:test';
-import { get, setup } from '../../test/clavix/setup';
+import { get, setup, signIn } from '../../test/clavix/setup';
 import { cookiesOf } from '../../test/oidc/fake-issuer';
 import { clavixStepUpUrl } from './step-up';
+
+const SIGNED_IN = async (s: ReturnType<typeof setup>) =>
+	(await signIn(s)).cookie;
 
 const STEP_UP = { acrValues: ['urn:clavix:acr:mfa', 'phr'] };
 
@@ -122,4 +125,118 @@ test('safeNext is exported from the clavix subpath', async () => {
 	const { safeNext } = await import('./index');
 	expect(safeNext('/a?b=1')).toBe('/a?b=1');
 	expect(safeNext('//evil.test')).toBe('/');
+});
+
+describe('a step-up started while signed in', () => {
+	const live = async () => {
+		const s = setup({}, { stepUp: STEP_UP });
+		const session = await SIGNED_IN(s);
+		return { s, session };
+	};
+	const stepUp = async (s: ReturnType<typeof setup>, session: string) => {
+		const response = await s.clavix.routes.start.loader({
+			request: get('/auth/clavix?step-up=1&next=/billing', {
+				headers: { cookie: session },
+			}),
+		});
+		const pushed = s.issuer.state.pushed.at(-1) as URLSearchParams;
+		s.issuer.state.nonce = pushed.get('nonce') as string;
+		return { pushed, challenge: cookiesOf(response) };
+	};
+
+	test('a refused acr keeps the session and the landing shows the notice', async () => {
+		const { s, session } = await live();
+		s.issuer.state.claims = { acr: 'urn:clavix:acr:pwd' };
+		const { pushed, challenge } = await stepUp(s, session);
+		const done = await s.clavix.routes.callback.loader({
+			request: get(
+				`/auth/clavix/callback?code=abc&state=${pushed.get('state')}`,
+				{
+					headers: { cookie: `${session}; ${challenge}` },
+				},
+			),
+		});
+		const location = new URL(
+			done.headers.get('location') as string,
+			'http://x',
+		);
+		expect(location.pathname).toBe('/sign-in');
+		expect(location.searchParams.get('next')).toBe('/billing');
+		expect(location.searchParams.get('clavix-error')).toBe('generic');
+		expect(location.searchParams.get('ref')).toMatch(/\S/);
+		// The session cookie is neither replaced nor cleared.
+		expect(done.headers.getSetCookie().join(';')).not.toContain(
+			'__Host-clavix=',
+		);
+		const landing = await s.clavix.landing(
+			get(`/sign-in${location.search}`, { headers: { cookie: session } }),
+		);
+		expect(landing.notice?.kind).toBe('generic');
+		expect(landing.next).toBe('/billing');
+	});
+
+	test('access_denied during a step-up is shown too', async () => {
+		const { s, session } = await live();
+		const { pushed, challenge } = await stepUp(s, session);
+		const done = await s.clavix.routes.callback.loader({
+			request: get(
+				`/auth/clavix/callback?error=access_denied&state=${pushed.get('state')}`,
+				{
+					headers: { cookie: `${session}; ${challenge}` },
+				},
+			),
+		});
+		const location = new URL(
+			done.headers.get('location') as string,
+			'http://x',
+		);
+		expect(location.searchParams.get('clavix-error')).toBe('cancelled');
+		expect(location.searchParams.get('next')).toBe('/billing');
+		const landing = await s.clavix.landing(
+			get(`/sign-in${location.search}`, { headers: { cookie: session } }),
+		);
+		expect(landing.notice?.kind).toBe('cancelled');
+	});
+
+	test('another subject is refused and the live session stays', async () => {
+		const { s, session } = await live();
+		s.issuer.state.claims = { acr: 'phr', sub: 'someone-else' };
+		const { pushed, challenge } = await stepUp(s, session);
+		const done = await s.clavix.routes.callback.loader({
+			request: get(
+				`/auth/clavix/callback?code=abc&state=${pushed.get('state')}`,
+				{
+					headers: { cookie: `${session}; ${challenge}` },
+				},
+			),
+		});
+		expect(done.headers.get('location')).toStartWith('/sign-in?');
+		expect(done.headers.getSetCookie().join(';')).not.toContain(
+			'__Host-clavix=',
+		);
+		expect(
+			await s.clavix.hasSession(get('/', { headers: { cookie: session } })),
+		).toBe(true);
+	});
+
+	test('the same subject at the asked level completes', async () => {
+		const { s, session } = await live();
+		s.issuer.state.claims = { acr: 'phr' };
+		const { pushed, challenge } = await stepUp(s, session);
+		const done = await s.clavix.routes.callback.loader({
+			request: get(
+				`/auth/clavix/callback?code=abc&state=${pushed.get('state')}`,
+				{
+					headers: { cookie: `${session}; ${challenge}` },
+				},
+			),
+		});
+		expect(done.headers.get('location')).toBe('/billing');
+	});
+});
+
+test('prompt only takes a known value', () => {
+	// @ts-expect-error not an OpenID Connect prompt value
+	const bad: import('../oidc').OidcSignInOptions = { prompt: 'always' };
+	expect(bad).toBeDefined();
 });

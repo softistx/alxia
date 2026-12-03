@@ -86,7 +86,7 @@ export interface OidcSignInOptions {
 	 */
 	readonly acrValues?: readonly string[] | undefined;
 	/** The `prompt` parameter, e.g. `'login'` to ask the user to authenticate again. */
-	readonly prompt?: string | undefined;
+	readonly prompt?: 'login' | 'consent' | 'select_account' | 'none' | undefined;
 }
 
 /** The signed-in user a loader reads. */

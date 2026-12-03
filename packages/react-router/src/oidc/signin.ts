@@ -4,6 +4,7 @@ import { dpopThumbprint, generateDpopKey } from './dpop';
 import { OidcError } from './errors';
 import { pushRequest } from './flow';
 import { randomToken, s256 } from './seal';
+import { oidcUser } from './session';
 import type { Flow } from './stored';
 import type { OidcSignInOptions } from './types';
 
@@ -23,7 +24,10 @@ export async function signIn(
 		verifier: randomToken(48),
 		next: safeNext(url.searchParams.get('next')),
 		exp: now() + CHALLENGE_SECONDS * 1000,
-		...(acr.length > 0 && { acr }),
+		...(acr.length > 0 && {
+			acr,
+			sub: (await oidcUser(ctx, request))?.claims.sub,
+		}),
 		dpop: ctx.dpopAlg ? await generateDpopKey(ctx.dpopAlg) : undefined,
 	};
 	const authRequest: Record<string, string> = {

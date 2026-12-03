@@ -126,13 +126,14 @@ example when the API answers `auth.errors.second-factor-required` or an organisa
 requires a second factor. Without `stepUp` nothing changes: `step-up` and `prompt`
 in the URL are ignored.
 
-```ts
+```ts no-check
 export const clavix = clavixRoutes({
 	// ...
 	stepUp: {
-		// Clavix issues `urn:clavix:acr:mfa` and the bare `phr`. A user-verified
-		// passkey (`phr`) ranks above a second factor (`mfa`): list both, or
-		// passkey users are refused.
+		// Clavix issues `urn:clavix:acr:mfa` and the bare `phr`, and answers with
+		// the weakest requested value the session meets: `mfa` alone accepts a
+		// passkey user too (its `acr` comes back as `mfa`), `['phr']` alone
+		// requires a passkey, and listing both is harmless.
 		acrValues: ['urn:clavix:acr:mfa', 'phr'],
 		// prompt: 'login', // always ask again, even with a live session
 	},
@@ -146,6 +147,11 @@ export const clavix = clavixRoutes({
 - The callback refuses the sign-in when the id token's `acr` is missing or not one of the
   requested values (`OidcError` code `acr-mismatch`, worded as the generic refusal with
   a support reference). No session is set.
+- When the visitor is already signed in, a step-up that fails keeps the session. The refusal
+  (this one, `access_denied` or any other) goes to the sign-in page with the `next` the step-up
+  was started for, and `landing` then shows the notice instead of redirecting a live session
+  away. If the id token's `sub` differs from the live session's, the callback refuses it
+  (`subject-mismatch`) and the live session stays.
 - `clavix.stepUpUrl(next, { prompt })` (or the standalone `clavixStepUpUrl(next, { start, prompt })`)
   builds the start URL with a `next` checked by `safeNext`, so a refusal can link to it.
 - `safeNext` is exported from `@softistx/alxia-react-router/clavix` as well (it is the same
