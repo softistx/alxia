@@ -88,6 +88,19 @@ describe('ClavixNoticeAlert', () => {
 		expect(out.querySelector('button')).not.toBeNull();
 	});
 
+	test('the reference copy button is named from the messages, in English and French', () => {
+		for (const lang of ['en', 'fr'] as const) {
+			const out = alert({ kind: 'provider', reference: 'AB12-CD34' }, null, {
+				messages: clavixMessages[lang],
+			});
+			const button = out.querySelector('button');
+			expect(button?.getAttribute('aria-label')).toBe(
+				clavixMessages[lang].copyReference,
+			);
+		}
+		expect(clavixMessages.fr.copyReference).toBe('Copier la référence');
+	});
+
 	test('speaks French', () => {
 		const out = alert({ kind: 'signed-out' }, 'https://c.test/out', {
 			messages: clavixMessages.fr,
@@ -189,6 +202,34 @@ describe('ManagedIdentityCard', () => {
 			expect(card({ issuer }).querySelector('a')).toBeNull();
 		},
 	);
+
+	test('href replaces the issuer account page', () => {
+		const link = card({
+			href: 'https://clavix.example.com/security',
+		}).querySelector('a');
+		expect(link?.getAttribute('href')).toBe(
+			'https://clavix.example.com/security',
+		);
+	});
+
+	test('href works without an issuer', () => {
+		const out = card({ issuer: null, href: 'http://localhost:3000/me' });
+		expect(out.querySelector('a')?.getAttribute('href')).toBe(
+			'http://localhost:3000/me',
+		);
+	});
+
+	test.each([
+		'javascript:alert(1)',
+		'data:text/html,x',
+		'//evil.test/x',
+		'/account',
+		'nope',
+		'',
+		null,
+	])('no action for the href %p, whatever the issuer', (href) => {
+		expect(card({ href }).querySelector('a')).toBeNull();
+	});
 
 	test('missing name and email show the empty word', () => {
 		const out = card({ name: null, email: undefined });

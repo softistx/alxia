@@ -12,6 +12,8 @@ export interface ClavixMessages {
 	readonly generic: string;
 	/** Before a support reference: `{reference}` is replaced. */
 	readonly reference: string;
+	/** The accessible name and tooltip of the support reference's copy button. */
+	readonly copyReference: string;
 	/** The link that also ends the visitor's session at the identity provider. */
 	readonly signOutOfProvider: string;
 	/** The sign-in button. */
@@ -31,6 +33,7 @@ export const clavixMessages = {
 		provider: 'The sign-in service refused the request.',
 		generic: 'The sign-in could not be completed.',
 		reference: 'Reference to quote to the support: {reference}',
+		copyReference: 'Copy reference',
 		signOutOfProvider: 'Also sign out of Clavix',
 		continue: 'Continue with Clavix',
 	},
@@ -47,6 +50,7 @@ export const clavixMessages = {
 		provider: 'Le service de connexion a refusé la demande.',
 		generic: 'La connexion n’a pas pu aboutir.',
 		reference: 'Référence à communiquer au support : {reference}',
+		copyReference: 'Copier la référence',
 		signOutOfProvider: 'Me déconnecter aussi de Clavix',
 		continue: 'Continuer avec Clavix',
 	},

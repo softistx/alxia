@@ -38,6 +38,19 @@ export const clavixAccountMessages = {
 	},
 } as const satisfies Record<'en' | 'fr', ClavixAccountMessages>;
 
+/** `value` parsed as an absolute `http:` or `https:` URL with a host, else `null`. */
+function parseHttpUrl(value: string): URL | null {
+	let url: URL;
+	try {
+		url = new URL(value);
+	} catch {
+		return null;
+	}
+	if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+	if (!url.host) return null;
+	return url;
+}
+
 /**
  * The hosted account page of an issuer: `<issuer>/account`, or `null` for a
  * missing or invalid issuer and for anything but `http:` and `https:` (no
@@ -48,13 +61,17 @@ export function clavixAccountUrl(
 	issuer: string | null | undefined,
 ): string | null {
 	if (!issuer) return null;
-	let url: URL;
-	try {
-		url = new URL(issuer);
-	} catch {
-		return null;
-	}
-	if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
-	if (!url.host) return null;
+	const url = parseHttpUrl(issuer);
+	if (!url) return null;
 	return `${url.origin}${url.pathname.replace(/\/+$/, '')}/account`;
+}
+
+/**
+ * `value` normalized (`URL.href`) when it is an absolute `http:` or `https:`
+ * address with a host, else `null` (no `javascript:`, `data:`, relative or
+ * protocol-relative path). Internal: the managed-identity card's `href` check.
+ */
+export function httpUrlOf(value: string | null | undefined): string | null {
+	if (!value) return null;
+	return parseHttpUrl(value)?.href ?? null;
 }

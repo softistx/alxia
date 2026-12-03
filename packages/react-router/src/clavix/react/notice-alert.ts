@@ -19,7 +19,9 @@ export interface ClavixNoticeAlertProps {
 
 /**
  * The reference of a notice for material's `noticeReference` (`AuthCard`,
- * `AccountFrame`), or `undefined` when the notice has none.
+ * `AccountFrame`), or `undefined` when the notice has none. Use it when the
+ * page is an `AuthCard`, which draws the reference itself; `ClavixNoticeAlert`
+ * draws it already, so never pass both for one notice.
  */
 export function clavixNoticeReferenceOf(
 	notice: ClavixNotice | null,
@@ -29,13 +31,21 @@ export function clavixNoticeReferenceOf(
 		: undefined;
 }
 
-function referenceLine(template: string, reference: string): ReactNode {
+function referenceLine(
+	template: string,
+	reference: string,
+	copyLabel: string,
+): ReactNode {
 	const [before, after] = splitReference(template);
 	return createElement(
 		'span',
 		null,
 		before,
-		createElement(CopyValue, { value: reference, size: 'inherit' }),
+		createElement(CopyValue, {
+			value: reference,
+			size: 'inherit',
+			label: copyLabel,
+		}),
 		after,
 	);
 }
@@ -72,7 +82,13 @@ export function ClavixNoticeAlert({
 			...(className ? { className } : {}),
 			...(signOut ? { actions: signOut } : {}),
 			...(ref
-				? { description: referenceLine(messages.reference, ref.value) }
+				? {
+						description: referenceLine(
+							messages.reference,
+							ref.value,
+							messages.copyReference,
+						),
+					}
 				: {}),
 		},
 		createElement(Fragment, null, messages[notice.kind]),
