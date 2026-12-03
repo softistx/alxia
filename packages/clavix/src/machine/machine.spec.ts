@@ -143,6 +143,15 @@ describe('the token', () => {
 		const form = new URLSearchParams(request?.body);
 		expect(form.get('grant_type')).toBe('client_credentials');
 		expect(form.get('resource')).toBe(AUDIENCE);
+		expect(form.get('scope')).toBe('clavix:users clavix:users.read');
+	});
+
+	test('the scope option replaces the default', async () => {
+		const state = fake();
+		await clientOf(state, { scope: 'clavix:users' })
+			.machine()
+			.catch(() => undefined);
+		const form = new URLSearchParams(state.seen[0]?.body);
 		expect(form.get('scope')).toBe('clavix:users');
 	});
 
@@ -386,6 +395,43 @@ describe('the calls', () => {
 			locale: 'not a locale',
 		});
 		expect(resolved).toEqual({ sub: 's-1', created: false });
+	});
+
+	test('user reads by id or by email, and answers null when there is none', async () => {
+		const state = fake();
+		state.graphql = (body) =>
+			json({
+				data: {
+					user: JSON.stringify(body.variables).includes('ghost') ? null : user,
+				},
+			});
+		const machine = clientOf(state);
+		const byId = await machine.user({ id: 'u-1' });
+		expect(byId).toMatchObject({ id: 'u-1', email: 'ada@example.com' });
+		expect(byId?.createdAt).toBeInstanceOf(Date);
+		expect(await machine.user({ email: 'ada@example.com' })).not.toBeNull();
+		expect(await machine.user({ email: 'ghost@example.com' })).toBeNull();
+		const sent = state.seen.filter((r) => r.url.endsWith('/machine/graphql'));
+		expect(String(sent[0]?.body)).toContain('user(id: $id)');
+		expect(String(sent[1]?.body)).toContain('user(email: $email)');
+	});
+
+	test('user needs exactly one of id and email', async () => {
+		const machine = clientOf(fake());
+		const both = { id: 'u-1', email: 'a@x.io' };
+		await expect(machine.user(both)).rejects.toBeInstanceOf(TypeError);
+		await expect(
+			machine.user({} as unknown as { id: string }),
+		).rejects.toBeInstanceOf(TypeError);
+	});
+
+	test('enableUser', async () => {
+		const state = fake();
+		state.graphql = () => json({ data: { enableUser: user } });
+		expect((await clientOf(state).enableUser('u-1')).active).toBe(true);
+		expect(String(state.seen.at(-1)?.body)).toContain(
+			'enableUser(userId: $id)',
+		);
 	});
 
 	test('disableUser and deleteUser', async () => {

@@ -1,7 +1,7 @@
 export interface ClavixMachineOptions {
 	/** The tenant's issuer: its host serves `/token` and `/machine/graphql`. */
 	readonly issuer: string;
-	/** The id of the tenant's confidential client holding the `clavix:users` scope. */
+	/** The id of the tenant's confidential client holding the `clavix:users` scope (and `clavix:users.read` to read). */
 	readonly clientId: string;
 	/** The client's secret. Give this or `clientSecretFile`. */
 	readonly clientSecret?: string | undefined;
@@ -19,6 +19,13 @@ export interface ClavixMachineOptions {
 	 * to DPoP needs it.
 	 */
 	readonly dpop?: boolean;
+	/**
+	 * The scopes to ask for, space separated (default `clavix:users
+	 * clavix:users.read`). Clavix refuses a token request for a scope the client
+	 * was not provisioned with: a client holding only `clavix:users` sets
+	 * `scope: 'clavix:users'` and loses the `user` read.
+	 */
+	readonly scope?: string | undefined;
 	/** How long one request may take, in milliseconds (default 10000). */
 	readonly timeoutMs?: number;
 	/** The clock, in milliseconds (default `Date.now`). */
@@ -121,8 +128,8 @@ export interface ClavixMachine {
 	): Promise<readonly ClavixImportedUser[]>;
 	/**
 	 * The `sub` of an address, creating the account when the tenant has none.
-	 * The machine API has no read by address yet (a read is planned), and
-	 * `importUsers` is the one call that answers the id whether it created the
+	 * `user({ email })` reads an account without creating it (scope
+	 * `clavix:users.read`); `importUsers` is the one call that answers the id whether it created the
 	 * account or found it: this is an import of one row, with its cost (the
 	 * tenant's import budget, its import lock, retryable `SERVICE_UNAVAILABLE`)
 	 * and its effect: `emailVerified: true` verifies an existing unverified
@@ -130,8 +137,19 @@ export interface ClavixMachine {
 	 * address the app has proved.
 	 */
 	ensureUserByEmail(input: ClavixEnsureUserInput): Promise<ClavixEnsuredUser>;
-	/** Disables a user: sessions end, no sign-in. Idempotent. There is no enable here. */
+	/**
+	 * One user of the tenant by id or by address (exactly one of the two), or
+	 * `null` when the tenant has none. Needs the `clavix:users.read` scope and
+	 * has its own rate-limit budget, apart from the writes. By address it finds
+	 * only the account whose login is that address.
+	 */
+	user(
+		by: { readonly id: string } | { readonly email: string },
+	): Promise<ClavixTenantUser | null>;
+	/** Disables a user: sessions end, no sign-in. Idempotent. */
 	disableUser(userId: string): Promise<ClavixTenantUser>;
+	/** Enables a disabled user again: sign-in works, ended sessions stay ended. Idempotent. */
+	enableUser(userId: string): Promise<ClavixTenantUser>;
 	/** Deletes a user for good; `true` also when already gone. */
 	deleteUser(userId: string): Promise<boolean>;
 }
