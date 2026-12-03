@@ -1,13 +1,10 @@
 import { defineMiddleware } from '@softistx/alxia';
+import { FINGERPRINT_PATTERN, PACKAGE_NAME_PATTERN } from './patterns';
+
+export { FINGERPRINT_PATTERN };
 
 /** Where Android reads the Digital Asset Links statement. */
 export const ASSET_LINKS_PATH = '/.well-known/assetlinks.json';
-
-/**
- * A SHA-256 certificate fingerprint: 32 bytes as colon-separated uppercase
- * hex pairs, as `keytool -list -v` and the Play Console print it.
- */
-export const FINGERPRINT_PATTERN = /^[0-9A-F]{2}(?::[0-9A-F]{2}){31}$/;
 
 /** Thrown at config time by `assetLinksDocument` and `assetLinks`. */
 export class AssetLinksError extends Error {
@@ -42,12 +39,11 @@ export type AssetLinks = readonly [
 	},
 ];
 
-const PACKAGE_NAME = /^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+$/;
 const DEFAULT_CACHE = 'public, max-age=3600';
 
 /** Validates the config and builds the document; throws `AssetLinksError`. */
 export function assetLinksDocument(config: AssetLinksConfig): AssetLinks {
-	if (!PACKAGE_NAME.test(config.packageName)) {
+	if (!PACKAGE_NAME_PATTERN.test(config.packageName)) {
 		throw new AssetLinksError(
 			`Invalid Android package name "${config.packageName}": expected dot-separated segments such as com.example.app.`,
 		);
