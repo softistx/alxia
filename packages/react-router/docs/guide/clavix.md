@@ -216,6 +216,12 @@ const words = clavixMessages.en;
 ```
 
 Do not use both for one notice: the alert then shows the reference twice.
+`clavixNoticeReferenceOf` is for a page whose card draws the reference itself
+(material's `AuthCard` or `AccountFrame` `noticeReference`, with
+`clavixNoticeText` for the sentence); `ClavixNoticeAlert` already draws the
+reference, with a copy button named by `messages.copyReference` (« Copy
+reference », « Copier la référence »), so with it you pass nothing to
+`noticeReference`.
 
 If you would rather word the notice yourself, `clavixNoticeText` gives the
 sentence and the reference line, and `clavixToneOf` the tone.
@@ -231,6 +237,11 @@ sends the user to Clavix to change it. `ManagedIdentityCard` (`/clavix/react`)
 is that card: the avatar, the name and e-mail, a `tonal` « Manage in Clavix »
 action that opens the hosted account page in a new tab, and a muted line saying
 the name, e-mail and picture are changed there. It has no Edit button.
+
+The action goes to `clavixAccountUrl(issuer)` by default. An app that links
+another account page (a security-settings address its API returns) passes
+`href`; it must be an absolute `http:` or `https:` address, else the action is
+left out, as for an invalid issuer. Without `href`, `issuer` is read as before.
 
 ```tsx
 // file: app/routes/account.tsx

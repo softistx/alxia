@@ -58,3 +58,21 @@ export function clavixAccountUrl(
 	if (!url.host) return null;
 	return `${url.origin}${url.pathname.replace(/\/+$/, '')}/account`;
 }
+
+/**
+ * `value` when it is an absolute `http:` or `https:` address, else `null` (no
+ * `javascript:`, no relative path). The check `clavixAccountUrl` and the
+ * managed-identity card's `href` share.
+ */
+export function httpUrlOf(value: string | null | undefined): string | null {
+	if (!value) return null;
+	let url: URL;
+	try {
+		url = new URL(value);
+	} catch {
+		return null;
+	}
+	if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+	if (!url.host) return null;
+	return value;
+}

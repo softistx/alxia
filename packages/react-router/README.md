@@ -1798,7 +1798,7 @@ export const clavix = clavixRoutes({
 // `clavix.landing(request)` in the sign-in loader, `clavix.viewer(request, viewerOf)` for the user
 ```
 
-The React side is `@softistx/alxia-react-router/clavix/react`, on `@softistx/material` (3.357.0 or later, an optional peer): `ClavixNoticeAlert` draws the sign-in page's notice from `landing`'s data, and `ManagedIdentityCard` the account page's read-only identity with a « Manage in Clavix » action (`clavixAccountUrl(issuer)` is `<issuer>/account`, or `null` for an invalid or non-http(s) issuer).
+The React side is `@softistx/alxia-react-router/clavix/react`, on `@softistx/material` (3.357.0 or later, an optional peer): `ClavixNoticeAlert` draws the sign-in page's notice from `landing`'s data, and `ManagedIdentityCard` the account page's read-only identity with a « Manage in Clavix » action (`clavixAccountUrl(issuer)` is `<issuer>/account`, or `null` for an invalid or non-http(s) issuer; the optional `href` prop replaces it, with the same http(s) check). The notice's reference copy button is named from `messages.copyReference` (en/fr); pass `clavixNoticeReferenceOf(notice)` to `AuthCard` only when you do not render `ClavixNoticeAlert`.
 
 ```tsx
 // file: app/routes/sign-in.tsx
@@ -2106,7 +2106,7 @@ From `@softistx/alxia-react-router/clavix/react` (`react` and `@softistx/materia
 | --- | --- |
 | `ClavixNoticeAlert`, `ClavixNoticeAlertProps` | the sign-in notice as one material `Alert`, tone from `clavixToneOf`, the copyable reference and the « also sign out of Clavix » link; `null` renders nothing |
 | `clavixNoticeReferenceOf(notice)` | `{ value }` for `AuthCard`'s `noticeReference`, or `undefined` |
-| `ManagedIdentityCard`, `ManagedIdentityCardProps` | the account page's read-only identity with a tonal « Manage in Clavix » link in a new tab |
+| `ManagedIdentityCard`, `ManagedIdentityCardProps` | the account page's read-only identity with a tonal « Manage in Clavix » link in a new tab (`href` overrides `<issuer>/account`) |
 | `clavixAccountUrl(issuer)`, `clavixAccountMessages`, `ClavixAccountMessages` | `<issuer>/account` or `null`; the English and French words (also exported by `/clavix`) |
 
 From `@softistx/alxia-react-router/oidc` (`react-router`, `/session`'s cookies and `jose`, an optional peer):

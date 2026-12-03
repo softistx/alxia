@@ -10,6 +10,7 @@ import {
 	type ClavixAccountMessages,
 	clavixAccountMessages,
 	clavixAccountUrl,
+	httpUrlOf,
 } from '../account';
 
 export interface ManagedIdentityCardProps {
@@ -21,6 +22,12 @@ export interface ManagedIdentityCardProps {
 	readonly issuer: string | null | undefined;
 	/** The words, `clavixAccountMessages.en` by default. */
 	readonly messages?: ClavixAccountMessages;
+	/**
+	 * The address the action opens, for an app that links another account page
+	 * (one its API returns). `clavixAccountUrl(issuer)` by default; it must be
+	 * an absolute `http:` or `https:` address, else the action is left out.
+	 */
+	readonly href?: string | null;
 	readonly className?: string;
 }
 
@@ -56,9 +63,11 @@ export function ManagedIdentityCard({
 	picture,
 	issuer,
 	messages = clavixAccountMessages.en,
+	href: given,
 	className,
 }: ManagedIdentityCardProps): ReactNode {
-	const href = clavixAccountUrl(issuer);
+	const href =
+		given === undefined ? clavixAccountUrl(issuer) : httpUrlOf(given);
 	const who = name || email || undefined;
 	const action = href
 		? createElement(
