@@ -106,16 +106,20 @@ export function ManagedIdentityCard({
 					className: 'size-14',
 				}),
 				createElement(
-					DescriptionList,
-					{ maxColumns: 2 },
-					createElement(Description, {
-						label: messages.name,
-						value: name || messages.empty,
-					}),
-					createElement(Description, {
-						label: messages.email,
-						value: email || messages.empty,
-					}),
+					'div',
+					{ className: 'min-w-0 flex-1' },
+					createElement(
+						DescriptionList,
+						{ maxColumns: 2 },
+						createElement(Description, {
+							label: messages.name,
+							value: name || messages.empty,
+						}),
+						createElement(Description, {
+							label: messages.email,
+							value: email || messages.empty,
+						}),
+					),
 				),
 			),
 			createElement(
