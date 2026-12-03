@@ -106,6 +106,13 @@ describe('assetLinks', () => {
 			expect(response.headers.get('cache-control')).toBe('no-cache');
 		});
 
+		test('does not answer a path under it', async () => {
+			for (const path of [`${ASSET_LINKS_PATH}/x`, `${ASSET_LINKS_PATH}/`]) {
+				const response = await app.request(`${ORIGIN}${path}`);
+				expect(response.status).toBe(404);
+			}
+		});
+
 		test('does not answer another method', async () => {
 			const response = await app.request(`${ORIGIN}${ASSET_LINKS_PATH}`, {
 				method: 'POST',

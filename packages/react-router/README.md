@@ -867,6 +867,32 @@ The [PWA guide](https://github.com/softistx/alxia/blob/develop/packages/react-ro
 has the worker's options, the offline page, the manifest route, the update
 banner and the rest.
 
+## Trusted Web Activity (Android)
+
+An Android app that opens the site full screen is verified against
+`/.well-known/assetlinks.json`. `assetLinks` serves it from the package name and
+the signing certificates' SHA-256 fingerprints, and serves nothing without a config:
+
+```ts
+import { createServer } from '@softistx/alxia-react-router';
+import { ASSET_LINKS_PATH, assetLinks } from '@softistx/alxia-react-router/twa';
+
+export default createServer({
+	beforeAll: (app) =>
+		app.use(
+			ASSET_LINKS_PATH,
+			assetLinks({
+				packageName: 'com.example.app',
+				fingerprints: ['14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64:16:A0:83:42:E6:1D:BE:A8:8A:04:96:B2:3F:CF:44:E5'],
+			}),
+		),
+});
+```
+
+`/twa` imports `@softistx/alxia` only. A bad fingerprint (32 bytes, colon-separated,
+uppercase hex) throws when the server is made. See the
+[guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/twa.md).
+
 ## An API's refusals, worded for the page
 
 `@softistx/alxia-react-router/errors` has no UI; its one runtime import is `react-router`, never `@softistx/alxia`. It
@@ -1928,6 +1954,15 @@ From `@softistx/alxia-react-router/pwa/server` (`@softistx/alxia` is its only pa
 | `noCache` | a middleware: the response it wraps gets `Cache-Control: no-cache` and the worker's policy. For `use(SERVICE_WORKER_URL, noCache)` in `beforeAll` |
 | `revalidated(response, policy?)` | a response with those two headers set, on a copy when its headers are immutable; `policy` is `WORKER_POLICY` by default |
 | `WORKER_POLICY` | `default-src 'none'; connect-src 'self'`: the worker runs no other script and fetches this site only |
+
+From `@softistx/alxia-react-router/twa` (`@softistx/alxia` is its only package import):
+
+| export | |
+| --- | --- |
+| `assetLinks(config \| undefined)` | a middleware for `use(ASSET_LINKS_PATH, …)` in `beforeAll`: serves the Digital Asset Links as JSON with a cache header (GET and HEAD). The config is validated when it is made; `undefined` serves nothing (404) |
+| `ASSET_LINKS_PATH` | `/.well-known/assetlinks.json` |
+| `assetLinksDocument(config)`, `assetLinksResponse(config, method?)` | the validated document, and its `Response` for an app that serves the path its own way |
+| `AssetLinksConfig`, `AssetLinks`, `FINGERPRINT_PATTERN`, `AssetLinksError` | the config (`packageName`, `fingerprints`, `cacheControl?`), the document's type, the fingerprint shape (32 colon-separated uppercase hex bytes) and the error thrown for a bad value |
 
 From `@softistx/alxia-react-router/pwa/worker` (the six `workbox-*` packages, optional peers, are its only package imports):
 

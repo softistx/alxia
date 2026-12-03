@@ -104,6 +104,8 @@ export function assetLinks(config: AssetLinksConfig | undefined) {
 	return defineMiddleware(async (ctx, next) => {
 		const method = ctx.request.method;
 		if (method !== 'GET' && method !== 'HEAD') return next();
+		// `use(path)` also matches the paths under it: answer the one path only.
+		if (new URL(ctx.request.url).pathname !== ASSET_LINKS_PATH) return next();
 		return assetLinksResponse(config, method);
 	});
 }

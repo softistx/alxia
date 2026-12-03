@@ -5,7 +5,8 @@ address bar, as a Trusted Web Activity (TWA). Android only trusts the app after
 it has read a Digital Asset Links statement at
 `https://<your-origin>/.well-known/assetlinks.json` that names the app's
 package and its signing certificates. `@softistx/alxia-react-router/twa` serves
-that file from config. It imports `@softistx/alxia` only.
+that file from config. It imports `@softistx/alxia` only. It sits beside the
+[installable app](pwa.md) setup: a TWA wraps the PWA's site.
 
 ## Digital Asset Links
 
@@ -21,7 +22,10 @@ export default createServer({
 				process.env.ANDROID_PACKAGE
 					? {
 							packageName: process.env.ANDROID_PACKAGE,
-							fingerprints: (process.env.ANDROID_CERT_SHA256 ?? '').split(','),
+							fingerprints: (process.env.ANDROID_CERT_SHA256 ?? '')
+								.split(',')
+								.map((s) => s.trim())
+								.filter(Boolean),
 						}
 					: undefined,
 			),
