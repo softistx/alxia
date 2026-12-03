@@ -150,7 +150,7 @@ number on it. Every release, with each change it made, is in
   app manifest, and `bunx alxia-react-router twa` runs the whole build from a
   small `twa.config.json`: the manifest, Bubblewrap, the signed `.aab` and APK,
   and the key's fingerprint printed for `assetLinks`. The keystore and both
-  passwords come from files of mode 0600 and never reach a command line. See
+  passwords come from files that only their owner can access (0600 or 0400) and are handed to Bubblewrap in its environment. See
   the [Trusted Web Activity guide](guide/twa.md).
 
 - **`/oidc` helpers: less glue for a BFF.** `oidcFromEnv` (the settings from

@@ -2248,7 +2248,7 @@ The `alxia-react-router` bin, run with `bunx`:
 | command | |
 | --- | --- |
 | `reveal [--force]` | writes the default server to `app/server.ts`, or to `alxia({ entry })`'s file; refuses an existing file without `--force` |
-| `twa [--config <file>] [--no-gitignore]` | reads `twa.config.json`, writes `<directory>/twa-manifest.json`, runs `bunx @bubblewrap/cli` to generate the Android project and build the signed `.aab` and APK, and prints the signing key's SHA-256 fingerprint for `assetLinks`. The keystore and both passwords come from files of mode 0600, passed to Bubblewrap in its environment; it appends the Android project's and the secrets' entries to `.gitignore` unless `--no-gitignore` |
+| `twa [--config <file>] [--no-gitignore]` | reads `twa.config.json`, writes `<directory>/twa-manifest.json`, runs `bunx @bubblewrap/cli` to generate the Android project and build the signed `.aab` and APK, and prints the signing key's SHA-256 fingerprint for `assetLinks`. The keystore and both passwords come from owner-only files (0600 or 0400), passed to Bubblewrap in its environment; it appends the Android project's and the secrets' entries to `.gitignore` unless `--no-gitignore` |
 
 ## Documentation
 

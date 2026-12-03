@@ -29,8 +29,11 @@ Commands:
                     run Bubblewrap (bunx @bubblewrap/cli) to generate the
                     project and build the signed .aab and APK, then print the
                     signing key's SHA-256 fingerprint for assetLinks. The
-                    keystore and both passwords are read from files of mode
-                    0600. --no-gitignore leaves .gitignore alone.
+                    keystore and both passwords are read from files that are
+                    owner only (e.g. 0600 or 0400). Run it on a machine you
+                    trust: Bubblewrap passes the passwords to its signing
+                    tools on their command line, so avoid quotes and spaces
+                    in them. --no-gitignore leaves .gitignore alone.
 
 Options:
   --help            Show this help.`;
@@ -164,6 +167,8 @@ async function twaCommand(
 		}
 		if (flag === '--no-gitignore') {
 			gitignore = false;
+		} else if (flag.startsWith('--config=') && flag.length > 9) {
+			config = flag.slice(9);
 		} else if (flag === '--config' && args[i + 1] !== undefined) {
 			config = args[++i];
 		} else {
@@ -187,7 +192,7 @@ async function twaCommand(
 			error instanceof TwaCommandError
 				? `${NAME} twa: ${error.message}`
 				: error instanceof Error
-					? error.message
+					? (error.stack ?? error.message)
 					: String(error),
 		);
 		return 1;

@@ -108,7 +108,7 @@ describe('twaBuild', () => {
 			appVersionCode: 3,
 			iconUrl: 'https://app.example.com/pwa-512x512.png',
 			signingKey: {
-				path: join(root, '.secrets/upload.keystore'),
+				path: '../.secrets/upload.keystore',
 				alias: 'upload',
 			},
 		});
@@ -121,13 +121,7 @@ describe('twaBuild', () => {
 				`--manifest=${manifest}`,
 				'--skipVersionUpgrade',
 			],
-			[
-				'bunx',
-				BUBBLEWRAP,
-				'build',
-				`--manifest=${manifest}`,
-				'--skipPwaValidation',
-			],
+			['bunx', BUBBLEWRAP, 'build', `--manifest=${manifest}`],
 			[
 				'keytool',
 				'-list',
@@ -195,7 +189,7 @@ describe('twaBuild', () => {
 			const failure = twaBuild(root, {}, runner, say);
 			await expect(failure).rejects.toThrow(TwaCommandError);
 			await expect(failure).rejects.toThrow(
-				`${label[0]?.toUpperCase()}${label.slice(1)} ${join(root, file)} has mode 0644: it must be 0600`,
+				`${label[0]?.toUpperCase()}${label.slice(1)} ${join(root, file)} has mode 0644: it must be owner only (e.g. 0600 or 0400)`,
 			);
 			expect(calls).toEqual([]);
 			expect(
@@ -203,6 +197,20 @@ describe('twaBuild', () => {
 			).toBe(false);
 		},
 	);
+
+	test('accepts a read-only owner file (0400)', async () => {
+		await chmod(join(root, '.secrets/key.pass'), 0o400);
+		const { runner, calls } = fakeRunner();
+		await twaBuild(root, {}, runner, say);
+		expect(calls.length).toBe(3);
+	});
+
+	test('refuses a file open to the group, even when the owner can read it', async () => {
+		await chmod(join(root, '.secrets/store.pass'), 0o640);
+		await expect(twaBuild(root, {}, fakeRunner().runner, say)).rejects.toThrow(
+			'has mode 0640',
+		);
+	});
 
 	test('refuses a missing or empty secret file', async () => {
 		await rm(join(root, '.secrets/key.pass'));
@@ -366,11 +374,24 @@ describe('alxia-react-router twa', () => {
 		expect(err).toContain('alxia-react-router twa: The config file');
 	});
 
+	test('accepts --config=<file> as well as --config <file>', async () => {
+		for (const args of [
+			['twa', '--config=nope.json'],
+			['twa', '--config', 'nope.json'],
+		]) {
+			const { code, err } = await run(args, fakeRunner().runner);
+			expect(code).toBe(1);
+			expect(err).toContain('The config file');
+			expect(err).toContain('nope.json');
+		}
+	});
+
 	test('rejects unknown and incomplete options, and shows the usage for --help', async () => {
 		expect((await run(['twa', '--nope'], fakeRunner().runner)).err).toContain(
 			'unknown or incomplete option --nope for twa',
 		);
 		expect((await run(['twa', '--config'], fakeRunner().runner)).code).toBe(1);
+		expect((await run(['twa', '--config='], fakeRunner().runner)).code).toBe(1);
 		expect(await run(['twa', '--help'], fakeRunner().runner)).toEqual({
 			code: 0,
 			out: USAGE,

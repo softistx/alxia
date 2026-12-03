@@ -3,7 +3,7 @@ import { TwaCommandError } from './twa-config';
 
 /**
  * Throws unless `file` is a regular file readable by its owner alone
- * (mode 0600). A secret file others can read is refused, not fixed.
+ * (mode 0600 or 0400: no access for group or others). A secret file others can read is refused, not fixed.
  */
 export async function assertPrivateFile(
 	file: string,
@@ -19,9 +19,9 @@ export async function assertPrivateFile(
 		throw new TwaCommandError(`${label} ${file} is not a regular file.`);
 	}
 	const mode = info.mode & 0o777;
-	if (mode !== 0o600) {
+	if ((mode & 0o077) !== 0) {
 		throw new TwaCommandError(
-			`${label} ${file} has mode ${mode.toString(8).padStart(4, '0')}: it must be 0600, readable by its owner only. Run chmod 600 ${file}.`,
+			`${label} ${file} has mode ${mode.toString(8).padStart(4, '0')}: it must be owner only (e.g. 0600 or 0400). Run chmod 600 ${file}.`,
 		);
 	}
 }

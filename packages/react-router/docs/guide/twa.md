@@ -179,11 +179,15 @@ printf '%s' '<key password>' > .secrets/key.pass
 chmod 600 .secrets/*
 ```
 
-The keystore and both password files must be mode `0600`; the command refuses
-to run otherwise. The passwords never appear on a command line: they are read
-from the files and handed to Bubblewrap in its environment
+The keystore and both password files must be owner only (for example `0600` or
+`0400`: no access for the group or others); the command refuses to run
+otherwise. The command itself never puts a password on a command line: it reads
+them from the files and hands them to Bubblewrap in its environment
 (`BUBBLEWRAP_KEYSTORE_PASSWORD`, `BUBBLEWRAP_KEY_PASSWORD`), and nothing prints
 them.
+
+Run it on a machine you trust: Bubblewrap passes the passwords to its signing
+tools on their command line. Avoid quotes and spaces in the passwords.
 
 ### The first build
 
@@ -233,7 +237,9 @@ android/*.apk
 
 The three secret entries are the paths of the config, when they are inside the
 app. `android/` follows `directory`. The generated project's sources and
-`twa-manifest.json` can be committed or regenerated.
+`twa-manifest.json` can be committed or regenerated. The command writes its `signingKey.path` relative to the
+Android directory (Bubblewrap runs there), so the file holds no machine-specific
+path.
 
 ## Upload to Google Play
 

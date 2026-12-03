@@ -42,7 +42,7 @@ a loader, a message React Router or the browser prints, or an error from
 - [The URL bar shows in the TWA (`/twa`)](#the-url-bar-shows-in-the-twa-twa)
 - [`alxia-react-router twa: The config file … does not exist.`](#alxia-react-router-twa-the-config-file--does-not-exist)
 - [`alxia-react-router twa: twa.config.json: "…" must be …`](#alxia-react-router-twa-twaconfigjson--must-be-)
-- [`alxia-react-router twa: The keystore … has mode …: it must be 0600`](#alxia-react-router-twa-the-keystore--has-mode--it-must-be-0600)
+- [`alxia-react-router twa: The keystore … has mode …: it must be owner only`](#alxia-react-router-twa-the-keystore--has-mode--it-must-be-owner-only)
 - [`alxia-react-router twa: The web manifest has no 512x512 icon for the "any" purpose: …`](#alxia-react-router-twa-the-web-manifest-has-no-512x512-icon-for-the-any-purpose-)
 - [`alxia-react-router twa: Bubblewrap update failed (exit …)`](#alxia-react-router-twa-bubblewrap-update-failed-exit-)
 - [`alxia-react-router twa: Could not start …`](#alxia-react-router-twa-could-not-start-)
@@ -2647,13 +2647,13 @@ fingerprints: ['14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64:16:A0:83:42:E6:1
 
 **Fix:** set the field named in the message. Every key is listed in [the config](guide/twa.md#the-config-file).
 
-### `alxia-react-router twa: The keystore … has mode …: it must be 0600`
+### `alxia-react-router twa: The keystore … has mode …: it must be owner only`
 
 **When:** the keystore, or the keystore or key password file, can be read by someone other than its owner. The same refusal applies when a file `does not exist.`, `is not a regular file.` or, for a password file, `is empty.`
 
 **Why:** these files hold the signing key. The command refuses a file others can read, and runs nothing, rather than use it.
 
-**Fix:** restrict the file, then run the command again.
+**Fix:** restrict the file (0600 or 0400), then run the command again.
 
 ```bash
 chmod 600 .secrets/upload.keystore .secrets/store.pass .secrets/key.pass
