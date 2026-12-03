@@ -98,7 +98,7 @@ Vite's preview server, as `bun run start` would: the pages, `/api`, the
 client's files and the app's middlewares. So does React Router's prerendering.
 
 `@softistx/alxia` and `react-router` 8 are peers, and `vite` 7 or 8 is an
-optional peer, for `/vite`; `react` 19 is an optional peer, for `/pwa/react`, `/fetcher`, `/lists`, `/navigation` and `/oauth/react`; `jose` 6 is an optional peer, for `/oidc` and `/clavix`. The six `workbox-*`
+optional peer, for `/vite`; `react` 19 is an optional peer, for `/pwa/react`, `/fetcher`, `/lists`, `/navigation` and `/oauth/react`; `jose` 6 is an optional peer, for `/oidc` and `/clavix`; `@softistx/material` 3.357 or later is an optional peer, for `/clavix/react`. The six `workbox-*`
 packages (`workbox-core`, `workbox-expiration`, `workbox-navigation-preload`,
 `workbox-precaching`, `workbox-routing`, `workbox-strategies`) are optional
 peers too, for `/pwa/worker` (the [PWA section](#installable-and-offline-pwa) has the install line). `@softistx/alxia-proxy` is an optional peer, for `/mcp` (`bun add @softistx/alxia-proxy`); `/mcp` also reads `@softistx/alxia`'s `MCP_RELAY_PATHS`. `react-hook-form` (7.55 or later) is an optional peer: `SectionForm`, the form `useSectionSave` and `useRowSave` take from `/fetcher`, is the shape of its `useForm()` result. `@softistx/graphql-client` (`^0.9.0 || ^0.10.0 || ^0.11.0 || ^0.12.0 || ^0.13.0`) is an optional peer, for `/subscription/react` (`bun add @softistx/graphql-client`). `/errors` imports `react-router`, a required peer that is already installed. The package declares no dependency.
@@ -1798,6 +1798,22 @@ export const clavix = clavixRoutes({
 // `clavix.landing(request)` in the sign-in loader, `clavix.viewer(request, viewerOf)` for the user
 ```
 
+The React side is `@softistx/alxia-react-router/clavix/react`, on `@softistx/material` (3.357.0 or later, an optional peer): `ClavixNoticeAlert` draws the sign-in page's notice from `landing`'s data, and `ManagedIdentityCard` the account page's read-only identity with a « Manage in Clavix » action (`clavixAccountUrl(issuer)` is `<issuer>/account`, or `null` for an invalid or non-http(s) issuer).
+
+```tsx no-check
+import { clavixMessages } from '@softistx/alxia-react-router/clavix';
+import {
+	ClavixNoticeAlert,
+	ManagedIdentityCard,
+} from '@softistx/alxia-react-router/clavix/react';
+
+// sign-in route, from `clavix.landing(request)`
+<ClavixNoticeAlert notice={notice} endSessionUrl={endSessionUrl} messages={clavixMessages.en} />;
+
+// account route
+<ManagedIdentityCard name={user.name} email={user.email} picture={user.picture} issuer={process.env.CLAVIX_ISSUER} />;
+```
+
 See the [Clavix guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/clavix.md).
 
 ## Traps
@@ -2079,8 +2095,18 @@ From `@softistx/alxia-react-router/clavix` (`react-router`, `/session`'s cookies
 | --- | --- |
 | `clavixRoutes(options)`, `ClavixRoutesOptions`, `ClavixRoutes`, `ClavixPaths`, `ClavixRelay` | the sign-in, callback and sign-out routes, `landing`, `sendOf`, `viewer`, `relay`, `apiUrl`, `withRefreshedCookies`, `ready` |
 | `SessionExpired`, `isExpiredAnswer`, `ClavixOriginError` | an ended session (its `answer` is the redirect or the 401) and the refusal of a call outside `api.publicUrl` and `api.internalUrl` |
+| `clavixAccountUrl`, `clavixAccountMessages`, `ClavixAccountMessages` | the hosted account page of an issuer and its words (the card is in `/clavix/react`) |
 | `appendSetCookies`, `rewritingFetch`, `ApiUrls`, `Send` | cookie and fetch helpers, and the types of `sendOf` |
 | `clavixRefusalOf`, `needsReference`, `supportReference`, `isSupportReference`, `clavixNoticeOf`, `clavixToneOf`, `clavixNoticeText`, `clavixMessages`, `CLAVIX_PARAMS`, `CLAVIX_REFUSALS`, `ClavixLanding`, `LandingOptions`, `ClavixNotice`, `ClavixTone`, `ClavixRefusal`, `ClavixMessages` | Clavix's refusals and notices, worded for the page |
+
+From `@softistx/alxia-react-router/clavix/react` (`react` and `@softistx/material/components`, optional peers; see [the guide](docs/guide/clavix.md#the-account-page)):
+
+| export | |
+| --- | --- |
+| `ClavixNoticeAlert`, `ClavixNoticeAlertProps` | the sign-in notice as one material `Alert`, tone from `clavixToneOf`, the copyable reference and the « also sign out of Clavix » link; `null` renders nothing |
+| `clavixNoticeReferenceOf(notice)` | `{ value }` for `AuthCard`'s `noticeReference`, or `undefined` |
+| `ManagedIdentityCard`, `ManagedIdentityCardProps` | the account page's read-only identity with a tonal « Manage in Clavix » link in a new tab |
+| `clavixAccountUrl(issuer)`, `clavixAccountMessages`, `ClavixAccountMessages` | `<issuer>/account` or `null`; the English and French words (also exported by `/clavix`) |
 
 From `@softistx/alxia-react-router/oidc` (`react-router`, `/session`'s cookies and `jose`, an optional peer):
 

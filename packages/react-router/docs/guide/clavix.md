@@ -9,6 +9,7 @@ profile, so the UI side of an app is a few lines of wiring.
 | subpath | holds | imports |
 | --- | --- | --- |
 | `@softistx/alxia-react-router/clavix` | `clavixRoutes`, `SessionExpired`, `isExpiredAnswer` (recognises the `answer` of a `SessionExpired`, not the error), `ClavixOriginError`, `appendSetCookies`, `rewritingFetch`, `clavixRefusalOf`, `needsReference`, `supportReference`, `isSupportReference`, `clavixNoticeOf`, `clavixToneOf`, `clavixNoticeText`, `clavixMessages`, `CLAVIX_PARAMS`, `CLAVIX_REFUSALS`, and the types `ClavixRoutesOptions`, `ClavixRoutes`, `ClavixPaths`, `ClavixLanding`, `LandingOptions`, `ClavixNotice`, `ClavixTone`, `ClavixRefusal`, `ClavixMessages`, `ClavixRelay`, `ApiUrls`, `Send` | `react-router`, `/session`'s cookie helpers, `jose` (optional peer) |
+| `@softistx/alxia-react-router/clavix/react` | `ClavixNoticeAlert`, `ManagedIdentityCard`, `clavixNoticeReferenceOf`, and the re-exports `clavixAccountUrl`, `clavixAccountMessages`, `ClavixAccountMessages` (the last three also from `/clavix`, which stays React-free) | `react`, `@softistx/material/components` (optional peers) |
 
 Install the peer: `bun add jose`. The subpath sits on [`/oidc`](oidc.md) and
 shares its `OidcError`; it does not need `@softistx/alxia-clavix`, which is the
@@ -160,39 +161,113 @@ shows nothing. A refusal is never redirected away, since a loop would hide the
 error.
 
 The page itself stays in the app, because it is the app's UI and i18n.
-`clavixNoticeText` words a notice in English or French, the tone says how loud:
+`ClavixNoticeAlert` (`/clavix/react`, on `@softistx/material`) draws the notice:
+one `Alert` in the tone of `clavixToneOf`, the sentence, the copyable support
+reference of a refusal and, after a sign-out, the « also sign out of Clavix »
+link:
 
 ```tsx no-check
 // app/routes/sign-in.tsx, the component
-import {
-	clavixMessages,
-	clavixNoticeText,
-	clavixToneOf,
-} from '@softistx/alxia-react-router/clavix';
+import { clavixMessages } from '@softistx/alxia-react-router/clavix';
+import { ClavixNoticeAlert } from '@softistx/alxia-react-router/clavix/react';
 import { AuthCard } from '@softistx/material/auth';
 import type { Route } from './+types/sign-in';
 
 export default function SignIn({ loaderData }: Route.ComponentProps) {
 	const { notice, startHref, endSessionUrl } = loaderData;
 	const words = clavixMessages.en;
-	const said = notice ? clavixNoticeText(notice, words) : null;
 	return (
 		<AuthCard icon={<ClavixMark />} title={words.continue}>
-			{said ? (
-				<p role="alert" data-tone={clavixToneOf(notice!)}>
-					{said.text} {said.reference}
-				</p>
-			) : null}
+			<ClavixNoticeAlert
+				notice={notice}
+				endSessionUrl={endSessionUrl}
+				messages={words}
+			/>
 			<a href={startHref}>{words.continue}</a>
-			{endSessionUrl ? <a href={endSessionUrl}>{words.signOutOfProvider}</a> : null}
 		</AuthCard>
 	);
 }
 ```
 
+It renders nothing for a `null` notice. The words come from `messages`
+(`clavixMessages.en` or `.fr`, or your own `ClavixMessages`).
+
+**Inside `AuthCard`'s own notice slot.** `AuthCard` and `AccountFrame` draw
+a notice and its support reference themselves (`notice`, `noticeTone`,
+`noticeReference`, `@softistx/material` 3.357.0 and later). Use
+`ClavixNoticeAlert` in the card's content, or feed the slot from the same
+helpers, so the copyable reference is material's and not markup of yours:
+
+```tsx no-check
+import {
+	clavixMessages,
+	clavixNoticeText,
+	clavixToneOf,
+} from '@softistx/alxia-react-router/clavix';
+import { clavixNoticeReferenceOf } from '@softistx/alxia-react-router/clavix/react';
+
+const words = clavixMessages.en;
+<AuthCard
+	notice={notice ? clavixNoticeText(notice, words).text : null}
+	noticeTone={notice ? clavixToneOf(notice) : undefined}
+	noticeReference={clavixNoticeReferenceOf(notice)}
+/>;
+```
+
+Do not use both for one notice: the alert then shows the reference twice.
+
+If you would rather word the notice yourself, `clavixNoticeText` gives the
+sentence and the reference line, and `clavixToneOf` the tone.
+
 The sign-in button is a link (a GET), since a content security policy's
 `form-action` may refuse a form posting to Clavix. `AuthCard`'s `icon` prop
 (`@softistx/material` 3.353.0 and later) carries the provider's mark.
+
+## The account page
+
+When the identity lives in Clavix, the account page shows it read-only and
+sends the user to Clavix to change it. `ManagedIdentityCard` (`/clavix/react`)
+is that card: the avatar, the name and e-mail, a `tonal` « Manage in Clavix »
+action that opens the hosted account page in a new tab, and a muted line saying
+the name, e-mail and picture are changed there. It has no Edit button.
+
+```tsx no-check
+// app/routes/account.tsx
+import { clavixAccountMessages } from '@softistx/alxia-react-router/clavix';
+import { ManagedIdentityCard } from '@softistx/alxia-react-router/clavix/react';
+import { viewer } from '../viewer.server';
+import type { Route } from './+types/account';
+
+export async function loader({ request }: Route.LoaderArgs) {
+	const user = await viewer(request);
+	return { user, issuer: process.env.CLAVIX_ISSUER ?? null };
+}
+
+export default function Account({ loaderData }: Route.ComponentProps) {
+	const { user, issuer } = loaderData;
+	return (
+		<ManagedIdentityCard
+			name={user.name}
+			email={user.email}
+			picture={user.picture}
+			issuer={issuer}
+			messages={clavixAccountMessages.en}
+		/>
+	);
+}
+```
+
+`clavixAccountUrl(issuer)` (also from `/clavix`, for a loader or a menu link)
+is `<issuer>/account`, with the issuer's path kept and its trailing slash,
+query and fragment dropped. It is `null` for a missing or invalid issuer and
+for any scheme but `http:` and `https:` (never `javascript:`); the card then
+leaves its action out. The link opens a new tab with
+`rel="noopener noreferrer"`, an `aria-hidden` icon and a screen-reader
+« opens in a new tab ». `clavixAccountMessages` holds the English and French
+words (`title`, `name`, `email`, `empty`, `managed`, `manage`, `opensInNewTab`).
+
+Both components are `@softistx/material` components: install it (3.357.0 or
+later; it is an optional peer) and load its stylesheet as for any screen.
 
 ## Calling the API as the user
 
@@ -305,7 +380,8 @@ pair is `userOf(request)`'s `claims.iss` and `claims.sub`.
 ## What stays in the app
 
 - The sign-in page and its button, with the app's i18n and design system
-  (this guide's snippets are the starting point).
+  (this guide's snippets are the starting point), and the account page around
+  `ManagedIdentityCard`.
 - The viewer's GraphQL query, `(send) => Promise<Viewer | null>`, which needs
   the app's document and client; `clavix.viewer` runs it.
 - Linking an existing account, or any other sign-in method the app keeps

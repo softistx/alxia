@@ -1,0 +1,119 @@
+import {
+	Avatar,
+	Button,
+	Description,
+	DescriptionList,
+	PanelCard,
+} from '@softistx/material/components';
+import { createElement, type ReactNode } from 'react';
+import {
+	type ClavixAccountMessages,
+	clavixAccountMessages,
+	clavixAccountUrl,
+} from '../account';
+
+export interface ManagedIdentityCardProps {
+	readonly name: string | null | undefined;
+	readonly email: string | null | undefined;
+	/** The picture's address; the initials of `name` show without it. */
+	readonly picture?: string | null;
+	/** The issuer (`CLAVIX_ISSUER`); the « Manage in Clavix » action is left out when `clavixAccountUrl` gives `null`. */
+	readonly issuer: string | null | undefined;
+	/** The words, `clavixAccountMessages.en` by default. */
+	readonly messages?: ClavixAccountMessages;
+	readonly className?: string;
+}
+
+function ExternalIcon(): ReactNode {
+	return createElement(
+		'svg',
+		{
+			'aria-hidden': true,
+			focusable: false,
+			viewBox: '0 0 16 16',
+			width: 14,
+			height: 14,
+			fill: 'none',
+			stroke: 'currentColor',
+			strokeWidth: 1.5,
+			strokeLinecap: 'round',
+			strokeLinejoin: 'round',
+		},
+		createElement('path', {
+			d: 'M9 2h5v5M14 2 7.5 8.5M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5',
+		}),
+	);
+}
+
+/**
+ * The account page's card for an app whose identity lives in Clavix: name,
+ * e-mail and picture read-only (no Edit), one tonal action to the hosted
+ * account page in a new tab, and a muted line saying where they change.
+ */
+export function ManagedIdentityCard({
+	name,
+	email,
+	picture,
+	issuer,
+	messages = clavixAccountMessages.en,
+	className,
+}: ManagedIdentityCardProps): ReactNode {
+	const href = clavixAccountUrl(issuer);
+	const who = name || email || undefined;
+	const action = href
+		? createElement(
+				Button,
+				{ asChild: true, variant: 'tonal' },
+				createElement(
+					'a',
+					{ href, target: '_blank', rel: 'noopener noreferrer' },
+					messages.manage,
+					createElement(ExternalIcon),
+					createElement(
+						'span',
+						{ className: 'sr-only' },
+						` (${messages.opensInNewTab})`,
+					),
+				),
+			)
+		: undefined;
+	return createElement(
+		PanelCard,
+		{
+			title: messages.title,
+			...(className ? { className } : {}),
+			...(action ? { actions: action } : {}),
+		},
+		createElement(
+			'div',
+			{ className: 'flex flex-col gap-4' },
+			createElement(
+				'div',
+				{ className: 'flex items-center gap-4' },
+				createElement(Avatar, {
+					...(picture ? { src: picture } : {}),
+					...(who ? { name: who } : {}),
+					alt: who ?? '',
+					className: 'size-14',
+				}),
+				createElement(
+					DescriptionList,
+					{ maxColumns: 2 },
+					createElement(Description, {
+						label: messages.name,
+						value: name || messages.empty,
+					}),
+					createElement(Description, {
+						label: messages.email,
+						value: email || messages.empty,
+					}),
+				),
+			),
+			createElement(
+				'p',
+				{ className: 'text-muted-foreground text-sm' },
+				messages.managed,
+			),
+		),
+	);
+}

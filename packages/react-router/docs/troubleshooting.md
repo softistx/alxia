@@ -4074,3 +4074,19 @@ That is the provider-only default: `clavix.landing` throws a redirect to the
 start route when it has nothing to say. It shows the page after a sign-out, a
 refused sign-in, an expired session, or with `otherMethods: true`. See
 [the sign-in page](guide/clavix.md#the-sign-in-page).
+
+### `Cannot find module '@softistx/material/components'` from `/clavix/react`
+
+`ClavixNoticeAlert` and `ManagedIdentityCard` are built on `@softistx/material`,
+an optional peer, so a server that imports only `/clavix` never needs it.
+Install `@softistx/material` 3.357.0 or later in the app that imports
+`/clavix/react`. A loader or a server module should import `/clavix`, not the
+React entry (`clavixAccountUrl` and `clavixAccountMessages` are in both).
+
+### The support reference shows twice on the sign-in page
+
+`ClavixNoticeAlert` draws a refusal's reference itself. Inside an `AuthCard` or
+an `AccountFrame` that also gets `noticeReference`, the card draws it too. Use
+one: the alert in the card's content, or the card's `notice`, `noticeTone` and
+`noticeReference={clavixNoticeReferenceOf(notice)}`. See
+[the sign-in page](guide/clavix.md#the-sign-in-page).

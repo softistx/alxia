@@ -1,0 +1,184 @@
+import { beforeAll, describe, expect, test } from 'bun:test';
+import { Window } from 'happy-dom';
+import { createElement, type ReactNode } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { clavixAccountMessages } from '../account';
+import { clavixMessages } from '../messages';
+import type { ClavixNotice } from '../notice';
+import { ManagedIdentityCard } from './managed-identity-card';
+import { ClavixNoticeAlert, clavixNoticeReferenceOf } from './notice-alert';
+
+let win: Window;
+beforeAll(() => {
+	win = new Window({ url: 'https://app.test/' });
+});
+
+/** The markup parsed into a document, to query like a page. */
+function dom(node: ReactNode) {
+	const container = win.document.createElement('div');
+	container.innerHTML = renderToStaticMarkup(node as never);
+	return container;
+}
+
+const alert = (
+	notice: ClavixNotice | null,
+	endSessionUrl: string | null,
+	extra = {},
+) =>
+	dom(
+		createElement(ClavixNoticeAlert, {
+			notice,
+			endSessionUrl,
+			messages: clavixMessages.en,
+			...extra,
+		}),
+	);
+
+describe('ClavixNoticeAlert', () => {
+	test('renders nothing for null', () => {
+		expect(alert(null, 'https://clavix.example.com/logout').innerHTML).toBe('');
+	});
+
+	test('signed-out: the sentence and the end-session link', () => {
+		const out = alert(
+			{ kind: 'signed-out' },
+			'https://clavix.example.com/logout',
+		);
+		expect(out.textContent).toContain(clavixMessages.en['signed-out']);
+		const link = out.querySelector('a');
+		expect(link?.getAttribute('href')).toBe(
+			'https://clavix.example.com/logout',
+		);
+		expect(link?.textContent).toBe(clavixMessages.en.signOutOfProvider);
+	});
+
+	test('signed-out without an end-session url: no link', () => {
+		const out = alert({ kind: 'signed-out' }, null);
+		expect(out.textContent).toContain(clavixMessages.en['signed-out']);
+		expect(out.querySelector('a')).toBeNull();
+	});
+
+	test('the end-session link only follows a signed-out notice', () => {
+		const out = alert(
+			{ kind: 'session-expired' },
+			'https://clavix.example.com/logout',
+		);
+		expect(out.textContent).toContain(clavixMessages.en['session-expired']);
+		expect(out.querySelector('a')).toBeNull();
+	});
+
+	test.each([
+		['cancelled', 'cancelled'],
+		['suspended', 'suspended'],
+		['expired', 'expired'],
+		['down', 'down'],
+		['provider', 'provider'],
+		['generic', 'generic'],
+	] as const)('a %s refusal says its sentence', (kind) => {
+		const out = alert({ kind, reference: null }, null);
+		expect(out.textContent).toContain(clavixMessages.en[kind]);
+		expect(out.textContent).not.toContain('Reference to quote');
+	});
+
+	test('a refusal with a reference shows it, copyable, around the template', () => {
+		const out = alert({ kind: 'provider', reference: 'AB12-CD34' }, null);
+		expect(out.textContent).toContain('Reference to quote to the support: ');
+		expect(out.textContent).toContain('AB12-CD34');
+		expect(out.querySelector('button')).not.toBeNull();
+	});
+
+	test('speaks French', () => {
+		const out = alert({ kind: 'signed-out' }, 'https://c.test/out', {
+			messages: clavixMessages.fr,
+		});
+		expect(out.textContent).toContain(clavixMessages.fr['signed-out']);
+		expect(out.querySelector('a')?.textContent).toBe(
+			clavixMessages.fr.signOutOfProvider,
+		);
+	});
+
+	test('the tone follows clavixToneOf', () => {
+		const html = (n: ClavixNotice) =>
+			renderToStaticMarkup(
+				createElement(ClavixNoticeAlert, {
+					notice: n,
+					endSessionUrl: null,
+				}) as never,
+			);
+		expect(html({ kind: 'signed-out' })).not.toBe(
+			html({ kind: 'generic', reference: null }),
+		);
+		expect(html({ kind: 'down', reference: null })).not.toBe(
+			html({ kind: 'generic', reference: null }),
+		);
+	});
+});
+
+describe('clavixNoticeReferenceOf', () => {
+	test('is the value for AuthCard, or undefined', () => {
+		expect(
+			clavixNoticeReferenceOf({ kind: 'generic', reference: 'AB12-CD34' }),
+		).toEqual({
+			value: 'AB12-CD34',
+		});
+		expect(
+			clavixNoticeReferenceOf({ kind: 'generic', reference: null }),
+		).toBeUndefined();
+		expect(clavixNoticeReferenceOf({ kind: 'signed-out' })).toBeUndefined();
+		expect(clavixNoticeReferenceOf(null)).toBeUndefined();
+	});
+});
+
+describe('ManagedIdentityCard', () => {
+	const card = (props = {}) =>
+		dom(
+			createElement(ManagedIdentityCard, {
+				name: 'Ada Lovelace',
+				email: 'ada@example.com',
+				issuer: 'https://clavix.example.com/',
+				...props,
+			}),
+		);
+
+	test('shows the name and the email, read-only', () => {
+		const out = card();
+		expect(out.textContent).toContain('Ada Lovelace');
+		expect(out.textContent).toContain('ada@example.com');
+		expect(out.textContent).toContain(clavixAccountMessages.en.managed);
+		expect(out.querySelector('input, textarea, form')).toBeNull();
+	});
+
+	test('the account link opens a new tab, safely, with an accessible name', () => {
+		const link = card().querySelector('a');
+		expect(link?.getAttribute('href')).toBe(
+			'https://clavix.example.com/account',
+		);
+		expect(link?.getAttribute('target')).toBe('_blank');
+		expect(link?.getAttribute('rel')).toBe('noopener noreferrer');
+		expect(link?.textContent).toContain(clavixAccountMessages.en.manage);
+		expect(link?.textContent).toContain(clavixAccountMessages.en.opensInNewTab);
+		expect(link?.querySelector('svg')?.getAttribute('aria-hidden')).toBe(
+			'true',
+		);
+	});
+
+	test.each([undefined, null, 'javascript:alert(1)', 'nope'])(
+		'no action for the issuer %p',
+		(issuer) => {
+			expect(card({ issuer }).querySelector('a')).toBeNull();
+		},
+	);
+
+	test('missing name and email show the empty word', () => {
+		const out = card({ name: null, email: undefined });
+		expect(out.textContent).toContain(clavixAccountMessages.en.empty);
+	});
+
+	test('speaks French', () => {
+		const out = card({ messages: clavixAccountMessages.fr });
+		expect(out.textContent).toContain(clavixAccountMessages.fr.managed);
+		expect(out.querySelector('a')?.textContent).toContain(
+			clavixAccountMessages.fr.manage,
+		);
+	});
+});
