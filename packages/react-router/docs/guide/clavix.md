@@ -110,6 +110,7 @@ A `_FILE` variable names a file only its owner can read (`chmod 600`); see
 | `api.graphqlPath` | `/graphql`; the default resource is `publicUrl + graphqlPath` |
 | `appOrigin` | a string or a function; the registered addresses default from it and sign-out checks the request against it |
 | `scopes` | beside `openid`, `profile`, `email` and `offline_access`, such as the API's own scope |
+| `stepUp` | `{ acrValues, prompt? }`: lets the start route ask for a stronger sign-in; see [step-up](#asking-for-a-stronger-sign-in-step-up) |
 | `paths` | `{ start, callback, signIn }`: `/auth/clavix`, `/auth/clavix/callback`, `/sign-in` |
 | `env`, `readFile`, `statFile` | for tests |
 | `fetch` | every call to Clavix and the API; the global `fetch` by default |
@@ -117,6 +118,39 @@ A `_FILE` variable names a file only its owner can read (`chmod 600`); see
 | `onRevokeError` | a failed revocation at sign-out; the sign-out goes on |
 
 The client is fixed to `par: 'always'`, `dpop: {}` and `revokeOnLogout: true`.
+
+## Asking for a stronger sign-in (step-up)
+
+Set `stepUp` and the start route can ask Clavix for a stronger authentication, for
+example when the API answers `auth.errors.second-factor-required` or an organisation
+requires a second factor. Without `stepUp` nothing changes: `step-up` and `prompt`
+in the URL are ignored.
+
+```ts
+export const clavix = clavixRoutes({
+	// ...
+	stepUp: {
+		// Clavix issues `urn:clavix:acr:mfa` and the bare `phr`. A user-verified
+		// passkey (`phr`) ranks above a second factor (`mfa`): list both, or
+		// passkey users are refused.
+		acrValues: ['urn:clavix:acr:mfa', 'phr'],
+		// prompt: 'login', // always ask again, even with a live session
+	},
+});
+```
+
+- `/auth/clavix?step-up=1&next=/billing` forwards `acr_values` (the allow-list, space
+  joined) in the pushed request. `prompt=login` is sent when `stepUp.prompt` is
+  `'login'`, or when the URL has `prompt=login` on a step-up. The URL never supplies
+  the values themselves.
+- The callback refuses the sign-in when the id token's `acr` is missing or not one of the
+  requested values (`OidcError` code `acr-mismatch`, worded as the generic refusal with
+  a support reference). No session is set.
+- `clavix.stepUpUrl(next, { prompt })` (or the standalone `clavixStepUpUrl(next, { start, prompt })`)
+  builds the start URL with a `next` checked by `safeNext`, so a refusal can link to it.
+- `safeNext` is exported from `@softistx/alxia-react-router/clavix` as well (it is the same
+  function as in `/session/model`), for an app's mock identity or its own redirects.
+- On `/oidc`, `oidcClient().signIn(request, { acrValues, prompt })` does the same.
 
 ## The sign-in page
 

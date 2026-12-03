@@ -8,6 +8,7 @@
  * and `jose` (an optional peer), nothing else; it does not need `@softistx/alxia-clavix`.
  */
 
+export { HOME, safeNext } from '../session/model/safe-next';
 export {
 	type ClavixAccountMessages,
 	clavixAccountMessages,
@@ -23,6 +24,7 @@ export {
 	type ClavixPaths,
 	type ClavixRoutes,
 	type ClavixRoutesOptions,
+	type ClavixStepUp,
 	clavixRoutes,
 } from './client';
 export type { ClavixLanding, LandingOptions } from './landing';
@@ -49,3 +51,8 @@ export {
 export type { ClavixRelay } from './relay';
 export { isExpiredAnswer, SessionExpired } from './send';
 export { appendSetCookies } from './state';
+export {
+	CLAVIX_STEP_UP_PARAMS,
+	type ClavixStepUpUrlOptions,
+	clavixStepUpUrl,
+} from './step-up';

@@ -5,21 +5,25 @@ import { OidcError } from './errors';
 import { pushRequest } from './flow';
 import { randomToken, s256 } from './seal';
 import type { Flow } from './stored';
+import type { OidcSignInOptions } from './types';
 
 /** `OidcClient.signIn`: a redirect to the issuer, the challenge sealed in its cookie. */
 export async function signIn(
 	ctx: OidcContext,
 	request: Request,
+	options: OidcSignInOptions = {},
 ): Promise<Response> {
 	const { clientId, now } = ctx;
 	const document = await ctx.issuerApi.discover();
 	const url = new URL(request.url);
+	const acr = (options.acrValues ?? []).filter((value) => value !== '');
 	const flow: Flow = {
 		state: randomToken(),
 		nonce: randomToken(),
 		verifier: randomToken(48),
 		next: safeNext(url.searchParams.get('next')),
 		exp: now() + CHALLENGE_SECONDS * 1000,
+		...(acr.length > 0 && { acr }),
 		dpop: ctx.dpopAlg ? await generateDpopKey(ctx.dpopAlg) : undefined,
 	};
 	const authRequest: Record<string, string> = {
@@ -33,6 +37,8 @@ export async function signIn(
 		code_challenge: await s256(flow.verifier),
 		code_challenge_method: 'S256',
 		...(flow.dpop && { dpop_jkt: await dpopThumbprint(flow.dpop) }),
+		...(acr.length > 0 && { acr_values: acr.join(' ') }),
+		...(options.prompt && { prompt: options.prompt }),
 	};
 	const endpoint = document.pushed_authorization_request_endpoint;
 	const push =

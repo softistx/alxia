@@ -13,6 +13,19 @@ export interface ClavixPaths {
 	readonly signIn?: string | undefined;
 }
 
+/** The step-up the start route may ask the issuer for; see {@link ClavixRoutesOptions.stepUp}. */
+export interface ClavixStepUp {
+	/**
+	 * The authentication levels (`acr_values`) the start route may request, in the issuer's
+	 * words. Clavix issues `urn:clavix:acr:mfa` and the bare `phr`, and a user-verified
+	 * passkey (`phr`) ranks above a second factor (`mfa`): list both, or passkey users are refused.
+	 * The callback accepts an id token whose `acr` is any one of them.
+	 */
+	readonly acrValues: readonly string[];
+	/** Always send `prompt=login` on a step-up, so the issuer asks again even with a live session. */
+	readonly prompt?: 'login' | undefined;
+}
+
 /** Options of {@link clavixRoutes}. */
 export interface ClavixRoutesOptions {
 	/** Whether cookies are `Secure` and `__Host-` prefixed: `!import.meta.env.DEV`. Not read from the environment: a built `dist` has no `import.meta.env`. */
@@ -27,6 +40,14 @@ export interface ClavixRoutesOptions {
 	/** Scopes beside `openid`, `profile`, `email` and `offline_access`, such as the API's own scope. */
 	readonly scopes?: readonly string[] | undefined;
 	readonly paths?: ClavixPaths | undefined;
+	/**
+	 * Lets the start route ask for a stronger sign-in: `/auth/clavix?step-up=1` forwards
+	 * `acr_values` (and `prompt=login` when `stepUp.prompt` is `'login'` or the URL has
+	 * `prompt=login`) in the pushed request, and the callback refuses the sign-in
+	 * (`acr-mismatch`) when the id token's `acr` is not one of them. Without it, `step-up` and
+	 * `prompt` in the URL are ignored and nothing changes.
+	 */
+	readonly stepUp?: ClavixStepUp | undefined;
 	/** The environment; `process.env` by default. */
 	readonly env?: OidcEnvSource['env'];
 	/** Reads a secret file; for a test. */
@@ -93,6 +114,11 @@ export interface ClavixRoutes {
 		request: Request,
 		load: (send: Send) => Promise<T | null>,
 	): Promise<T | null>;
+	/** The start URL of a step-up for `next` (see {@link clavixStepUpUrl}), on this app's start path. */
+	stepUpUrl(
+		next?: string | null,
+		options?: { readonly prompt?: boolean },
+	): string;
 	/** The relays' side: `/media` and `/live` through DPoP. */
 	readonly relay: ClavixRelay;
 }

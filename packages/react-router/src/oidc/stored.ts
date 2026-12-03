@@ -7,6 +7,8 @@ export interface Flow {
 	readonly verifier: string;
 	readonly next: string;
 	readonly exp: number;
+	/** The `acr_values` this sign-in asked for (a step-up): the id token's `acr` must be one of them. */
+	readonly acr?: readonly string[] | undefined;
 	readonly dpop?: DpopKey | undefined;
 }
 
@@ -27,6 +29,9 @@ const isKey = (value: unknown): value is DpopKey =>
 	) &&
 	typeof (value as Record<string, unknown>)['jwk'] === 'object';
 
+const acrOf = (value: object): unknown =>
+	(value as Record<string, unknown>)['acr'];
+
 export const isFlow = (value: unknown): value is Flow =>
 	typeof value === 'object' &&
 	value !== null &&
@@ -34,6 +39,9 @@ export const isFlow = (value: unknown): value is Flow =>
 		(key) => typeof (value as Record<string, unknown>)[key] === 'string',
 	) &&
 	typeof (value as Record<string, unknown>)['exp'] === 'number' &&
+	(acrOf(value) === undefined ||
+		(Array.isArray(acrOf(value)) &&
+			(acrOf(value) as unknown[]).every((v) => typeof v === 'string'))) &&
 	((value as Record<string, unknown>)['dpop'] === undefined ||
 		isKey((value as Record<string, unknown>)['dpop']));
 

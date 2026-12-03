@@ -4,12 +4,12 @@ import { logout } from './logout';
 import { refresh } from './refresh';
 import { oidcUser, requireOidcUser } from './session';
 import { signIn } from './signin';
-import type { OidcOptions, OidcUser } from './types';
+import type { OidcOptions, OidcSignInOptions, OidcUser } from './types';
 
 /** The relying party `oidcClient` returns. */
 export interface OidcClient {
 	/** The route action or loader that starts the sign-in: a redirect to the issuer. `?next=` is kept, through `safeNext`. */
-	signIn(request: Request): Promise<Response>;
+	signIn(request: Request, options?: OidcSignInOptions): Promise<Response>;
 	/** The redirect route: checks state, exchanges the code, validates the id token, sets the token cookie and redirects to `next`. Throws `OidcError`. */
 	callback(request: Request): Promise<Response>;
 	/** The signed-in user (refreshed if due), or `null`. */
@@ -66,7 +66,7 @@ export function oidcClient(options: OidcOptions): OidcClient {
 		oidcUser: (request) => oidcUser(ctx, request),
 		refresh: (user, refreshOptions) => refresh(ctx, user, refreshOptions),
 		requireOidcUser: (request) => requireOidcUser(ctx, request),
-		signIn: (request) => signIn(ctx, request),
+		signIn: (request, signInOptions) => signIn(ctx, request, signInOptions),
 		callback: (request) => callback(ctx, request),
 		logout: (request) => logout(ctx, request),
 	};

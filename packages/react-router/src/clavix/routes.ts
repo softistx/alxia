@@ -5,6 +5,7 @@ import type { ClavixCore } from './core';
 import { CLAVIX_PARAMS } from './notice';
 import { clavixRefusalOf, needsReference, supportReference } from './refusal';
 import { appendSetCookies } from './state';
+import { stepUpOf } from './step-up';
 import type { ClavixRoutes } from './types';
 
 /** The callback's answer to a refusal: logged under a reference, then the sign-in page with the kind. */
@@ -30,7 +31,7 @@ export function routeModules(c: ClavixCore): ClavixRoutes['routes'] {
 		start: {
 			async loader({ request }) {
 				await c.core();
-				return c.lazy.signIn(request);
+				return c.lazy.signIn(request, stepUpOf(c.stepUp, request));
 			},
 		},
 		callback: {

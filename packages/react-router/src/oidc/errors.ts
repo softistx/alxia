@@ -10,6 +10,7 @@ export type OidcErrorCode =
 	| 'token-exchange-failed'
 	| 'invalid-id-token'
 	| 'nonce-mismatch'
+	| 'acr-mismatch'
 	| 'refresh-failed'
 	| 'par-failed'
 	| 'revoke-failed'

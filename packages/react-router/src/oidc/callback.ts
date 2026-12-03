@@ -82,13 +82,20 @@ export async function callback(
 			'token-exchange-failed',
 			ctx.signing(flow.dpop),
 		);
-		const { stored } = await toStored(
+		const { stored, claims } = await toStored(
 			ctx,
 			answer,
 			flow.nonce,
 			undefined,
 			flow.dpop,
 		);
+		const acr = claims['acr'];
+		if (flow.acr && !(typeof acr === 'string' && flow.acr.includes(acr))) {
+			throw new OidcError(
+				'acr-mismatch',
+				`The id token's acr ${JSON.stringify(acr ?? null)} is not one of the requested ${JSON.stringify(flow.acr)}.`,
+			);
+		}
 		const headers = cleared();
 		await commit(ctx, headers, stored);
 		headers.set('Location', safeNext(flow.next));

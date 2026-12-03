@@ -5,6 +5,7 @@ import { relays } from './relay';
 import { routeModules } from './routes';
 import { sender } from './send';
 import { appendSetCookies, requestStates } from './state';
+import { clavixStepUpUrl } from './step-up';
 import type { ClavixRoutes, ClavixRoutesOptions } from './types';
 import { viewers } from './viewer';
 
@@ -13,6 +14,7 @@ export type {
 	ClavixPaths,
 	ClavixRoutes,
 	ClavixRoutesOptions,
+	ClavixStepUp,
 } from './types';
 
 /**
@@ -99,6 +101,8 @@ export function clavixRoutes(options: ClavixRoutesOptions): ClavixRoutes {
 			return appendSetCookies(response, await states.refreshed(request));
 		},
 		clearCookie: c.clearCookie,
+		stepUpUrl: (next, stepUpOptions) =>
+			clavixStepUpUrl(next, { start: c.paths.start, ...stepUpOptions }),
 		relay,
 	};
 }
