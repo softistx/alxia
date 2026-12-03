@@ -6,6 +6,9 @@
 import { checkHelp } from '../help/check';
 import { NAME } from '../vite/entry';
 import { reveal } from './reveal';
+import { twaBuild } from './twa-build';
+import { TwaCommandError } from './twa-config';
+import { type Runner, spawnRunner } from './twa-runner';
 
 export const USAGE = `Usage: ${NAME} <command> [options]
 
@@ -19,6 +22,15 @@ Commands:
                     cites a missing capture. --routes defaults to
                     app/routes.ts, --flows to docs/flows; --ignore takes
                     route ids (* matches any run) that need no flow.
+
+  twa [--config <file>] [--no-gitignore]
+                    Build the Android app of a Trusted Web Activity: read
+                    twa.config.json (or --config), write twa-manifest.json,
+                    run Bubblewrap (bunx @bubblewrap/cli) to generate the
+                    project and build the signed .aab and APK, then print the
+                    signing key's SHA-256 fingerprint for assetLinks. The
+                    keystore and both passwords are read from files of mode
+                    0600. --no-gitignore leaves .gitignore alone.
 
 Options:
   --help            Show this help.`;
@@ -34,6 +46,7 @@ export async function main(
 	args: readonly string[],
 	root: string,
 	output: Output,
+	runner: Runner = spawnRunner,
 ): Promise<number> {
 	const [command, ...options] = args;
 	if (command === undefined) {
@@ -45,6 +58,7 @@ export async function main(
 		return 0;
 	}
 	if (command === 'help') return helpCommand(options, root, output);
+	if (command === 'twa') return twaCommand(options, root, output, runner);
 	if (command !== 'reveal') {
 		output.err(`${NAME}: unknown command ${command}.\n\n${USAGE}`);
 		return 1;
@@ -130,6 +144,52 @@ async function helpCommand(
 		return 0;
 	} catch (error) {
 		output.err(error instanceof Error ? error.message : String(error));
+		return 1;
+	}
+}
+
+async function twaCommand(
+	args: readonly string[],
+	root: string,
+	output: Output,
+	runner: Runner,
+): Promise<number> {
+	let config: string | undefined;
+	let gitignore = true;
+	for (let i = 0; i < args.length; i++) {
+		const flag = args[i] as string;
+		if (flag === '--help' || flag === '-h') {
+			output.out(USAGE);
+			return 0;
+		}
+		if (flag === '--no-gitignore') {
+			gitignore = false;
+		} else if (flag === '--config' && args[i + 1] !== undefined) {
+			config = args[++i];
+		} else {
+			output.err(
+				`${NAME}: unknown or incomplete option ${flag} for twa.\n\n${USAGE}`,
+			);
+			return 1;
+		}
+	}
+	try {
+		await twaBuild(
+			root,
+			{ gitignore, ...(config !== undefined && { config }) },
+			runner,
+			output.out,
+		);
+		return 0;
+	} catch (error) {
+		// A refusal says what to change; anything else is a bug worth its stack.
+		output.err(
+			error instanceof TwaCommandError
+				? `${NAME} twa: ${error.message}`
+				: error instanceof Error
+					? error.message
+					: String(error),
+		);
 		return 1;
 	}
 }

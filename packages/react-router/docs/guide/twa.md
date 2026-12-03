@@ -5,8 +5,19 @@ address bar, as a Trusted Web Activity (TWA). Android only trusts the app after
 it has read a Digital Asset Links statement at
 `https://<your-origin>/.well-known/assetlinks.json` that names the app's
 package and its signing certificates. `@softistx/alxia-react-router/twa` serves
-that file from config. It imports `@softistx/alxia` only. It sits beside the
-[installable app](pwa.md) setup: a TWA wraps the PWA's site.
+that file from config, and generates the manifest Bubblewrap builds the app
+from. The `alxia-react-router twa` command builds the signed Android app. It
+sits beside the [installable app](pwa.md) setup: a TWA wraps the PWA's site.
+
+The flow, end to end:
+
+1. [Configure](#the-config-file) the app and its secret files.
+2. [Build](#the-first-build) the signed bundle and read the key's fingerprint.
+3. Put the fingerprint in [`assetLinks`](#digital-asset-links) and redeploy.
+4. [Upload](#upload-to-google-play) the bundle to the Play Console.
+5. [Add the Play App Signing fingerprint](#add-the-play-app-signing-fingerprint) and redeploy.
+
+The server's side (`assetLinks`) imports `@softistx/alxia` only.
 
 ## Digital Asset Links
 
@@ -85,3 +96,176 @@ that serves the path its own way.
 `assetLinks(undefined)` serves nothing: the path answers 404. That lets one
 build run in an environment with no Android app, such as a preview or a local
 run, by passing the config from environment variables as above.
+
+## Building the Android app
+
+Bubblewrap (Google's tool, run with `bunx @bubblewrap/cli`) generates the
+Android project and signs the app. The command wires it to the app: it writes
+Bubblewrap's `twa-manifest.json` from the web manifest, runs it, and prints the
+fingerprint of the signing key. The site must be deployed first: Bubblewrap
+downloads the icons from it.
+
+### The config file
+
+`twa.config.json`, at the app's root. Paths are relative to the root.
+
+```json
+{
+	"packageId": "com.example.app",
+	"host": "app.example.com",
+	"manifest": "build/manifest.json",
+	"appVersionName": "1.0.0",
+	"appVersionCode": 1,
+	"directory": "android",
+	"shortcuts": [
+		{ "name": "New report", "shortName": "New", "url": "/reports/new", "icon": "/icons/new-96.png" }
+	],
+	"keystore": {
+		"file": ".secrets/upload.keystore",
+		"alias": "upload",
+		"storePasswordFile": ".secrets/store.pass",
+		"keyPasswordFile": ".secrets/key.pass"
+	}
+}
+```
+
+| key | what it is |
+| --- | --- |
+| `packageId` | the Android application id, as given to `assetLinks`. Fixed for good once on Google Play |
+| `host` | the site's host, no scheme and no path |
+| `manifest` | the web app manifest as a JSON file: what `webAppManifest()` returns, or `curl https://app.example.com/manifest.webmanifest -o build/manifest.json` |
+| `appVersionName`, `appVersionCode` | the version users see, and the integer Google Play orders releases by: raise it for every upload |
+| `directory` | where the Android project and the signed files go: `android` by default |
+| `shortcuts` | up to four launcher shortcuts: `name`, `shortName` (12 characters at most), `url`, `icon` (96 px or more), as site paths |
+| `keystore` | the signing key: its file, its alias and the two password files |
+| `keytool` | the `keytool` program, from the PATH by default |
+
+The generator reads the manifest's name, short name, colours, start URL, scope,
+display and the `512x512` icons (the `any` one, and the `maskable` one when
+there is one). To build the file yourself, `twaManifest(options)` from
+`@softistx/alxia-react-router/twa` returns Bubblewrap's object and runs nothing:
+
+```ts
+import { twaManifest } from '@softistx/alxia-react-router/twa';
+import { webAppManifest } from '@softistx/alxia-react-router/pwa';
+
+const manifest = twaManifest({
+	manifest: webAppManifest({
+		name: 'Example App',
+		description: 'An example.',
+		lang: 'en',
+		themeColor: '#6750a4',
+		backgroundColor: '#fffbfe',
+	}),
+	packageId: 'com.example.app',
+	host: 'app.example.com',
+	appVersionName: '1.0.0',
+	appVersionCode: 1,
+	signingKey: { path: '/keys/upload.keystore', alias: 'upload' },
+});
+```
+
+### The secret files
+
+Create the keystore once, with `keytool` from a JDK. Keep it and its passwords
+safe: a lost upload key means a request to Google to reset it.
+
+```bash
+mkdir -p .secrets
+keytool -genkeypair -v -keystore .secrets/upload.keystore -alias upload \
+  -keyalg RSA -keysize 2048 -validity 10000
+printf '%s' '<keystore password>' > .secrets/store.pass
+printf '%s' '<key password>' > .secrets/key.pass
+chmod 600 .secrets/*
+```
+
+The keystore and both password files must be mode `0600`; the command refuses
+to run otherwise. The passwords never appear on a command line: they are read
+from the files and handed to Bubblewrap in its environment
+(`BUBBLEWRAP_KEYSTORE_PASSWORD`, `BUBBLEWRAP_KEY_PASSWORD`), and nothing prints
+them.
+
+### The first build
+
+```bash
+bunx alxia-react-router twa
+```
+
+In order, it reads the config, checks the three secret files, writes
+`android/twa-manifest.json`, appends the [ignore entries](#git-ignore-entries),
+runs `bunx @bubblewrap/cli update` (which generates the Android project) and
+`build` (which signs), then prints the key's fingerprint:
+
+```text
+alxia-react-router twa: signed bundle (upload to Google Play): android/app-release-bundle.aab
+alxia-react-router twa: signed APK (adb install -r): android/app-release-signed.apk
+alxia-react-router twa: SHA-256 fingerprint of the signing key:
+14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64:16:A0:83:42:E6:1D:BE:A8:8A:04:96:B2:3F:CF:44:E5
+```
+
+On its first run Bubblewrap offers to download a JDK and the Android SDK, so
+run it from an interactive terminal. `--config <file>` reads another config;
+`--no-gitignore` leaves `.gitignore` alone. Install the APK on a device with
+`adb install -r android/app-release-signed.apk`: with the fingerprint in
+`assetLinks`, it opens without a URL bar.
+
+For the next release, raise `appVersionCode` (and `appVersionName`) and run it
+again.
+
+### Git ignore entries
+
+The command appends these to the root `.gitignore`, once, under a header
+(entries already there are kept). Add them yourself with `--no-gitignore`:
+
+```text
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/*.aab
+android/*.apk
+*.keystore
+*.jks
+.secrets/upload.keystore
+.secrets/store.pass
+.secrets/key.pass
+```
+
+The three secret entries are the paths of the config, when they are inside the
+app. `android/` follows `directory`. The generated project's sources and
+`twa-manifest.json` can be committed or regenerated.
+
+## Upload to Google Play
+
+1. In the Play Console, create the app with the same application id as `packageId`.
+2. Under Release, Testing (internal testing is quickest), create a release and
+   upload `android/app-release-bundle.aab`. Keep Play App Signing on, which is
+   the default for a new app.
+3. Google re-signs what users install with its own key: the **App signing key**.
+
+## Add the Play App Signing fingerprint
+
+Users install the app Google signed with the App signing key, so Android looks
+for that key's fingerprint in the statement. The upload key's alone does not
+verify the Play build, and the URL bar shows.
+
+1. In the Play Console, open Setup, App signing, and copy the SHA-256
+   certificate fingerprint of the App signing key.
+2. List it beside the upload key's:
+
+```ts
+assetLinks({
+	packageName: 'com.example.app',
+	fingerprints: [
+		'14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64:16:A0:83:42:E6:1D:BE:A8:8A:04:96:B2:3F:CF:44:E5', // upload key
+		'AB:CD:EF:01:23:45:67:89:AB:CD:EF:01:23:45:67:89:AB:CD:EF:01:23:45:67:89:AB:CD:EF:01:23:45:67:89', // Play App Signing
+	],
+});
+```
+
+3. Redeploy the site, check `https://<host>/.well-known/assetlinks.json` in a
+   browser, then reinstall the app from Google Play: Android verifies when the
+   app is installed.
+
+If the URL bar still shows, see [the URL bar shows in the TWA](../troubleshooting.md#the-url-bar-shows-in-the-twa-twa).
+The command's own errors are in [Troubleshooting](../troubleshooting.md#alxia-react-router-twa-the-config-file--does-not-exist).

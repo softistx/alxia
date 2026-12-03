@@ -890,7 +890,10 @@ export default createServer({
 ```
 
 `/twa` imports `@softistx/alxia` only. A bad fingerprint (32 bytes, colon-separated,
-uppercase hex) throws when the server is made. See the
+uppercase hex) throws when the server is made. The signed app itself is built
+with `bunx alxia-react-router twa`, which writes Bubblewrap's
+`twa-manifest.json`, builds the `.aab` and prints the fingerprint to list here.
+See the
 [guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/twa.md).
 
 ## An API's refusals, worded for the page
@@ -1962,6 +1965,8 @@ From `@softistx/alxia-react-router/twa` (`@softistx/alxia` is its only package i
 | `assetLinks(config \| undefined)` | a middleware for `use(ASSET_LINKS_PATH, …)` in `beforeAll`: serves the Digital Asset Links as JSON with a cache header (GET and HEAD). The config is validated when it is made; `undefined` serves nothing (404) |
 | `ASSET_LINKS_PATH` | `/.well-known/assetlinks.json` |
 | `assetLinksDocument(config)`, `assetLinksResponse(config, method?)` | the validated document, and its `Response` for an app that serves the path its own way |
+| `twaManifest(options)` | pure: Bubblewrap's `twa-manifest.json` object from the app's web manifest (name, short name, colours, the 512 `any` and `maskable` icons, start URL, scope, display), the `packageId`, `host`, version name and code, the signing key's path and alias, and up to four `shortcuts`. Icon and shortcut URLs are absolute on `host`. Throws `TwaManifestError` |
+| `TwaManifestOptions`, `TwaWebManifest`, `TwaWebIcon`, `TwaShortcut`, `TwaManifestJson`, `TwaManifestError`, `TWA_MANIFEST_FILE` | the generator's input (`manifest`, `packageId`, `host`, `appVersionName`, `appVersionCode`, `signingKey`, `shortcuts?`, `enableNotifications?`, `themeColorDark?`), the web manifest fields it reads, a shortcut, Bubblewrap's JSON, the error, and `twa-manifest.json` |
 | `AssetLinksConfig`, `AssetLinks`, `FINGERPRINT_PATTERN`, `AssetLinksError` | the config (`packageName`, `fingerprints`, `cacheControl?`), the document's type, the fingerprint shape (32 colon-separated uppercase hex bytes) and the error thrown for a bad value |
 
 From `@softistx/alxia-react-router/pwa/worker` (the six `workbox-*` packages, optional peers, are its only package imports):
@@ -2243,6 +2248,7 @@ The `alxia-react-router` bin, run with `bunx`:
 | command | |
 | --- | --- |
 | `reveal [--force]` | writes the default server to `app/server.ts`, or to `alxia({ entry })`'s file; refuses an existing file without `--force` |
+| `twa [--config <file>] [--no-gitignore]` | reads `twa.config.json`, writes `<directory>/twa-manifest.json`, runs `bunx @bubblewrap/cli` to generate the Android project and build the signed `.aab` and APK, and prints the signing key's SHA-256 fingerprint for `assetLinks`. The keystore and both passwords come from files of mode 0600, passed to Bubblewrap in its environment; it appends the Android project's and the secrets' entries to `.gitignore` unless `--no-gitignore` |
 
 ## Documentation
 
@@ -2257,7 +2263,7 @@ The `alxia-react-router` bin, run with `bunx`:
 - [Typing the loaders](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/typing-the-loaders.md): `Register`, and the app's own context keys.
 - [The security headers](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/csp-nonce.md) (pages and assets, the nonce), [Beside the pages](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/beside-the-pages.md) (middlewares, routes, WebSockets, the client's files), [OpenAPI](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/openapi.md), [Testing](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/testing.md) and [Deploying](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/deploying.md), with Docker.
 - [Installable and offline](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/pwa.md): what the subpaths hold, the worker's contract, the worker, what it caches, the offline page, building the worker with `alxia()` or `buildWorker`, the hooks in React, registering the worker and offering an update, serving the worker's script, the web app manifest, and clearing at sign-out.
-- [Trusted Web Activity](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/twa.md): serving `/.well-known/assetlinks.json` from config, the fingerprints it takes and how they are validated, and no route without config.
+- [Trusted Web Activity](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/twa.md): serving `/.well-known/assetlinks.json` from config, the fingerprints it takes and how they are validated, no route without config, and building the signed Android app with `twa`.
 - [An API's refusals](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/errors.md): what `/errors` holds, recognising an API error, the request id, the page a request is for, the catalogue store, the form checks in the API's words, the provider, wording a refusal, loaders and the error page, actions, JSON actions and CSRF, and keeping the catalogue fresh.
 - [A BFF session](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/session.md): redirects that stay on the site, the cookies, the sign-in route, the second factor, the viewer and sign-out, the step-up, and the pages a mail's link opens.
 - [A fetcher's fresh answer](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/fetcher.md): `useFetcherAnswer`: a handler called once per new answer of a keyed fetcher, not for the data it held at mount; `useFetcherDone`: a callback once when a write is done; `useFetcherPromise`: one submission's answer as a Promise; `useDebouncedFetcher`: a resource route loaded for what is typed; `useVisibleInterval` and `useVisibleRevalidation`: a callback or a revalidation on an interval while the page is visible.

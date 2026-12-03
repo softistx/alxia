@@ -89,7 +89,10 @@ number on it. Every release, with each change it made, is in
 
 ## Next
 
-Nothing queued; see Later.
+- **Play-mode detection.** Know on the page and in a loader that the app runs
+  inside the installed Android app (a Trusted Web Activity) and not in a
+  browser tab, to adapt what the page shows. Not started: it waits for the
+  first app that needs it.
 
 ## Later
 
@@ -139,6 +142,16 @@ Nothing queued; see Later.
 ## Shipped
 
 ### Unreleased
+
+- **Trusted Web Activity: serve the asset links, build the signed Android app.**
+  `assetLinks(config)` serves `/.well-known/assetlinks.json` from the package
+  name and the SHA-256 fingerprints, validated at start (`/twa`).
+  `twaManifest(options)` builds Bubblewrap's `twa-manifest.json` from the web
+  app manifest, and `bunx alxia-react-router twa` runs the whole build from a
+  small `twa.config.json`: the manifest, Bubblewrap, the signed `.aab` and APK,
+  and the key's fingerprint printed for `assetLinks`. The keystore and both
+  passwords come from files of mode 0600 and never reach a command line. See
+  the [Trusted Web Activity guide](guide/twa.md).
 
 - **`/oidc` helpers: less glue for a BFF.** `oidcFromEnv` (the settings from
   `OIDC_*` variables and secret files, every start-up problem in one error),

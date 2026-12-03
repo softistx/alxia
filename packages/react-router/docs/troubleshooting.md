@@ -36,6 +36,17 @@ a loader, a message React Router or the browser prints, or an error from
 - [`The React Router Vite plugin requires the use of a Vite config file`](#the-react-router-vite-plugin-requires-the-use-of-a-vite-config-file)
 - [`No route matches URL "/assets/…"`](#no-route-matches-url-assets)
 - [``You made a POST request to "/" but did not provide an `action` for route "root", so there is no way to handle the request.``](#you-made-a-post-request-to--but-did-not-provide-an-action-for-route-root-so-there-is-no-way-to-handle-the-request)
+- [`Invalid Android package name "…"` (`/twa`)](#invalid-android-package-name--twa)
+- [`Invalid SHA-256 fingerprint "…"` (`/twa`)](#invalid-sha-256-fingerprint--twa)
+- [`assetLinks needs at least one SHA-256 certificate fingerprint.` (`/twa`)](#assetlinks-needs-at-least-one-sha-256-certificate-fingerprint-twa)
+- [The URL bar shows in the TWA (`/twa`)](#the-url-bar-shows-in-the-twa-twa)
+- [`alxia-react-router twa: The config file … does not exist.`](#alxia-react-router-twa-the-config-file--does-not-exist)
+- [`alxia-react-router twa: twa.config.json: "…" must be …`](#alxia-react-router-twa-twaconfigjson--must-be-)
+- [`alxia-react-router twa: The keystore … has mode …: it must be 0600`](#alxia-react-router-twa-the-keystore--has-mode--it-must-be-0600)
+- [`alxia-react-router twa: The web manifest has no 512x512 icon for the "any" purpose: …`](#alxia-react-router-twa-the-web-manifest-has-no-512x512-icon-for-the-any-purpose-)
+- [`alxia-react-router twa: Bubblewrap update failed (exit …)`](#alxia-react-router-twa-bubblewrap-update-failed-exit-)
+- [`alxia-react-router twa: Could not start …`](#alxia-react-router-twa-could-not-start-)
+- [`alxia-react-router twa: keytool could not read the key "…"`](#alxia-react-router-twa-keytool-could-not-read-the-key-)
 - [`TypeError: reactRouter(): client is …, which is not a directory. …`](#typeerror-reactrouter-client-is--which-is-not-a-directory-)
 - [`TypeError: reactRouter(): … cannot be served at a path of its own name; rename it. …`](#typeerror-reactrouter--cannot-be-served-at-a-path-of-its-own-name-rename-it-)
 - [The client's files are served uncompressed](#the-clients-files-are-served-uncompressed)
@@ -2574,6 +2585,111 @@ prefix other than `OIDC` is passed as `oidcFromEnv({ prefix })`. `secure` is not
 a variable: pass `secure: !import.meta.env.DEV` to `oidcClient`.
 
 See the [OIDC guide](guide/oidc.md).
+
+### `Invalid Android package name "…"` (`/twa`)
+
+**When:** `assetLinks(config)` or `assetLinksDocument(config)` is called, at startup, with a `packageName` that is not an Android application id. The generator and the `twa` command refuse the same value.
+
+**Why:** the id is dot-separated segments, each starting with a letter (`com.example.app`). A single word, a dash or a leading digit is refused, so a typo fails the deploy and not the app's verification.
+
+**Fix:** use the application id of the Android app, the same one in `twa.config.json` and in `assetLinks`.
+
+```ts no-check
+assetLinks({ packageName: 'com.example.app', fingerprints })
+```
+
+### `Invalid SHA-256 fingerprint "…"` (`/twa`)
+
+**When:** `assetLinks(config)` or `assetLinksDocument(config)` is called with a fingerprint that is not 32 colon-separated uppercase hex bytes.
+
+**Why:** lowercase hex, missing colons, a wrong length, or a `SHA256:` prefix copied with the value. Android compares the string exactly.
+
+**Fix:** copy the value after `SHA256:` from `keytool -list -v -keystore <file>` or from the Play Console, then uppercase it. `bunx alxia-react-router twa` prints it in the right form.
+
+```ts no-check
+fingerprints: ['14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64:16:A0:83:42:E6:1D:BE:A8:8A:04:96:B2:3F:CF:44:E5']
+```
+
+### `assetLinks needs at least one SHA-256 certificate fingerprint.` (`/twa`)
+
+**When:** `assetLinks(config)` is called with an empty `fingerprints` list, often because the environment variable that feeds it is unset or empty.
+
+**Why:** a statement with no certificate verifies no app.
+
+**Fix:** pass the upload key's fingerprint, and the Play App Signing one once the app is on Google Play. To serve nothing in an environment with no Android app, pass `undefined` instead of a config: the path then answers 404.
+
+### The URL bar shows in the TWA (`/twa`)
+
+**When:** the app opens full screen but a browser address bar sits on top of it, or it opens in a Custom Tab.
+
+**Why:** Android did not verify the Digital Asset Links statement, so it treats the site as a plain web page. The statement at `https://<host>/.well-known/assetlinks.json` and the app disagree:
+
+- the `package_name` is not the app's application id;
+- the fingerprint is not the one of the key that signed the installed app. An app installed from Google Play is signed by the **Play App Signing key**, not by your upload key, so the upload key's fingerprint alone is not enough;
+- the file is not served as JSON over HTTPS with a 200 and no redirect, or an old copy is cached (`assetLinks` caches it for an hour);
+- the host of the app is not the host serving the file.
+
+**Fix:** open the file in a browser and read it. Compare `package_name` with the app's id. Add the Play Console's App signing key certificate fingerprint (Setup, App signing) beside the upload key's, redeploy, then uninstall and reinstall the app (Android verifies at install). See [Trusted Web Activity](guide/twa.md#add-the-play-app-signing-fingerprint).
+
+### `alxia-react-router twa: The config file … does not exist.`
+
+**When:** `bunx alxia-react-router twa` runs where `twa.config.json` is missing, or `--config` names a file that is not there. The same message form covers `The web manifest … does not exist.` and a file that `is not valid JSON.`
+
+**Why:** the command reads the config from the app's root, and the web manifest file the config's `manifest` names.
+
+**Fix:** run it from the app's root, create the config (see [the config](guide/twa.md#the-config-file)), and write the web manifest to the path `manifest` names.
+
+### `alxia-react-router twa: twa.config.json: "…" must be …`
+
+**When:** a field of the config is missing or has the wrong type: `"host" must be a non-empty string.`, `"appVersionCode" must be an integer of at least 1.`, `"keystore" must be an object.`
+
+**Why:** the command checks the whole config before it touches a file or starts a process.
+
+**Fix:** set the field named in the message. Every key is listed in [the config](guide/twa.md#the-config-file).
+
+### `alxia-react-router twa: The keystore … has mode …: it must be 0600`
+
+**When:** the keystore, or the keystore or key password file, can be read by someone other than its owner. The same refusal applies when a file `does not exist.`, `is not a regular file.` or, for a password file, `is empty.`
+
+**Why:** these files hold the signing key. The command refuses a file others can read, and runs nothing, rather than use it.
+
+**Fix:** restrict the file, then run the command again.
+
+```bash
+chmod 600 .secrets/upload.keystore .secrets/store.pass .secrets/key.pass
+```
+
+### `alxia-react-router twa: The web manifest has no 512x512 icon for the "any" purpose: …`
+
+**When:** the web manifest has no icon of `512x512` whose purpose is `any` (an icon with no `purpose` counts).
+
+**Why:** Bubblewrap needs a 512 pixel icon for the launcher. A maskable-only 512 icon does not count as the `any` one.
+
+**Fix:** add `{ "src": "/pwa-512x512.png", "sizes": "512x512", "type": "image/png" }` to the manifest's icons. `MINIMAL_2023_ICONS` has it. The generator's other refusals read the same way and name the value: `Invalid host "…"` (no scheme, no path), `Invalid appVersionCode …` (an integer of at least 1), `Too many shortcuts (…)` (at most four), and a shortcut `shortName` over 12 characters.
+
+### `alxia-react-router twa: Bubblewrap update failed (exit …)`
+
+**When:** the first step, which generates the Android project from `twa-manifest.json`, exits with an error. The message ends `Bubblewrap build failed (exit …)` when the second one does.
+
+**Why:** the reason is in Bubblewrap's own output, printed above the message. The usual ones: the site is not deployed, so the icon at `iconUrl` cannot be downloaded (Bubblewrap fetches it); the JDK or the Android SDK is not installed yet and a prompt was declined; a wrong key alias or password at the build step.
+
+**Fix:** deploy the site first, then run the command again from an interactive terminal: on its first run Bubblewrap offers to download the JDK and the SDK. A wrong password means the files hold different passwords than the keystore's.
+
+### `alxia-react-router twa: Could not start …`
+
+**When:** the command cannot start `bunx` or `keytool`.
+
+**Why:** the program is not on the PATH. `keytool` ships with a JDK, and Bubblewrap downloads one to `~/.bubblewrap/jdk` on its first run without putting it on the PATH.
+
+**Fix:** install a JDK, or set `keytool` in `twa.config.json` to the full path of the one Bubblewrap downloaded (`~/.bubblewrap/jdk/jdk-17.0.x/Contents/Home/bin/keytool` on macOS).
+
+### `alxia-react-router twa: keytool could not read the key "…"`
+
+**When:** the build succeeded, but `keytool -list` failed. The sibling message `keytool printed no SHA-256 fingerprint for the key.` means it ran and printed none.
+
+**Why:** the alias is not in the keystore, or the keystore password file does not hold its password.
+
+**Fix:** check the alias with `keytool -list -keystore <file>` (the password is asked), and the content of the password file. The alias is case-insensitive in keytool but must exist.
 
 ## Types
 
