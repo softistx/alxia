@@ -29,6 +29,8 @@ Nothing scheduled yet.
 
 ### Unreleased
 
+- **Deletion kept by `redisWebhookStatusOrderStore`.** Documented and specified: the latest instant a `Date` holds, written for a deleted user, outranks every later status instant (the Lua compare), so a late `user.enabled` stays stale. No API change.
+
 - **`redisWebhookDedupeStore` and `redisWebhookStatusOrderStore`.** The shared stores of `@softistx/alxia-clavix/webhooks`: handled deliveries with an owned lease, and the last status event per user.
 
 - **`redisDpopReplayStore`.** The shared single-use store of DPoP proofs for `@softistx/alxia-clavix`'s `dpop` option.

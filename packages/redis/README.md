@@ -64,7 +64,7 @@ const order = redisWebhookStatusOrderStore(connection.client, { name: 'clavix-st
 `dedupe` claims a delivery id with `SET … NX PX` and hands the owner a token; `complete` and `release` are
 Lua compares on it, so a handler that outlived its lease cannot finish or free the claim of the call that
 took over. `order` keeps the later instant of a user's `user.disabled` or `user.enabled` (a Lua compare), so a late
-delivery cannot undo a newer one. Both take a client or a handle and are typed by shape: no
+delivery cannot undo a newer one; the receiver records a deleted user as the latest instant a `Date` holds, which this compare keeps, so a late status event cannot undo a deletion. Both take Bun's client or an `@softistx/redis` handle (not an object that spreads the client) and are typed by shape: no
 `@softistx/alxia-clavix` peer. The wiring is in
 [Receiving Clavix webhooks](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/receiving-webhooks.md).
 

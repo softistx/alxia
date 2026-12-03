@@ -128,6 +128,11 @@ export interface RedisWebhookStatusOrderStoreOptions
  * user), so a late delivery cannot undo a newer one on every instance that
  * shares that dedupe store (`redisWebhookDedupeStore`); with a per-process
  * dedupe store, order holds on one instance only.
+ *
+ * The receiver records a deleted user as `setAt(sub, new Date(8.64e15))`, the
+ * latest instant a `Date` holds: the Lua compare then keeps it over any later
+ * write, atomically, and every status event of that user is stale until the
+ * key expires (`ttlMs`).
  */
 export function redisWebhookStatusOrderStore(
 	target: RedisTarget,

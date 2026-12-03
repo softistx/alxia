@@ -1,5 +1,5 @@
 export { memoryDedupeStore } from './dedupe';
-export { memoryStatusOrderStore } from './order';
+export { DELETED_AT, memoryStatusOrderStore } from './order';
 export { CLAVIX_WEBHOOK_PATH, clavixWebhookRoute } from './route';
 export type {
 	ClavixUserEvent,

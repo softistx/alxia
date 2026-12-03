@@ -1,6 +1,5 @@
-import { readFileSync } from 'node:fs';
 import { verifyStandardWebhook } from '@softistx/janus-webhooks';
-import { secretFileProblem } from '../env/secret-file';
+import { secretFileState } from '../env/secret-file';
 
 const fail = (reason: string): never => {
 	throw new TypeError(`clavixWebhooks: ${reason}`);
@@ -34,29 +33,41 @@ function checked(secrets: readonly string[]): Secrets {
 	return [first, ...rest];
 }
 
-/**
- * The signing secrets of the options: `secret` (one or two) or the content of
- * `secretFile`, the file checked as `@softistx/alxia-clavix/env` checks a
- * `*_FILE`. A bad one throws an error that names its position, never its
- * value.
- */
-export function secretsOf(options: {
+type Source = {
 	readonly secret?: string | readonly string[] | undefined;
 	readonly secretFile?: string | undefined;
-}): Secrets {
+};
+
+/** What the file is: its secrets, `absent` (retry later), or a throw (a bad file). */
+function fromFile(path: string): Secrets | 'absent' {
+	const state = secretFileState('secretFile', path);
+	if (state.kind === 'absent') return 'absent';
+	if (state.kind === 'bad') return fail(state.problem);
+	return checked(state.text.split(/\s+/).filter((part) => part !== ''));
+}
+
+/**
+ * The signing secrets of the options, as a reader. An inline `secret` is
+ * checked now and a bad one throws, naming its position, never its value.
+ * A `secretFile` is read on the first call and kept: `'absent'` while the
+ * file is missing, empty or a directory (the next call reads it again); a
+ * throw for a file that is there but unsafe or holding a malformed secret.
+ */
+export function secretsReader(options: Source): () => Secrets | 'absent' {
 	const { secret, secretFile } = options;
 	if ((secret === undefined) === (secretFile === undefined)) {
 		return fail('give secret or secretFile, one of them');
 	}
 	if (secret !== undefined) {
-		return checked(typeof secret === 'string' ? [secret] : secret);
+		const secrets = checked(typeof secret === 'string' ? [secret] : secret);
+		return () => secrets;
 	}
-	const path = secretFile ?? '';
-	const problem = secretFileProblem('secretFile', path);
-	if (problem !== undefined) return fail(problem);
-	return checked(
-		readFileSync(path, 'utf8')
-			.split(/\s+/)
-			.filter((part) => part !== ''),
-	);
+	let kept: Secrets | undefined;
+	return () => {
+		if (kept !== undefined) return kept;
+		const read = fromFile(secretFile ?? '');
+		if (read === 'absent') return read;
+		kept = read;
+		return read;
+	};
 }

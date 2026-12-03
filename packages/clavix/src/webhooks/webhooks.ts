@@ -2,7 +2,7 @@ import { verifyStandardWebhook } from '@softistx/janus-webhooks';
 import { readBounded } from './body';
 import { deliver } from './deliver';
 import { parseEvent } from './events';
-import { secretsOf } from './secrets';
+import { secretsReader } from './secrets';
 import type {
 	ClavixWebhookStatus,
 	ClavixWebhooks,
@@ -41,10 +41,11 @@ export function answerHeaders(
  *
  * Answers: 200 on success, a repeat, a skip (an unknown user, a linked-only
  * identity, an event type that is not ours, no handler); 400 for a body that
- * is not an event; 401 for a bad signature or a stale timestamp; 405 for a
+ * is not an event (with `order`, a status event without a valid `timestamp`
+ * too); 401 for a bad signature or a stale timestamp; 405 for a
  * method other than POST; 413 for a body over `maxBytes`; 500 when `resolve`
  * or a handler throws, and 503 while the same delivery is still being
- * handled: Clavix retries both.
+ * handled or while `secretFile` is not there yet: Clavix retries both.
  *
  * ```ts
  * const webhooks = clavixWebhooks({
@@ -59,7 +60,7 @@ export function answerHeaders(
 export function clavixWebhooks<User>(
 	options: ClavixWebhooksOptions<User>,
 ): ClavixWebhooks {
-	const secrets = secretsOf(options);
+	const readSecrets = secretsReader(options);
 	const max = options.maxBytes ?? MAX_BYTES;
 	const toleranceMs = options.tolerance ?? 300_000;
 	const ttl = options.dedupeTtlMs ?? DEDUPE_TTL_MS;
@@ -68,6 +69,7 @@ export function clavixWebhooks<User>(
 		dedupe: options.dedupe,
 		order: options.order,
 		resolve: options.resolve,
+		unlinked: options.unlinked,
 		on: options.on,
 		ttl,
 		leaseMs: lease,
@@ -81,6 +83,11 @@ export function clavixWebhooks<User>(
 		if (request.method !== 'POST') return 405;
 		let id = 'unknown';
 		try {
+			const secrets = readSecrets();
+			if (secrets === 'absent') {
+				log('clavix webhook secretFile is not there yet, answered 503');
+				return 503;
+			}
 			const body = await readBounded(request, max);
 			if (body === null) return 413;
 			const delivery = verifyStandardWebhook({
@@ -100,6 +107,14 @@ export function clavixWebhooks<User>(
 				return 200;
 			}
 			const { event, at } = parsed;
+			if (
+				options.order !== undefined &&
+				event.type !== 'user.deleted' &&
+				at === undefined
+			) {
+				log(`clavix webhook ${event.type}: no valid timestamp, refused`);
+				return 400;
+			}
 			return await deliver(context, { id, event, at });
 		} catch (error) {
 			log(`clavix webhook ${id} failed: ${reason(error)}`);

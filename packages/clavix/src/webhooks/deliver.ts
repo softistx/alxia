@@ -1,3 +1,4 @@
+import { DELETED_AT } from './order';
 import type {
 	ClavixUserEvent,
 	ClavixWebhookHandler,
@@ -14,6 +15,9 @@ export interface DeliverContext<User> {
 		sub: string,
 		event: ClavixUserEvent,
 	) => Promise<User | null> | User | null;
+	readonly unlinked:
+		| ((event: ClavixUserEvent) => Promise<void> | void)
+		| undefined;
 	readonly on: {
 		readonly [type in ClavixUserEvent['type']]?: ClavixWebhookHandler<User>;
 	};
@@ -33,21 +37,20 @@ export interface Delivery {
 /** The key of a user's lease, apart from every webhook id (which never holds a NUL). */
 const userKey = (sub: string) => `\0user:${sub}`;
 
-/** Only a `user.disabled` or `user.enabled` with a time is ordered. */
-const ordered = (event: ClavixUserEvent, at: Date | undefined) =>
-	at !== undefined && event.type !== 'user.deleted';
-
 async function apply<User>(
 	ctx: DeliverContext<User>,
 	{ id, event, at }: Delivery,
-	handler: ClavixWebhookHandler<User>,
+	handler: ClavixWebhookHandler<User> | undefined,
 ): Promise<void> {
 	const user = await ctx.resolve(event.sub, event);
 	if (user === null) {
 		ctx.log(`clavix webhook ${event.type}: no primary account, skipped`);
+		if (event.type === 'user.deleted') await ctx.unlinked?.(event);
 		return;
 	}
-	if (ctx.order !== undefined && at !== undefined && ordered(event, at)) {
+	if (handler === undefined) return;
+	const status = ctx.order !== undefined && event.type !== 'user.deleted';
+	if (status && at !== undefined && ctx.order !== undefined) {
 		const last = await ctx.order.lastAt(event.sub);
 		if (last !== undefined && at.getTime() < last.getTime()) {
 			ctx.log(`clavix webhook ${event.type}: older than the last, skipped`);
@@ -55,9 +58,10 @@ async function apply<User>(
 		}
 	}
 	await handler({ user, event, id, at });
-	if (ctx.order !== undefined && at !== undefined && ordered(event, at)) {
-		await ctx.order.setAt(event.sub, at);
-	}
+	if (ctx.order === undefined) return;
+	if (event.type === 'user.deleted')
+		await ctx.order.setAt(event.sub, DELETED_AT);
+	else if (at !== undefined) await ctx.order.setAt(event.sub, at);
 }
 
 /**
@@ -71,7 +75,8 @@ export async function deliver<User>(
 	delivery: Delivery,
 ): Promise<ClavixWebhookStatus> {
 	const handler = ctx.on[delivery.event.type];
-	if (handler === undefined) {
+	const watched = delivery.event.type === 'user.deleted' && ctx.unlinked;
+	if (handler === undefined && !watched) {
 		ctx.log(`clavix webhook ${delivery.event.type} has no handler, skipped`);
 		return 200;
 	}

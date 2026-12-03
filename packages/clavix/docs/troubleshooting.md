@@ -28,7 +28,8 @@ Each entry is headed by the text you see: an exception thrown at startup by `cla
 - [`TypeError: clavixWebhooks: give secret or secretFile, one of them`](#typeerror-clavixwebhooks-give-secret-or-secretfile-one-of-them)
 - [`TypeError: clavixWebhooks: secret N is not a valid whsec_ secret (...)`](#typeerror-clavixwebhooks-secret-n-is-not-a-valid-whsec_-secret-)
 - [`TypeError: clavixWebhooks: give one whsec_ secret, or two while Clavix rolls it`](#typeerror-clavixwebhooks-give-one-whsec_-secret-or-two-while-clavix-rolls-it)
-- [`TypeError: clavixWebhooks: secretFile …`](#typeerror-clavixwebhooks-secretfile-)
+- [`clavix webhook secretFile is not there yet, answered 503`](#clavix-webhook-secretfile-is-not-there-yet-answered-503)
+- [`clavix webhook <id> failed: clavixWebhooks: secret…`](#clavix-webhook-id-failed-clavixwebhooks-secret)
 - [`TypeError: clavixMachine: give clientSecret or clientSecretFile, one of them`](#typeerror-clavixmachine-give-clientsecret-or-clientsecretfile-one-of-them)
 - [`TypeError: clavixMachine: clientSecret is empty`](#typeerror-clavixmachine-clientsecret-is-empty)
 - [`TypeError: clavixMachine: clientId is empty`](#typeerror-clavixmachine-clientid-is-empty)
@@ -235,18 +236,6 @@ The receiver takes one secret, or two while Clavix rolls it. Remove the others.
 
 ```ts
 clavixWebhooks({ secret: [oldSecret, newSecret], dedupe, resolve, on })
-```
-
-### `TypeError: clavixWebhooks: secretFile …`
-
-The file is missing, empty, a directory, or readable by group or others. The message names the problem, with
-one of these endings: `points at a file that does not exist or cannot be reached`, `points at a directory,
-not a file`, `does not point at a regular file`, `is readable by group or others (mode …); restrict it to its
-owner, such as chmod 600`, `points at a file that cannot be read: check its permissions`, `points at an empty
-file`. Run `chmod 600` on it.
-
-```ts
-clavixWebhooks({ secretFile: '/run/secrets/clavix_webhook', dedupe, resolve, on })
 ```
 
 ### `TypeError: clavixMachine: give clientSecret or clientSecretFile, one of them`
@@ -492,7 +481,7 @@ The signature does not match, or its timestamp or a header is wrong. Check that 
 
 ### `Webhook receiver: 400`
 
-The body is not JSON, or not an event this receiver knows the shape of (a user event with a `sub`). Clavix stops retrying after its limit; read `onLog`.
+The body is not JSON, or not an event this receiver knows the shape of (a user event with a `sub`), or, with `order`, a `user.disabled` or `user.enabled` with no valid `timestamp` (logged as `no valid timestamp, refused`). Clavix stops retrying after its limit; read `onLog`.
 
 ### `Webhook receiver: 405`
 
@@ -504,11 +493,35 @@ The body is over `maxBytes` (default 65536). A genuine event is far smaller: che
 
 ### `Webhook receiver: 500`
 
-`resolve` or a handler threw, `dedupe.claim` threw, or the verification itself threw an unexpected error (the last goes through `onLog`). The claim was released, so Clavix's retry runs the handler again: keep handlers idempotent and fix the cause named in the log.
+`resolve`, `unlinked` or a handler threw, the `secretFile` is unsafe or malformed, `dedupe.claim` threw, or the verification itself threw an unexpected error (the last goes through `onLog`). The claim was released, so Clavix's retry runs the handler again: keep handlers idempotent and fix the cause named in the log.
+
+### `clavix webhook secretFile is not there yet, answered 503`
+
+`secretFile` is read when the first request arrives, not at start-up. While the file is missing, empty or a
+directory the receiver answers 503 with `retry-after: 30` and logs this line. Clavix retries, and the next
+request reads the file again: mount or write the file. Only a missing path, a directory or an empty file
+answers 503; for a 503 that never clears, check the path.
+
+```ts
+clavixWebhooks({ secretFile: '/run/secrets/clavix_webhook', dedupe, resolve, on })
+```
+
+### `clavix webhook <id> failed: clavixWebhooks: secret…`
+
+The file is there but unsafe or malformed, so the receiver answers 500. The log line ends with one of
+`is readable by group or others (mode …); restrict it to its owner, such as chmod 600`, `does not point at a
+regular file`, `points at a file that does not exist or cannot be reached` (a permission error on the path, such as
+a parent folder you cannot enter), `points at a file that cannot be read: check its permissions` or `secret N is not a valid
+whsec_ secret (...)`. Fix the file (`chmod 600`, one whole `whsec_` value); it is read again on the next
+request.
+
+```sh
+chmod 600 /run/secrets/clavix_webhook
+```
 
 ### `Webhook receiver: 503`
 
-The same delivery, or with `order` another delivery for the same user, is still being processed by another call (`retry-after: 30`), under a claim not yet past `leaseMs` (5 minutes). Clavix retries; if it never clears, a handler runs longer than `leaseMs`: raise it. See [Receiving Clavix webhooks](guide/receiving-webhooks.md#what-the-receiver-answers).
+The `secretFile` is not there yet (see above), or the same delivery, or with `order` another delivery for the same user, is still being processed by another call (`retry-after: 30`), under a claim not yet past `leaseMs` (5 minutes). Clavix retries; if it never clears, a handler runs longer than `leaseMs`: raise it. See [Receiving Clavix webhooks](guide/receiving-webhooks.md#what-the-receiver-answers).
 
 ## Traps
 

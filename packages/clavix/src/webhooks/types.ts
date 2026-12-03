@@ -67,6 +67,13 @@ export interface DedupeStore {
  * user, so a delivery that arrives late cannot undo a newer one. Optional;
  * `redisWebhookStatusOrderStore` of `@softistx/alxia-redis` is the shared
  * implementation.
+ *
+ * A handled `user.deleted` is recorded as `setAt(sub, DELETED_AT)`, the latest
+ * instant a `Date` can hold: nothing is later, so every status event of that
+ * user that follows is stale. A store must keep instants as epoch
+ * milliseconds (or a `Date`), compare them numerically and hold `DELETED_AT`
+ * (year 275760): ISO strings (`+275760-…` sorts below `2026-…`) and date
+ * types capped at year 9999 do not qualify. Both shipped stores do.
  */
 export interface StatusOrderStore {
 	lastAt(sub: string): Promise<Date | undefined>;
@@ -81,9 +88,12 @@ export interface ClavixWebhooksOptions<User> {
 	 */
 	readonly secret?: string | readonly string[] | undefined;
 	/**
-	 * A file holding the secret (or both, separated by white space). Read once,
-	 * at construction, and refused when it is missing, empty or readable by group
-	 * or others, as `@softistx/alxia-clavix/env` refuses a `*_FILE`.
+	 * A file holding the secret (or both, separated by white space). Read when
+	 * the first request arrives, then kept, so an app starts before the file
+	 * exists. While it is missing, empty or a directory the answer is a 503 with
+	 * `retry-after` (Clavix retries) and the next request reads it again. A file
+	 * that is there but readable by group or others, or holds a malformed secret,
+	 * is a 500 with a log line, as `@softistx/alxia-clavix/env` refuses a `*_FILE`.
 	 */
 	readonly secretFile?: string | undefined;
 	/** How old or new a signed timestamp may be, in milliseconds (default 300000). */
@@ -103,6 +113,14 @@ export interface ClavixWebhooksOptions<User> {
 		sub: string,
 		event: ClavixUserEvent,
 	) => Promise<User | null> | User | null;
+	/**
+	 * Called on a `user.deleted` whose `sub` `resolve` answered `null` for: the
+	 * identity is not the primary one of any account (it is only linked to one),
+	 * so remove the link here and leave the account alone. It runs inside the
+	 * delivery's dedupe claim and, with `order`, the user's lease; a throw is a
+	 * 500 and Clavix retries. `resolve` stays a pure lookup.
+	 */
+	readonly unlinked?: (event: ClavixUserEvent) => Promise<void> | void;
 	/** What each event means for the app. An event with no handler is skipped. */
 	readonly on: {
 		readonly 'user.deleted'?: ClavixWebhookHandler<User>;
@@ -112,7 +130,9 @@ export interface ClavixWebhooksOptions<User> {
 	/**
 	 * With a store, a `user.disabled` or `user.enabled` whose body `timestamp`
 	 * is older than the last one applied to the same user is skipped with a 200
-	 * and `on` is not called. Without one, deliveries are applied as they come
+	 * and `on` is not called; one with no valid `timestamp` is a 400. A handled
+	 * `user.deleted` is terminal: every status event after it is skipped.
+	 * Without one, deliveries are applied as they come
 	 * and `call.at` is for the app to compare. Every event of one user
 	 * (`user.deleted` too) is serialised by a lease in `dedupe` (a 503 for the one that waits), so with
 	 * several instances `dedupe` must be shared by all of them.
