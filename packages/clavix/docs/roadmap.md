@@ -26,6 +26,8 @@ Nothing scheduled yet.
 
 ### Unreleased
 
+- **Webhook receiver follow-ups.** With `order`, a status event without a valid `timestamp` is a 400; `secretFile` is read on the first request (a 503 with `retry-after` while it is absent, a 500 when it is unsafe or malformed) so the app starts without it; a handled `user.deleted` is terminal in the `StatusOrderStore` (`DELETED_AT`), so a late `user.enabled` cannot re-activate an erased user; and the optional `unlinked(event)` hook handles a deletion of a linked-only identity while `resolve` stays a pure lookup.
+
 - **Clavix webhooks and machine users.** `@softistx/alxia-clavix/webhooks` receives user events as Standard Webhooks (signature with one or two secrets, repeats dropped behind an owned-lease `DedupeStore`, stale status events skipped behind an optional `StatusOrderStore`, a linked identity skipped; the shared Redis stores are in `@softistx/alxia-redis`), and `@softistx/alxia-clavix/machine` calls the machine users API with `client_credentials` and DPoP (`inviteUser`, `createUser`, `importUsers`, `ensureUserByEmail`, `disableUser`, `deleteUser`, built `fromEnv`). An app drops its own receiver and client.
 
 - **An API on Clavix in a few lines.** `clavixResource({ viewerOf })` gives the verifier, the DPoP replay store, a `viewer` middleware (401, 403 and 503 told apart) and a stream viewer, and `clavixEnv()` from `@softistx/alxia-clavix/env` reads the `CLAVIX_*` variables eagerly, refusing each wrong one by name. The app writes only `viewerOf`.

@@ -64,4 +64,13 @@ describe('redisWebhookStatusOrderStore', () => {
 			'2026-12-01T10:09:00.000Z',
 		);
 	});
+
+	test('a deletion marker, the latest instant a Date holds, outranks every later status instant', async () => {
+		const store = redisWebhookStatusOrderStore(db.client, { name: 'order' });
+		const deleted = new Date(8.64e15);
+		await store.setAt('gone', new Date('2026-12-01T10:00:00Z'));
+		await store.setAt('gone', deleted);
+		await store.setAt('gone', new Date('2999-01-01T00:00:00Z'));
+		expect((await store.lastAt('gone'))?.getTime()).toBe(deleted.getTime());
+	});
 });

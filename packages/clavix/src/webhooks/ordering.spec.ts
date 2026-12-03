@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { mintWebhookSecret } from '@softistx/janus-webhooks';
 import { memoryDedupeStore } from './dedupe';
-import { memoryStatusOrderStore } from './order';
+import { DELETED_AT, memoryStatusOrderStore } from './order';
 import type { DedupeStore } from './types';
 import { clavixWebhooks } from './webhooks';
 
@@ -9,12 +9,12 @@ const secret = mintWebhookSecret();
 
 async function post(
 	type: string,
-	timestamp: string,
+	timestamp: string | undefined,
 	id = `msg_${crypto.randomUUID()}`,
 ): Promise<Request> {
 	const body = JSON.stringify({
 		type,
-		timestamp,
+		...(timestamp === undefined ? {} : { timestamp }),
 		data: { tenantId: 't1', userId: 'sub-1', userType: 'standard' },
 	});
 	const stamp = Math.floor(Date.now() / 1000);
@@ -58,6 +58,49 @@ function receiver(dedupe: DedupeStore = memoryDedupeStore()) {
 	});
 	return { webhooks, applied, logs };
 }
+
+describe('a status event without a timestamp, with order', () => {
+	test('is a 400 with a log for disabled and enabled, and not for a deletion', async () => {
+		const { webhooks, applied, logs } = receiver();
+		expect(await webhooks.receive(await post('user.disabled', undefined))).toBe(
+			400,
+		);
+		expect(
+			await webhooks.receive(await post('user.enabled', 'not a date')),
+		).toBe(400);
+		expect(logs.join()).toMatch(/user\.disabled: no valid timestamp/);
+		expect(await webhooks.receive(await post('user.deleted', undefined))).toBe(
+			200,
+		);
+		expect(applied).toEqual(['deleted']);
+	});
+});
+
+describe('a deletion is terminal', () => {
+	test('deleted then a late enabled or disabled: skipped with a 200', async () => {
+		const { webhooks, applied } = receiver();
+		await webhooks.receive(await post('user.disabled', '2026-12-01T10:00:00Z'));
+		await webhooks.receive(await post('user.deleted', '2026-12-01T10:05:00Z'));
+		expect(
+			await webhooks.receive(
+				await post('user.enabled', '2999-01-01T00:00:00Z'),
+			),
+		).toBe(200);
+		expect(
+			await webhooks.receive(
+				await post('user.disabled', '2026-12-01T11:00:00Z'),
+			),
+		).toBe(200);
+		expect(applied).toEqual(['disabled', 'deleted']);
+	});
+
+	test('the memory store keeps the deletion over any later instant', async () => {
+		const store = memoryStatusOrderStore();
+		await store.setAt('s', DELETED_AT);
+		await store.setAt('s', new Date('2999-01-01T00:00:00Z'));
+		expect((await store.lastAt('s'))?.getTime()).toBe(DELETED_AT.getTime());
+	});
+});
 
 describe('the order store', () => {
 	test('enabled then a stale disabled: the stale one is skipped with a 200', async () => {

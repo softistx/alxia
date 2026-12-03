@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { chmodSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { alxia } from '@softistx/alxia';
@@ -304,6 +304,51 @@ describe('clavixWebhooks', () => {
 	});
 });
 
+describe('unlinked', () => {
+	const linked = { resolve: () => null };
+
+	test('is called on a user.deleted that resolve answered null for', async () => {
+		const seen: string[] = [];
+		const { webhooks, calls } = receiver({
+			...linked,
+			unlinked: (e) => void seen.push(`${e.type}:${e.sub}`),
+		});
+		expect(await webhooks.receive(await delivery(event('user.deleted')))).toBe(
+			200,
+		);
+		expect(seen).toEqual(['user.deleted:sub-1']);
+		expect(calls).toEqual([]);
+	});
+
+	test('is not called for a resolved user, nor for a status event, and runs once per id', async () => {
+		const seen: string[] = [];
+		const unlinked = (e: { sub: string }) => void seen.push(e.sub);
+		const resolved = receiver({ unlinked });
+		await resolved.webhooks.receive(await delivery(event('user.deleted')));
+		const other = receiver({ ...linked, unlinked });
+		await other.webhooks.receive(await delivery(event('user.disabled')));
+		const repeat = await delivery(event('user.deleted'), { id: 'msg_same' });
+		await other.webhooks.receive(repeat.clone());
+		await other.webhooks.receive(repeat.clone());
+		expect(seen).toEqual(['sub-1']);
+	});
+
+	test('runs without an on handler, and a throw is a 500 that Clavix retries', async () => {
+		let fail = true;
+		const { webhooks } = receiver({
+			...linked,
+			on: {},
+			unlinked: () => {
+				if (fail) throw new Error('store down');
+			},
+		});
+		const request = await delivery(event('user.deleted'), { id: 'msg_u' });
+		expect(await webhooks.receive(request.clone())).toBe(500);
+		fail = false;
+		expect(await webhooks.receive(request.clone())).toBe(200);
+	});
+});
+
 describe('the secret', () => {
 	const dir = mkdtempSync(join(tmpdir(), 'clavix-webhooks-'));
 	const fileOf = (name: string, text: string, mode = 0o600) => {
@@ -328,19 +373,57 @@ describe('the secret', () => {
 		);
 	});
 
-	test('a file readable by others is refused, without its content', () => {
+	test('a file readable by others is a 500 with a log, without its content', async () => {
 		const path = fileOf('open', secret, 0o644);
-		expect(make({ secretFile: path })).toThrow(
-			/clavixWebhooks: secretFile is readable by group or others/,
+		const { webhooks, logs } = receiver({
+			secret: undefined,
+			secretFile: path,
+		});
+		expect(await webhooks.receive(await delivery(event('user.deleted')))).toBe(
+			500,
 		);
+		expect(logs.join()).toMatch(/secretFile is readable by group or others/);
+		expect(logs.join()).not.toContain(secret);
 	});
 
-	test('a missing and an empty file are refused', () => {
-		expect(make({ secretFile: join(dir, 'nope') })).toThrow(
-			/secretFile points at a file that does not exist/,
+	test('a malformed secret in the file is a 500, not a start-up error', async () => {
+		const path = fileOf('bad', 'whsec_AAAA');
+		const { webhooks, logs } = receiver({
+			secret: undefined,
+			secretFile: path,
+		});
+		expect(await webhooks.receive(await delivery(event('user.deleted')))).toBe(
+			500,
 		);
-		expect(make({ secretFile: fileOf('empty', ' \n') })).toThrow(
-			/secretFile points at an empty file/,
+		expect(logs.join()).toMatch(/secret 1 is not a valid whsec_ secret/);
+	});
+
+	test('a missing, empty or directory secretFile builds, answers 503 with retry-after, and is read again', async () => {
+		for (const path of [join(dir, 'nope'), fileOf('empty', ' \n'), dir]) {
+			const { webhooks, logs } = receiver({
+				secret: undefined,
+				secretFile: path,
+			});
+			const request = await delivery(event('user.deleted'));
+			expect(await webhooks.receive(request)).toBe(503);
+			expect(logs.join()).toMatch(/secretFile is not there yet/);
+			const answered = await webhooks.handler(
+				await delivery(event('user.deleted')),
+			);
+			expect(answered.headers.get('retry-after')).toBe('30');
+		}
+		const path = join(dir, 'late');
+		const { webhooks } = receiver({ secret: undefined, secretFile: path });
+		expect(await webhooks.receive(await delivery(event('user.deleted')))).toBe(
+			503,
+		);
+		fileOf('late', secret);
+		expect(await webhooks.receive(await delivery(event('user.deleted')))).toBe(
+			200,
+		);
+		rmSync(path);
+		expect(await webhooks.receive(await delivery(event('user.enabled')))).toBe(
+			200,
 		);
 	});
 

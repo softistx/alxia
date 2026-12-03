@@ -47,18 +47,20 @@ alxia()
 `/webhooks/clavix`). Without alxia, `webhooks.handler(request)` is a `Request` in, `Response` out;
 `webhooks.receive(request)` answers the status alone.
 
-A bad `secret` or `secretFile` throws when `clavixWebhooks` is called, not on the first delivery: see
-[Troubleshooting](../troubleshooting.md#startup).
+A bad inline `secret` throws when `clavixWebhooks` is called, not on the first delivery: see
+[Troubleshooting](../troubleshooting.md#startup). A `secretFile` is read when the first request arrives (see
+[The secret](#the-secret)), so the app starts before the file exists.
 
 ## Options
 
 | Option | Default | What it does |
 | --- | --- | --- |
-| `secret` / `secretFile` | none, one of them is required | the `whsec_` signing secret, or both while Clavix rolls it; a file is read once and refused when missing, empty or readable by group or others |
+| `secret` / `secretFile` | none, one of them is required | the `whsec_` signing secret, or both while Clavix rolls it; a file is read on the first request, see [The secret](#the-secret); refused when readable by group or others |
 | `dedupe` | none, required | the `DedupeStore` of handled deliveries; `memoryDedupeStore()` for a spec or one instance, `redisWebhookDedupeStore` otherwise |
 | `resolve` | none, required | the app's user whose primary Clavix identity is `sub`, or `null` |
 | `on` | none, required | one handler per event type; an event with no handler is skipped with a 200 |
-| `order` | none | a `StatusOrderStore`: a stale `user.disabled` or `user.enabled` is skipped with a 200 (see [Order](#order)) |
+| `unlinked` | none | called on a `user.deleted` whose `sub` `resolve` answered `null` for: remove the link, not the account (see [The linked-identity rule](#the-linked-identity-rule)) |
+| `order` | none | a `StatusOrderStore`: a stale `user.disabled` or `user.enabled` is skipped with a 200, one without a valid `timestamp` is a 400, and a deleted user stays deleted (see [Order](#order)) |
 | `tolerance` | `300000` (5 minutes) | how old or new the signed timestamp may be, in milliseconds |
 | `maxBytes` | `65536` | the largest body read; a longer one is a 413 |
 | `dedupeTtlMs` | 7 days | how long a handled id is remembered; keep it longer than Clavix retries |
@@ -70,12 +72,12 @@ A bad `secret` or `secretFile` throws when `clavixWebhooks` is called, not on th
 | Status | When | Clavix then |
 | --- | --- | --- |
 | 200 | handled; a repeat of a handled delivery; a type the app does not handle; a `sub` that `resolve` answers `null` for; a stale status event skipped by `order` | stops |
-| 400 | the body is not JSON, or not an event this receiver knows the shape of | stops retrying after its limit |
+| 400 | the body is not JSON, or not an event this receiver knows the shape of; with `order`, a `user.disabled` or `user.enabled` with no valid `timestamp` | stops retrying after its limit |
 | 401 | the signature, its timestamp or a header is wrong | retries |
 | 405 | not a POST (`allow: POST`) | n/a |
 | 413 | the body is over `maxBytes` | retries |
-| 500 | `resolve` or a handler threw (the claim is released), or the verification itself threw (reported through `onLog`) | retries |
-| 503 | the same delivery is still being processed by another call (`retry-after: 30`) | retries |
+| 500 | `resolve`, `unlinked` or a handler threw (the claim is released), the `secretFile` is there but unsafe or malformed, or the verification itself threw (reported through `onLog`) | retries |
+| 503 | the same delivery is still being processed by another call, or the `secretFile` is missing, empty or a directory so far (`retry-after: 30`) | retries |
 
 ## The linked-identity rule
 
@@ -84,6 +86,23 @@ A bad `secret` or `secretFile` throws when `clavixWebhooks` is called, not on th
 receiver then answers 200 and skips. Otherwise deleting a throw-away Clavix account someone once linked to
 their real account would erase the real one. `resolve` throws when its store is down: the answer is a 500
 and Clavix delivers again.
+
+`resolve` stays a pure lookup: it never removes or changes anything. When a linked-only identity is deleted
+in Clavix, the account stays but the link must go. Give `unlinked(event)` for that: it is called on a
+`user.deleted` whose `sub` `resolve` answered `null` for (an unknown `sub` included, so make it idempotent),
+inside the same dedupe claim and, with `order`, the same user lease, and a throw is a 500 that Clavix
+retries. It is never called for a status event or for a user `resolve` found.
+
+```ts
+clavixWebhooks({
+	// …
+	resolve: async (sub) => (await users.findByPrimarySub(sub)) ?? null,
+	unlinked: async ({ sub }) => users.removeLinkedIdentity(sub), // the account stays
+	on: { 'user.deleted': async ({ user }) => users.erase(user.id) },
+});
+```
+
+An `unlinked` hook alone is enough to be called: `on` need not hold a `user.deleted` handler.
 
 ## De-duplication
 
@@ -125,7 +144,13 @@ handler and the write of `at`, so two deliveries for one user never interleave: 
 (`retry-after: 30`) and Clavix retries it. `memoryStatusOrderStore()` and `memoryDedupeStore()` are for specs and
 one instance; with several instances, `order` needs a `dedupe` store shared by all of them
 (`redisWebhookDedupeStore`) beside `redisWebhookStatusOrderStore` from `@softistx/alxia-redis`. A `user.deleted`
-is never skipped as stale, but it takes the lease too, so a deletion never interleaves with a disable. Without `order`, deliveries are
+is never skipped as stale, but it takes the lease too, so a deletion never interleaves with a disable. A
+handled `user.deleted` is also recorded as terminal (`setAt(sub, DELETED_AT)`, the latest instant a `Date`
+holds, exported from `@softistx/alxia-clavix/webhooks`): every status event for that `sub` that arrives
+later, whatever its timestamp, is answered 200 and skipped, so a late `user.enabled` cannot re-activate an
+erased user. A store that keeps the later instant needs nothing else; a custom store must not drop or
+shorten that instant. With `order` a `user.disabled` or `user.enabled` with no valid `timestamp` is a 400
+(Clavix always sends it) and is logged. Without `order`, deliveries are
 applied as they come and `at` is yours to compare:
 
 ```ts
@@ -144,7 +169,28 @@ export async function onDisabled({ user, at }: ClavixWebhookCall<{ id: string }>
 ## The secret
 
 `whsec_` secrets are the base64 of 24 to 64 bytes. Give `secret` (a string, or an array of two) or
-`secretFile`, a file holding it (or both, separated by white space), read once at construction and refused
-when missing, empty or readable by group or others (`chmod 600`). While Clavix rolls the secret, the old and
-the new one are both accepted: give both, then drop the old one once the roll is done. Each secret is checked
+`secretFile`, a file holding it (or both, separated by white space).
+
+An inline `secret` is validated at construction. A `secretFile` is read lazily, when the first request
+arrives, then kept, so the app starts before the file is mounted:
+
+- while the file is missing, empty or a directory, the answer is a 503 with `retry-after: 30` and an `onLog`
+  line (Clavix retries), and the next request reads it again;
+- a file that is there but readable by group or others (`chmod 600`), not a regular file, or holding a value
+  that is not a valid `whsec_` secret is a 500 with an `onLog` line naming the problem (never the value),
+  and is read again on the next request.
+ While Clavix rolls the secret, the old and
+the new one are both accepted: give both, then drop the old one once the roll is done. Each inline secret is checked
 when the receiver is made: a value that is not a valid `whsec_` secret throws then, naming its position.
+
+## Upgrading from a hand-written receiver
+
+The stores use their own Redis keys (`redisWebhookDedupeStore`'s `name`, `redisWebhookStatusOrderStore`'s
+`name`). The keys of the receiver you replace are not read, so right after the switch a delivery that the old
+receiver already handled is handled once more, and the last status instant per user starts empty. Either keep
+the old receiver's dedupe window in mind (the longest Clavix retry, a few days) and accept one replay window
+of idempotent handlers, or leave the old receiver in place until its keys expire.
+
+`redisWebhookDedupeStore` and `redisWebhookStatusOrderStore` take Bun's `RedisClient` itself or an
+`@softistx/redis` handle (`connection.client`), not an object that spreads or wraps the client: a wrapper
+built with `{ ...client }` loses the client's methods and fails at its first call.
