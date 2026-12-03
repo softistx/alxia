@@ -88,7 +88,11 @@ describe('twa command hardening', () => {
 			},
 		);
 
-		test('refuses a folder holding an app/ Bubblewrap did not generate', async () => {
+		test('refuses any non-empty folder Bubblewrap did not generate', async () => {
+			await mkdir(join(root, 'android'));
+			await writeFile(join(root, 'android/notes.txt'), 'mine');
+			await expect(run()).rejects.toThrow('is not empty');
+			await rm(join(root, 'android/notes.txt'));
 			await mkdir(join(root, 'android/app'), { recursive: true });
 			const { runner, argvs } = fake();
 			await expect(run({}, runner)).rejects.toThrow('manifest-checksum.txt');
@@ -192,18 +196,51 @@ describe('twa command hardening', () => {
 	describe('keytool', () => {
 		test('uses the JDK of ~/.bubblewrap/config.json when it has one', async () => {
 			await mkdir(join(root, '.bubblewrap'));
-			await mkdir(join(root, 'jdk/bin'), { recursive: true });
-			await writeFile(join(root, 'jdk/bin/keytool'), '');
+			const layout =
+				process.platform === 'darwin' ? 'jdk/Contents/Home/bin' : 'jdk/bin';
+			await mkdir(join(root, layout), { recursive: true });
+			await writeFile(join(root, layout, 'keytool'), '');
 			await writeFile(
 				join(root, '.bubblewrap/config.json'),
 				JSON.stringify({ jdkPath: join(root, 'jdk') }),
 			);
-			expect(await resolveKeytool(undefined, root)).toBe(
-				join(root, 'jdk/bin/keytool'),
-			);
+			const expected = join(root, layout, 'keytool');
+			expect(await resolveKeytool(undefined, root)).toBe(expected);
 			const { runner, argvs } = fake();
 			await run({}, runner);
-			expect(argvs.at(-1)?.[0]).toBe(join(root, 'jdk/bin/keytool'));
+			expect(argvs.at(-1)?.[0]).toBe(expected);
+		});
+
+		test('looks in Contents/Home first on darwin, then bin/', async () => {
+			await mkdir(join(root, '.bubblewrap'));
+			await writeFile(
+				join(root, '.bubblewrap/config.json'),
+				JSON.stringify({ jdkPath: join(root, 'jdk') }),
+			);
+			await mkdir(join(root, 'jdk/bin'), { recursive: true });
+			await writeFile(join(root, 'jdk/bin/keytool'), '');
+			expect(await resolveKeytool(undefined, root, 'darwin')).toBe(
+				join(root, 'jdk/bin/keytool'),
+			);
+			await mkdir(join(root, 'jdk/Contents/Home/bin'), { recursive: true });
+			await writeFile(join(root, 'jdk/Contents/Home/bin/keytool'), '');
+			expect(await resolveKeytool(undefined, root, 'darwin')).toBe(
+				join(root, 'jdk/Contents/Home/bin/keytool'),
+			);
+			// Linux has no Contents/Home layout.
+			expect(await resolveKeytool(undefined, root, 'linux')).toBe(
+				join(root, 'jdk/bin/keytool'),
+			);
+		});
+
+		test('fails early when keytool starts but exits non-zero (a macOS stub)', async () => {
+			const seen: string[] = [];
+			const runner: Runner = async (argv) => {
+				seen.push(argv[0] ?? '');
+				return { code: 1, stdout: '' };
+			};
+			await expect(run({}, runner)).rejects.toThrow('no working JDK');
+			expect(seen).toEqual(['keytool']);
 		});
 
 		test('falls back to the PATH: no config, empty jdkPath, missing file', async () => {

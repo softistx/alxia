@@ -255,7 +255,9 @@ describe('twaBuild', () => {
 				root,
 				{},
 				fakeRunner((argv) =>
-					argv[0] === 'keytool' ? { code: 1 } : { code: 0 },
+					argv[0] === 'keytool' && argv[1] !== '-help'
+						? { code: 1 }
+						: { code: 0 },
 				).runner,
 				say,
 			),
