@@ -1,6 +1,7 @@
 import { errorFormat, problem, problemOf } from '@softistx/alxia';
 import type { ClavixGuard } from '../guard';
 import type { ClavixPrincipal } from '../principal';
+import type { ProvenRequests } from './proven';
 import type {
 	ClavixRefusal,
 	ClavixResourceOptions,
@@ -86,6 +87,7 @@ function reshape(
 export function viewerMiddleware<Viewer>(
 	options: ClavixResourceOptions<Viewer>,
 	guard: ClavixGuard,
+	proven: ProvenRequests,
 ): ClavixViewerMiddleware<Viewer> {
 	const scope = options.scope ?? '';
 	const carries = options.carries ?? (() => true);
@@ -125,6 +127,7 @@ export function viewerMiddleware<Viewer>(
 		try {
 			const result = await run(guarded, async ({ user }) => {
 				entered = true;
+				proven.prove(request);
 				if (scope && !user.scopes.includes(scope)) {
 					// RFC 6750 section 3.1, as `requireScope` answers it.
 					const scheme = /^dpop\s/i.test(

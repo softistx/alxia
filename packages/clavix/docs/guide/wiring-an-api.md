@@ -117,8 +117,11 @@ const viewer = await resource.streamViewer(request);
 `streamViewer(request)` re-checks the token alone: signature, `iss`, `aud`, `exp`, the `scope` option, then
 `viewerOf`. It never reads the DPoP proof or the replay store again: the `viewer` guard checked the proof,
 and spent its `jti`, when the stream's HTTP request started, so a second proof check would refuse every
-stream. A token bound to a key (`cnf.jkt`) must still be presented with the `DPoP` scheme, an unbound one
-with `Bearer`. It answers `null` for any refusal: a missing, expired or out-of-scope token, an unavailable
+stream. It trusts the guard for the proof, so a token bound to a key (`cnf.jkt`) is accepted only on a
+`Request` the `viewer` guard accepted (the one in the GraphQL or socket context, never a copy): on a route
+the guard never saw (excluded by `carries`, declared before `.use(resource.viewer)`, outside the chain)
+it is `null`. A bound token must also carry the `DPoP` scheme, an unbound one `Bearer`, and an unbound
+token needs no guarded request. It answers `null` for any refusal: a missing, expired or out-of-scope token, an unavailable
 key set or an inactive account (the stream ends and the client resubscribes). A `viewerOf` that throws
 propagates, so the caller decides what a stream does then. A client that sends the token in a connection
 message, not in the upgrade request's headers, is

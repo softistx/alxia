@@ -100,9 +100,13 @@ export interface ClavixResource<Viewer> {
 	 * signature, `iss`, `aud`, `exp`, the `scope` option and `viewerOf`. The
 	 * DPoP proof and the replay store are never consulted again: the HTTP
 	 * guard (`viewer`) checked the proof, and spent its `jti`, when that
-	 * request started, so a second check would refuse every stream. A token
-	 * bound to a key (`cnf.jkt`) must still be presented with the `DPoP`
-	 * scheme, an unbound one with `Bearer`. `null` for a missing, refused,
+	 * request started, so a second check would refuse every stream. It trusts
+	 * the guard for the proof: a token bound to a key (`cnf.jkt`) is accepted
+	 * only on a `Request` the guard accepted (the one in the GraphQL or socket
+	 * context, never a copy), and is `null` on a route the guard never saw
+	 * (excluded by `carries`, declared before `viewer`, outside the chain). A
+	 * bound token must carry the `DPoP` scheme, an unbound one `Bearer`, and
+	 * an unbound token needs no guarded request. `null` for a missing, refused,
 	 * expired or out-of-scope token, an unavailable key set (the stream ends
 	 * and the client resubscribes) or an inactive account. A throw of
 	 * `viewerOf` (its store is down) propagates: the caller decides, there is

@@ -52,11 +52,16 @@ const resourceOf = (extra: Partial<ClavixResourceOptions<Viewer>> = {}) =>
 		...extra,
 	});
 
+let guarded: Request | undefined;
+
 const appOf = (resource: ReturnType<typeof resourceOf>) =>
 	alxia()
 		.use(resource.viewer)
 		.get('/me', ({ viewer, reply }) => reply(200, { viewer }))
-		.get('/graphql', ({ viewer, reply }) => reply(200, { viewer }))
+		.get('/graphql', ({ viewer, reply, request }) => {
+			guarded = request;
+			return reply(200, { viewer });
+		})
 		.get('/boom', () => {
 			throw new Error('a route failed');
 		})
@@ -196,6 +201,28 @@ describe('clavixResource().viewer', () => {
 			error: 'unavailable',
 			reason: 'keys_unavailable',
 		});
+	});
+
+	test('streamViewer answers null for an unreachable issuer', async () => {
+		const dead = 'http://127.0.0.1:1/acme';
+		const access = await signWith(key, {
+			iss: dead,
+			aud: AUD,
+			exp: now + 600,
+			iat: now,
+			sub: 'ada',
+			client_id: 'web',
+			jti: crypto.randomUUID(),
+			cnf: { jkt: client.jkt },
+		});
+		const resource = resourceOf({ issuer: dead, tenant: 'acme' });
+		expect(
+			await resource.streamViewer(
+				new Request(`${ORIGIN}/graphql`, {
+					headers: { authorization: `DPoP ${access}` },
+				}),
+			),
+		).toBeNull();
 	});
 
 	test('what fails after the guard is not taken for an outage', async () => {
@@ -339,7 +366,7 @@ describe('clavixResource().viewer', () => {
 
 describe('clavixResource().streamViewer throws', () => {
 	test('a viewerOf that throws propagates', async () => {
-		const access = await token();
+		const access = await token({ cnf: undefined });
 		const resource = resourceOf({
 			viewerOf: () => {
 				throw new Error('store down');
@@ -348,14 +375,7 @@ describe('clavixResource().streamViewer throws', () => {
 		await expect(
 			resource.streamViewer(
 				new Request(`${ORIGIN}/graphql`, {
-					headers: {
-						authorization: `DPoP ${access}`,
-						dpop: await client.proof({
-							method: 'GET',
-							url: `${ORIGIN}/graphql`,
-							token: access,
-						}),
-					},
+					headers: { authorization: `Bearer ${access}` },
 				}),
 			),
 		).rejects.toThrow('store down');
@@ -385,9 +405,10 @@ describe('clavixResource().streamViewer', () => {
 			headers: { authorization: `DPoP ${access}`, dpop: proof },
 		});
 		expect(http.status).toBe(200);
-		// ... and the stream of that same request still has its viewer, once
-		// or many times (a resubscribe), with or without the proof header
-		const same = request(access, proof);
+		// ... and the stream of that same Request object still has its viewer,
+		// once or many times (a resubscribe)
+		const same = guarded as Request;
+		expect(same).toBeDefined();
 		expect(await resource.streamViewer(same)).toEqual({
 			id: 'ada',
 			tenant: 'acme',
@@ -396,10 +417,22 @@ describe('clavixResource().streamViewer', () => {
 			id: 'ada',
 			tenant: 'acme',
 		});
-		expect(await resource.streamViewer(request(access))).toEqual({
-			id: 'ada',
-			tenant: 'acme',
-		});
+	});
+
+	test('a bound token on a request the guard never saw is null', async () => {
+		const resource = resourceOf();
+		const access = await token();
+		// a route the guard did not carry, a socket declared before it, a
+		// handler outside the chain: a fresh request, with or without a proof
+		expect(await resource.streamViewer(request(access))).toBeNull();
+		expect(
+			await resource.streamViewer(request(access, await proofFor(access))),
+		).toBeNull();
+		// an unbound token needs no proof, so it is unaffected
+		const bearer = await token({ cnf: undefined });
+		expect(
+			await resource.streamViewer(request(bearer, undefined, 'Bearer')),
+		).toEqual({ id: 'ada', tenant: 'acme' });
 	});
 
 	test('a bound token still needs the DPoP scheme', async () => {
@@ -411,14 +444,21 @@ describe('clavixResource().streamViewer', () => {
 	});
 
 	test('an expired token is null', async () => {
-		const access = await token({ exp: now - 600, iat: now - 1200 });
-		expect(await resourceOf().streamViewer(request(access))).toBeNull();
+		const access = await token({
+			exp: now - 600,
+			iat: now - 1200,
+			cnf: undefined,
+		});
+		expect(
+			await resourceOf().streamViewer(request(access, undefined, 'Bearer')),
+		).toBeNull();
 	});
 
 	test('null without a token, for a refused token, a missing scope or an inactive account', async () => {
 		expect(await resourceOf().streamViewer(request())).toBeNull();
 		expect(await resourceOf().streamViewer(request('nope'))).toBeNull();
-		const signed = async () => request(await token());
+		const signed = async () =>
+			request(await token({ cnf: undefined }), undefined, 'Bearer');
 		expect(
 			await resourceOf({ scope: 'orders:read' }).streamViewer(await signed()),
 		).toBeNull();
