@@ -126,9 +126,12 @@ example when the API answers `auth.errors.second-factor-required` or an organisa
 requires a second factor. Without `stepUp` nothing changes: `step-up` and `prompt`
 in the URL are ignored.
 
-```ts no-check
+```ts
+import { clavixRoutes } from '@softistx/alxia-react-router/clavix';
+
 export const clavix = clavixRoutes({
-	// ...
+	secure: !import.meta.env.DEV,
+	api: { publicUrl: process.env.API_PUBLIC_URL ?? '' },
 	stepUp: {
 		// Clavix issues `urn:clavix:acr:mfa` and the bare `phr`, and answers with
 		// the weakest requested value the session meets: `mfa` alone accepts a
@@ -150,7 +153,8 @@ export const clavix = clavixRoutes({
 - When the visitor is already signed in, a step-up that fails keeps the session. The refusal
   (this one, `access_denied` or any other) goes to the sign-in page with the `next` the step-up
   was started for, and `landing` then shows the notice instead of redirecting a live session
-  away. If the id token's `sub` differs from the live session's, the callback refuses it
+  away. The `next` is kept only once the challenge cookie has opened: a missing or expired
+  challenge (`expired` refusal) falls back to `/`. If the id token's `sub` differs from the live session's, the callback refuses it
   (`subject-mismatch`) and the live session stays.
 - `clavix.stepUpUrl(next, { prompt })` (or the standalone `clavixStepUpUrl(next, { start, prompt })`)
   builds the start URL with a `next` checked by `safeNext`, so a refusal can link to it.

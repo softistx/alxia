@@ -198,6 +198,23 @@ describe('a step-up started while signed in', () => {
 		expect(landing.notice?.kind).toBe('cancelled');
 	});
 
+	test('starting near expiry reads the subject without refreshing', async () => {
+		const s = setup({ expiresIn: 120 }, { stepUp: STEP_UP });
+		const session = await SIGNED_IN(s);
+		s.issuer.state.clock += 90_000; // inside the 60 s refresh skew
+		const before = s.issuer.state.tokenCalls.length;
+		const response = await s.clavix.routes.start.loader({
+			request: get('/auth/clavix?step-up=1&next=/billing', {
+				headers: { cookie: session },
+			}),
+		});
+		expect(s.issuer.state.tokenCalls).toHaveLength(before);
+		// Only the challenge cookie is set: the session cookie is not rewritten.
+		const set = response.headers.getSetCookie();
+		expect(set).toHaveLength(1);
+		expect(set[0]).not.toStartWith('__Host-clavix=');
+	});
+
 	test('another subject is refused and the live session stays', async () => {
 		const { s, session } = await live();
 		s.issuer.state.claims = { acr: 'phr', sub: 'someone-else' };

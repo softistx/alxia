@@ -7,9 +7,9 @@ export interface Flow {
 	readonly verifier: string;
 	readonly next: string;
 	readonly exp: number;
-	/** The `acr_values` this sign-in asked for (a step-up): the id token's `acr` must be one of them. */
 	/** The `sub` of the session live when a step-up started: the callback refuses another subject. */
 	readonly sub?: string | undefined;
+	/** The `acr_values` this sign-in asked for (a step-up): the id token's `acr` must be one of them. */
 	readonly acr?: readonly string[] | undefined;
 	readonly dpop?: DpopKey | undefined;
 }

@@ -1798,7 +1798,13 @@ export const clavix = clavixRoutes({
 // `clavix.landing(request)` in the sign-in loader, `clavix.viewer(request, viewerOf)` for the user
 ```
 
-Step-up: `clavixRoutes({ stepUp: { acrValues: ['urn:clavix:acr:mfa', 'phr'] } })` (Clavix answers with the weakest requested value the session meets: `mfa` alone accepts passkey users, `['phr']` alone requires a passkey, both is harmless) lets `/auth/clavix?step-up=1` forward `acr_values` (and `prompt=login`) in the PAR request, and the callback refuses an id token whose `acr` is not one of them (`acr-mismatch`) or whose `sub` is not the live session's (`subject-mismatch`), keeping a live session and showing the notice through `landing`. `clavixStepUpUrl(next)` / `clavix.stepUpUrl(next)` build that URL with a safe `next`; `safeNext` is exported from the same subpath. See the Clavix guide.
+Step-up: ask Clavix for a stronger sign-in with `?step-up=1`, and link a refusal to `clavixStepUpUrl(next)`.
+
+```ts
+clavixRoutes({ /* … */ stepUp: { acrValues: ['urn:clavix:acr:mfa', 'phr'] } });
+```
+
+See [the step-up section of the guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/clavix.md#asking-for-a-stronger-sign-in-step-up).
 
 The React side is `@softistx/alxia-react-router/clavix/react`, on `@softistx/material` (3.357.0 or later, an optional peer): `ClavixNoticeAlert` draws the sign-in page's notice from `landing`'s data, and `ManagedIdentityCard` the account page's read-only identity with a « Manage in Clavix » action (`clavixAccountUrl(issuer)` is `<issuer>/account`, or `null` for an invalid or non-http(s) issuer; the optional `href` prop replaces it when given: `undefined` keeps the default, `null`, an empty string or a non-http(s) value leaves out the action). The notice's reference copy button is named from `messages.copyReference` (en/fr); pass `clavixNoticeReferenceOf(notice)` to `AuthCard` only when you do not render `ClavixNoticeAlert`.
 
@@ -2123,7 +2129,7 @@ From `@softistx/alxia-react-router/oidc` (`react-router`, `/session`'s cookies a
 | `signInRoute(oidc, options?)`, `callbackRoute(oidc, options?)`, `signOutRoute(oidc, options?)`, `SignInRouteOptions` (`guard`), `CallbackRouteOptions` (`guard`, `onError`, `errorPath`), `SignOutRouteOptions` (`guard`, `origin`, `redirectTo`) | the route modules' `loader` and `action`: sign-in redirects to the issuer; callback answers an `OidcError` (a redirect to `errorPath?sign-in-error=<code>` by default); sign-out is a same-site POST that calls `logout` (RP-initiated when discovery has `end_session_endpoint`) |
 | `dpopFetch(oidc, user, options?)`, `DpopFetchOptions` (`onUser`), `DpopFetch` | `fetch` for API calls as the user: `Authorization: DPoP` and a proof (`htm`, `htu`, `ath`, `jti`), one retry on `use_dpop_nonce`; it refreshes an ended token with `oidc.refresh` from the last user it got; `Bearer` on a bearer session |
 | `oidc.refresh(user, { force? })` | the user refreshed from its own tokens (not the request's cookie, whose refresh token a rotation spends) when its access token ends within `refreshSkewSeconds`, else `user` itself (`force` refreshes anyway); its `headers` hold the `Set-Cookie` |
-| `OidcError`, `OidcErrorCode` | what `callback` throws: a `code` and the `headers` that clear the spent challenge |
+| `OidcError`, `OidcErrorCode` | what `callback` throws: a `code`, a `next` (a refused step-up's, once the challenge opened) and the `headers` that clear the spent challenge |
 
 From `@softistx/alxia-react-router/api-keys` (`react-router` is its only import):
 

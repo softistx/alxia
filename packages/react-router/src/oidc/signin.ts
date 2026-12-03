@@ -1,12 +1,31 @@
+import { decodeJwt } from 'jose';
 import { safeNext } from '../session/model/safe-next';
 import { CHALLENGE_SECONDS, type OidcContext } from './context';
 import { dpopThumbprint, generateDpopKey } from './dpop';
 import { OidcError } from './errors';
 import { pushRequest } from './flow';
 import { randomToken, s256 } from './seal';
-import { oidcUser } from './session';
-import type { Flow } from './stored';
+import { type Flow, isStored } from './stored';
 import type { OidcSignInOptions } from './types';
+
+/**
+ * The `sub` of the id token in the request's session cookie, read as it is: no refresh
+ * (it would rotate the refresh token and the new cookie would be dropped here), and no
+ * verification (the cookie is sealed by this server).
+ */
+async function liveSubject(
+	ctx: OidcContext,
+	request: Request,
+): Promise<string | undefined> {
+	const sealed = ctx.cookies.token(request);
+	const opened = sealed ? await ctx.tokenSeal.open(sealed) : null;
+	if (!isStored(opened)) return undefined;
+	try {
+		return decodeJwt(opened.idToken).sub;
+	} catch {
+		return undefined;
+	}
+}
 
 /** `OidcClient.signIn`: a redirect to the issuer, the challenge sealed in its cookie. */
 export async function signIn(
@@ -26,7 +45,7 @@ export async function signIn(
 		exp: now() + CHALLENGE_SECONDS * 1000,
 		...(acr.length > 0 && {
 			acr,
-			sub: (await oidcUser(ctx, request))?.claims.sub,
+			sub: await liveSubject(ctx, request),
 		}),
 		dpop: ctx.dpopAlg ? await generateDpopKey(ctx.dpopAlg) : undefined,
 	};
