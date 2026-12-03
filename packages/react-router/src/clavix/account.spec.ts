@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { clavixAccountMessages, clavixAccountUrl } from './account';
+import { clavixAccountMessages, clavixAccountUrl, httpUrlOf } from './account';
 
 describe('clavixAccountUrl', () => {
 	test('is <issuer>/account', () => {
@@ -45,4 +45,36 @@ test('the account messages have the same keys in both languages', () => {
 	expect(Object.keys(clavixAccountMessages.fr).sort()).toEqual(
 		Object.keys(clavixAccountMessages.en).sort(),
 	);
+});
+
+describe('httpUrlOf', () => {
+	test('is the normalized address of an http(s) URL', () => {
+		expect(httpUrlOf('https://clavix.example.com/security')).toBe(
+			'https://clavix.example.com/security',
+		);
+		expect(httpUrlOf('  https://clavix.example.com  ')).toBe(
+			'https://clavix.example.com/',
+		);
+		expect(httpUrlOf('http://localhost:3000/me')).toBe(
+			'http://localhost:3000/me',
+		);
+	});
+
+	test('normalizes the https:foo form', () => {
+		expect(httpUrlOf('https:example.com/x')).toBe('https://example.com/x');
+	});
+
+	test.each([
+		undefined,
+		null,
+		'',
+		'javascript:alert(1)',
+		'data:text/html,x',
+		'//evil.test/x',
+		'/account',
+		'nope',
+		'ftp://example.com',
+	])('is null for %p', (value) => {
+		expect(httpUrlOf(value)).toBeNull();
+	});
 });

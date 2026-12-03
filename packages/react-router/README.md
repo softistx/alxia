@@ -1798,7 +1798,7 @@ export const clavix = clavixRoutes({
 // `clavix.landing(request)` in the sign-in loader, `clavix.viewer(request, viewerOf)` for the user
 ```
 
-The React side is `@softistx/alxia-react-router/clavix/react`, on `@softistx/material` (3.357.0 or later, an optional peer): `ClavixNoticeAlert` draws the sign-in page's notice from `landing`'s data, and `ManagedIdentityCard` the account page's read-only identity with a « Manage in Clavix » action (`clavixAccountUrl(issuer)` is `<issuer>/account`, or `null` for an invalid or non-http(s) issuer; the optional `href` prop replaces it, with the same http(s) check). The notice's reference copy button is named from `messages.copyReference` (en/fr); pass `clavixNoticeReferenceOf(notice)` to `AuthCard` only when you do not render `ClavixNoticeAlert`.
+The React side is `@softistx/alxia-react-router/clavix/react`, on `@softistx/material` (3.357.0 or later, an optional peer): `ClavixNoticeAlert` draws the sign-in page's notice from `landing`'s data, and `ManagedIdentityCard` the account page's read-only identity with a « Manage in Clavix » action (`clavixAccountUrl(issuer)` is `<issuer>/account`, or `null` for an invalid or non-http(s) issuer; the optional `href` prop replaces it when given: `undefined` keeps the default, `null`, an empty string or a non-http(s) value leaves out the action). The notice's reference copy button is named from `messages.copyReference` (en/fr); pass `clavixNoticeReferenceOf(notice)` to `AuthCard` only when you do not render `ClavixNoticeAlert`.
 
 ```tsx
 // file: app/routes/sign-in.tsx
@@ -1812,7 +1812,7 @@ import {
 <ClavixNoticeAlert notice={notice} endSessionUrl={endSessionUrl} messages={clavixMessages.en} />;
 
 // account route
-<ManagedIdentityCard name={user.name} email={user.email} picture={user.picture} issuer={process.env.CLAVIX_ISSUER} />;
+<ManagedIdentityCard name={user.name} email={user.email} picture={user.picture} issuer={process.env.CLAVIX_ISSUER} href={securityUrl} />; // href optional, default clavixAccountUrl(issuer)
 ```
 
 See the [Clavix guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/clavix.md).

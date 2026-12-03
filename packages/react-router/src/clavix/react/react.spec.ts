@@ -219,12 +219,17 @@ describe('ManagedIdentityCard', () => {
 		);
 	});
 
-	test.each(['javascript:alert(1)', '/account', 'nope', '', null])(
-		'no action for the href %p, whatever the issuer',
-		(href) => {
-			expect(card({ href }).querySelector('a')).toBeNull();
-		},
-	);
+	test.each([
+		'javascript:alert(1)',
+		'data:text/html,x',
+		'//evil.test/x',
+		'/account',
+		'nope',
+		'',
+		null,
+	])('no action for the href %p, whatever the issuer', (href) => {
+		expect(card({ href }).querySelector('a')).toBeNull();
+	});
 
 	test('missing name and email show the empty word', () => {
 		const out = card({ name: null, email: undefined });

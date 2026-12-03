@@ -215,7 +215,6 @@ const words = clavixMessages.en;
 />;
 ```
 
-Do not use both for one notice: the alert then shows the reference twice.
 `clavixNoticeReferenceOf` is for a page whose card draws the reference itself
 (material's `AuthCard` or `AccountFrame` `noticeReference`, with
 `clavixNoticeText` for the sentence); `ClavixNoticeAlert` already draws the
@@ -240,8 +239,9 @@ the name, e-mail and picture are changed there. It has no Edit button.
 
 The action goes to `clavixAccountUrl(issuer)` by default. An app that links
 another account page (a security-settings address its API returns) passes
-`href`; it must be an absolute `http:` or `https:` address, else the action is
-left out, as for an invalid issuer. Without `href`, `issuer` is read as before.
+`href`; it must be an absolute `http:` or `https:` address. `href` defaults to
+`clavixAccountUrl(issuer)` when it is `undefined`; `null`, an empty string or
+an invalid value leaves out the action (it is then no fallback to the issuer).
 
 ```tsx
 // file: app/routes/account.tsx
@@ -252,17 +252,20 @@ import type { Route } from './+types/account';
 
 export async function loader({ request }: Route.LoaderArgs) {
 	const user = await viewer(request);
-	return { user, issuer: process.env.CLAVIX_ISSUER ?? null };
+	// `securityUrl`: optional, an account page the API returns instead of `<issuer>/account`
+	const securityUrl: string | null = null;
+	return { user, issuer: process.env.CLAVIX_ISSUER ?? null, securityUrl };
 }
 
 export default function Account({ loaderData }: Route.ComponentProps) {
-	const { user, issuer } = loaderData;
+	const { user, issuer, securityUrl } = loaderData;
 	return (
 		<ManagedIdentityCard
 			name={user.name}
 			email={user.email}
 			picture={user.picture}
 			issuer={issuer}
+			href={securityUrl ?? undefined}
 			messages={clavixAccountMessages.en}
 		/>
 	);
