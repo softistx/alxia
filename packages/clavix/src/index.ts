@@ -20,6 +20,7 @@ export {
 	type ClavixRefusal,
 	type ClavixResource,
 	type ClavixResourceOptions,
+	type ClavixSubject,
 	type ClavixViewerContext,
 	type ClavixViewerMiddleware,
 	clavixResource,

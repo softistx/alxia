@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, expectTypeOf, test } from 'bun:test';
 import { alxia } from '@softistx/alxia';
 import {
 	AUD,
@@ -14,8 +14,9 @@ import {
 	hmacDpopNonce,
 	memoryDpopReplayStore,
 } from '../dpop';
+import type { ClavixPrincipal } from '../principal';
 import { clavixResource } from './resource';
-import type { ClavixResourceOptions } from './types';
+import type { ClavixResourceOptions, ClavixSubject, ViewerOf } from './types';
 
 interface Viewer {
 	readonly id: string;
@@ -503,5 +504,30 @@ describe('clavixResource().ready', () => {
 	test('is false, without throwing, for an unreachable issuer', async () => {
 		const resource = resourceOf({ issuer: 'http://127.0.0.1:1/acme' });
 		expect(await resource.ready()).toBe(false);
+	});
+});
+
+describe('ViewerOf typing', () => {
+	test('a viewerOf typed on ClavixSubject serves both paths, without a cast', async () => {
+		const viewerOf = (principal: ClavixSubject) => ({
+			id: `${principal.issuer}|${principal.subject}`,
+		});
+		const resource = clavixResource({
+			issuer,
+			audience: AUD,
+			origin: ORIGIN,
+			tenant: 'acme',
+			replay: memoryDpopReplayStore(),
+			viewerOf,
+		});
+		expectTypeOf(viewerOf).toExtend<ViewerOf<{ id: string }>>();
+		// The principal itself is assignable to the narrow type.
+		expectTypeOf<ClavixPrincipal>().toExtend<ClavixSubject>();
+		expect(typeof resource.streamViewer).toBe('function');
+	});
+
+	test('a viewerOf typed on the full ClavixPrincipal compiles', () => {
+		const viewerOf = (principal: ClavixPrincipal) => ({ id: principal.tenant });
+		expectTypeOf(viewerOf).toExtend<ViewerOf<{ id: string }>>();
 	});
 });
