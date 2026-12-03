@@ -76,8 +76,12 @@ alxia()
 ```
 
 `viewerOf(principal)` is all the app writes. It gets the verified `ClavixPrincipal` (`subject`, `tenant`,
-`issuer`, `scopes`, `claims`, …) and returns the app's viewer, or `null` for an account that is inactive
+`issuer`, `scopes`, `claims`, …), and returns the app's viewer, or `null` for an account that is inactive
 (disabled, erased).
+
+Both the `viewer` guard and `streamViewer` pass the full principal. A `viewerOf` shared with code that has
+only a token's claims is typed on `ClavixSubject` (`issuer`, `subject`, `scopes`: the fields every path
+provides) and passed as it is, without a cast: `viewerOf: (who: ClavixSubject) => viewers.find(who.issuer, who.subject)`.
 
 `resource.viewer` is a middleware that adds `viewer` (typed `Viewer | null`) to every route after it:
 
@@ -133,7 +137,7 @@ connection message, not in the upgrade request's headers, is
 ## Types
 
 `ClavixResource<Viewer>`, `ClavixResourceOptions<Viewer>`, `ClavixViewerContext<Viewer>` (what a route
-reads: `{ viewer: Viewer | null }`), `ClavixViewerMiddleware<Viewer>`, `ClavixRefusal`, `ViewerOf<Viewer>`;
+reads: `{ viewer: Viewer | null }`), `ClavixViewerMiddleware<Viewer>`, `ClavixRefusal`, `ViewerOf<Viewer>`, `ClavixSubject`;
 from `/env`: `ClavixEnv`, `ClavixResourceEnv`, `ClavixEnvOptions`, `ClavixEnvIssue`, `ClavixEnvSource`, `ClavixEnvError`.
 
 ## Development without Redis

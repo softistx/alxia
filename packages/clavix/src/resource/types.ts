@@ -3,9 +3,26 @@ import type { DpopNonce, DpopReplayStore } from '../dpop';
 import type { ClavixPrincipal } from '../principal';
 
 /**
+ * The fields of a principal every path guarantees: the account's `(iss, sub)`
+ * key and the granted scopes. A `viewerOf` typed on it serves the `viewer`
+ * guard and `streamViewer` alike, and any code that has only a token's claims
+ * can build one.
+ */
+export type ClavixSubject = Pick<
+	ClavixPrincipal,
+	'issuer' | 'subject' | 'scopes'
+>;
+
+/**
  * Maps a verified principal to the app's own viewer, or to `null` when the
  * account is inactive (disabled, erased): the request is then a 401. It
  * may throw: the store it reads is down, which is a 503, never a 401.
+ *
+ * Both paths (the `viewer` guard and `streamViewer`) pass the full
+ * `ClavixPrincipal`, so an inline `(principal) => …` reads `tenant` and
+ * `claims`. A function typed on `ClavixSubject` is accepted as it is, with
+ * no cast: it reads only the fields every path provides, and a caller that
+ * has only a token's claims can call it too.
  */
 export type ViewerOf<Viewer> = (
 	principal: ClavixPrincipal,

@@ -3,6 +3,7 @@ export type {
 	ClavixRefusal,
 	ClavixResource,
 	ClavixResourceOptions,
+	ClavixSubject,
 	ClavixViewerContext,
 	ClavixViewerMiddleware,
 	ViewerOf,
