@@ -81,6 +81,22 @@ A token with `cnf.jkt` sent as `Bearer`, or in the cookie, is always refused (`d
 when `dpop` is not configured: without the proof it is a stolen token. A token without `cnf.jkt` keeps
 working as `Bearer`.
 
+### Long-lived streams
+
+`clavixResource().streamViewer(request)` serves a subscription or a WebSocket upgrade. It re-checks the
+token alone (signature, `iss`, `aud`, `exp`, the `scope` option, `viewerOf`) and never reads the proof
+or the replay store again: the `viewer` guard already checked the proof, and spent its `jti`, when the
+stream's request started. It therefore trusts the guard for the proof, and only for the very `Request`
+object the guard accepted. A key-bound token (`cnf.jkt`) on any other request returns `null`, as does a
+request carried by no guard: a route excluded by `carries`, a route or socket declared before
+`.use(resource.viewer)`, a handler outside the chain. Without that rule such a request would accept a
+stolen token with no proof at all. An unbound token is unaffected. Hand `streamViewer` that very object, never a copy. In alxia-graphql's `context` factory
+(`GraphQLContextInit`) it is `serverContext.request`: over HTTP and SSE the factory's own `request` is the
+same object, but over WebSocket graxia runs each operation on a copy (`new Request(host.request, { signal })`),
+so the factory's `request` is never proven and `serverContext.request` (the upgrade request the guard
+saw) is. The proof is also tied to the token the guard accepted: the request must still carry that
+token.
+
 ### Migrating a deployment
 
 This is a behaviour change. Until now a token with `cnf.jkt` passed as a bearer token; now it is a 401

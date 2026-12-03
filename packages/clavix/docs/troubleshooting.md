@@ -22,6 +22,7 @@ Each entry is headed by the text you see: an exception thrown at startup by `cla
 - [`TypeError: clavix: dpop.clockSkewSec must be a finite number, 0 or more`](#typeerror-clavix-dpopclockskewsec-must-be-a-finite-number-0-or-more)
 - [`TypeError: clavix: the dpop nonce secret needs 16 characters`](#typeerror-clavix-the-dpop-nonce-secret-needs-16-characters)
 - [`TypeError: clavix: the dpop nonce ttlMs must be a finite number above 0`](#typeerror-clavix-the-dpop-nonce-ttlms-must-be-a-finite-number-above-0)
+- [`streamViewer` returns `null` for a DPoP token](#streamviewer-returns-null-for-a-dpop-token)
 - [`Invalid CLAVIX_* environment`](#invalid-clavix_-environment)
 - [`TypeError: clavixResource: scope is one token, without spaces or quotes`](#typeerror-clavixresource-scope-is-one-token-without-spaces-or-quotes)
 - [`TypeError: requireScope: give scopes, each a non-empty token without spaces or quotes`](#typeerror-requirescope-give-scopes-each-a-non-empty-token-without-spaces-or-quotes)
@@ -414,6 +415,25 @@ Every DPoP request fails with a 500 until it answers, on purpose: a proof is nev
 Check the Redis connection (`/ready`, the `connectRedis` handle); `Bearer` tokens without `cnf.jkt`
 are not affected. `memoryDpopReplayStore` throws `memoryDpopReplayStore: full (use a shared store)`
 past `maxEntries` live proofs: use a shared store.
+
+### `streamViewer` returns `null` for a DPoP token
+
+`clavixResource().streamViewer(request)` answers `null` for a token bound to a key (`cnf.jkt`) on a
+request the `viewer` guard never accepted, with or without a proof header: the proof is checked once, by
+the guard, and `streamViewer` trusts it only for that very `Request` object (see
+[Long-lived streams](guide/security.md#long-lived-streams)). Three causes:
+
+- **A copied `Request`.** `new Request(request)` or a clone is not the object the guard saw. Over
+  WebSocket, graxia runs each operation on a copy, so the `request` of alxia-graphql's `context` factory
+  (`GraphQLContextInit`) is never proven: pass `serverContext.request`, the upgrade request the guard saw.
+  Over HTTP and SSE both are the same object.
+- **A route `carries` excludes.** `carries(request)` returned `false`, so `viewer` skipped it. Make
+  `carries` accept the stream's path, or authenticate that route another way.
+- **A socket declared before `.use(resource.viewer)`.** The guard never ran on it. Declare
+  `.use(resource.viewer)` before the GraphQL and socket routes.
+
+An unbound token (`Bearer`) needs no guarded request, and a wrong scheme (`Bearer` for a bound token)
+is `null` too.
 
 ### 503 `unavailable` from `clavixResource().viewer`
 

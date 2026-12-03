@@ -114,16 +114,20 @@ alxia().plugin(health({ checks: { clavix: resource.ready } }));
 const viewer = await resource.streamViewer(request);
 ```
 
-`streamViewer(request)` judges the token as a route does (signature, `iss`, `aud`, `exp`, scope) and calls
-`viewerOf`. A token bound to a key (`cnf.jkt`) needs the `DPoP` scheme and a proof for that request, whose
-`jti` is spent once; an unbound token needs the `Bearer` scheme. It answers `null` for any refusal (a
-bound token without its proof included), and a `viewerOf` that throws propagates, as does a replay
-store that is down (it throws from the proof check: a proof is never accepted unchecked), so the caller
-decides what a stream does then. With `nonce` set, a proof whose nonce is missing, stale or expired is
-`null` too, and the client never gets a `DPoP-Nonce` there (a stream has no response to carry it): the
-client reads its nonce from an HTTP call to a route behind `viewer` first, and signs the stream's proof
-with it. A client that sends the
-token in a connection message, not in the upgrade request's headers, is
+`streamViewer(request)` re-checks the token alone: signature, `iss`, `aud`, `exp`, the `scope` option, then
+`viewerOf`. It never reads the DPoP proof or the replay store again: the `viewer` guard checked the proof,
+and spent its `jti`, when the stream's HTTP request started, so a second proof check would refuse every
+stream.
+
+Pass it the `Request` object the guard accepted, never a copy: a token bound to a key (`cnf.jkt`) is
+accepted only on that one. In alxia-graphql's `context` factory (`GraphQLContextInit`) that is
+`serverContext.request`; over WebSocket the factory's own `request` is a per-operation copy. The rule and its reasons are in
+[Long-lived streams](security.md#long-lived-streams).
+
+It answers `null` for any refusal: a missing, expired or out-of-scope token, a wrong scheme, an
+unavailable key set or an inactive account (the stream ends and the client resubscribes). A `viewerOf`
+that throws propagates, so the caller decides what a stream does then. A client that sends the token in a
+connection message, not in the upgrade request's headers, is
 [#999](https://github.com/softistx/alxia/issues/999).
 
 ## Types

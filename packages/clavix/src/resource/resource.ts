@@ -1,7 +1,7 @@
 import { clavix } from '../clavix';
-import { resolveDpop, verifyProof } from '../dpop';
 import { boundKey } from '../guard';
 import { principalSchema } from '../principal';
+import { provenRequests } from './proven';
 import type { ClavixResource, ClavixResourceOptions } from './types';
 import { viewerMiddleware } from './viewer';
 
@@ -52,15 +52,11 @@ export function clavixResource<Viewer>(
 		},
 	});
 	const scope = options.scope ?? '';
-	const proofOptions = resolveDpop({
-		origin,
-		replay,
-		...(options.nonce === undefined ? {} : { nonce: options.nonce }),
-	});
 	const guard = verifier.bearer();
+	const proven = provenRequests();
 	const schema = principalSchema(verifier.tenantOf)['~standard'];
 	return {
-		viewer: viewerMiddleware(options, guard),
+		viewer: viewerMiddleware(options, guard, proven),
 		ready: verifier.ready,
 		async streamViewer(request) {
 			const found = credentials.exec(
@@ -70,25 +66,14 @@ export function clavixResource<Viewer>(
 			if (token === undefined) return null;
 			const verified = await verifier.verify(token);
 			if (!verified.ok) return null;
-			// The key binding is checked as the guard does: a bound token needs
-			// the DPoP scheme and a proof for this very request; an unbound one
-			// the Bearer scheme.
+			// The proof is never read again: the `viewer` guard checked it, and
+			// spent its `jti`, when the stream's request started. A bound token
+			// is therefore trusted only on a request that guard accepted, and
+			// stays consistent with its scheme (DPoP when bound, Bearer when not).
 			const jkt = boundKey(verified.claims);
 			const viaDpop = found?.[1]?.toLowerCase() === 'dpop';
 			if (jkt === null || viaDpop !== (jkt !== undefined)) return null;
-			if (jkt !== undefined) {
-				const proof = await verifyProof(
-					{
-						proof: request.headers.get('dpop'),
-						method: request.method,
-						path: new URL(request.url).pathname,
-						accessToken: token,
-						jkt,
-					},
-					proofOptions,
-				);
-				if (!proof.ok) return null;
-			}
+			if (jkt !== undefined && !proven.has(request, token)) return null;
 			const checked = await schema.validate(verified.claims);
 			if (checked.issues !== undefined) return null;
 			const principal = checked.value;
