@@ -1800,7 +1800,8 @@ export const clavix = clavixRoutes({
 
 The React side is `@softistx/alxia-react-router/clavix/react`, on `@softistx/material` (3.357.0 or later, an optional peer): `ClavixNoticeAlert` draws the sign-in page's notice from `landing`'s data, and `ManagedIdentityCard` the account page's read-only identity with a « Manage in Clavix » action (`clavixAccountUrl(issuer)` is `<issuer>/account`, or `null` for an invalid or non-http(s) issuer).
 
-```tsx no-check
+```tsx
+// file: app/routes/sign-in.tsx
 import { clavixMessages } from '@softistx/alxia-react-router/clavix';
 import {
 	ClavixNoticeAlert,

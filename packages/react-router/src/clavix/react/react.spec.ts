@@ -1,10 +1,11 @@
 import { beforeAll, describe, expect, test } from 'bun:test';
+import { Alert } from '@softistx/material/components';
 import { Window } from 'happy-dom';
 import { createElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { clavixAccountMessages } from '../account';
 import { clavixMessages } from '../messages';
-import type { ClavixNotice } from '../notice';
+import { type ClavixNotice, clavixToneOf } from '../notice';
 import { ManagedIdentityCard } from './managed-identity-card';
 import { ClavixNoticeAlert, clavixNoticeReferenceOf } from './notice-alert';
 
@@ -97,21 +98,41 @@ describe('ClavixNoticeAlert', () => {
 		);
 	});
 
-	test('the tone follows clavixToneOf', () => {
-		const html = (n: ClavixNotice) =>
-			renderToStaticMarkup(
+	test.each([
+		{ kind: 'signed-out' },
+		{ kind: 'session-expired' },
+		{ kind: 'cancelled', reference: null },
+		{ kind: 'suspended', reference: null },
+		{ kind: 'expired', reference: null },
+		{ kind: 'down', reference: null },
+		{ kind: 'provider', reference: null },
+		{ kind: 'generic', reference: null },
+	] as ClavixNotice[])(
+		'the variant of $kind is its clavixToneOf tone',
+		(notice) => {
+			const tone = clavixToneOf(notice);
+			const html = renderToStaticMarkup(
 				createElement(ClavixNoticeAlert, {
-					notice: n,
+					notice,
 					endSessionUrl: null,
 				}) as never,
 			);
-		expect(html({ kind: 'signed-out' })).not.toBe(
-			html({ kind: 'generic', reference: null }),
-		);
-		expect(html({ kind: 'down', reference: null })).not.toBe(
-			html({ kind: 'generic', reference: null }),
-		);
-	});
+			const reference = (t: string) =>
+				renderToStaticMarkup(
+					createElement(Alert, { variant: t as never }) as never,
+				);
+			// The alert's own root classes for this tone appear, those of the others do not.
+			const classOf = (t: string) =>
+				/class="([^"]*)"/.exec(reference(t))?.[1] ?? '';
+			const root = /class="([^"]*)"/.exec(html)?.[1];
+			expect(root).toBe(classOf(tone));
+			for (const other of ['error', 'warning', 'info'].filter(
+				(t) => t !== tone,
+			)) {
+				expect(root).not.toBe(classOf(other));
+			}
+		},
+	);
 });
 
 describe('clavixNoticeReferenceOf', () => {

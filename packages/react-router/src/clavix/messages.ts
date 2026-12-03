@@ -52,6 +52,12 @@ export const clavixMessages = {
 	},
 } as const satisfies Record<'en' | 'fr', ClavixMessages>;
 
+/** A message template split around its `{reference}` placeholder. */
+export function splitReference(template: string): readonly [string, string] {
+	const [before = '', after = ''] = template.split('{reference}');
+	return [before, after];
+}
+
 /** The sentence of a notice, and the reference line when it has one. */
 export function clavixNoticeText(
 	notice: ClavixNotice,
@@ -59,7 +65,7 @@ export function clavixNoticeText(
 ): { readonly text: string; readonly reference: string | null } {
 	const reference =
 		'reference' in notice && notice.reference
-			? messages.reference.replace('{reference}', notice.reference)
+			? splitReference(messages.reference).join(notice.reference)
 			: null;
 	return { text: messages[notice.kind], reference };
 }

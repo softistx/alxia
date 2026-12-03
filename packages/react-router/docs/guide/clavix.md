@@ -166,8 +166,8 @@ one `Alert` in the tone of `clavixToneOf`, the sentence, the copyable support
 reference of a refusal and, after a sign-out, the « also sign out of Clavix »
 link:
 
-```tsx no-check
-// app/routes/sign-in.tsx, the component
+```tsx
+// file: app/routes/sign-in.tsx
 import { clavixMessages } from '@softistx/alxia-react-router/clavix';
 import { ClavixNoticeAlert } from '@softistx/alxia-react-router/clavix/react';
 import { AuthCard } from '@softistx/material/auth';
@@ -199,6 +199,7 @@ a notice and its support reference themselves (`notice`, `noticeTone`,
 helpers, so the copyable reference is material's and not markup of yours:
 
 ```tsx no-check
+// schematic: the props of the AuthCard in the sign-in component
 import {
 	clavixMessages,
 	clavixNoticeText,
@@ -231,8 +232,8 @@ is that card: the avatar, the name and e-mail, a `tonal` « Manage in Clavix »
 action that opens the hosted account page in a new tab, and a muted line saying
 the name, e-mail and picture are changed there. It has no Edit button.
 
-```tsx no-check
-// app/routes/account.tsx
+```tsx
+// file: app/routes/account.tsx
 import { clavixAccountMessages } from '@softistx/alxia-react-router/clavix';
 import { ManagedIdentityCard } from '@softistx/alxia-react-router/clavix/react';
 import { viewer } from '../viewer.server';
@@ -257,8 +258,19 @@ export default function Account({ loaderData }: Route.ComponentProps) {
 }
 ```
 
-`clavixAccountUrl(issuer)` (also from `/clavix`, for a loader or a menu link)
-is `<issuer>/account`, with the issuer's path kept and its trailing slash,
+`clavixAccountUrl(issuer)` (also from `/clavix`, for a loader or a menu link):
+
+```ts
+// file: app/account-link.ts
+import { clavixAccountUrl } from '@softistx/alxia-react-router/clavix';
+
+/** The address of the « Manage in Clavix » entry of an account menu, or `null`. */
+export function managedAccountLink(issuer: string | undefined): string | null {
+	return clavixAccountUrl(issuer);
+}
+```
+
+It is `<issuer>/account`, with the issuer's path kept and its trailing slash,
 query and fragment dropped. It is `null` for a missing or invalid issuer and
 for any scheme but `http:` and `https:` (never `javascript:`); the card then
 leaves its action out. The link opens a new tab with

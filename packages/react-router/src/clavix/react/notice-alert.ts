@@ -1,6 +1,10 @@
 import { Alert, Button, CopyValue } from '@softistx/material/components';
 import { createElement, Fragment, type ReactNode } from 'react';
-import { type ClavixMessages, clavixMessages } from '../messages';
+import {
+	type ClavixMessages,
+	clavixMessages,
+	splitReference,
+} from '../messages';
 import { type ClavixNotice, clavixToneOf } from '../notice';
 
 export interface ClavixNoticeAlertProps {
@@ -26,7 +30,7 @@ export function clavixNoticeReferenceOf(
 }
 
 function referenceLine(template: string, reference: string): ReactNode {
-	const [before = '', after = ''] = template.split('{reference}');
+	const [before, after] = splitReference(template);
 	return createElement(
 		'span',
 		null,

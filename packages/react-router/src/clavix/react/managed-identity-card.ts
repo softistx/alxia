@@ -93,7 +93,7 @@ export function ManagedIdentityCard({
 				createElement(Avatar, {
 					...(picture ? { src: picture } : {}),
 					...(who ? { name: who } : {}),
-					alt: who ?? '',
+					alt: '',
 					className: 'size-14',
 				}),
 				createElement(
