@@ -29,7 +29,7 @@ Each entry is headed by the text you see: an exception thrown at startup by `cla
 - [`TypeError: clavixWebhooks: secret N is not a valid whsec_ secret (...)`](#typeerror-clavixwebhooks-secret-n-is-not-a-valid-whsec_-secret-)
 - [`TypeError: clavixWebhooks: give one whsec_ secret, or two while Clavix rolls it`](#typeerror-clavixwebhooks-give-one-whsec_-secret-or-two-while-clavix-rolls-it)
 - [`clavix webhook secretFile is not there yet, answered 503`](#clavix-webhook-secretfile-is-not-there-yet-answered-503)
-- [`clavix webhook <id> failed: clavixWebhooks: secretFile …`](#clavix-webhook-id-failed-clavixwebhooks-secretfile-)
+- [`clavix webhook <id> failed: clavixWebhooks: secret…`](#clavix-webhook-id-failed-clavixwebhooks-secret)
 - [`TypeError: clavixMachine: give clientSecret or clientSecretFile, one of them`](#typeerror-clavixmachine-give-clientsecret-or-clientsecretfile-one-of-them)
 - [`TypeError: clavixMachine: clientSecret is empty`](#typeerror-clavixmachine-clientsecret-is-empty)
 - [`TypeError: clavixMachine: clientId is empty`](#typeerror-clavixmachine-clientid-is-empty)
@@ -506,11 +506,12 @@ answers 503; for a 503 that never clears, check the path.
 clavixWebhooks({ secretFile: '/run/secrets/clavix_webhook', dedupe, resolve, on })
 ```
 
-### `clavix webhook <id> failed: clavixWebhooks: secretFile …`
+### `clavix webhook <id> failed: clavixWebhooks: secret…`
 
 The file is there but unsafe or malformed, so the receiver answers 500. The log line ends with one of
 `is readable by group or others (mode …); restrict it to its owner, such as chmod 600`, `does not point at a
-regular file`, `points at a file that cannot be read: check its permissions` or `secret N is not a valid
+regular file`, `points at a file that does not exist or cannot be reached` (a permission error on the path, such as
+a parent folder you cannot enter), `points at a file that cannot be read: check its permissions` or `secret N is not a valid
 whsec_ secret (...)`. Fix the file (`chmod 600`, one whole `whsec_` value); it is read again on the next
 request.
 

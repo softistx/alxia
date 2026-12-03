@@ -20,7 +20,8 @@ export function secretFileState(name: string, path: string): SecretFileState {
 	try {
 		stat = statSync(path);
 	} catch (error) {
-		const code = (error as NodeJS.ErrnoException).code;
+		const code =
+			error instanceof Error && 'code' in error ? error.code : undefined;
 		if (code === 'ENOENT' || code === 'ENOTDIR') return { kind: 'absent' };
 		return bad(
 			`${name} points at a file that does not exist or cannot be reached`,

@@ -398,6 +398,31 @@ describe('the secret', () => {
 		expect(logs.join()).toMatch(/secret 1 is not a valid whsec_ secret/);
 	});
 
+	test('a path under a file is a 503, and a parent folder that cannot be entered is a 500', async () => {
+		const file = fileOf('plain', secret);
+		const under = receiver({ secret: undefined, secretFile: `${file}/x` });
+		expect(
+			await under.webhooks.receive(await delivery(event('user.deleted'))),
+		).toBe(503);
+		if (process.getuid?.() === 0) return;
+		const parent = mkdtempSync(join(dir, 'locked-'));
+		const inner = join(parent, 'secret');
+		writeFileSync(inner, secret, { mode: 0o600 });
+		chmodSync(parent, 0o000);
+		try {
+			const { webhooks, logs } = receiver({
+				secret: undefined,
+				secretFile: inner,
+			});
+			expect(
+				await webhooks.receive(await delivery(event('user.deleted'))),
+			).toBe(500);
+			expect(logs.join()).toMatch(/does not exist or cannot be reached/);
+		} finally {
+			chmodSync(parent, 0o700);
+		}
+	});
+
 	test('a missing, empty or directory secretFile builds, answers 503 with retry-after, and is read again', async () => {
 		for (const path of [join(dir, 'nope'), fileOf('empty', ' \n'), dir]) {
 			const { webhooks, logs } = receiver({
