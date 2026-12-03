@@ -2,6 +2,12 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.91.0
+
+### Minor Changes
+
+- [#1039](https://github.com/softistx/alxia/pull/1039) [`c08df42`](https://github.com/softistx/alxia/commit/c08df42c3bc3ede0a94c5eaac138974f9cd632d6) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `@softistx/alxia-react-router/clavix/react`: `ClavixNoticeAlert` (the sign-in page's notice as a material `Alert`, with the copyable support reference and the « also sign out of Clavix » link), `clavixNoticeReferenceOf` (for `AuthCard`'s `noticeReference`) and `ManagedIdentityCard` (the account page's read-only identity with a tonal « Manage in Clavix » link), on `@softistx/material` 3.357.0 or later, an optional peer. `/clavix` also exports `clavixAccountUrl(issuer)` (`<issuer>/account`, or `null` for a missing, invalid or non-http(s) issuer) and `clavixAccountMessages` (English and French), and stays free of React.
+
 ## 0.90.0
 
 ### Minor Changes

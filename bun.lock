@@ -19,7 +19,7 @@
         "@softistx/alxia": "^0.29.1",
         "@softistx/alxia-compress": "^0.4.2",
         "@softistx/alxia-logger": "^0.7.2",
-        "@softistx/alxia-react-router": "^0.90.0",
+        "@softistx/alxia-react-router": "^0.91.0",
         "@softistx/alxia-secure-headers": "^0.6.2",
         "isbot": "^5.2.4",
         "react": "^19.3.1",
@@ -384,7 +384,7 @@
     },
     "packages/react-router": {
       "name": "@softistx/alxia-react-router",
-      "version": "0.90.0",
+      "version": "0.91.0",
       "bin": {
         "alxia-react-router": "./dist/cli/index.js",
       },
@@ -423,6 +423,7 @@
         "@softistx/alxia": "workspace:^",
         "@softistx/alxia-proxy": "workspace:^",
         "@softistx/graphql-client": "^0.9.0 || ^0.10.0 || ^0.11.0 || ^0.12.0 || ^0.13.0",
+        "@softistx/material": "^3.357.0",
         "isbot": "^5.0.0",
         "jose": "^6.0.0",
         "react": "^19.0.0",
@@ -441,6 +442,7 @@
       "optionalPeers": [
         "@softistx/alxia-proxy",
         "@softistx/graphql-client",
+        "@softistx/material",
         "isbot",
         "jose",
         "react",
