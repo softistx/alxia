@@ -2,6 +2,12 @@
 
 > Released as `@alxia/clavix` up to 0.1.7; `@softistx/alxia-clavix` from 0.2.0.
 
+## 0.8.0
+
+### Minor Changes
+
+- [#1053](https://github.com/softistx/alxia/pull/1053) [`51dc817`](https://github.com/softistx/alxia/commit/51dc81764b6530d939838db08f9f75808a25917e) Thanks [@SteveGT96](https://github.com/SteveGT96)! - New exported type `ClavixSubject` (`issuer`, `subject`, `scopes`): the principal fields every path provides. A `viewerOf` typed on it is accepted by `clavixResource` without a cast, and can be shared with code that has only a token's claims. `ViewerOf` is unchanged, so an inline `viewerOf` still reads the full `ClavixPrincipal`.
+
 ## 0.7.1
 
 ### Patch Changes
