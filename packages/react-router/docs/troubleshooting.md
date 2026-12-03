@@ -2677,11 +2677,11 @@ chmod 600 .secrets/upload.keystore .secrets/store.pass .secrets/key.pass
 
 ### `alxia-react-router twa: Could not start …`
 
-**When:** the command cannot start `bunx` or `keytool`.
+**When:** the command cannot start `keytool` (checked first, before Bubblewrap runs, with `keytool -help` which must exit 0; a macOS stub without Java fails with `no working JDK`) or `bunx`.
 
-**Why:** the program is not on the PATH. `keytool` ships with a JDK, and Bubblewrap downloads one to `~/.bubblewrap/jdk` on its first run without putting it on the PATH.
+**Why:** the program is not on the PATH. `keytool` ships with a JDK. The command already uses the JDK Bubblewrap downloaded when `~/.bubblewrap/config.json` has a non-empty `jdkPath` whose `Contents/Home/bin/keytool` (macOS) or `bin/keytool` exists; otherwise it looks on the PATH.
 
-**Fix:** install a JDK, or set `keytool` in `twa.config.json` to the full path of the one Bubblewrap downloaded (`~/.bubblewrap/jdk/jdk-17.0.x/Contents/Home/bin/keytool` on macOS).
+**Fix:** install a JDK, run Bubblewrap once so it downloads its own, or set `keytool` in `twa.config.json` to the full path (a leading `~` works), e.g. `~/.bubblewrap/jdk/jdk-17.0.x/Contents/Home/bin/keytool` on macOS.
 
 ### `alxia-react-router twa: keytool could not read the key "…"`
 

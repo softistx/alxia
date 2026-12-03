@@ -1,13 +1,13 @@
 /** The signing key's SHA-256 certificate fingerprint, read with `keytool`. */
 
 import { FINGERPRINT_PATTERN } from '../twa/patterns';
-import { start } from './twa-bubblewrap';
 import { TwaCommandError, type TwaConfig } from './twa-config';
-import type { Runner } from './twa-runner';
+import { type Runner, start } from './twa-runner';
 
 export async function keyFingerprint(
 	runner: Runner,
 	config: TwaConfig,
+	keytool: string,
 	keystore: string,
 	storePasswordFile: string,
 	cwd: string,
@@ -15,7 +15,7 @@ export async function keyFingerprint(
 	const result = await start(
 		runner,
 		[
-			config.keytool,
+			keytool,
 			'-list',
 			'-v',
 			'-keystore',

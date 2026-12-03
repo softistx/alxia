@@ -77,7 +77,14 @@ export function assetLinksResponse(
 	config: AssetLinksConfig,
 	method = 'GET',
 ): Response {
-	const body = JSON.stringify(assetLinksDocument(config));
+	return respond(config, JSON.stringify(assetLinksDocument(config)), method);
+}
+
+function respond(
+	config: AssetLinksConfig,
+	body: string,
+	method: string,
+): Response {
 	return new Response(method === 'HEAD' ? null : body, {
 		headers: {
 			'content-type': 'application/json; charset=utf-8',
@@ -96,12 +103,13 @@ export function assetLinks(config: AssetLinksConfig | undefined) {
 	if (config === undefined) {
 		return defineMiddleware(async (_ctx, next) => next());
 	}
-	assetLinksDocument(config);
+	// Built once, when the server is made (and validated by the same call).
+	const body = JSON.stringify(assetLinksDocument(config));
 	return defineMiddleware(async (ctx, next) => {
 		const method = ctx.request.method;
 		if (method !== 'GET' && method !== 'HEAD') return next();
 		// `use(path)` also matches the paths under it: answer the one path only.
 		if (new URL(ctx.request.url).pathname !== ASSET_LINKS_PATH) return next();
-		return assetLinksResponse(config, method);
+		return respond(config, body, method);
 	});
 }

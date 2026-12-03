@@ -113,7 +113,6 @@ downloads the icons from it.
 {
 	"packageId": "com.example.app",
 	"host": "app.example.com",
-	"manifest": "build/manifest.json",
 	"appVersionName": "1.0.0",
 	"appVersionCode": 1,
 	"directory": "android",
@@ -133,12 +132,14 @@ downloads the icons from it.
 | --- | --- |
 | `packageId` | the Android application id, as given to `assetLinks`. Fixed for good once on Google Play |
 | `host` | the site's host, no scheme and no path |
-| `manifest` | the web app manifest as a JSON file: what `webAppManifest()` returns, or `curl https://app.example.com/manifest.webmanifest -o build/manifest.json` |
+| `manifest` | optional: a web app manifest JSON file, to build from instead of the site. Left out, the command fetches `https://<host>/manifest.webmanifest` (the site must be deployed); a non-200 answer or invalid JSON stops it. The manifest needs `name`, `theme_color`, `background_color` and `icons`: the error names the missing one |
 | `appVersionName`, `appVersionCode` | the version users see, and the integer Google Play orders releases by: raise it for every upload |
-| `directory` | where the Android project and the signed files go: `android` by default |
+| `directory` | where the Android project and the signed files go: `android` by default. It must be a folder inside the app's root, never the root or a path outside it, and not a non-empty folder Bubblewrap did not generate (no `manifest-checksum.txt`; the command's own `twa-manifest.json` is tolerated): Bubblewrap's `update` deletes `app/`, `gradle/`, `build.gradle`, `settings.gradle`, `gradle.properties`, `gradlew*` and `store_icon.png` there, and the command refuses before anything runs |
+| `enableNotifications` | `true` to let the site show Android notifications; `false` by default |
+| `themeColorDark` | the dark theme colour, `#rrggbb`; Bubblewrap's default when left out |
 | `shortcuts` | up to four launcher shortcuts: `name`, `shortName` (12 characters at most), `url`, `icon` (96 px or more), as site paths |
 | `keystore` | the signing key: its file, its alias and the two password files |
-| `keytool` | the `keytool` program, from the PATH by default |
+| `keytool` | the `keytool` program: by default the JDK Bubblewrap downloaded (`jdkPath` of `~/.bubblewrap/config.json`, then `Contents/Home/bin/keytool` on macOS or `bin/keytool`), else the one on the PATH. A leading `~` is expanded. The command checks that `keytool -help` runs and exits 0 before running Bubblewrap |
 
 The generator reads the manifest's name, short name, colours, start URL, scope,
 display and the `512x512` icons (the `any` one, and the `maskable` one when
