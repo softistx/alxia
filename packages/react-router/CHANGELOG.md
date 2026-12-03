@@ -2,6 +2,14 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.93.0
+
+### Minor Changes
+
+- [#1058](https://github.com/softistx/alxia/pull/1058) [`4a1ea95`](https://github.com/softistx/alxia/commit/4a1ea95f71400730eed18eca05398c7637260951) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `clavixRoutes({ stepUp: { acrValues, prompt? } })`: the start route forwards `acr_values` (and `prompt=login`) in the PAR request on `?step-up=1`, and the callback refuses an id token whose `acr` is not one of them (`acr-mismatch`) or whose `sub` is not the live session's (`subject-mismatch`). A refused step-up keeps the live session: the refusal goes to the sign-in page with the step-up's `next`, and `landing` shows its notice instead of redirecting a live session away. Clavix answers with the weakest requested value the session meets: `['urn:clavix:acr:mfa']` alone accepts passkey users, `['phr']` alone requires a passkey, both is harmless.
+  
+  New exports: `clavixStepUpUrl`, `ClavixStepUpUrlOptions`, `CLAVIX_STEP_UP_PARAMS`, `ClavixStepUp`, and `safeNext` and `HOME` from `/clavix`. `ClavixRoutes` gained `stepUpUrl`, `OidcErrorCode` gained `acr-mismatch` and `subject-mismatch` (a `switch` over it must handle them), `OidcError` gained `next`, and `oidcClient().signIn(request, options?)` takes `OidcSignInOptions` (`acrValues`, `prompt`). No option, no change.
+
 ## 0.92.1
 
 ### Patch Changes
