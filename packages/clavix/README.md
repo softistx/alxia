@@ -96,6 +96,16 @@ const webhooks = clavixWebhooks({
 alxia().plugin(clavixWebhookRoute(webhooks)); // POST /webhooks/clavix
 ```
 
+To drop only the link when a linked-only identity is deleted, keep `resolve` a pure lookup and add `unlinked`:
+
+```ts
+clavixWebhooks({
+	// …
+	resolve: async (sub) => (await findUserByClavixSub(sub)) ?? null,
+	unlinked: async ({ sub }) => removeLinkedIdentity(sub), // the account stays
+});
+```
+
 | Option | Default |
 | --- | --- |
 | `secret` or `secretFile` | one of them, required |

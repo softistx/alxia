@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { mintWebhookSecret } from '@softistx/janus-webhooks';
 import { memoryDedupeStore } from './dedupe';
 import { DELETED_AT, memoryStatusOrderStore } from './order';
-import type { DedupeStore } from './types';
+import type { DedupeStore, StatusOrderStore } from './types';
 import { clavixWebhooks } from './webhooks';
 
 const secret = mintWebhookSecret();
@@ -92,6 +92,36 @@ describe('a deletion is terminal', () => {
 			),
 		).toBe(200);
 		expect(applied).toEqual(['disabled', 'deleted']);
+	});
+
+	test('a custom store that keeps epoch milliseconds skips a late status event after a deletion', async () => {
+		const kept = new Map<string, number>();
+		const order: StatusOrderStore = {
+			lastAt: async (sub) => {
+				const at = kept.get(sub);
+				return at === undefined ? undefined : new Date(at);
+			},
+			setAt: async (sub, at) => {
+				const now = kept.get(sub);
+				if (now === undefined || now < at.getTime())
+					kept.set(sub, at.getTime());
+			},
+		};
+		const applied: string[] = [];
+		const webhooks = clavixWebhooks({
+			secret,
+			dedupe: memoryDedupeStore(),
+			order,
+			resolve: () => ({ id: 'u1' }),
+			on: {
+				'user.deleted': () => void applied.push('deleted'),
+				'user.enabled': () => void applied.push('enabled'),
+			},
+		});
+		await webhooks.receive(await post('user.deleted', '2026-12-01T10:00:00Z'));
+		await webhooks.receive(await post('user.enabled', '2026-12-01T11:00:00Z'));
+		expect(applied).toEqual(['deleted']);
+		expect(kept.get('sub-1')).toBe(DELETED_AT.getTime());
 	});
 
 	test('the memory store keeps the deletion over any later instant', async () => {

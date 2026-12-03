@@ -1,5 +1,5 @@
-import { readFileSync, statSync } from 'node:fs';
 import { verifyStandardWebhook } from '@softistx/janus-webhooks';
+import { secretFileState } from '../env/secret-file';
 
 const fail = (reason: string): never => {
 	throw new TypeError(`clavixWebhooks: ${reason}`);
@@ -40,30 +40,10 @@ type Source = {
 
 /** What the file is: its secrets, `absent` (retry later), or a throw (a bad file). */
 function fromFile(path: string): Secrets | 'absent' {
-	let stat: ReturnType<typeof statSync>;
-	try {
-		stat = statSync(path);
-	} catch {
-		return 'absent';
-	}
-	if (stat.isDirectory()) return 'absent';
-	if (!stat.isFile())
-		return fail('secretFile does not point at a regular file');
-	if ((stat.mode & 0o077) !== 0) {
-		return fail(
-			`secretFile is readable by group or others (mode ${(stat.mode & 0o777).toString(8)}); restrict it to its owner, such as chmod 600`,
-		);
-	}
-	let text: string;
-	try {
-		text = readFileSync(path, 'utf8');
-	} catch {
-		return fail(
-			'secretFile points at a file that cannot be read: check its permissions',
-		);
-	}
-	const parts = text.split(/\s+/).filter((part) => part !== '');
-	return parts.length === 0 ? 'absent' : checked(parts);
+	const state = secretFileState('secretFile', path);
+	if (state.kind === 'absent') return 'absent';
+	if (state.kind === 'bad') return fail(state.problem);
+	return checked(state.text.split(/\s+/).filter((part) => part !== ''));
 }
 
 /**

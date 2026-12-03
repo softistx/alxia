@@ -148,8 +148,9 @@ is never skipped as stale, but it takes the lease too, so a deletion never inter
 handled `user.deleted` is also recorded as terminal (`setAt(sub, DELETED_AT)`, the latest instant a `Date`
 holds, exported from `@softistx/alxia-clavix/webhooks`): every status event for that `sub` that arrives
 later, whatever its timestamp, is answered 200 and skipped, so a late `user.enabled` cannot re-activate an
-erased user. A store that keeps the later instant needs nothing else; a custom store must not drop or
-shorten that instant. With `order` a `user.disabled` or `user.enabled` with no valid `timestamp` is a 400
+erased user. A custom store must keep instants as epoch milliseconds (or a `Date`), compare them numerically and hold
+`DELETED_AT` (year 275760): ISO strings and date types capped at year 9999 do not qualify, since the
+marker would sort below a real date or fail to store. The shipped stores do. With `order` a `user.disabled` or `user.enabled` with no valid `timestamp` is a 400
 (Clavix always sends it) and is logged. Without `order`, deliveries are
 applied as they come and `at` is yours to compare:
 
@@ -179,7 +180,8 @@ arrives, then kept, so the app starts before the file is mounted:
 - a file that is there but readable by group or others (`chmod 600`), not a regular file, or holding a value
   that is not a valid `whsec_` secret is a 500 with an `onLog` line naming the problem (never the value),
   and is read again on the next request.
- While Clavix rolls the secret, the old and
+
+While Clavix rolls the secret, the old and
 the new one are both accepted: give both, then drop the old one once the roll is done. Each inline secret is checked
 when the receiver is made: a value that is not a valid `whsec_` secret throws then, naming its position.
 
