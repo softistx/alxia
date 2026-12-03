@@ -1,7 +1,7 @@
 export interface ClavixMachineOptions {
 	/** The tenant's issuer: its host serves `/token` and `/machine/graphql`. */
 	readonly issuer: string;
-	/** The id of the tenant's confidential client holding the `clavix:users` scope (and `clavix:users.read` to read). */
+	/** The id of the tenant's confidential client holding the `clavix:users` scope (and `clavix:users.read` to read, with the `scope` option). */
 	readonly clientId: string;
 	/** The client's secret. Give this or `clientSecretFile`. */
 	readonly clientSecret?: string | undefined;
@@ -20,10 +20,10 @@ export interface ClavixMachineOptions {
 	 */
 	readonly dpop?: boolean;
 	/**
-	 * The scopes to ask for, space separated (default `clavix:users
-	 * clavix:users.read`). Clavix refuses a token request for a scope the client
-	 * was not provisioned with: a client holding only `clavix:users` sets
-	 * `scope: 'clavix:users'` and loses the `user` read.
+	 * The scopes to ask for, space separated (default `clavix:users`).
+	 * `user` needs `clavix:users.read` too: pass `CLAVIX_MACHINE_SCOPE` once the
+	 * client has been provisioned with it. Clavix answers `invalid_scope` to a
+	 * token request for a scope the client was not granted.
 	 */
 	readonly scope?: string | undefined;
 	/** How long one request may take, in milliseconds (default 10000). */

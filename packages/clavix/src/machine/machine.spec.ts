@@ -143,16 +143,16 @@ describe('the token', () => {
 		const form = new URLSearchParams(request?.body);
 		expect(form.get('grant_type')).toBe('client_credentials');
 		expect(form.get('resource')).toBe(AUDIENCE);
-		expect(form.get('scope')).toBe('clavix:users clavix:users.read');
+		expect(form.get('scope')).toBe('clavix:users');
 	});
 
-	test('the scope option replaces the default', async () => {
+	test('the scope option asks for the read scope too', async () => {
 		const state = fake();
-		await clientOf(state, { scope: 'clavix:users' })
+		await clientOf(state, { scope: 'clavix:users clavix:users.read' })
 			.machine()
 			.catch(() => undefined);
 		const form = new URLSearchParams(state.seen[0]?.body);
-		expect(form.get('scope')).toBe('clavix:users');
+		expect(form.get('scope')).toBe('clavix:users clavix:users.read');
 	});
 
 	test('is cached across calls and asked once for concurrent ones', async () => {

@@ -1,13 +1,13 @@
 # Managing users with the machine client
 
 Clavix has a management API for the users of one tenant, called with a machine client: a confidential client
-holding the `clavix:users` scope (and `clavix:users.read` to read) that signs in with `client_credentials`. `@softistx/alxia-clavix/machine`
+holding the `clavix:users` scope (and `clavix:users.read` to read, see `scope`) that signs in with `client_credentials`. `@softistx/alxia-clavix/machine`
 is its client: it fetches and caches the token, binds it with DPoP, and wraps the GraphQL calls.
 
 ## Setup
 
-1. In Clavix, register a confidential client for the tenant with the `clavix:users` and `clavix:users.read` scopes (the client asks for both by
-   default; see the `scope` option for a client provisioned with only one).
+1. In Clavix, register a confidential client for the tenant with the `clavix:users` scope. To read users, re-run Clavix's provisioning so the client
+   also holds `clavix:users.read`, then pass `scope: CLAVIX_MACHINE_SCOPE`.
 2. Put its secret in a file with mode `0600` and set `CLAVIX_MACHINE_CLIENT_ID` and
    `CLAVIX_MACHINE_SECRET_FILE` (see [Wiring an API](wiring-an-api.md#1-the-environment)).
 3. Build the client once, from the environment:
@@ -41,8 +41,8 @@ The issuer must be `https` (`http` on localhost). Every call throws a `ClavixMac
 | Option | Default | What it does |
 | --- | --- | --- |
 | `issuer` | none, required | the tenant's issuer; `/token` and `/machine/graphql` are served from its origin |
-| `clientId` | none, required | the confidential client holding `clavix:users` (and `clavix:users.read`) |
-| `scope` | `clavix:users clavix:users.read` | the scopes asked for, space separated; Clavix refuses a scope the client was not provisioned with, so a client holding only `clavix:users` sets `scope: 'clavix:users'` and loses `user` |
+| `clientId` | none, required | the confidential client holding `clavix:users` (and `clavix:users.read` to read) |
+| `scope` | `clavix:users` | the scopes asked for, space separated; `CLAVIX_MACHINE_SCOPE` (`clavix:users clavix:users.read`) enables `user`. Clavix answers `invalid_scope` for a scope the client was not granted: re-provision it, or drop the override |
 | `clientSecret` / `clientSecretFile` | none, one of them is required | the client's secret; a file is read once and refused when missing, empty or readable by group or others |
 | `dpop` | `true` | bind the token to a key pair of the process (RFC 9449); `false` sends plain bearer tokens |
 | `timeoutMs` | `10000` | how long one request may take; past it the call fails as `unreachable` |
@@ -58,7 +58,7 @@ The issuer must be `https` (`http` on localhost). Every call throws a `ClavixMac
 | `createUser(input)` | creates an active, passwordless user; `USER_EXISTS` as above |
 | `importUsers(users)` | up to 500 users, all or nothing; an existing address is not created again |
 | `ensureUserByEmail({ email, name?, locale?, emailVerified? })` | the `sub` of an address, **creating the account when the tenant has none** |
-| `user({ id })` / `user({ email })` | the tenant user, or `null` when there is none; exactly one of the two; needs `clavix:users.read`; by address it finds only the account whose login is that address |
+| `user({ id })` / `user({ email })` | the tenant user, or `null` when there is none; exactly one of the two; needs `clavix:users.read` (`scope: CLAVIX_MACHINE_SCOPE`; `FORBIDDEN` means the token was asked without it); by address it finds only the account whose login is that address |
 | `disableUser(userId)` | ends the user's sessions and sign-in; idempotent |
 | `enableUser(userId)` | enables a disabled user again; ended sessions stay ended; idempotent |
 | `deleteUser(userId)` | deletes for good; `true` also when already gone |

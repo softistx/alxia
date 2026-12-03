@@ -299,7 +299,7 @@ const machine = clavixMachine.fromEnv(clavixEnv({ resource: true }));
 
 ### `TypeError: clavixMachine: CLAVIX_MACHINE_CLIENT_ID is not set`
 
-`fromEnv` found no machine client. Register a confidential client with the `clavix:users` and `clavix:users.read` scopes in Clavix and
+`fromEnv` found no machine client. Register a confidential client with the `clavix:users` scope in Clavix and
 set its id in `CLAVIX_MACHINE_CLIENT_ID`.
 
 ```ts
@@ -441,7 +441,7 @@ and `WWW-Authenticate` repeats them. The client must request the scope from Clav
 
 ### `Clavix machine API: token_refused (invalid_client)`
 
-Clavix refused the client: a wrong id or secret, a client without the `clavix:users` or `clavix:users.read` scope (the client asks for both by default: a client provisioned with only `clavix:users` sets the `scope` option), or the wrong issuer. `error.code` is the OAuth error. Fix the credentials; retrying does not help.
+Clavix refused the client: a wrong id or secret, a client without the `clavix:users` scope, or the wrong issuer. `invalid_scope` means the `scope` option asks for one the client was not granted (usually `clavix:users.read`, from `CLAVIX_MACHINE_SCOPE`): re-run Clavix's provisioning to add it, or drop the override. A `FORBIDDEN` on `user()` means the token was asked without `clavix:users.read`: pass `scope: CLAVIX_MACHINE_SCOPE`. `error.code` is the OAuth error. Fix the credentials; retrying does not help.
 
 ### `Clavix machine API: refused (USER_EXISTS)`
 
