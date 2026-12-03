@@ -2,6 +2,12 @@
 
 > Released as `@alxia/redis` up to 0.7.9; `@softistx/alxia-redis` from 0.8.0.
 
+## 0.10.1
+
+### Patch Changes
+
+- [#1035](https://github.com/softistx/alxia/pull/1035) [`36bdaf8`](https://github.com/softistx/alxia/commit/36bdaf8da65f898fe798144d54e41a36eed3853c) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `redisWebhookStatusOrderStore` keeps a deletion marker (the latest instant a `Date` holds) over any later write, so a late status event of an erased user stays stale; no API change. Docs: `RedisTarget` takes Bun's client or a handle, not an object that spreads the client.
+
 ## 0.10.0
 
 ### Minor Changes
