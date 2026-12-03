@@ -28,9 +28,14 @@ test("a socket operation's serverContext.request is the guarded request, its req
 			graphql(a, {
 				schema,
 				ws: true,
-				context: ({ request, serverContext }) => {
-					seen.same =
-						(serverContext as { request: Request }).request === guarded;
+				context: ({
+					request,
+					serverContext,
+				}: {
+					request: Request;
+					serverContext: { request: Request };
+				}) => {
+					seen.same = serverContext.request === guarded;
 					seen.copy = request !== guarded;
 					return {};
 				},
