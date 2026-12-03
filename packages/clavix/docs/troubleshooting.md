@@ -423,8 +423,10 @@ request the `viewer` guard never accepted, with or without a proof header: the p
 the guard, and `streamViewer` trusts it only for that very `Request` object (see
 [Long-lived streams](guide/security.md#long-lived-streams)). Three causes:
 
-- **A copied `Request`.** `new Request(request)` or a clone is not the object the guard saw. Pass the
-  `request` of the GraphQL context or the socket's upgrade request as it is.
+- **A copied `Request`.** `new Request(request)` or a clone is not the object the guard saw. Over
+  WebSocket, graxia runs each operation on a copy, so the `request` of alxia-graphql's `context` factory
+  (`GraphQLContextInit`) is never proven: pass `serverContext.request`, the upgrade request the guard saw.
+  Over HTTP and SSE both are the same object.
 - **A route `carries` excludes.** `carries(request)` returned `false`, so `viewer` skipped it. Make
   `carries` accept the stream's path, or authenticate that route another way.
 - **A socket declared before `.use(resource.viewer)`.** The guard never ran on it. Declare

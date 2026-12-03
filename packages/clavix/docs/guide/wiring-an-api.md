@@ -119,8 +119,9 @@ const viewer = await resource.streamViewer(request);
 and spent its `jti`, when the stream's HTTP request started, so a second proof check would refuse every
 stream.
 
-Pass it the `Request` of the context the guard ran in, never a copy: a token bound to a key (`cnf.jkt`)
-is accepted only on a request the guard accepted. The rule and its reasons are in
+Pass it the `Request` object the guard accepted, never a copy: a token bound to a key (`cnf.jkt`) is
+accepted only on that one. In alxia-graphql's `context` factory (`GraphQLContextInit`) that is
+`serverContext.request`; over WebSocket the factory's own `request` is a per-operation copy. The rule and its reasons are in
 [Long-lived streams](security.md#long-lived-streams).
 
 It answers `null` for any refusal: a missing, expired or out-of-scope token, a wrong scheme, an

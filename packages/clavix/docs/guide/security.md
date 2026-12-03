@@ -90,8 +90,12 @@ stream's request started. It therefore trusts the guard for the proof, and only 
 object the guard accepted. A key-bound token (`cnf.jkt`) on any other request returns `null`, as does a
 request carried by no guard: a route excluded by `carries`, a route or socket declared before
 `.use(resource.viewer)`, a handler outside the chain. Without that rule such a request would accept a
-stolen token with no proof at all. An unbound token is unaffected. Hand `streamViewer` the request of the
-context the guard ran in (the GraphQL context's `request`, the socket's upgrade request), never a copy.
+stolen token with no proof at all. An unbound token is unaffected. Hand `streamViewer` that very object, never a copy. In alxia-graphql's `context` factory
+(`GraphQLContextInit`) it is `serverContext.request`: over HTTP and SSE the factory's own `request` is the
+same object, but over WebSocket graxia runs each operation on a copy (`new Request(host.request, { signal })`),
+so the factory's `request` is never proven and `serverContext.request` (the upgrade request the guard
+saw) is. The proof is also tied to the token the guard accepted: the request must still carry that
+token.
 
 ### Migrating a deployment
 

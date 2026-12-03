@@ -83,6 +83,28 @@ function reshape(
 	);
 }
 
+/** `ctx` with the guard's 401 and 503 replies in the app's error shape; other replies pass. */
+function shaped(
+	ctx: Ctx,
+	body: NonNullable<ClavixResourceOptions<unknown>['body']>,
+): Ctx {
+	return Object.create(ctx, {
+		reply: {
+			value: (status: number, replied: unknown, init?: unknown) => {
+				if (status !== 401 && status !== 503) {
+					return ctx.reply(status, replied, init);
+				}
+				const reason = (replied as { reason?: string } | null)?.reason;
+				return ctx.reply(
+					status,
+					body({ status, reason: reason ?? 'unauthorized' }),
+					init,
+				);
+			},
+		},
+	}) as Ctx;
+}
+
 /** The viewer of a request: the guard judges the token and its proof, then the app maps the principal. */
 export function viewerMiddleware<Viewer>(
 	options: ClavixResourceOptions<Viewer>,
@@ -104,24 +126,7 @@ export function viewerMiddleware<Viewer>(
 		}
 		// The guard's own 401 and 503 take the app's error shape, with their
 		// challenge and nonce headers; its other replies pass.
-		const guarded =
-			body === undefined
-				? ctx
-				: (Object.create(ctx, {
-						reply: {
-							value: (status: number, replied: unknown, init?: unknown) => {
-								if (status !== 401 && status !== 503) {
-									return ctx.reply(status, replied, init);
-								}
-								const reason = (replied as { reason?: string } | null)?.reason;
-								return ctx.reply(
-									status,
-									body({ status, reason: reason ?? 'unauthorized' }),
-									init,
-								);
-							},
-						},
-					}) as Ctx);
+		const guarded = body === undefined ? ctx : shaped(ctx, body);
 		let proceeded = false;
 		let entered = false;
 		try {

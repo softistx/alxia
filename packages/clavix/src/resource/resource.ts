@@ -73,7 +73,7 @@ export function clavixResource<Viewer>(
 			const jkt = boundKey(verified.claims);
 			const viaDpop = found?.[1]?.toLowerCase() === 'dpop';
 			if (jkt === null || viaDpop !== (jkt !== undefined)) return null;
-			if (jkt !== undefined && !proven.has(request)) return null;
+			if (jkt !== undefined && !proven.has(request, token)) return null;
 			const checked = await schema.validate(verified.claims);
 			if (checked.issues !== undefined) return null;
 			const principal = checked.value;

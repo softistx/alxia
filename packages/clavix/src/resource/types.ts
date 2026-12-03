@@ -102,8 +102,9 @@ export interface ClavixResource<Viewer> {
 	 * guard (`viewer`) checked the proof, and spent its `jti`, when that
 	 * request started, so a second check would refuse every stream. It trusts
 	 * the guard for the proof: a token bound to a key (`cnf.jkt`) is accepted
-	 * only on a `Request` the guard accepted (the one in the GraphQL or socket
-	 * context, never a copy), and is `null` on a route the guard never saw
+	 * only on the very `Request` object the guard accepted, never a copy (in
+	 * alxia-graphql's `context` factory that is `serverContext.request`: over
+	 * WebSocket the factory's own `request` is a per-operation copy), and is `null` on a route the guard never saw
 	 * (excluded by `carries`, declared before `viewer`, outside the chain). A
 	 * bound token must carry the `DPoP` scheme, an unbound one `Bearer`, and
 	 * an unbound token needs no guarded request. `null` for a missing, refused,

@@ -203,28 +203,6 @@ describe('clavixResource().viewer', () => {
 		});
 	});
 
-	test('streamViewer answers null for an unreachable issuer', async () => {
-		const dead = 'http://127.0.0.1:1/acme';
-		const access = await signWith(key, {
-			iss: dead,
-			aud: AUD,
-			exp: now + 600,
-			iat: now,
-			sub: 'ada',
-			client_id: 'web',
-			jti: crypto.randomUUID(),
-			cnf: { jkt: client.jkt },
-		});
-		const resource = resourceOf({ issuer: dead, tenant: 'acme' });
-		expect(
-			await resource.streamViewer(
-				new Request(`${ORIGIN}/graphql`, {
-					headers: { authorization: `DPoP ${access}` },
-				}),
-			),
-		).toBeNull();
-	});
-
 	test('what fails after the guard is not taken for an outage', async () => {
 		const response = await dpopCall(appOf(resourceOf()), { path: '/boom' });
 		expect(response.status).toBe(500);
@@ -433,6 +411,42 @@ describe('clavixResource().streamViewer', () => {
 		expect(
 			await resource.streamViewer(request(bearer, undefined, 'Bearer')),
 		).toEqual({ id: 'ada', tenant: 'acme' });
+	});
+
+	test('a copy of the guarded request is not the proven object', async () => {
+		const resource = resourceOf();
+		const app = appOf(resource);
+		const access = await token();
+		const http = await app.request('/graphql', {
+			headers: {
+				authorization: `DPoP ${access}`,
+				dpop: await proofFor(access),
+			},
+		});
+		expect(http.status).toBe(200);
+		const original = guarded as Request;
+		expect(await resource.streamViewer(original)).not.toBeNull();
+		expect(
+			await resource.streamViewer(new Request(original, { method: 'GET' })),
+		).toBeNull();
+	});
+
+	test('null for an unreachable issuer', async () => {
+		const dead = 'http://127.0.0.1:1/acme';
+		const access = await signWith(key, {
+			iss: dead,
+			aud: AUD,
+			exp: now + 600,
+			iat: now,
+			sub: 'ada',
+			client_id: 'web',
+			jti: crypto.randomUUID(),
+			scope: 'api',
+		});
+		const resource = resourceOf({ issuer: dead, tenant: 'acme' });
+		expect(
+			await resource.streamViewer(request(access, undefined, 'Bearer')),
+		).toBeNull();
 	});
 
 	test('a bound token still needs the DPoP scheme', async () => {
