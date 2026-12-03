@@ -10,6 +10,11 @@ import {
 } from '../dpop';
 import { ClavixMachineError } from './errors';
 import { clavixMachine } from './machine';
+import {
+	CLAVIX_MACHINE_SCOPE,
+	CLAVIX_USERS_READ_SCOPE,
+	CLAVIX_USERS_SCOPE,
+} from './token';
 import type { ClavixMachineOptions } from './types';
 
 const ISSUER = 'https://acme.clavix.example';
@@ -420,6 +425,8 @@ describe('the calls', () => {
 		const machine = clientOf(fake());
 		const both = { id: 'u-1', email: 'a@x.io' };
 		await expect(machine.user(both)).rejects.toBeInstanceOf(TypeError);
+		await expect(machine.user({ id: '' })).rejects.toBeInstanceOf(TypeError);
+		await expect(machine.user({ email: '' })).rejects.toBeInstanceOf(TypeError);
 		await expect(
 			machine.user({} as unknown as { id: string }),
 		).rejects.toBeInstanceOf(TypeError);
@@ -447,6 +454,35 @@ describe('the calls', () => {
 });
 
 describe('the errors', () => {
+	test('user() answering FORBIDDEN is a refused error with that code', async () => {
+		const state = fake();
+		state.graphql = () =>
+			json(
+				{
+					errors: [{ message: 'no', extensions: { code: 'FORBIDDEN' } }],
+					data: null,
+				},
+				{ status: 403 },
+			);
+		const error = await clientOf(state)
+			.user({ id: 'u-1' })
+			.catch((e: unknown) => e);
+		expect(error).toBeInstanceOf(ClavixMachineError);
+		expect(error).toMatchObject({ reason: 'refused', code: 'FORBIDDEN' });
+	});
+
+	test('a token endpoint answering invalid_scope is a token_refused with that code', async () => {
+		const state = fake();
+		state.token = () => json({ error: 'invalid_scope' }, { status: 400 });
+		const error = await clientOf(state, { scope: CLAVIX_MACHINE_SCOPE })
+			.machine()
+			.catch((e: unknown) => e);
+		expect(error).toMatchObject({
+			reason: 'token_refused',
+			code: 'invalid_scope',
+		});
+	});
+
 	const refusal = (
 		code: string,
 		status: number,
@@ -593,6 +629,27 @@ describe('the options', () => {
 		);
 		await machine.machine().catch(() => 0);
 		expect(state.seen[0]?.url).toBe(`${ISSUER}/token`);
+	});
+
+	test('fromEnv forwards the scope option', async () => {
+		const state = fake();
+		const machine = clavixMachine.fromEnv(
+			{
+				issuer: ISSUER,
+				machineClientId: 'provisioner',
+				machineSecretFile: file('env-scope', SECRET),
+			},
+			{ fetch: state.fetch, scope: CLAVIX_MACHINE_SCOPE },
+		);
+		await machine.machine().catch(() => 0);
+		const form = new URLSearchParams(state.seen[0]?.body);
+		expect(form.get('scope')).toBe('clavix:users clavix:users.read');
+	});
+
+	test('the scope constants', () => {
+		expect(CLAVIX_USERS_SCOPE).toBe('clavix:users');
+		expect(CLAVIX_USERS_READ_SCOPE).toBe('clavix:users.read');
+		expect(CLAVIX_MACHINE_SCOPE).toBe('clavix:users clavix:users.read');
 	});
 
 	test('fromEnv names the variable that is missing', () => {

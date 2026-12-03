@@ -136,7 +136,28 @@ const { sub, created } = await machine.ensureUserByEmail({ email: 'ada@example.c
 | `timeoutMs` | `10000` |
 | `fetch`, `now` | the global `fetch`, `Date.now` |
 
-`ensureUserByEmail` is an import of one row: it creates the account when the tenant has none, spends the tenant's import budget, takes its import lock (a call made during another import fails with a retryable `SERVICE_UNAVAILABLE`) and, with `emailVerified: true`, verifies an existing account. `emailVerified` defaults to `false`. To read a user without creating it, use `user({ id } | { email })`, which answers `null` when there is none (needs the `clavix:users.read` scope: pass `scope: CLAVIX_MACHINE_SCOPE` once the client is provisioned with it; the token is asked for `clavix:users` only by default, and an `invalid_scope` on the token means the client lacks the read scope, a `FORBIDDEN` on `user()` that the token was asked without it). See [Receiving Clavix webhooks](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/receiving-webhooks.md) and [Managing users with the machine client](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/machine-users.md).
+`ensureUserByEmail` is an import of one row: it creates the account when the tenant has none, spends the tenant's import budget, takes its import lock (a call made during another import fails with a retryable `SERVICE_UNAVAILABLE`) and, with `emailVerified: true`, verifies an existing account. `emailVerified` defaults to `false`.
+
+To read a user without creating it, use `user({ id } | { email })` (it answers `null` when there is none). It needs the `clavix:users.read` scope, so ask for it once the client is provisioned with it; the token is asked for `clavix:users` only by default.
+
+```ts
+import { clavixEnv } from '@softistx/alxia-clavix/env';
+import {
+	CLAVIX_MACHINE_SCOPE,
+	clavixMachine,
+} from '@softistx/alxia-clavix/machine';
+
+const machine = clavixMachine.fromEnv(clavixEnv({ resource: true }), {
+	scope: CLAVIX_MACHINE_SCOPE,
+});
+
+const user = await machine.user({ email: 'ada@example.com' }); // null when the tenant has none
+if (user && !user.active) await machine.enableUser(user.id);
+```
+
+An `invalid_scope` on the token means the client lacks the read scope; a `FORBIDDEN` on `user()` means the token was asked without it.
+
+See [Receiving Clavix webhooks](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/receiving-webhooks.md) and [Managing users with the machine client](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/machine-users.md).
 
 ## Issuers and tenants
 

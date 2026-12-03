@@ -9,8 +9,8 @@ import {
 	ensureUserByEmailOf,
 	importUsersOf,
 	inviteUserOf,
+	lookupUserOf,
 	machineOf,
-	userOfLookup,
 } from './operations';
 import { proofMaker } from './proof';
 import { CLAVIX_USERS_SCOPE, tokenSource } from './token';
@@ -98,7 +98,7 @@ function build(options: ClavixMachineOptions): ClavixMachine {
 		createUser: createUserOf(call),
 		importUsers,
 		ensureUserByEmail: ensureUserByEmailOf(importUsers),
-		user: userOfLookup(call),
+		user: lookupUserOf(call),
 		disableUser: disableUserOf(call),
 		enableUser: enableUserOf(call),
 		deleteUser: deleteUserOf(call),

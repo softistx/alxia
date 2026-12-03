@@ -63,6 +63,29 @@ The issuer must be `https` (`http` on localhost). Every call throws a `ClavixMac
 | `enableUser(userId)` | enables a disabled user again; ended sessions stay ended; idempotent |
 | `deleteUser(userId)` | deletes for good; `true` also when already gone |
 
+## Reading a user
+
+`user({ id })` or `user({ email })` reads one user without creating it. It needs the `clavix:users.read`
+scope, which the client only asks for when you pass `scope: CLAVIX_MACHINE_SCOPE` (writes and reads), after
+Clavix's provisioning has added the read scope to the client.
+
+```ts
+import { clavixEnv } from '@softistx/alxia-clavix/env';
+import {
+	CLAVIX_MACHINE_SCOPE,
+	clavixMachine,
+} from '@softistx/alxia-clavix/machine';
+
+const machine = clavixMachine.fromEnv(clavixEnv({ resource: true }), {
+	scope: CLAVIX_MACHINE_SCOPE,
+});
+
+const user = await machine.user({ email: 'ada@example.com' }); // null when the tenant has none
+if (user && !user.active) await machine.enableUser(user.id);
+```
+
+`CLAVIX_USERS_READ_SCOPE` (`clavix:users.read`) alone is for a client that only reads.
+
 ### `ensureUserByEmail` is an import
 
 `importUsers` is the one call that answers the `sub` whether it created the account or

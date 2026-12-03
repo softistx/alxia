@@ -441,7 +441,27 @@ and `WWW-Authenticate` repeats them. The client must request the scope from Clav
 
 ### `Clavix machine API: token_refused (invalid_client)`
 
-Clavix refused the client: a wrong id or secret, a client without the `clavix:users` scope, or the wrong issuer. `invalid_scope` means the `scope` option asks for one the client was not granted (usually `clavix:users.read`, from `CLAVIX_MACHINE_SCOPE`): re-run Clavix's provisioning to add it, or drop the override. A `FORBIDDEN` on `user()` means the token was asked without `clavix:users.read`: pass `scope: CLAVIX_MACHINE_SCOPE`. `error.code` is the OAuth error. Fix the credentials; retrying does not help.
+Clavix refused the client: a wrong id or secret, a client without the `clavix:users` scope, or the wrong issuer. `error.code` is the OAuth error. Fix the credentials; retrying does not help.
+
+### `Clavix machine API: token_refused (invalid_scope)`
+
+The `scope` option asks for a scope the client was not granted, usually `clavix:users.read` through `CLAVIX_MACHINE_SCOPE`. Re-run Clavix's provisioning so the client holds it, or drop the override:
+
+```ts
+// the client holds only clavix:users: the default scope
+clavixMachine.fromEnv(env);
+// the client holds both, after provisioning
+clavixMachine.fromEnv(env, { scope: CLAVIX_MACHINE_SCOPE });
+```
+
+### `Clavix machine API: refused (FORBIDDEN)`
+
+Clavix understood the call and refused it. On `user()` the token was asked without `clavix:users.read`: build the client with the read scope. FORBIDDEN also answers a call that reaches for a user of another tenant, since a machine client acts on its own tenant only; check the `issuer` and the id.
+
+```ts
+const machine = clavixMachine.fromEnv(env, { scope: CLAVIX_MACHINE_SCOPE });
+await machine.user({ id });
+```
 
 ### `Clavix machine API: refused (USER_EXISTS)`
 
