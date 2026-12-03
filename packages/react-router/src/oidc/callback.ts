@@ -16,6 +16,7 @@ async function checkedFlow(
 	ctx: OidcContext,
 	request: Request,
 	fail: Failure,
+	onFlow: (flow: Flow) => void,
 ): Promise<{ flow: Flow; code: string }> {
 	const url = new URL(request.url);
 	const sealed = ctx.cookies.challengeOf(request);
@@ -26,6 +27,7 @@ async function checkedFlow(
 			'The sign-in challenge cookie is missing or unreadable (a second tab, an expired page or a blocked cookie).',
 		);
 	}
+	onFlow(flow);
 	if (flow.exp <= ctx.now()) {
 		throw fail('challenge-expired', 'The sign-in took too long; start again.');
 	}
@@ -63,9 +65,16 @@ export async function callback(
 		headers.append('Set-Cookie', ctx.cookies.destroyChallenge());
 		return headers;
 	};
-	const fail: Failure = (code, message) =>
-		new OidcError(code, message, cleared());
-	const { flow, code } = await checkedFlow(ctx, request, fail);
+	// A step-up that fails sends the visitor back where they were, still signed in.
+	let back: string | undefined;
+	const fail: Failure = (code, message) => {
+		const error = new OidcError(code, message, cleared());
+		error.next = back;
+		return error;
+	};
+	const { flow, code } = await checkedFlow(ctx, request, fail, (opened) => {
+		back = opened.acr ? opened.next : undefined;
+	});
 	try {
 		const document = await ctx.issuerApi.discover();
 		const answer = await tokenRequest(
@@ -82,13 +91,26 @@ export async function callback(
 			'token-exchange-failed',
 			ctx.signing(flow.dpop),
 		);
-		const { stored } = await toStored(
+		const { stored, claims } = await toStored(
 			ctx,
 			answer,
 			flow.nonce,
 			undefined,
 			flow.dpop,
 		);
+		const acr = claims['acr'];
+		if (flow.acr && !(typeof acr === 'string' && flow.acr.includes(acr))) {
+			throw new OidcError(
+				'acr-mismatch',
+				`The id token's acr ${JSON.stringify(acr ?? null)} is not one of the requested ${JSON.stringify(flow.acr)}.`,
+			);
+		}
+		if (flow.sub !== undefined && claims.sub !== flow.sub) {
+			throw new OidcError(
+				'subject-mismatch',
+				'The step-up signed in another user than the one who asked for it.',
+			);
+		}
 		const headers = cleared();
 		await commit(ctx, headers, stored);
 		headers.set('Location', safeNext(flow.next));
@@ -96,6 +118,7 @@ export async function callback(
 		return new Response(null, { status: 302, headers });
 	} catch (error) {
 		if (error instanceof OidcError) {
+			error.next ??= back;
 			for (const value of cleared().getSetCookie()) {
 				error.headers.append('Set-Cookie', value);
 			}

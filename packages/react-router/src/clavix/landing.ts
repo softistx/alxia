@@ -76,7 +76,21 @@ export async function landingOf(
 	if (state.live) {
 		const target = new Headers();
 		for (const cookie of state.cookies) target.append('Set-Cookie', cookie);
-		throw redirect(next, { headers: target });
+		// A refused step-up: the session is kept, and the page says why (it would be lost on `next`).
+		const refused = params.has(CLAVIX_PARAMS.error)
+			? clavixNoticeOf(params)
+			: null;
+		if (!refused) throw redirect(next, { headers: target });
+		return {
+			headers: target,
+			notice: refused,
+			startHref: startHrefOf(
+				context.paths.start,
+				params.has('next') ? next : null,
+			),
+			next,
+			endSessionUrl: null,
+		};
 	}
 	if (state.has) headers.append('Set-Cookie', await context.clearCookie());
 	if (context.signedOut.was(request)) {

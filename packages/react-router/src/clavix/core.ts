@@ -1,4 +1,4 @@
-import { type OidcClient, oidcClient } from '../oidc';
+import { type OidcClient, type OidcSignInOptions, oidcClient } from '../oidc';
 import { hasCookie, serializeCookie } from '../session/serialize';
 import { checkApiUrls, rewritingFetch, type Send } from './api-url';
 import { type ClavixSettings, readSettings, withDefaults } from './env';
@@ -74,6 +74,7 @@ export function clavixCore(options: ClavixRoutesOptions) {
 		origin,
 		log,
 		secure,
+		stepUp: options.stepUp,
 		core,
 		oidc,
 		/** The `Set-Cookie` that ends the sealed token cookie. */
@@ -95,7 +96,8 @@ export function clavixCore(options: ClavixRoutesOptions) {
 		lazy: {
 			callback: async (request: Request) => (await oidc()).callback(request),
 			logout: async (request: Request) => (await oidc()).logout(request),
-			signIn: async (request: Request) => (await oidc()).signIn(request),
+			signIn: async (request: Request, signInOptions?: OidcSignInOptions) =>
+				(await oidc()).signIn(request, signInOptions),
 		},
 	};
 }

@@ -110,6 +110,7 @@ A `_FILE` variable names a file only its owner can read (`chmod 600`); see
 | `api.graphqlPath` | `/graphql`; the default resource is `publicUrl + graphqlPath` |
 | `appOrigin` | a string or a function; the registered addresses default from it and sign-out checks the request against it |
 | `scopes` | beside `openid`, `profile`, `email` and `offline_access`, such as the API's own scope |
+| `stepUp` | `{ acrValues, prompt? }`: lets the start route ask for a stronger sign-in; see [step-up](#asking-for-a-stronger-sign-in-step-up) |
 | `paths` | `{ start, callback, signIn }`: `/auth/clavix`, `/auth/clavix/callback`, `/sign-in` |
 | `env`, `readFile`, `statFile` | for tests |
 | `fetch` | every call to Clavix and the API; the global `fetch` by default |
@@ -117,6 +118,49 @@ A `_FILE` variable names a file only its owner can read (`chmod 600`); see
 | `onRevokeError` | a failed revocation at sign-out; the sign-out goes on |
 
 The client is fixed to `par: 'always'`, `dpop: {}` and `revokeOnLogout: true`.
+
+## Asking for a stronger sign-in (step-up)
+
+Set `stepUp` and the start route can ask Clavix for a stronger authentication, for
+example when the API answers `auth.errors.second-factor-required` or an organisation
+requires a second factor. Without `stepUp` nothing changes: `step-up` and `prompt`
+in the URL are ignored.
+
+```ts
+import { clavixRoutes } from '@softistx/alxia-react-router/clavix';
+
+export const clavix = clavixRoutes({
+	secure: !import.meta.env.DEV,
+	api: { publicUrl: process.env.API_PUBLIC_URL ?? '' },
+	stepUp: {
+		// Clavix issues `urn:clavix:acr:mfa` and the bare `phr`, and answers with
+		// the weakest requested value the session meets: `mfa` alone accepts a
+		// passkey user too (its `acr` comes back as `mfa`), `['phr']` alone
+		// requires a passkey, and listing both is harmless.
+		acrValues: ['urn:clavix:acr:mfa', 'phr'],
+		// prompt: 'login', // always ask again, even with a live session
+	},
+});
+```
+
+- `/auth/clavix?step-up=1&next=/billing` forwards `acr_values` (the allow-list, space
+  joined) in the pushed request. `prompt=login` is sent when `stepUp.prompt` is
+  `'login'`, or when the URL has `prompt=login` on a step-up. The URL never supplies
+  the values themselves.
+- The callback refuses the sign-in when the id token's `acr` is missing or not one of the
+  requested values (`OidcError` code `acr-mismatch`, worded as the generic refusal with
+  a support reference). No session is set.
+- When the visitor is already signed in, a step-up that fails keeps the session. The refusal
+  (this one, `access_denied` or any other) goes to the sign-in page with the `next` the step-up
+  was started for, and `landing` then shows the notice instead of redirecting a live session
+  away. The `next` is kept only once the challenge cookie has opened: a missing or expired
+  challenge (`expired` refusal) falls back to `/`. If the id token's `sub` differs from the live session's, the callback refuses it
+  (`subject-mismatch`) and the live session stays.
+- `clavix.stepUpUrl(next, { prompt })` (or the standalone `clavixStepUpUrl(next, { start, prompt })`)
+  builds the start URL with a `next` checked by `safeNext`, so a refusal can link to it.
+- `safeNext` is exported from `@softistx/alxia-react-router/clavix` as well (it is the same
+  function as in `/session/model`), for an app's mock identity or its own redirects.
+- On `/oidc`, `oidcClient().signIn(request, { acrValues, prompt })` does the same.
 
 ## The sign-in page
 

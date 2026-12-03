@@ -2406,6 +2406,11 @@ refused.
 - `state-mismatch`: a second sign-in tab overwrote the cookie, or the callback
   was forged.
 - `nonce-mismatch`: the issuer returned an id token for another sign-in.
+- `acr-mismatch`: a step-up asked for `acr_values` and the id token's `acr` is missing or is not
+  one of them (the user signed in below the requested level). Offer the step-up again; list the
+  values the issuer really issues (Clavix: `urn:clavix:acr:mfa`, `phr`).
+- `subject-mismatch`: a step-up came back for another user than the signed-in one (a second
+  account in the same browser). The live session is kept.
 - `invalid-id-token`: the message names `jose`'s reason. `aud` is not your
   `clientId`; `iss` differs from `issuer` (a trailing slash or `http` against
   `https` counts); `exp` or `iat` is outside `clockToleranceSeconds` (a skewed
@@ -4067,6 +4072,16 @@ whose `answer` is a redirect to sign-in for a GET and a 401 `{ "code":
 into a 503 hides it: read the viewer with `clavix.viewer(request, load)`, which
 throws the answer whatever the client did, or return `error.answer` from the
 loader. See [the guide](guide/clavix.md#the-viewer-without-the-plumbing).
+
+### A step-up is refused with `acr-mismatch` or `subject-mismatch` (clavixRoutes)
+
+The callback sent the visitor to the sign-in page with a refusal notice and a support reference
+(`OidcError` code `acr-mismatch` in the log).
+
+**Why:** the id token's `acr` is missing or is not in `stepUp.acrValues`, or the user who came
+back is not the one signed in (`subject-mismatch`). Clavix answers with the weakest requested
+value the session meets (`urn:clavix:acr:mfa`, or `phr` for a passkey), so list the values the
+app accepts. The live session is kept, and `landing` shows the notice with `next` kept.
 
 ### The sign-in page redirects straight to Clavix and never shows
 

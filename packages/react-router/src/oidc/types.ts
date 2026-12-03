@@ -77,6 +77,18 @@ export interface OidcOptions {
 	readonly now?: (() => number) | undefined;
 }
 
+/** What one `signIn` call adds to the authorization request, e.g. for a step-up. */
+export interface OidcSignInOptions {
+	/**
+	 * `acr_values` to request (space-joined, in the order given). They are kept in the
+	 * sign-in challenge, and the callback refuses the sign-in (`acr-mismatch`) when the
+	 * id token's `acr` is not one of them. Empty or omitted: nothing is requested or checked.
+	 */
+	readonly acrValues?: readonly string[] | undefined;
+	/** The `prompt` parameter, e.g. `'login'` to ask the user to authenticate again. */
+	readonly prompt?: 'login' | 'consent' | 'select_account' | 'none' | undefined;
+}
+
 /** The signed-in user a loader reads. */
 export interface OidcUser {
 	/** The id token's claims. */

@@ -1798,6 +1798,14 @@ export const clavix = clavixRoutes({
 // `clavix.landing(request)` in the sign-in loader, `clavix.viewer(request, viewerOf)` for the user
 ```
 
+Step-up: ask Clavix for a stronger sign-in with `?step-up=1`, and link a refusal to `clavixStepUpUrl(next)`.
+
+```ts
+clavixRoutes({ /* … */ stepUp: { acrValues: ['urn:clavix:acr:mfa', 'phr'] } });
+```
+
+See [the step-up section of the guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/clavix.md#asking-for-a-stronger-sign-in-step-up).
+
 The React side is `@softistx/alxia-react-router/clavix/react`, on `@softistx/material` (3.357.0 or later, an optional peer): `ClavixNoticeAlert` draws the sign-in page's notice from `landing`'s data, and `ManagedIdentityCard` the account page's read-only identity with a « Manage in Clavix » action (`clavixAccountUrl(issuer)` is `<issuer>/account`, or `null` for an invalid or non-http(s) issuer; the optional `href` prop replaces it when given: `undefined` keeps the default, `null`, an empty string or a non-http(s) value leaves out the action). The notice's reference copy button is named from `messages.copyReference` (en/fr); pass `clavixNoticeReferenceOf(notice)` to `AuthCard` only when you do not render `ClavixNoticeAlert`.
 
 ```tsx
@@ -2097,6 +2105,8 @@ From `@softistx/alxia-react-router/clavix` (`react-router`, `/session`'s cookies
 | `clavixRoutes(options)`, `ClavixRoutesOptions`, `ClavixRoutes`, `ClavixPaths`, `ClavixRelay` | the sign-in, callback and sign-out routes, `landing`, `sendOf`, `viewer`, `relay`, `apiUrl`, `withRefreshedCookies`, `ready` |
 | `SessionExpired`, `isExpiredAnswer`, `ClavixOriginError` | an ended session (its `answer` is the redirect or the 401) and the refusal of a call outside `api.publicUrl` and `api.internalUrl` |
 | `clavixAccountUrl`, `clavixAccountMessages`, `ClavixAccountMessages` | the hosted account page of an issuer and its words (the card is in `/clavix/react`) |
+| `clavixStepUpUrl(next?, { start?, prompt? })`, `ClavixStepUpUrlOptions`, `CLAVIX_STEP_UP_PARAMS`, `ClavixStepUp`, `ClavixRoutes.stepUpUrl(next?, { prompt? })`, option `stepUp` | the step-up: `{ acrValues, prompt? }` allow-list, the start URL `?step-up=1&next=…` with a safe `next`, and the query names the start route reads |
+| `safeNext`, `HOME` | the same `safeNext` as `/session/model`: a path of this site, else `/` |
 | `appendSetCookies`, `rewritingFetch`, `ApiUrls`, `Send` | cookie and fetch helpers, and the types of `sendOf` |
 | `clavixRefusalOf`, `needsReference`, `supportReference`, `isSupportReference`, `clavixNoticeOf`, `clavixToneOf`, `clavixNoticeText`, `clavixMessages`, `CLAVIX_PARAMS`, `CLAVIX_REFUSALS`, `ClavixLanding`, `LandingOptions`, `ClavixNotice`, `ClavixTone`, `ClavixRefusal`, `ClavixMessages` | Clavix's refusals and notices, worded for the page |
 
@@ -2113,13 +2123,13 @@ From `@softistx/alxia-react-router/oidc` (`react-router`, `/session`'s cookies a
 
 | export | |
 | --- | --- |
-| `oidcClient(options)`, `OidcOptions`, `OidcClient`, `OidcUser` | `{ signIn(request), callback(request), oidcUser(request), requireOidcUser(request), refresh(user), logout(request), names }`; `oidcUser` is `{ claims, accessToken, idToken, expiresAt, headers, dpop, fetch }`; options `par` (`'auto' \| 'always' \| 'never'`), `dpop` (`{ alg?: 'ES256' \| 'EdDSA' }`), `revokeOnLogout`, `revokeTimeoutMs`, `onRevokeError`, `refreshSkewSeconds` (seconds before the end to refresh, 60) and `refreshFlightMs` (ms a refresh is shared by parallel requests, 10000; `oidcClient` throws a `TypeError` at start-up unless it is finite and from 0 to 2147483647, see [troubleshooting](docs/troubleshooting.md#typeerror-oidcclient-refreshflightms-must-be-a-finite-number-of-milliseconds-from-0-to-2147483647-oidc)) |
+| `oidcClient(options)`, `OidcOptions`, `OidcClient`, `OidcUser`, `OidcSignInOptions` (`{ acrValues?, prompt? }`: a step-up; the callback throws `acr-mismatch` when the id token's `acr` is not requested and `subject-mismatch` when its `sub` is not the signed-in user's) | `{ signIn(request, options?: OidcSignInOptions), callback(request), oidcUser(request), requireOidcUser(request), refresh(user), logout(request), names }`; `oidcUser` is `{ claims, accessToken, idToken, expiresAt, headers, dpop, fetch }`; options `par` (`'auto' \| 'always' \| 'never'`), `dpop` (`{ alg?: 'ES256' \| 'EdDSA' }`), `revokeOnLogout`, `revokeTimeoutMs`, `onRevokeError`, `refreshSkewSeconds` (seconds before the end to refresh, 60) and `refreshFlightMs` (ms a refresh is shared by parallel requests, 10000; `oidcClient` throws a `TypeError` at start-up unless it is finite and from 0 to 2147483647, see [troubleshooting](docs/troubleshooting.md#typeerror-oidcclient-refreshflightms-must-be-a-finite-number-of-milliseconds-from-0-to-2147483647-oidc)) |
 | `generateDpopKey(alg?)`, `signDpopProof(key, { method, url, accessToken?, nonce? })`, `DpopKey`, `DpopBinding`, `DpopAlgorithm`, `DpopProofInput` | DPoP proofs (RFC 9449) for code that keeps its own key; `OidcUser.dpop` is a `DpopBinding` (`thumbprint`, `proof`, `headers`, `fetch`) or `null` |
 | `oidcFromEnv(source?)`, `OidcEnvSource` (`{ prefix?, env?, readFile?, statFile? }`), `OidcEnvOptions` (what it returns), `OidcEnvError` | async: the issuer, client id and secret, redirect URI (the issuer's and redirect URIs are `https:`, or `http:` on loopback: `localhost`, `127.0.0.1`, `[::1]`), session secret (each secret from `<NAME>_FILE`, a single-value file only its owner can read, or `<NAME>`), cookie name and post-logout address from `OIDC_*` variables, to spread into `oidcClient` (`secure` stays yours); one `OidcEnvError` (`problems`) lists everything wrong |
 | `signInRoute(oidc, options?)`, `callbackRoute(oidc, options?)`, `signOutRoute(oidc, options?)`, `SignInRouteOptions` (`guard`), `CallbackRouteOptions` (`guard`, `onError`, `errorPath`), `SignOutRouteOptions` (`guard`, `origin`, `redirectTo`) | the route modules' `loader` and `action`: sign-in redirects to the issuer; callback answers an `OidcError` (a redirect to `errorPath?sign-in-error=<code>` by default); sign-out is a same-site POST that calls `logout` (RP-initiated when discovery has `end_session_endpoint`) |
 | `dpopFetch(oidc, user, options?)`, `DpopFetchOptions` (`onUser`), `DpopFetch` | `fetch` for API calls as the user: `Authorization: DPoP` and a proof (`htm`, `htu`, `ath`, `jti`), one retry on `use_dpop_nonce`; it refreshes an ended token with `oidc.refresh` from the last user it got; `Bearer` on a bearer session |
 | `oidc.refresh(user, { force? })` | the user refreshed from its own tokens (not the request's cookie, whose refresh token a rotation spends) when its access token ends within `refreshSkewSeconds`, else `user` itself (`force` refreshes anyway); its `headers` hold the `Set-Cookie` |
-| `OidcError`, `OidcErrorCode` | what `callback` throws: a `code` and the `headers` that clear the spent challenge |
+| `OidcError`, `OidcErrorCode` | what `callback` throws: a `code`, a `next` (a refused step-up's, once the challenge opened) and the `headers` that clear the spent challenge |
 
 From `@softistx/alxia-react-router/api-keys` (`react-router` is its only import):
 

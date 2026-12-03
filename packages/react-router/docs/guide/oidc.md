@@ -103,9 +103,16 @@ export async function loader({ request }: { request: Request }) {
 
 `OidcError.code` is one of `discovery-failed`, `missing-challenge`, `challenge-expired`,
 `provider-error`, `issuer-mismatch`, `state-mismatch`, `missing-code`,
-`token-exchange-failed`, `invalid-id-token`, `nonce-mismatch`, `refresh-failed`, `par-failed`, `revoke-failed` or `token-cookie-too-large`;
+`token-exchange-failed`, `invalid-id-token`, `nonce-mismatch`, `acr-mismatch`, `subject-mismatch`, `refresh-failed`, `par-failed`, `revoke-failed` or `token-cookie-too-large`;
 [Troubleshooting](../troubleshooting.md#the-returned-state-is-not-the-one-this-sign-in-sent-and-the-other-oidcerror-messages-oidc)
 explains each.
+
+`signIn(request, options?)` takes `{ acrValues?, prompt? }` for a step-up: `acrValues` go
+out as `acr_values`, `prompt` as `prompt`. The requested values are kept in the sealed
+challenge, and `callback` throws `acr-mismatch` when the id token's `acr` is missing or not
+one of them. When a session was live at `signIn`, its `sub` is kept too and `callback`
+throws `subject-mismatch` for another user; neither touches the live session. The thrown
+error's `next` is the step-up's `next` (set once the challenge has opened; a missing or expired challenge leaves it unset), so a route can send the visitor back.
 
 `headers` carries a `Set-Cookie` only when the tokens were just refreshed;
 always pass it with the answer. `oidcUser(request)` is the same without the
