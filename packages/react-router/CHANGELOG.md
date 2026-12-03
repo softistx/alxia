@@ -2,6 +2,12 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.92.1
+
+### Patch Changes
+
+- [#1047](https://github.com/softistx/alxia/pull/1047) [`572a4e8`](https://github.com/softistx/alxia/commit/572a4e8457517086a3efb8196be96a46e7539044) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `ManagedIdentityCard` (`clavix/react`): the name and e-mail list now takes the rest of the row (`min-w-0 flex-1`), so it no longer collapses to a few pixels and wraps one character per line.
+
 ## 0.92.0
 
 ### Minor Changes

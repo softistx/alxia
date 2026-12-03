@@ -2,6 +2,12 @@
 
 > Released as `@alxia/clavix` up to 0.1.7; `@softistx/alxia-clavix` from 0.2.0.
 
+## 0.7.0
+
+### Minor Changes
+
+- [#1046](https://github.com/softistx/alxia/pull/1046) [`526d309`](https://github.com/softistx/alxia/commit/526d309b601081af20006569d64fd68b0976c106) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The machine client reads a user and enables one again. `user({ id } | { email })` answers the tenant user, or `null` when there is none; `enableUser(id)` mirrors `disableUser`. The token request still asks for `clavix:users` by default; the new `scope` option adds the read (`scope: CLAVIX_MACHINE_SCOPE` once the client holds `clavix:users.read`). `CLAVIX_USERS_READ_SCOPE` and `CLAVIX_MACHINE_SCOPE` are exported.
+
 ## 0.6.0
 
 ### Minor Changes
