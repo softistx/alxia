@@ -56,6 +56,7 @@ const appOf = (resource: ReturnType<typeof resourceOf>) =>
 	alxia()
 		.use(resource.viewer)
 		.get('/me', ({ viewer, reply }) => reply(200, { viewer }))
+		.get('/graphql', ({ viewer, reply }) => reply(200, { viewer }))
 		.get('/boom', () => {
 			throw new Error('a route failed');
 		})
@@ -374,35 +375,50 @@ describe('clavixResource().streamViewer', () => {
 	const proofFor = (access: string) =>
 		client.proof({ method: 'GET', url: `${ORIGIN}/graphql`, token: access });
 
-	test('a bound token needs a valid proof for the upgrade request', async () => {
+	test('re-checks the token alone: the proof the HTTP guard spent is never read again', async () => {
 		const resource = resourceOf();
+		const app = appOf(resource);
 		const access = await token();
 		const proof = await proofFor(access);
-		expect(await resource.streamViewer(request(access, proof))).toEqual({
+		// the HTTP guard spends the proof's jti ...
+		const http = await app.request('/graphql', {
+			headers: { authorization: `DPoP ${access}`, dpop: proof },
+		});
+		expect(http.status).toBe(200);
+		// ... and the stream of that same request still has its viewer, once
+		// or many times (a resubscribe), with or without the proof header
+		const same = request(access, proof);
+		expect(await resource.streamViewer(same)).toEqual({
 			id: 'ada',
 			tenant: 'acme',
 		});
-		// a replayed proof, no proof, or the Bearer scheme: refused
-		expect(await resource.streamViewer(request(access, proof))).toBeNull();
-		expect(await resource.streamViewer(request(access))).toBeNull();
+		expect(await resource.streamViewer(same)).toEqual({
+			id: 'ada',
+			tenant: 'acme',
+		});
+		expect(await resource.streamViewer(request(access))).toEqual({
+			id: 'ada',
+			tenant: 'acme',
+		});
+	});
+
+	test('a bound token still needs the DPoP scheme', async () => {
+		const resource = resourceOf();
+		const access = await token();
 		expect(
-			await resource.streamViewer(
-				request(access, await proofFor(access), 'Bearer'),
-			),
+			await resource.streamViewer(request(access, undefined, 'Bearer')),
 		).toBeNull();
-		// and a fresh proof still passes
-		expect(
-			await resource.streamViewer(request(access, await proofFor(access))),
-		).toEqual({ id: 'ada', tenant: 'acme' });
+	});
+
+	test('an expired token is null', async () => {
+		const access = await token({ exp: now - 600, iat: now - 1200 });
+		expect(await resourceOf().streamViewer(request(access))).toBeNull();
 	});
 
 	test('null without a token, for a refused token, a missing scope or an inactive account', async () => {
 		expect(await resourceOf().streamViewer(request())).toBeNull();
 		expect(await resourceOf().streamViewer(request('nope'))).toBeNull();
-		const signed = async () => {
-			const access = await token();
-			return request(access, await proofFor(access));
-		};
+		const signed = async () => request(await token());
 		expect(
 			await resourceOf({ scope: 'orders:read' }).streamViewer(await signed()),
 		).toBeNull();

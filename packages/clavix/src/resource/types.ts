@@ -96,18 +96,17 @@ export interface ClavixResource<Viewer> {
 	readonly viewer: ClavixViewerMiddleware<Viewer>;
 	/**
 	 * The viewer of a long-lived stream (a subscription, a WebSocket
-	 * upgrade) from its own request, checked like a route's: a token bound
-	 * to a key (`cnf.jkt`) needs the `DPoP` scheme and a proof for that
-	 * request (its `jti` is spent once), an unbound one the `Bearer` scheme.
-	 * `null` for a missing, refused or out-of-scope token, or an inactive
-	 * account. A throw of `viewerOf` (its store is down) propagates: the
-	 * caller decides, there is no response to turn into a 503 here. So does a
-	 * replay store that is down (a throw from the proof's `claim`): a proof is
-	 * never accepted unchecked. With `nonce` set, a missing, stale or expired
-	 * nonce is `null` too and the client never receives `DPoP-Nonce` here (a
-	 * stream has no response to carry it): the client takes its nonce from an
-	 * HTTP call to a route behind `viewer` first and signs the stream's proof
-	 * with it.
+	 * upgrade) from its own request, with the token re-checked alone:
+	 * signature, `iss`, `aud`, `exp`, the `scope` option and `viewerOf`. The
+	 * DPoP proof and the replay store are never consulted again: the HTTP
+	 * guard (`viewer`) checked the proof, and spent its `jti`, when that
+	 * request started, so a second check would refuse every stream. A token
+	 * bound to a key (`cnf.jkt`) must still be presented with the `DPoP`
+	 * scheme, an unbound one with `Bearer`. `null` for a missing, refused,
+	 * expired or out-of-scope token, an unavailable key set (the stream ends
+	 * and the client resubscribes) or an inactive account. A throw of
+	 * `viewerOf` (its store is down) propagates: the caller decides, there is
+	 * no response to turn into a 503 here.
 	 */
 	streamViewer(request: Request): Promise<Viewer | null>;
 	/** `true` once the issuer's keys are loaded: `health({ checks: { clavix: resource.ready } })`. Never throws. */

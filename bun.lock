@@ -19,7 +19,7 @@
         "@softistx/alxia": "^0.29.1",
         "@softistx/alxia-compress": "^0.4.2",
         "@softistx/alxia-logger": "^0.7.2",
-        "@softistx/alxia-react-router": "^0.92.0",
+        "@softistx/alxia-react-router": "^0.92.1",
         "@softistx/alxia-secure-headers": "^0.6.2",
         "isbot": "^5.2.4",
         "react": "^19.3.1",
@@ -65,7 +65,7 @@
     },
     "packages/clavix": {
       "name": "@softistx/alxia-clavix",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "devDependencies": {
         "@softistx/alxia": "workspace:^",
         "@softistx/alxia-jwt": "workspace:^",
@@ -384,7 +384,7 @@
     },
     "packages/react-router": {
       "name": "@softistx/alxia-react-router",
-      "version": "0.92.0",
+      "version": "0.92.1",
       "bin": {
         "alxia-react-router": "./dist/cli/index.js",
       },
