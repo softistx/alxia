@@ -2,6 +2,14 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.94.0
+
+### Minor Changes
+
+- [#1064](https://github.com/softistx/alxia/pull/1064) [`e9432b8`](https://github.com/softistx/alxia/commit/e9432b865bde094b919dc29c03897ba12b10c072) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `@softistx/alxia-react-router/twa`: `assetLinks(config)` serves `/.well-known/assetlinks.json` (Digital Asset Links) from the Android package name and one or more SHA-256 certificate fingerprints, validated when the server is made. With no config the route is not served (404).
+
+- [#1064](https://github.com/softistx/alxia/pull/1064) [`e9432b8`](https://github.com/softistx/alxia/commit/e9432b865bde094b919dc29c03897ba12b10c072) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add the TWA kit: `twaManifest(options)` in `@softistx/alxia-react-router/twa` builds Bubblewrap's `twa-manifest.json` from the app's web manifest (pure, validated), and `bunx alxia-react-router twa` reads `twa.config.json`, writes the manifest, runs `bunx @bubblewrap/cli` to generate the Android project and build the signed `.aab` and APK, and prints the signing key's SHA-256 fingerprint for `assetLinks`. The keystore and both passwords come from files of mode 0600 and reach Bubblewrap through its environment, never argv. The command refuses a `directory` that is the root, outside it or holds an `app/` Bubblewrap did not generate, fetches the site's web manifest when the config names no file, and starts the JDK's `keytool` that Bubblewrap downloaded. It appends the Android project's and the secrets' `.gitignore` entries.
+
 ## 0.93.0
 
 ### Minor Changes
