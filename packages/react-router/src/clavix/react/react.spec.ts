@@ -182,6 +182,14 @@ describe('ManagedIdentityCard', () => {
 		expect(out.querySelector('input, textarea, form')).toBeNull();
 	});
 
+	test('the details take the rest of the row, so the name does not wrap per character', () => {
+		const row = card().querySelector('.items-center.gap-4');
+		const details = row?.lastElementChild;
+		expect(details?.classList.contains('min-w-0')).toBe(true);
+		expect(details?.classList.contains('flex-1')).toBe(true);
+		expect(details?.textContent).toContain('Ada Lovelace');
+	});
+
 	test('the account link opens a new tab, safely, with an accessible name', () => {
 		const link = card().querySelector('a');
 		expect(link?.getAttribute('href')).toBe(
