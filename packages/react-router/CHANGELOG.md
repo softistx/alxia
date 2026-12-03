@@ -2,6 +2,12 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.92.0
+
+### Minor Changes
+
+- [#1042](https://github.com/softistx/alxia/pull/1042) [`eacdeeb`](https://github.com/softistx/alxia/commit/eacdeeb9628fac489700fb91b28f5dcc31826db8) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `ManagedIdentityCard` takes an optional `href` for an app that links another account page; it defaults to `clavixAccountUrl(issuer)` and goes through the same http/https check. The support-reference copy button of `ClavixNoticeAlert` takes its accessible name from the new `copyReference` message (`clavixMessages` en/fr), so it is translated. The Clavix guide says when to use `clavixNoticeReferenceOf` and when `ClavixNoticeAlert` already draws the reference.
+
 ## 0.91.0
 
 ### Minor Changes
