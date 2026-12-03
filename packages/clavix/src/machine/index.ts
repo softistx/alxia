@@ -4,7 +4,11 @@ export {
 	type ClavixMachineReason,
 } from './errors';
 export { clavixMachine } from './machine';
-export { CLAVIX_USERS_SCOPE } from './token';
+export {
+	CLAVIX_MACHINE_SCOPE,
+	CLAVIX_USERS_READ_SCOPE,
+	CLAVIX_USERS_SCOPE,
+} from './token';
 export type {
 	ClavixCreateUserInput,
 	ClavixEnsuredUser,

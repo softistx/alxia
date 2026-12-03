@@ -5,9 +5,11 @@ import {
 	createUserOf,
 	deleteUserOf,
 	disableUserOf,
+	enableUserOf,
 	ensureUserByEmailOf,
 	importUsersOf,
 	inviteUserOf,
+	lookupUserOf,
 	machineOf,
 } from './operations';
 import { proofMaker } from './proof';
@@ -56,7 +58,7 @@ function originOf(issuer: string): string {
 
 /**
  * The client of a Clavix tenant's machine users API: a client_credentials
- * token for the `clavix:users` scope, kept until shortly before it expires
+ * token for the `clavix:users` scope (`scope: CLAVIX_MACHINE_SCOPE` adds the read), kept until shortly before it expires
  * (one request for concurrent callers, asked again once if the API refuses
  * it), and typed calls on `POST <issuer>/machine/graphql`. Every failure is a
  * `ClavixMachineError`.
@@ -82,7 +84,7 @@ function build(options: ClavixMachineOptions): ClavixMachine {
 		audience,
 		clientId: options.clientId,
 		clientSecret,
-		scope: CLAVIX_USERS_SCOPE,
+		scope: options.scope ?? CLAVIX_USERS_SCOPE,
 		transport,
 		now,
 	});
@@ -96,7 +98,9 @@ function build(options: ClavixMachineOptions): ClavixMachine {
 		createUser: createUserOf(call),
 		importUsers,
 		ensureUserByEmail: ensureUserByEmailOf(importUsers),
+		user: lookupUserOf(call),
 		disableUser: disableUserOf(call),
+		enableUser: enableUserOf(call),
 		deleteUser: deleteUserOf(call),
 	};
 }
@@ -114,7 +118,7 @@ function fromEnv(
 	env: ClavixMachineEnv,
 	options: Pick<
 		ClavixMachineOptions,
-		'fetch' | 'dpop' | 'timeoutMs' | 'now'
+		'fetch' | 'dpop' | 'timeoutMs' | 'now' | 'scope'
 	> = {},
 ): ClavixMachine {
 	return build({

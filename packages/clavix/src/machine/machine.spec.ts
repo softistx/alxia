@@ -10,6 +10,11 @@ import {
 } from '../dpop';
 import { ClavixMachineError } from './errors';
 import { clavixMachine } from './machine';
+import {
+	CLAVIX_MACHINE_SCOPE,
+	CLAVIX_USERS_READ_SCOPE,
+	CLAVIX_USERS_SCOPE,
+} from './token';
 import type { ClavixMachineOptions } from './types';
 
 const ISSUER = 'https://acme.clavix.example';
@@ -144,6 +149,15 @@ describe('the token', () => {
 		expect(form.get('grant_type')).toBe('client_credentials');
 		expect(form.get('resource')).toBe(AUDIENCE);
 		expect(form.get('scope')).toBe('clavix:users');
+	});
+
+	test('the scope option asks for the read scope too', async () => {
+		const state = fake();
+		await clientOf(state, { scope: 'clavix:users clavix:users.read' })
+			.machine()
+			.catch(() => undefined);
+		const form = new URLSearchParams(state.seen[0]?.body);
+		expect(form.get('scope')).toBe('clavix:users clavix:users.read');
 	});
 
 	test('is cached across calls and asked once for concurrent ones', async () => {
@@ -388,6 +402,45 @@ describe('the calls', () => {
 		expect(resolved).toEqual({ sub: 's-1', created: false });
 	});
 
+	test('user reads by id or by email, and answers null when there is none', async () => {
+		const state = fake();
+		state.graphql = (body) =>
+			json({
+				data: {
+					user: JSON.stringify(body.variables).includes('ghost') ? null : user,
+				},
+			});
+		const machine = clientOf(state);
+		const byId = await machine.user({ id: 'u-1' });
+		expect(byId).toMatchObject({ id: 'u-1', email: 'ada@example.com' });
+		expect(byId?.createdAt).toBeInstanceOf(Date);
+		expect(await machine.user({ email: 'ada@example.com' })).not.toBeNull();
+		expect(await machine.user({ email: 'ghost@example.com' })).toBeNull();
+		const sent = state.seen.filter((r) => r.url.endsWith('/machine/graphql'));
+		expect(String(sent[0]?.body)).toContain('user(id: $id)');
+		expect(String(sent[1]?.body)).toContain('user(email: $email)');
+	});
+
+	test('user needs exactly one of id and email', async () => {
+		const machine = clientOf(fake());
+		const both = { id: 'u-1', email: 'a@x.io' };
+		await expect(machine.user(both)).rejects.toBeInstanceOf(TypeError);
+		await expect(machine.user({ id: '' })).rejects.toBeInstanceOf(TypeError);
+		await expect(machine.user({ email: '' })).rejects.toBeInstanceOf(TypeError);
+		await expect(
+			machine.user({} as unknown as { id: string }),
+		).rejects.toBeInstanceOf(TypeError);
+	});
+
+	test('enableUser', async () => {
+		const state = fake();
+		state.graphql = () => json({ data: { enableUser: user } });
+		expect((await clientOf(state).enableUser('u-1')).active).toBe(true);
+		expect(String(state.seen.at(-1)?.body)).toContain(
+			'enableUser(userId: $id)',
+		);
+	});
+
 	test('disableUser and deleteUser', async () => {
 		const state = fake();
 		state.graphql = (body) =>
@@ -401,6 +454,35 @@ describe('the calls', () => {
 });
 
 describe('the errors', () => {
+	test('user() answering FORBIDDEN is a refused error with that code', async () => {
+		const state = fake();
+		state.graphql = () =>
+			json(
+				{
+					errors: [{ message: 'no', extensions: { code: 'FORBIDDEN' } }],
+					data: null,
+				},
+				{ status: 403 },
+			);
+		const error = await clientOf(state)
+			.user({ id: 'u-1' })
+			.catch((e: unknown) => e);
+		expect(error).toBeInstanceOf(ClavixMachineError);
+		expect(error).toMatchObject({ reason: 'refused', code: 'FORBIDDEN' });
+	});
+
+	test('a token endpoint answering invalid_scope is a token_refused with that code', async () => {
+		const state = fake();
+		state.token = () => json({ error: 'invalid_scope' }, { status: 400 });
+		const error = await clientOf(state, { scope: CLAVIX_MACHINE_SCOPE })
+			.machine()
+			.catch((e: unknown) => e);
+		expect(error).toMatchObject({
+			reason: 'token_refused',
+			code: 'invalid_scope',
+		});
+	});
+
 	const refusal = (
 		code: string,
 		status: number,
@@ -547,6 +629,27 @@ describe('the options', () => {
 		);
 		await machine.machine().catch(() => 0);
 		expect(state.seen[0]?.url).toBe(`${ISSUER}/token`);
+	});
+
+	test('fromEnv forwards the scope option', async () => {
+		const state = fake();
+		const machine = clavixMachine.fromEnv(
+			{
+				issuer: ISSUER,
+				machineClientId: 'provisioner',
+				machineSecretFile: file('env-scope', SECRET),
+			},
+			{ fetch: state.fetch, scope: CLAVIX_MACHINE_SCOPE },
+		);
+		await machine.machine().catch(() => 0);
+		const form = new URLSearchParams(state.seen[0]?.body);
+		expect(form.get('scope')).toBe('clavix:users clavix:users.read');
+	});
+
+	test('the scope constants', () => {
+		expect(CLAVIX_USERS_SCOPE).toBe('clavix:users');
+		expect(CLAVIX_USERS_READ_SCOPE).toBe('clavix:users.read');
+		expect(CLAVIX_MACHINE_SCOPE).toBe('clavix:users clavix:users.read');
 	});
 
 	test('fromEnv names the variable that is missing', () => {

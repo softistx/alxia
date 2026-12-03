@@ -69,6 +69,30 @@ export const ensureUserByEmailOf =
 		return { sub: row.sub, created: row.created };
 	};
 
+export const lookupUserOf =
+	(call: Call): Operation<'user'> =>
+	async (by) => {
+		const bad = () =>
+			new TypeError('clavixMachine.user: give id or email, one of them');
+		let data: Record<string, unknown>;
+		if ('id' in by && !('email' in by)) {
+			if (typeof by.id !== 'string' || by.id === '') throw bad();
+			data = await call(`query($id: ID!) { user(id: $id) { ${USER} } }`, {
+				id: by.id,
+			});
+		} else if ('email' in by && !('id' in by)) {
+			if (typeof by.email !== 'string' || by.email === '') throw bad();
+			data = await call(
+				`query($email: EmailAddress!) { user(email: $email) { ${USER} } }`,
+				{ email: by.email },
+			);
+		} else {
+			throw bad();
+		}
+		const found = data['user'];
+		return found === null || found === undefined ? null : userOf(found);
+	};
+
 export const disableUserOf =
 	(call: Call): Operation<'disableUser'> =>
 	async (userId) => {
@@ -77,6 +101,16 @@ export const disableUserOf =
 			{ id: userId },
 		);
 		return userOf(data['disableUser']);
+	};
+
+export const enableUserOf =
+	(call: Call): Operation<'enableUser'> =>
+	async (userId) => {
+		const data = await call(
+			`mutation($id: ID!) { enableUser(userId: $id) { ${USER} } }`,
+			{ id: userId },
+		);
+		return userOf(data['enableUser']);
 	};
 
 export const deleteUserOf =

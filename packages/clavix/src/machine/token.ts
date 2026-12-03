@@ -3,6 +3,10 @@ import { retryAfterOf, type Transport } from './transport';
 
 /** The scope that opens the machine users API. */
 export const CLAVIX_USERS_SCOPE = 'clavix:users';
+/** The scope that opens the machine read of a user (`user`). */
+export const CLAVIX_USERS_READ_SCOPE = 'clavix:users.read';
+/** The `scope` option that adds the read to the writes (not the default, which is `CLAVIX_USERS_SCOPE`). */
+export const CLAVIX_MACHINE_SCOPE = `${CLAVIX_USERS_SCOPE} ${CLAVIX_USERS_READ_SCOPE}`;
 /** A token is renewed this long before it expires. */
 const SKEW_MS = 30_000;
 
