@@ -2,6 +2,12 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.94.1
+
+### Patch Changes
+
+- [#1069](https://github.com/softistx/alxia/pull/1069) [`3af2bc0`](https://github.com/softistx/alxia/commit/3af2bc006bd7f919082d556c6eb95697508ffbab) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Fix `refreshedCookies` and `withRefreshedCookies` dropping the rotated session cookie when the first session read of a request refreshed the tokens. The browser kept the old refresh token, the identity provider saw it replayed and revoked the grant, which signed users out every 15 to 40 minutes.
+
 ## 0.94.0
 
 ### Minor Changes
