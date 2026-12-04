@@ -45,6 +45,7 @@ describe('twaManifest', () => {
 			display: 'standalone',
 			themeColor: '#6750a4',
 			navigationColor: '#6750a4',
+			navigationDividerColor: '#6750a4',
 			backgroundColor: '#fffbfe',
 			enableNotifications: false,
 			startUrl: '/home',
@@ -60,6 +61,40 @@ describe('twaManifest', () => {
 			fullScopeUrl: 'https://app.example.com/',
 			orientation: 'default',
 		});
+	});
+
+	test('emits the dark navigation colours from themeColorDark', () => {
+		const result = twaManifest({ ...options, themeColorDark: '#1c1b1f' });
+		expect(result.themeColorDark).toBe('#1c1b1f');
+		expect(result.navigationColorDark).toBe('#1c1b1f');
+		expect(result.navigationDividerColorDark).toBe('#1c1b1f');
+		expect(result.navigationDividerColor).toBe(result.navigationColor);
+	});
+
+	test('reads the dark colour from the web manifest when themeColorDark is left out', () => {
+		const result = twaManifest({
+			...options,
+			manifest: {
+				...options.manifest,
+				user_preferences: { color_scheme_dark: { theme_color: '#141218' } },
+			},
+		});
+		expect(result.navigationColorDark).toBe('#141218');
+		expect(result.navigationDividerColorDark).toBe('#141218');
+		expect(result.themeColorDark).toBeUndefined();
+	});
+
+	test('an explicit themeColorDark wins over the web manifest', () => {
+		const result = twaManifest({
+			...options,
+			themeColorDark: '#000000',
+			manifest: {
+				...options.manifest,
+				user_preferences: { color_scheme_dark: { theme_color: '#141218' } },
+			},
+		});
+		expect(result.navigationColorDark).toBe('#000000');
+		expect(result.navigationDividerColorDark).toBe('#000000');
 	});
 
 	test('falls back to name and "/" and leaves the maskable icon out when there is none', () => {

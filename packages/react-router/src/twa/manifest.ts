@@ -27,6 +27,10 @@ export interface TwaWebManifest {
 	readonly theme_color: string;
 	readonly background_color: string;
 	readonly icons: readonly TwaWebIcon[];
+	/** The dark colour scheme some manifests carry; the generator reads its `theme_color`. */
+	readonly user_preferences?: {
+		readonly color_scheme_dark?: { readonly theme_color?: string };
+	};
 }
 
 /** A launcher shortcut (long-press on the app icon). Android shows at most four. */
@@ -55,7 +59,12 @@ export interface TwaManifestOptions {
 	readonly shortcuts?: readonly TwaShortcut[];
 	/** `false` by default. */
 	readonly enableNotifications?: boolean;
-	/** The Bubblewrap-style dark theme colour; Bubblewrap's own default when left out. */
+	/**
+	 * The dark theme colour. It also colours the dark navigation bar and its
+	 * divider, and wins over the web manifest's
+	 * `user_preferences.color_scheme_dark.theme_color`. Bubblewrap's own
+	 * default when both are left out.
+	 */
 	readonly themeColorDark?: string;
 }
 
@@ -69,6 +78,9 @@ export interface TwaManifestJson {
 	themeColor: string;
 	themeColorDark?: string;
 	navigationColor: string;
+	navigationColorDark?: string;
+	navigationDividerColor: string;
+	navigationDividerColorDark?: string;
 	backgroundColor: string;
 	enableNotifications: boolean;
 	startUrl: string;
@@ -138,6 +150,9 @@ export function twaManifest(options: TwaManifestOptions): TwaManifestJson {
 			);
 		}
 	}
+	const darkColor =
+		options.themeColorDark ??
+		manifest.user_preferences?.color_scheme_dark?.theme_color;
 	const display =
 		manifest.display === 'fullscreen' ? 'fullscreen' : 'standalone';
 	return {
@@ -151,6 +166,9 @@ export function twaManifest(options: TwaManifestOptions): TwaManifestJson {
 			themeColorDark: options.themeColorDark,
 		}),
 		navigationColor: manifest.theme_color,
+		...(darkColor !== undefined && { navigationColorDark: darkColor }),
+		navigationDividerColor: manifest.theme_color,
+		...(darkColor !== undefined && { navigationDividerColorDark: darkColor }),
 		backgroundColor: manifest.background_color,
 		enableNotifications: options.enableNotifications ?? false,
 		startUrl: manifest.start_url ?? '/',

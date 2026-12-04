@@ -136,14 +136,15 @@ downloads the icons from it.
 | `appVersionName`, `appVersionCode` | the version users see, and the integer Google Play orders releases by: raise it for every upload |
 | `directory` | where the Android project and the signed files go: `android` by default. It must be a folder inside the app's root, never the root or a path outside it, and not a non-empty folder Bubblewrap did not generate (no `manifest-checksum.txt`; the command's own `twa-manifest.json` is tolerated): Bubblewrap's `update` deletes `app/`, `gradle/`, `build.gradle`, `settings.gradle`, `gradle.properties`, `gradlew*` and `store_icon.png` there, and the command refuses before anything runs |
 | `enableNotifications` | `true` to let the site show Android notifications; `false` by default |
-| `themeColorDark` | the dark theme colour, `#rrggbb`; Bubblewrap's default when left out |
+| `themeColorDark` | the dark theme colour, `#rrggbb`. It also sets `navigationColorDark` and `navigationDividerColorDark`, the dark colour of Android's navigation bar. Left out, the web manifest's `user_preferences.color_scheme_dark.theme_color` is used when it has one; with neither, Bubblewrap's default applies and the bar keeps the light colour in dark mode. Chrome reads no dark colour from the web manifest for an installed PWA, so a TWA is the way to colour the bar |
 | `shortcuts` | up to four launcher shortcuts: `name`, `shortName` (12 characters at most), `url`, `icon` (96 px or more), as site paths |
 | `keystore` | the signing key: its file, its alias and the two password files |
 | `keytool` | the `keytool` program: by default the JDK Bubblewrap downloaded (`jdkPath` of `~/.bubblewrap/config.json`, then `Contents/Home/bin/keytool` on macOS or `bin/keytool`), else the one on the PATH. A leading `~` is expanded. The command checks that `keytool -help` runs and exits 0 before running Bubblewrap |
 
 The generator reads the manifest's name, short name, colours, start URL, scope,
 display and the `512x512` icons (the `any` one, and the `maskable` one when
-there is one). To build the file yourself, `twaManifest(options)` from
+there is one). The navigation bar's divider (`navigationDividerColor`) is always the
+navigation colour, so no line shows above the bar. To build the file yourself, `twaManifest(options)` from
 `@softistx/alxia-react-router/twa` returns Bubblewrap's object and runs nothing:
 
 ```ts
