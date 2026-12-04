@@ -2,6 +2,12 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.94.2
+
+### Patch Changes
+
+- [#1072](https://github.com/softistx/alxia/pull/1072) [`c645b5a`](https://github.com/softistx/alxia/commit/c645b5a5940aa35a1251d93369f0fa0a3a9fa1d6) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Fix `twaManifest` leaving the Android navigation bar light in dark mode. It now emits `navigationColorDark` and `navigationDividerColorDark` from `themeColorDark`, or from the web manifest's `user_preferences.color_scheme_dark.theme_color`, and always emits `navigationDividerColor` equal to `navigationColor`.
+
 ## 0.94.1
 
 ### Patch Changes
