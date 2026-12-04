@@ -21,12 +21,21 @@ export function requestStates(oidc: () => Promise<OidcClient>) {
 			}
 			return state;
 		},
-		/** The `Set-Cookie` of a rotation this request made, `[]` when the cookie it came with is current. */
+		/**
+		 * The `Set-Cookie` of a rotation this request made, `[]` when the cookie it
+		 * came with is current. The first read may itself have rotated the tokens,
+		 * so the newest user's cookie is returned whenever it has one (an
+		 * unrefreshed user's headers are empty), without duplicates.
+		 */
 		async refreshed(request: Request): Promise<string[]> {
 			const state = states.get(request);
 			if (!state) return [];
 			const { user, latest } = await state;
-			return latest && latest !== user ? latest.headers.getSetCookie() : [];
+			const cookies = new Set<string>();
+			for (const holder of [user, latest])
+				for (const cookie of holder?.headers.getSetCookie() ?? [])
+					cookies.add(cookie);
+			return [...cookies];
 		},
 	};
 }
