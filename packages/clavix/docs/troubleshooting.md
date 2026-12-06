@@ -195,7 +195,7 @@ refused variable, never a value or a path:
 | `CLAVIX_ISSUER`, `CLAVIX_AUDIENCE` or `CLAVIX_API_ORIGIN`: `required` | set it: the API verifies Clavix tokens (`resource: true`) |
 | `CLAVIX_*_SECRET_FILE points at a directory, not a file` | the variable holds the path of the secret file; mount the file, not its folder |
 | `… is readable by group or others (mode 644); restrict it to its owner, such as chmod 600` | `chmod 600` the file; Kubernetes: `defaultMode: 0400` on the secret volume; Compose or Swarm: `mode: 0400` on the secret |
-| `… points at an empty file` | the secret file has no content: write the secret to it |
+| `… points at an empty file` | the client or machine secret file has no content: write the secret to it. An empty `CLAVIX_WEBHOOK_SECRET_FILE` is not an error: it counts as unset (webhooks off) and logs one warning |
 | `… points at a file that does not exist or cannot be reached` or `cannot be read` | check the path and the file's owner and mode |
 | `CLAVIX_ISSUER: required when … are set` | a client id or machine client needs the issuer it registered with |
 | `… unset while … is set` | the client id and its secret file go together, as do the machine client's |
