@@ -110,6 +110,10 @@ photo or locale: a copy ages, and Clavix is the source. The API reads the profil
 `machine.user({ id: sub })`, keeps the result in a short cache keyed by `sub` (5 minutes at most), and returns
 it to its UI in its own GraphQL type.
 
+The app shows the name and photo read-only. It offers no form, mutation or upload to change them, and it removes
+any name or avatar edit it had. Editing happens only on the tenant's account page, reached through a « Gérer mon
+profil » / "Manage my profile" link to `https://<tenant>.clavixid.com/account`.
+
 ```ts
 import type { ClavixMachine, ClavixTenantUser } from '@softistx/alxia-clavix/machine';
 
