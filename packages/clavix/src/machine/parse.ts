@@ -53,9 +53,17 @@ export const invitationOf = (value: unknown): ClavixInvitation => {
 	};
 };
 
+/** A nullable string: `null` when the API has none, anything else than a string is invalid. */
+const nullableText = (row: Record<string, unknown>, key: string) => {
+	const value = row[key];
+	if (value === null) return null;
+	return typeof value === 'string' ? value : bad();
+};
+
 export const userOf = (value: unknown): ClavixTenantUser => {
 	const r = row(value);
 	const name = r['name'];
+	const profile = row(r['profile']);
 	return {
 		id: text(r, 'id'),
 		email: text(r, 'email'),
@@ -63,6 +71,10 @@ export const userOf = (value: unknown): ClavixTenantUser => {
 		emailVerified: flag(r, 'emailVerified'),
 		active: flag(r, 'active'),
 		createdAt: date(r, 'createdAt'),
+		givenName: nullableText(profile, 'givenName'),
+		familyName: nullableText(profile, 'familyName'),
+		locale: nullableText(profile, 'locale'),
+		picture: nullableText(r, 'picture'),
 	};
 };
 

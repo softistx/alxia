@@ -56,6 +56,17 @@ export interface ClavixTenantUser {
 	/** False once disabled: no sign-in. */
 	readonly active: boolean;
 	readonly createdAt: Date;
+	/** The profile's given name, `null` when unset. */
+	readonly givenName: string | null;
+	/** The profile's family name, `null` when unset. */
+	readonly familyName: string | null;
+	/** The profile's locale (a BCP 47 tag such as `fr-CA`), `null` when unset. */
+	readonly locale: string | null;
+	/**
+	 * The absolute URL of the user's picture, `null` when there is none. Serve
+	 * it through the app's own `/media` route; never hotlink it from the browser.
+	 */
+	readonly picture: string | null;
 }
 
 export interface ClavixCreateUserInput {

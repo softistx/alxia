@@ -86,6 +86,66 @@ if (user && !user.active) await machine.enableUser(user.id);
 
 `CLAVIX_USERS_READ_SCOPE` (`clavix:users.read`) alone is for a client that only reads.
 
+### What a user holds
+
+`user()` and the other calls that answer a user (`createUser`, `disableUser`, `enableUser`) return a
+`ClavixTenantUser`:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `id` | `string` | the Clavix user id, the `sub` of the user's tokens |
+| `email`, `name` | `string`, `string \| null` | the sign-in address and the display name |
+| `givenName`, `familyName` | `string \| null` | the profile's names, `null` when unset |
+| `locale` | `string \| null` | the profile's locale, a BCP 47 tag such as `fr-CA` |
+| `picture` | `string \| null` | the absolute URL of the user's picture, `null` when there is none |
+| `emailVerified`, `active`, `createdAt` | `boolean`, `boolean`, `Date` | the account's state |
+
+A field the API answers with anything else than a string or `null` is an `invalid_response`
+`ClavixMachineError`, like every other field.
+
+### Keeping the app's copy of the profile current
+
+An app keeps its own row per user. Re-read the user from Clavix when it changes, and at sign-in, rather than
+trusting a copy that ages:
+
+1. On `user.profileUpdated`, `user.avatarChanged` and `user.avatarRemoved` (see
+   [Receiving Clavix webhooks](receiving-webhooks.md#keeping-the-profile-current)), call `machine.user({ id: event.sub })`.
+2. At sign-in, do the same with the `sub` of the new session.
+3. Store `name`, `givenName`, `familyName`, `locale` and `picture` on the app's row.
+
+```ts
+import type { ClavixMachine } from '@softistx/alxia-clavix/machine';
+
+// Your own store, declared here so the example stands alone.
+declare function saveProfile(
+	sub: string,
+	profile: {
+		name: string | null;
+		givenName: string | null;
+		familyName: string | null;
+		locale: string | null;
+		pictureUrl: string | null;
+	},
+): Promise<void>;
+
+export async function refreshProfile(machine: ClavixMachine, sub: string) {
+	const user = await machine.user({ id: sub });
+	if (user === null) return; // deleted: the `user.deleted` event handles it
+	await saveProfile(sub, {
+		name: user.name,
+		givenName: user.givenName,
+		familyName: user.familyName,
+		locale: user.locale,
+		pictureUrl: user.picture,
+	});
+}
+```
+
+Show the picture through the app's own `/media` route: the route reads the stored URL server side and
+streams the bytes (or redirects the app's own storage), so the browser only ever talks to the app's origin.
+Never put `picture` in an `<img src>`: it would hotlink a media origin from the browser and break under a
+strict Content-Security-Policy.
+
 ### `ensureUserByEmail` is an import
 
 `importUsers` is the one call that answers the `sub` whether it created the account or

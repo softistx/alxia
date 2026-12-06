@@ -70,7 +70,7 @@ See [Wiring an API to Clavix](https://github.com/softistx/alxia/blob/develop/pac
 
 ## Webhooks and machine users
 
-`@softistx/alxia-clavix/webhooks` receives Clavix's user events (`user.deleted`, `user.disabled`, `user.enabled`) as [Standard Webhooks](https://www.standardwebhooks.com/): signature, repeats dropped, a handler per event. `resolve` answers `null` for a `sub` that is only a linked identity, so the event is skipped (or handed to `unlinked`, which removes the link). Pass an `order` store and a status event that arrives after a newer one, or after the user's deletion, is skipped too (see [Order](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/receiving-webhooks.md#order)); the answers, 503 included, are in [What the receiver answers](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/receiving-webhooks.md#what-the-receiver-answers). It needs the optional peer `@softistx/janus-webhooks`.
+`@softistx/alxia-clavix/webhooks` receives Clavix's user events (`user.deleted`, `user.disabled`, `user.enabled`, `user.profileUpdated`, `user.avatarChanged`, `user.avatarRemoved`) as [Standard Webhooks](https://www.standardwebhooks.com/): signature, repeats dropped, a handler per event. `resolve` answers `null` for a `sub` that is only a linked identity, so the event is skipped (or handed to `unlinked`, which removes the link). Pass an `order` store and a status event that arrives after a newer one, or after the user's deletion, is skipped too (see [Order](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/receiving-webhooks.md#order)); the answers, 503 included, are in [What the receiver answers](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/receiving-webhooks.md#what-the-receiver-answers). It needs the optional peer `@softistx/janus-webhooks`.
 
 ```sh
 bun add @softistx/alxia-clavix @softistx/janus-webhooks
@@ -153,6 +153,7 @@ const machine = clavixMachine.fromEnv(clavixEnv({ resource: true }), {
 
 const user = await machine.user({ email: 'ada@example.com' }); // null when the tenant has none
 if (user && !user.active) await machine.enableUser(user.id);
+// user.givenName, user.familyName, user.locale and user.picture (an absolute URL or null) come with it
 ```
 
 An `invalid_scope` on the token means the client lacks the read scope; a `FORBIDDEN` on `user()` means the token was asked without it.

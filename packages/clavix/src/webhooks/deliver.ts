@@ -1,3 +1,4 @@
+import { isStatusEvent } from './events';
 import { DELETED_AT } from './order';
 import type {
 	ClavixUserEvent,
@@ -49,7 +50,7 @@ async function apply<User>(
 		return;
 	}
 	if (handler === undefined) return;
-	const status = ctx.order !== undefined && event.type !== 'user.deleted';
+	const status = ctx.order !== undefined && isStatusEvent(event.type);
 	if (status && at !== undefined && ctx.order !== undefined) {
 		const last = await ctx.order.lastAt(event.sub);
 		if (last !== undefined && at.getTime() < last.getTime()) {
@@ -61,7 +62,8 @@ async function apply<User>(
 	if (ctx.order === undefined) return;
 	if (event.type === 'user.deleted')
 		await ctx.order.setAt(event.sub, DELETED_AT);
-	else if (at !== undefined) await ctx.order.setAt(event.sub, at);
+	else if (isStatusEvent(event.type) && at !== undefined)
+		await ctx.order.setAt(event.sub, at);
 }
 
 /**

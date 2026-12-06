@@ -4,7 +4,8 @@ import { identityOf, importedOf, invitationOf, listOf, userOf } from './parse';
 import type { ClavixMachine } from './types';
 
 const LOCALE = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
-const USER = 'id email name emailVerified active createdAt';
+const USER =
+	'id email name emailVerified active createdAt picture profile { givenName familyName locale }';
 
 type Operation<Name extends keyof ClavixMachine> = ClavixMachine[Name];
 
