@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Window } from 'happy-dom';
-import { act, createElement, StrictMode } from 'react';
+import { act, createElement, StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { type AnswerSource, useFetcherAnswer } from './use-fetcher-answer';
@@ -163,5 +163,38 @@ describe('useFetcherAnswer', () => {
 		source = { state: 'idle', data: fresh };
 		await render();
 		expect(calls).toEqual([fresh]);
+	});
+
+	test('hands over an answer read by a render React bails out of (a no-op setState in the same tick)', async () => {
+		const calls: Answer[] = [];
+		let source: AnswerSource<Answer> = { state: 'idle', data: undefined };
+		let rerender: () => void = () => {};
+		const Probe = () => {
+			const [done, setDone] = useState(false);
+			rerender = () => {
+				// The answer is written eagerly, then a setState to the value
+				// already held forces a render that React discards as unchanged.
+				source = { state: 'idle', data: { ok: true, n: 9 } };
+				setDone(true);
+				setDone(false);
+			};
+			void done;
+			useFetcherAnswer(source, (answer) => calls.push(answer));
+			return null;
+		};
+		const root = createRoot(
+			win.document.createElement('div') as unknown as Element,
+		);
+		await act(async () => {
+			root.render(createElement(Probe));
+		});
+		await act(async () => {
+			rerender();
+		});
+		// The router's own later render, with the same answer.
+		await act(async () => {
+			root.render(createElement(Probe));
+		});
+		expect(calls).toEqual([{ ok: true, n: 9 }]);
 	});
 });
