@@ -1,6 +1,6 @@
 # Receiving Clavix webhooks
 
-Clavix tells an app when one of its users is deleted, disabled or enabled. The events are
+Clavix tells an app when one of its users is deleted, disabled or enabled, or changes their profile or picture. The events are
 [Standard Webhooks](https://www.standardwebhooks.com/): signed with an HMAC, delivered at least once, retried
 after a failure. `@softistx/alxia-clavix/webhooks` is the receiver: it verifies the signature, drops repeats,
 maps the Clavix `sub` to your user and calls the handler you wrote for the event. It needs
@@ -58,7 +58,7 @@ A bad inline `secret` throws when `clavixWebhooks` is called, not on the first d
 | `secret` / `secretFile` | none, one of them is required | the `whsec_` signing secret, or both while Clavix rolls it; a file is read on the first request, see [The secret](#the-secret); refused when readable by group or others |
 | `dedupe` | none, required | the `DedupeStore` of handled deliveries; `memoryDedupeStore()` for a spec or one instance, `redisWebhookDedupeStore` otherwise |
 | `resolve` | none, required | the app's user whose primary Clavix identity is `sub`, or `null` |
-| `on` | none, required | one handler per event type; an event with no handler is skipped with a 200 |
+| `on` | none, required | one handler per event type (`user.deleted`, `user.disabled`, `user.enabled`, `user.profileUpdated`, `user.avatarChanged`, `user.avatarRemoved`); an event with no handler is skipped with a 200 |
 | `unlinked` | none | called on a `user.deleted` whose `sub` `resolve` answered `null` for: remove the link, not the account (see [The linked-identity rule](#the-linked-identity-rule)) |
 | `order` | none | a `StatusOrderStore`: a stale `user.disabled` or `user.enabled` is skipped with a 200, one without a valid `timestamp` is a 400, and a deleted user stays deleted (see [Order](#order)) |
 | `tolerance` | `300000` (5 minutes) | how old or new the signed timestamp may be, in milliseconds |
@@ -66,6 +66,34 @@ A bad inline `secret` throws when `clavixWebhooks` is called, not on the first d
 | `dedupeTtlMs` | 7 days | how long a handled id is remembered; keep it longer than Clavix retries |
 | `leaseMs` | 5 minutes | how long a running handler holds its id; past it another delivery may take over. Keep it above your slowest handler: past it, two deliveries for one user can overlap (no abort or renewal yet) |
 | `onLog` | none | told of a failure, a skip or an ignored type; never given a secret or a body |
+
+## Keeping the profile current
+
+Three more events tell the app that what it stores about a user changed: `user.profileUpdated` (its
+`event.fields` lists the changed profile field names, such as `givenName` or `locale`), `user.avatarChanged` and
+`user.avatarRemoved`. Like the others they carry the user's identifiers only, so the handler re-reads the user with
+the [machine client](machine-users.md#keeping-the-apps-copy-of-the-profile-current) and stores the result.
+They are not status events: `order` neither requires a `timestamp` for them nor records one, so they never make a
+`user.disabled` look stale.
+
+```ts
+import { clavixWebhooks, memoryDedupeStore } from '@softistx/alxia-clavix/webhooks';
+
+// Your own lookups and effects, declared here so the example stands alone.
+declare function findUserByClavixSub(sub: string): Promise<{ id: string } | undefined>;
+declare function refreshProfile(sub: string): Promise<void>;
+
+export const webhooks = clavixWebhooks({
+	secret: 'whsec_replace_me',
+	dedupe: memoryDedupeStore(),
+	resolve: async (sub) => (await findUserByClavixSub(sub)) ?? null,
+	on: {
+		'user.profileUpdated': async ({ event }) => refreshProfile(event.sub),
+		'user.avatarChanged': async ({ event }) => refreshProfile(event.sub),
+		'user.avatarRemoved': async ({ event }) => refreshProfile(event.sub),
+	},
+});
+```
 
 ## What the receiver answers
 

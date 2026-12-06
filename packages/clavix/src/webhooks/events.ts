@@ -4,6 +4,9 @@ const TYPES: readonly string[] = [
 	'user.deleted',
 	'user.disabled',
 	'user.enabled',
+	'user.profileUpdated',
+	'user.avatarChanged',
+	'user.avatarRemoved',
 ] satisfies ClavixUserEventType[];
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -11,6 +14,16 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 
 const isType = (type: string): type is ClavixUserEventType =>
 	TYPES.includes(type);
+
+/** `user.disabled` and `user.enabled`: the events `order` compares; profile events carry no status. */
+export const isStatusEvent = (type: ClavixUserEventType): boolean =>
+	type === 'user.disabled' || type === 'user.enabled';
+
+/** The changed field names: the strings of the list, none when it is not one. */
+const fieldsOf = (value: unknown): readonly string[] =>
+	Array.isArray(value)
+		? value.filter((f): f is string => typeof f === 'string')
+		: [];
 
 /** What the body of a verified delivery is. */
 export type ParsedEvent =
@@ -55,6 +68,8 @@ export function parseEvent(payload: unknown): ParsedEvent {
 			sub: userId,
 			tenantId: typeof tenantId === 'string' ? tenantId : undefined,
 			userType: typeof userType === 'string' ? userType : undefined,
+			fields:
+				type === 'user.profileUpdated' ? fieldsOf(data['fields']) : undefined,
 		},
 		at: timeOf(payload['timestamp']),
 	};

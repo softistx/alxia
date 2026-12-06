@@ -107,6 +107,57 @@ describe('clavixWebhooks', () => {
 		expect(calls[0]?.at?.toISOString()).toBe('2026-12-01T10:00:00.000Z');
 	});
 
+	test('profile events reach their handler, user.profileUpdated with its fields', async () => {
+		const { webhooks, calls } = receiver({
+			on: {
+				'user.profileUpdated': (call) => void calls.push(call),
+				'user.avatarChanged': (call) => void calls.push(call),
+				'user.avatarRemoved': (call) => void calls.push(call),
+			},
+		});
+		const send = (type: string, extra = {}) =>
+			delivery(
+				{
+					type,
+					timestamp: '2026-12-01T10:00:00.000Z',
+					data: { tenantId: 't1', userId: 'sub-1', ...extra },
+				},
+				{ id: `msg_${type}` },
+			).then((request) => webhooks.handler(request));
+		for (const [type, extra] of [
+			['user.profileUpdated', { fields: ['givenName', 'locale', 7] }],
+			['user.avatarChanged', {}],
+			['user.avatarRemoved', {}],
+		] as const) {
+			expect((await send(type, extra)).status).toBe(200);
+		}
+		expect(calls.map((c) => c.event.type)).toEqual([
+			'user.profileUpdated',
+			'user.avatarChanged',
+			'user.avatarRemoved',
+		]);
+		expect(calls[0]?.event.fields).toEqual(['givenName', 'locale']);
+		expect(calls[1]?.event.fields).toBeUndefined();
+	});
+
+	test('profile events are not ordered: no timestamp needed, no mark left', async () => {
+		const marks: Date[] = [];
+		const { webhooks, calls } = receiver({
+			on: { 'user.profileUpdated': (call) => void calls.push(call) },
+			order: {
+				lastAt: async () => undefined,
+				setAt: async (_sub: string, at: Date) => void marks.push(at),
+			},
+		});
+		const request = await delivery(
+			{ type: 'user.profileUpdated', data: { userId: 'sub-1' } },
+			{ id: 'msg_p' },
+		);
+		expect((await webhooks.handler(request)).status).toBe(200);
+		expect(calls).toHaveLength(1);
+		expect(marks).toEqual([]);
+	});
+
 	test('the three types go to their own handler', async () => {
 		const { webhooks, calls } = receiver();
 		for (const type of ['user.disabled', 'user.enabled']) {

@@ -130,6 +130,8 @@ const user = {
 	emailVerified: false,
 	active: true,
 	createdAt: '2026-12-01T10:00:00.000Z',
+	picture: 'https://clavix.example/avatars/u-1.png',
+	profile: { givenName: 'Ada', familyName: 'Lovelace', locale: 'en' },
 };
 
 describe('the token', () => {
@@ -414,6 +416,12 @@ describe('the calls', () => {
 		const byId = await machine.user({ id: 'u-1' });
 		expect(byId).toMatchObject({ id: 'u-1', email: 'ada@example.com' });
 		expect(byId?.createdAt).toBeInstanceOf(Date);
+		expect(byId).toMatchObject({
+			givenName: 'Ada',
+			familyName: 'Lovelace',
+			locale: 'en',
+			picture: 'https://clavix.example/avatars/u-1.png',
+		});
 		expect(await machine.user({ email: 'ada@example.com' })).not.toBeNull();
 		expect(await machine.user({ email: 'ghost@example.com' })).toBeNull();
 		const sent = state.seen.filter((r) => r.url.endsWith('/machine/graphql'));

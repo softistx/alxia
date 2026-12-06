@@ -2,7 +2,10 @@
 export type ClavixUserEventType =
 	| 'user.deleted'
 	| 'user.disabled'
-	| 'user.enabled';
+	| 'user.enabled'
+	| 'user.profileUpdated'
+	| 'user.avatarChanged'
+	| 'user.avatarRemoved';
 
 /** A verified, parsed user event: ids only, never an e-mail address. */
 export interface ClavixUserEvent {
@@ -13,6 +16,12 @@ export interface ClavixUserEvent {
 	readonly tenantId: string | undefined;
 	/** Clavix's kind of user (`data.userType`), when the event carries one. */
 	readonly userType: string | undefined;
+	/**
+	 * The names of the profile fields that changed: set on `user.profileUpdated`
+	 * only (an empty list when the body has none), `undefined` on every other
+	 * event.
+	 */
+	readonly fields?: readonly string[] | undefined;
 }
 
 /** What a handler is given. */
@@ -126,6 +135,9 @@ export interface ClavixWebhooksOptions<User> {
 		readonly 'user.deleted'?: ClavixWebhookHandler<User>;
 		readonly 'user.disabled'?: ClavixWebhookHandler<User>;
 		readonly 'user.enabled'?: ClavixWebhookHandler<User>;
+		readonly 'user.profileUpdated'?: ClavixWebhookHandler<User>;
+		readonly 'user.avatarChanged'?: ClavixWebhookHandler<User>;
+		readonly 'user.avatarRemoved'?: ClavixWebhookHandler<User>;
 	};
 	/**
 	 * With a store, a `user.disabled` or `user.enabled` whose body `timestamp`

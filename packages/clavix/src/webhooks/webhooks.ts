@@ -1,7 +1,7 @@
 import { verifyStandardWebhook } from '@softistx/janus-webhooks';
 import { readBounded } from './body';
 import { deliver } from './deliver';
-import { parseEvent } from './events';
+import { isStatusEvent, parseEvent } from './events';
 import { secretsReader } from './secrets';
 import type {
 	ClavixWebhookStatus,
@@ -109,7 +109,7 @@ export function clavixWebhooks<User>(
 			const { event, at } = parsed;
 			if (
 				options.order !== undefined &&
-				event.type !== 'user.deleted' &&
+				isStatusEvent(event.type) &&
 				at === undefined
 			) {
 				log(`clavix webhook ${event.type}: no valid timestamp, refused`);
