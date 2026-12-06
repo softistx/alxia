@@ -2,6 +2,12 @@
 
 > Released as `@alxia/clavix` up to 0.1.7; `@softistx/alxia-clavix` from 0.2.0.
 
+## 0.9.0
+
+### Minor Changes
+
+- [#1078](https://github.com/softistx/alxia/pull/1078) [`a3f8e8a`](https://github.com/softistx/alxia/commit/a3f8e8aa8f0e725a72a206a53c5fabfb4dad25f4) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The machine client's `user()` (and `createUser`, `disableUser`, `enableUser`) now returns the profile: `givenName`, `familyName`, `locale` and `picture` (an absolute URL or `null`) on `ClavixTenantUser`. The webhook receiver types `user.profileUpdated` (its changed field names in `event.fields`), `user.avatarChanged` and `user.avatarRemoved`, so an app can refresh its copy of the profile when it changes. These events are not status events: `order` ignores them. The docs gain a recipe for keeping the app's copy current and serving the picture through the app's own `/media` route.
+
 ## 0.8.0
 
 ### Minor Changes
