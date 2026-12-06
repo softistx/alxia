@@ -71,8 +71,9 @@ A bad inline `secret` throws when `clavixWebhooks` is called, not on the first d
 
 Three more events tell the app that what it stores about a user changed: `user.profileUpdated` (its
 `event.fields` lists the changed profile field names, such as `givenName` or `locale`), `user.avatarChanged` and
-`user.avatarRemoved`. Like the others they carry the user's identifiers only, so the handler re-reads the user with
-the [machine client](machine-users.md#keeping-the-apps-copy-of-the-profile-current) and stores the result.
+`user.avatarRemoved`. Like the others they carry the user's identifiers only. An app that
+[reads the profile live](machine-users.md#reading-the-profile-live-keeping-no-copy) keeps no copy, so these events
+are optional: the handler only clears that user's cache entry.
 They are not status events: `order` neither requires a `timestamp` for them nor records one, so they never make a
 `user.disabled` look stale.
 
@@ -81,16 +82,16 @@ import { clavixWebhooks, memoryDedupeStore } from '@softistx/alxia-clavix/webhoo
 
 // Your own lookups and effects, declared here so the example stands alone.
 declare function findUserByClavixSub(sub: string): Promise<{ id: string } | undefined>;
-declare function refreshProfile(sub: string): Promise<void>;
+declare function forgetProfile(sub: string): void;
 
 export const webhooks = clavixWebhooks({
 	secret: 'whsec_replace_me',
 	dedupe: memoryDedupeStore(),
 	resolve: async (sub) => (await findUserByClavixSub(sub)) ?? null,
 	on: {
-		'user.profileUpdated': async ({ event }) => refreshProfile(event.sub),
-		'user.avatarChanged': async ({ event }) => refreshProfile(event.sub),
-		'user.avatarRemoved': async ({ event }) => refreshProfile(event.sub),
+		'user.profileUpdated': async ({ event }) => forgetProfile(event.sub),
+		'user.avatarChanged': async ({ event }) => forgetProfile(event.sub),
+		'user.avatarRemoved': async ({ event }) => forgetProfile(event.sub),
 	},
 });
 ```

@@ -103,48 +103,55 @@ if (user && !user.active) await machine.enableUser(user.id);
 A field the API answers with anything else than a string or `null` is an `invalid_response`
 `ClavixMachineError`, like every other field.
 
-### Keeping the app's copy of the profile current
+### Reading the profile live, keeping no copy
 
-An app keeps its own row per user. Re-read the user from Clavix when it changes, and at sign-in, rather than
-trusting a copy that ages:
-
-1. On `user.profileUpdated`, `user.avatarChanged` and `user.avatarRemoved` (see
-   [Receiving Clavix webhooks](receiving-webhooks.md#keeping-the-profile-current)), call `machine.user({ id: event.sub })`.
-2. At sign-in, do the same with the `sub` of the new session.
-3. Store `name`, `givenName`, `familyName`, `locale` and `picture` on the app's row.
+An app keeps only its own domain data, keyed by `sub`. It stores no copy of the name, given and family name,
+photo or locale: a copy ages, and Clavix is the source. The API reads the profile live with
+`machine.user({ id: sub })`, keeps the result in a short cache keyed by `sub` (5 minutes at most), and returns
+it to its UI in its own GraphQL type.
 
 ```ts
-import type { ClavixMachine } from '@softistx/alxia-clavix/machine';
+import type { ClavixMachine, ClavixTenantUser } from '@softistx/alxia-clavix/machine';
 
-// Your own store, declared here so the example stands alone.
-declare function saveProfile(
-	sub: string,
-	profile: {
-		name: string | null;
-		givenName: string | null;
-		familyName: string | null;
-		locale: string | null;
-		pictureUrl: string | null;
-	},
-): Promise<void>;
+const TTL_MS = 5 * 60_000;
+const cache = new Map<string, { at: number; user: ClavixTenantUser | null }>();
 
-export async function refreshProfile(machine: ClavixMachine, sub: string) {
-	const user = await machine.user({ id: sub });
-	if (user === null) return; // deleted: the `user.deleted` event handles it
-	await saveProfile(sub, {
-		name: user.name,
-		givenName: user.givenName,
-		familyName: user.familyName,
-		locale: user.locale,
-		pictureUrl: user.picture,
-	});
+export async function profileOf(machine: ClavixMachine, sub: string) {
+	const hit = cache.get(sub);
+	if (hit && Date.now() - hit.at < TTL_MS) return hit.user;
+	const user = await machine.user({ id: sub }); // null when the tenant has no such user
+	cache.set(sub, { at: Date.now(), user });
+	return user;
+}
+
+export function forgetProfile(sub: string) {
+	cache.delete(sub);
 }
 ```
 
-Show the picture through the app's own `/media` route: the route reads the stored URL server side and
-streams the bytes (or redirects the app's own storage), so the browser only ever talks to the app's origin.
-Never put `picture` in an `<img src>`: it would hotlink a media origin from the browser and break under a
-strict Content-Security-Policy.
+With several API instances, or a restart that should not empty the cache, keep the same entries in
+`@softistx/redis` instead (`SET key value EX 300`, `DEL key`). The shape is the same: a key per `sub`, a
+5-minute expiry.
+
+Map the result onto the app's own GraphQL type (for example `Profile { name givenName familyName locale hasPicture }`),
+never the Clavix type itself, so the schema does not depend on this package. A `null` user (deleted in Clavix)
+reads as an account that is gone.
+
+**The photo goes through the app's `/media` route.** The API fetches `picture` server side and streams the
+bytes; the browser only talks to the app's origin. Never put `picture` in an `<img src>`: it would hotlink the
+Clavix origin from the browser and break under a strict Content-Security-Policy. When there is no picture or
+the fetch fails, show the user's initials.
+
+**Webhooks are optional.** `user.profileUpdated`, `user.avatarChanged` and `user.avatarRemoved` (see
+[Receiving Clavix webhooks](receiving-webhooks.md#keeping-the-profile-current)) only clear that cache entry
+(`forgetProfile(event.sub)`), so the next read is fresh at once. Without them the profile is at most 5 minutes
+old.
+
+**Manage my profile.** Show a link to the tenant's account page, `https://<tenant>.clavixid.com/account`, where
+the user edits their name, locale and picture. The app has no edit form of its own for them.
+
+Clavix keeps one profile per person across its tenants, for accounts with the same verified email: a change
+made in one tenant is read from the others.
 
 ### `ensureUserByEmail` is an import
 
