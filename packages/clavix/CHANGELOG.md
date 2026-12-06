@@ -2,6 +2,12 @@
 
 > Released as `@alxia/clavix` up to 0.1.7; `@softistx/alxia-clavix` from 0.2.0.
 
+## 0.9.2
+
+### Patch Changes
+
+- [#1083](https://github.com/softistx/alxia/pull/1083) [`ec7590b`](https://github.com/softistx/alxia/commit/ec7590bf8f317a35a0d2624af7d135d92d83127f) Thanks [@SteveGT96](https://github.com/SteveGT96)! - docs: read the Clavix profile live
+
 ## 0.9.1
 
 ### Patch Changes
