@@ -2,6 +2,12 @@
 
 > Released as `@alxia/clavix` up to 0.1.7; `@softistx/alxia-clavix` from 0.2.0.
 
+## 0.9.1
+
+### Patch Changes
+
+- [#1081](https://github.com/softistx/alxia/pull/1081) [`0de9702`](https://github.com/softistx/alxia/commit/0de970267471fc32db3f6e57bc79e5f8e125171f) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `clavixEnv()` and `clavixEnvShape()` no longer refuse an empty or whitespace-only `CLAVIX_WEBHOOK_SECRET_FILE`: it counts as unset (`webhookSecretFile` is `undefined`, webhooks off) and logs one warning naming the variable and the path, never the content. An API that mounts an empty placeholder before its webhook is provisioned no longer crash-loops at start-up. A missing file, a directory or a loose mode are still refused, and the client and machine secret files stay strict.
+
 ## 0.9.0
 
 ### Minor Changes
