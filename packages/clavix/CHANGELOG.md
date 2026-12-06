@@ -2,6 +2,12 @@
 
 > Released as `@alxia/clavix` up to 0.1.7; `@softistx/alxia-clavix` from 0.2.0.
 
+## 0.9.3
+
+### Patch Changes
+
+- [#1085](https://github.com/softistx/alxia/pull/1085) [`6dd9b87`](https://github.com/softistx/alxia/commit/6dd9b87fb6ff7fcc07e731110277a38feb67e9a9) Thanks [@SteveGT96](https://github.com/SteveGT96)! - docs: name and photo are read-only in the app
+
 ## 0.9.2
 
 ### Patch Changes
