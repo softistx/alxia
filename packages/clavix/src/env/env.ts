@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { secretFileProblem } from './secret-file';
+import { isEmptySecretFile, secretFileProblem } from './secret-file';
 
 /** Where the variables are read from: `process.env` by default. */
 export type ClavixEnvSource = Readonly<Record<string, string | undefined>>;
@@ -91,6 +91,27 @@ const secretFile = (name: string) =>
 		}),
 	);
 
+/**
+ * The webhook secret file: an empty or blank one is a placeholder mounted
+ * before the webhook is provisioned, so it counts as unset (webhooks off) and
+ * logs one warning naming the variable and the path, never the content.
+ * Everything else is as strict as `secretFile`.
+ */
+const webhookSecretFile = (name: string) =>
+	z
+		.string()
+		.transform((path) => {
+			if (path !== '' && isEmptySecretFile(path)) {
+				console.warn(
+					`${name}: the file at ${path} is empty; webhooks are off until it holds the secret`,
+				);
+				return '';
+			}
+			return path;
+		})
+		.pipe(secretFile(name).unwrap())
+		.optional();
+
 const LOCAL = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 /** `https`; outside production also `http` on localhost, as `clavix()` accepts. */
@@ -131,7 +152,9 @@ const origin = (production: boolean) =>
  * The zod shape of the `CLAVIX_*` variables, to compose in an app's own
  * `z.object`. Each variable is optional and an empty one counts as unset;
  * a `*_FILE` variable is refused, by name, when it points at a directory,
- * at a missing or unreadable file, or at an empty one. The rules that look
+ * at a missing or unreadable file, or at an empty one (except
+ * `CLAVIX_WEBHOOK_SECRET_FILE`: an empty file there counts as unset, with a
+ * warning). The rules that look
  * at several variables (a partial set) are `clavixEnv()`'s.
  *
  * ```ts
@@ -148,7 +171,7 @@ export function clavixEnvShape(
 		CLAVIX_SCOPE: optional(z.string().min(1)),
 		CLAVIX_CLIENT_ID: optional(z.string().min(1)),
 		CLAVIX_CLIENT_SECRET_FILE: secretFile('CLAVIX_CLIENT_SECRET_FILE'),
-		CLAVIX_WEBHOOK_SECRET_FILE: secretFile('CLAVIX_WEBHOOK_SECRET_FILE'),
+		CLAVIX_WEBHOOK_SECRET_FILE: webhookSecretFile('CLAVIX_WEBHOOK_SECRET_FILE'),
 		CLAVIX_MACHINE_CLIENT_ID: optional(z.string().min(1)),
 		CLAVIX_MACHINE_SECRET_FILE: secretFile('CLAVIX_MACHINE_SECRET_FILE'),
 	};

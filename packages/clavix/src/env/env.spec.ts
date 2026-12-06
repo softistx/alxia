@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import {
 	chmodSync,
 	mkdirSync,
@@ -114,15 +114,47 @@ describe('clavixEnv()', () => {
 		]);
 	});
 
-	test('an empty or blank secret file is refused by name', () => {
+	test('an empty or blank client or machine secret file is refused by name', () => {
 		for (const path of [empty, blank]) {
-			expect(issues({ CLAVIX_WEBHOOK_SECRET_FILE: path })).toEqual([
+			expect(
+				issues({
+					CLAVIX_ISSUER: resource.CLAVIX_ISSUER,
+					CLAVIX_CLIENT_ID: 'web',
+					CLAVIX_CLIENT_SECRET_FILE: path,
+				}),
+			).toEqual([
 				{
-					name: 'CLAVIX_WEBHOOK_SECRET_FILE',
-					message: 'CLAVIX_WEBHOOK_SECRET_FILE points at an empty file',
+					name: 'CLAVIX_CLIENT_SECRET_FILE',
+					message: 'CLAVIX_CLIENT_SECRET_FILE points at an empty file',
 				},
 			]);
 		}
+	});
+
+	test('an empty or blank webhook secret file means webhooks off, with one warning', () => {
+		const warn = spyOn(console, 'warn').mockImplementation(() => {});
+		try {
+			for (const path of [empty, blank]) {
+				warn.mockClear();
+				const env = clavixEnv({
+					source: { CLAVIX_WEBHOOK_SECRET_FILE: path },
+				});
+				expect(env.webhookSecretFile).toBeUndefined();
+				expect(warn).toHaveBeenCalledTimes(1);
+				const message = String(warn.mock.calls[0]?.[0]);
+				expect(message).toContain('CLAVIX_WEBHOOK_SECRET_FILE');
+				expect(message).toContain(path);
+			}
+		} finally {
+			warn.mockRestore();
+		}
+	});
+
+	test('a missing webhook secret file is still refused', () => {
+		const [found] = issues({
+			CLAVIX_WEBHOOK_SECRET_FILE: join(dir, 'nope'),
+		});
+		expect(found?.name).toBe('CLAVIX_WEBHOOK_SECRET_FILE');
 	});
 
 	test('a secret file readable by group or others is refused by name', () => {

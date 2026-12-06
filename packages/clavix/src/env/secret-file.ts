@@ -66,3 +66,16 @@ export function secretFileProblem(
 	}
 	return `${name} points at an empty file`;
 }
+
+/**
+ * Whether `path` is an existing regular file, owner-only, that holds nothing
+ * but whitespace: the placeholder an API mounts before the secret exists.
+ */
+export function isEmptySecretFile(path: string): boolean {
+	if (secretFileState('', path).kind !== 'absent') return false;
+	try {
+		return statSync(path).isFile();
+	} catch {
+		return false;
+	}
+}

@@ -29,6 +29,10 @@ export const clavixSettings = clavixEnv({ resource: true });
 - A `*_FILE` variable holds the **path** of a file, never the secret. It is refused, by name, when it
   points at a directory, a missing or unreadable file, an empty one, or one readable by group or others (use `chmod 600`, see below). The content is read only to check
   it is not blank; `clavixEnv()` returns the paths.
+- **`CLAVIX_WEBHOOK_SECRET_FILE` alone tolerates an empty (or whitespace-only) file**: a placeholder mounted before
+  the webhook is provisioned counts as unset, so `webhookSecretFile` is `undefined` (webhooks off) and one warning
+  names the variable and the path, never the content. A missing file, a directory or a loose mode are still refused,
+  and so are an empty client or machine secret file.
 - **Mounting the secret**: the mode must be owner-only. The error is
   `CLAVIX_CLIENT_SECRET_FILE is readable by group or others (mode 644); restrict it to its owner, such as chmod 600`.
   On Kubernetes set `defaultMode: 0400` on the secret volume; on Docker Compose or Swarm set `mode: 0400`
