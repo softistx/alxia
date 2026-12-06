@@ -24,6 +24,10 @@ export function useFetcherAnswer<Data>(
 	handler.current = onAnswer;
 	const [latest, setLatest] = useState<Data | undefined>(undefined);
 	const answer = fetcher.state === 'idle' ? fetcher.data : undefined;
+	// No dependency array, on purpose: React 19 commits the deps of a render it
+	// bails out of (a no-op setState in the caller) without running the effect,
+	// so an effect keyed on `answer` would never see that answer. Running every
+	// render and comparing against `seen` cannot miss it.
 	useEffect(() => {
 		if (answer === undefined || answer === null || answer === seen.current) {
 			return;
@@ -31,6 +35,6 @@ export function useFetcherAnswer<Data>(
 		seen.current = answer;
 		setLatest(answer);
 		handler.current?.(answer);
-	}, [answer]);
+	});
 	return latest;
 }
