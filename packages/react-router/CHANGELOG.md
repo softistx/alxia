@@ -2,6 +2,12 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.94.3
+
+### Patch Changes
+
+- [#1075](https://github.com/softistx/alxia/pull/1075) [`0817888`](https://github.com/softistx/alxia/commit/08178885aa2b370a880cff9e11c74c755209336d) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `useFetcherAnswer` and `useFetcherPromise` no longer leave a promise pending when the caller re-renders in a way React bails out of (a `setState` to the value it already holds in the same tick as the submit). The answer effect runs every render and compares against the last answer handled, instead of being keyed on the data.
+
 ## 0.94.2
 
 ### Patch Changes
