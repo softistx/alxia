@@ -1927,9 +1927,9 @@ From `@softistx/alxia-react-router/pwa`:
 | `registerServiceWorker(container, onWaiting, options?)` | registers the worker (`url`, `scope` options) and calls `onWaiting(worker, apply)` for each new version waiting behind a controller; checks for an update when the tab shows again. `apply` activates the worker and reloads once |
 | `watchForUpdates(registration, container, onWaiting)`, `createUpdater(container, reload?)`, `afterLoad(run)` | its parts: offering waiting workers, the one update path of a page, and running once the page has loaded |
 | `ApplyUpdate`, `RegisterOptions`, `ServiceWorkerContainerLike` | their types |
-| `createUpdateNotice(storage, key?)` | the update notice's store (`offer`, `current`, `subscribe`, as `useSyncExternalStore` takes it): hidden for the session by "Later", kept in `storage()`, which may be missing or throw |
+| `createUpdateNotice(storage, key?)` | the update notice's store (`offer`, `current`, `subscribe`, as `useSyncExternalStore` takes it): "Later" dismisses the version on offer only; a newer version, or a resume 30 minutes later, shows it again. `storage` and `key` are deprecated and ignored; the third argument takes `{ now, target, resumeAfterMs }` |
 | `UpdateNotice`, `UpdateNoticeStore`, `NoticeStorage` | its types. `NoticeStorage` is any object with `getItem(key)` and `setItem(key, value)` |
-| `sessionStore`, `UPDATE_LATER_KEY` | `sessionStorage` or nothing, and the default key, `alxia.update-later` |
+| `sessionStore`, `UPDATE_LATER_KEY` | deprecated: `sessionStorage` or nothing, and the former key, `alxia.update-later` (no longer written) |
 | `MANIFEST_PATH`, `MANIFEST_HEADERS` | `/manifest.webmanifest`, and the headers to serve it with: cacheable for an hour, varying on `Accept-Language`, a policy that loads nothing |
 | `webAppManifest(options)` | the web app manifest's JSON from the app's `name`, `description`, `lang`, `themeColor`, `backgroundColor` and the optional rest; `id`, `start_url` and `scope` are `/` in every language |
 | `WebAppManifest`, `WebAppManifestOptions`, `ManifestIcon` | its types |

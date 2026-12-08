@@ -44,9 +44,12 @@ export { themeColorHex, themeColors } from './model/theme-color';
 export {
 	createUpdateNotice,
 	type NoticeStorage,
+	type ResumeTarget,
 	sessionStore,
 	UPDATE_LATER_KEY,
+	UPDATE_RESUME_DELAY_MS,
 	type UpdateNotice,
+	type UpdateNoticeOptions,
 	type UpdateNoticeStore,
 } from './model/update-notice';
 export {
