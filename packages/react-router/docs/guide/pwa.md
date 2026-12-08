@@ -622,18 +622,19 @@ worker, and `createUpdater(container, reload?)` returns the `apply` that posts
 Call it from a browser-only effect, and only in production: a worker under a
 dev server caches the code you are editing.
 
-`createUpdateNotice(storage, key?)` is the state a banner reads. `offer(apply)`
-says a version waits; `current()` returns `{ reload, later }`, the same object
-until it changes, or `undefined`; `subscribe(listener)` returns the function
-that stops listening. These are the three arguments of React's
-`useSyncExternalStore`, so a hook is `useSyncExternalStore(notice.subscribe,
-notice.current, () => undefined)`. `later()` hides the notice for the tab's
-session: it is written under `key` (`UPDATE_LATER_KEY`, `alxia.update-later`,
-by default) in `storage()`. `sessionStore` is `sessionStorage` or nothing, and
-a storage that is missing or throws (private mode) only hides the notice on
-that page. `storage()` may return any object with `getItem(key)` and
-`setItem(key, value)`, such as a fake in a spec or another storage
-(`NoticeStorage`). The notice and the registration touch no global at load, and
+`createUpdateNotice(storage?, key?, options?)` is the state a banner reads.
+`offer(apply)` says a version waits; `current()` returns `{ reload, later }`,
+the same object until it changes, or `undefined`; `subscribe(listener)`
+returns the function that stops listening. These are the three arguments of
+React's `useSyncExternalStore`, so a hook is
+`useSyncExternalStore(notice.subscribe, notice.current, () => undefined)`.
+`later()` dismisses the version on offer only, in memory: a new `offer` with
+another `apply` shows the notice again, and so does the page becoming visible
+again (`visibilitychange`) at least 30 minutes after "Later" while a version
+still waits. `options` takes `{ now, target, resumeAfterMs }` to drive the
+clock and the page in a spec. `storage` and `key` are deprecated and ignored,
+and `sessionStore`, `UPDATE_LATER_KEY` and `NoticeStorage` stay exported as
+deprecated. The notice and the registration touch no global at load, and
 neither imports React.
 
 ## Serving the worker's script

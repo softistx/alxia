@@ -1,21 +1,40 @@
 /**
- * The session's "Later": the notice stays hidden until the next visit.
- * `sessionStorage` is per origin, so one key serves every app; a second
- * argument of `createUpdateNotice` names another.
+ * @deprecated "Later" no longer writes to storage: it dismisses the version
+ * on offer, in memory. Kept so existing imports keep compiling.
  */
 export const UPDATE_LATER_KEY = 'alxia.update-later';
 
-/** The part of `Storage` the notice reads and writes. */
+/** @deprecated The notice no longer reads or writes a storage. */
 export type NoticeStorage = {
 	getItem(key: string): string | null;
 	setItem(key: string, value: string): void;
+};
+
+/** How long after "Later" a resume offers the waiting version again. */
+export const UPDATE_RESUME_DELAY_MS = 30 * 60 * 1000;
+
+/** The part of `document` the notice listens to for a resume. */
+export type ResumeTarget = {
+	readonly visibilityState: string;
+	addEventListener(type: 'visibilitychange', listener: () => void): void;
+	removeEventListener(type: 'visibilitychange', listener: () => void): void;
+};
+
+/** Options of `createUpdateNotice`. */
+export type UpdateNoticeOptions = {
+	/** The clock, in milliseconds. `Date.now` by default. */
+	now?: () => number;
+	/** The page whose `visibilitychange` is a resume. `document` by default, nothing on the server. */
+	target?: () => ResumeTarget | undefined;
+	/** Delay after "Later" before a resume offers the version again. 30 minutes by default. */
+	resumeAfterMs?: number;
 };
 
 /** What the notice offers while a new version waits. */
 export type UpdateNotice = {
 	/** Moves the page onto the new version: the worker's `apply`. */
 	reload: () => void;
-	/** Hides the notice until the next visit (the tab's session). */
+	/** Hides the version on offer: a newer one, or a resume after a while, shows it again. */
 	later: () => void;
 };
 
@@ -31,39 +50,50 @@ export interface UpdateNoticeStore {
 
 /**
  * The update notice's state: offered by the worker's registration, read by
- * the banners, hidden for the session by "Later". `storage` is the session's
- * (`sessionStorage`), which may be missing or throw (private mode, blocked
- * storage): the notice then hides for this page only. It is a function so
- * that nothing reads the global at load.
+ * the banners. "Later" dismisses the version on offer only, in memory: a new
+ * `offer` with another `apply`, or the page becoming visible again at least
+ * `resumeAfterMs` after "Later", shows the notice again. The first two
+ * arguments are kept for compatibility and ignored.
  */
 export function createUpdateNotice(
-	storage: () => NoticeStorage | undefined,
-	key: string = UPDATE_LATER_KEY,
+	_storage?: () => NoticeStorage | undefined,
+	_key?: string,
+	options: UpdateNoticeOptions = {},
 ): UpdateNoticeStore {
+	const now = options.now ?? Date.now;
+	const resumeAfterMs = options.resumeAfterMs ?? UPDATE_RESUME_DELAY_MS;
+	const target =
+		options.target ??
+		(() => (typeof document === 'undefined' ? undefined : document));
 	let reload: (() => void) | undefined;
-	let laterThisPage = false;
+	let dismissed: (() => void) | undefined;
+	let dismissedAt = 0;
 	let notice: UpdateNotice | undefined;
+	let watching: ResumeTarget | undefined;
 	const listeners = new Set<() => void>();
 
+	const onVisibility = () => {
+		if (watching?.visibilityState !== 'visible') return;
+		if (now() - dismissedAt < resumeAfterMs) return;
+		dismissed = undefined;
+		refresh();
+	};
 	const later = () => {
-		laterThisPage = true;
-		try {
-			storage()?.setItem(key, '1');
-		} catch {
-			// No storage: hidden for this page only.
+		dismissed = reload;
+		dismissedAt = now();
+		const page = target();
+		if (page && !watching) {
+			watching = page;
+			page.addEventListener('visibilitychange', onVisibility);
 		}
 		refresh();
 	};
-	const laterAsked = () => {
-		if (laterThisPage) return true;
-		try {
-			return storage()?.getItem(key) === '1';
-		} catch {
-			return false;
-		}
-	};
 	function refresh() {
-		notice = reload && !laterAsked() ? { reload, later } : undefined;
+		notice = reload && reload !== dismissed ? { reload, later } : undefined;
+		if (!dismissed && watching) {
+			watching.removeEventListener('visibilitychange', onVisibility);
+			watching = undefined;
+		}
 		for (const listener of listeners) listener();
 	}
 
@@ -82,6 +112,6 @@ export function createUpdateNotice(
 	};
 }
 
-/** `sessionStorage`, or nothing where there is none (the server). */
+/** @deprecated The notice no longer uses a storage; returns `sessionStorage` or nothing. */
 export const sessionStore = (): NoticeStorage | undefined =>
 	typeof sessionStorage === 'undefined' ? undefined : sessionStorage;
