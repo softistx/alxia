@@ -2,6 +2,12 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.94.4
+
+### Patch Changes
+
+- [#1088](https://github.com/softistx/alxia/pull/1088) [`1987fd1`](https://github.com/softistx/alxia/commit/1987fd15e4e9a65bbdc7d4df631a0c56bd811914) Thanks [@SteveGT96](https://github.com/SteveGT96)! - "Later" on the update notice dismisses only the version on offer. A newer waiting version, or a resume (`visibilitychange`) 30 minutes or more after "Later", shows the notice again; the session-wide `alxia.update-later` flag is gone. `createUpdateNotice`'s `storage` and `key` arguments, `sessionStore`, `UPDATE_LATER_KEY` and `NoticeStorage` are deprecated no-ops; a third `options` argument takes `{ now, target, resumeAfterMs }`.
+
 ## 0.94.3
 
 ### Patch Changes
