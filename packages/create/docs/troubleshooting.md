@@ -836,6 +836,38 @@ from the environment and restart.
 
 **Fix:** none; it is by design.
 
+### The feedback widget does not appear in a `product` project
+
+**When:** `FEEDBACK_WIDGET_SRC` and `FEEDBACK_WIDGET_KEY` are set and no widget shows.
+
+**Why:** the widget needs both variables (the server warns at start when only one is set), loads in the signed-in shell only, and the script must be an https URL (http only on localhost outside production; the server refuses to start otherwise, naming `FEEDBACK_WIDGET_SRC`). An empty value, as `docker compose` passes for an unset `${X:-}`, counts as unset.
+
+**Fix:** set both, restart the UI, sign in, and check the console for a Content-Security-Policy violation: only the script's origin is allowed, in `script-src` and `connect-src`.
+
+### `mail is off: set BUMAIL_KEY_FILE or MAIL_URL`
+
+**When:** the API warns at start, or a send fails with the transport code `MAIL_DISABLED`.
+
+**Why:** neither `BUMAIL_KEY_FILE` nor `MAIL_URL` is set, and `NODE_ENV` is not `development` (which prints mails to the console).
+
+**Fix:** set `BUMAIL_KEY_FILE`, `BUMAIL_URL` and `MAIL_FROM`, or `MAIL_URL` and `MAIL_FROM`.
+
+### `BUMAIL_KEY_FILE must not be readable by group or others`
+
+**When:** the API refuses to start with a bumail key file.
+
+**Why:** the file holds a service key and its mode lets another user read it.
+
+**Fix:** `chmod 600` the file, owned by the user the API runs as (uid 1000 in the image). The key is never printed; a file that does not hold a `bumail_…` key is refused the same way.
+
+### The installed app shows the placeholder icon
+
+**When:** the installed app or its home screen icon is the default mark.
+
+**Why:** `public/pwa-*.png` and `maskable-icon-512x512.png` are placeholders that ship with the template.
+
+**Fix:** replace the four files with your mark, keeping their names (`@vite-pwa/assets-generator`, `minimal-2023` preset).
+
 ### `schema.graphql` differs between `apps/api` and `apps/ui`
 
 **When:** `bun run schema:check` prints a diff.
