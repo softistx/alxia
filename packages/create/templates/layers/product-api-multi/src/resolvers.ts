@@ -5,6 +5,7 @@ import {
   refuse,
   requireMember,
   requireViewer,
+  roleOf,
 } from "./organisations/organisations";
 import { type NoteRecord, pubsub } from "./store";
 
@@ -42,11 +43,15 @@ export const resolvers: Resolvers = {
   },
   Subscription: {
     noteAdded: {
-      // The guard runs before the first event; only this organisation's notes
-      // pass the filter.
+      // The guard runs before the first event, then again on each one: a
+      // stream outlives the request that opened it, so a viewer removed from
+      // the organisation meanwhile stops receiving (the stream ends). Only
+      // this organisation's notes pass the filter.
       subscribe: async function* (_, { organisationId }, { db, viewer }) {
+        const { id } = requireViewer(viewer);
         requireMember(db, viewer, organisationId);
         for await (const note of pubsub.subscribe("noteAdded")) {
+          if (roleOf(db, organisationId, id) === null) return;
           if (note.organisationId === organisationId) yield note;
         }
       },

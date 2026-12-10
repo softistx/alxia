@@ -17,8 +17,8 @@ bun run generate           # src/generated/resolvers.ts, from schema.graphql
 while the two differ.
 
 `AUTH_MOCK=1` (development only) reads the signed-in user from the
-`x-mock-user` header. The API refuses to start with it and
-`NODE_ENV=production`. See [`src/auth/mock.ts`](src/auth/mock.ts).
+`x-mock-user` header. The API refuses to start with it unless
+`NODE_ENV` is `development` or `test`. See [`src/auth/mock.ts`](src/auth/mock.ts).
 
 ## Mail
 

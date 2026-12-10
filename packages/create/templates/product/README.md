@@ -24,8 +24,8 @@ bun dev                    # api on :3000, ui on :5173
 
 With no Clavix tenant yet, set `AUTH_MOCK=1` in both `.env` files: the UI
 signs `AUTH_MOCK_USER` in and the API takes it for the account. It is a
-development seam, and both servers refuse to start with it and
-`NODE_ENV=production`.
+development seam, and both servers refuse to start with it unless
+`NODE_ENV` is `development` or `test`.
 
 ## The checks
 

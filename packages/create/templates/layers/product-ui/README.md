@@ -25,7 +25,7 @@ bun run generate           # app/generated/, from schema.graphql and the documen
 - **Styles**: [`@softistx/material`](https://www.npmjs.com/package/@softistx/material)
   and its tokens; no palette class (`bg-blue-600`), colours come from tokens.
 - **Without Clavix**: `AUTH_MOCK=1` here and in the API signs the
-  `AUTH_MOCK_USER` account in. Refused with `NODE_ENV=production`.
+  `AUTH_MOCK_USER` account in. Refused unless `NODE_ENV` is development or test.
 - **Pages**: `/` is the public landing page (a signed-in visitor is sent to
   `/home`); `/terms` and `/privacy` hold placeholder text you must replace;
   `/home` is the signed-in home. `/sign-in` is an auth page with the minimal

@@ -238,7 +238,6 @@ const SHIPPED: Readonly<
 		'app/components/account-controls.tsx',
 		'app/generated/gql.ts',
 		'app/generated/graphql.ts',
-		'app/generated/index.ts',
 		'app/graphql/documents.ts',
 		'app/i18n/index.ts',
 		'app/i18n/organisations.ts',

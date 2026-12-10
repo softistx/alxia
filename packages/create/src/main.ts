@@ -5,18 +5,9 @@
  */
 import { stat } from 'node:fs/promises';
 import { relative, resolve } from 'node:path';
-import {
-	AUTH_TEMPLATES,
-	isAuth,
-	isTemplate,
-	isTenancy,
-	NAME,
-	parseArgs,
-	TEMPLATE_LIST,
-	type Template,
-	type Tenancy,
-} from './args';
+import { NAME, parseArgs, type Template } from './args';
 import type { Io } from './io';
+import { resolveOptions } from './options';
 import { clean, refusal } from './target';
 import { alxiaRanges } from './versions';
 import { write } from './write';
@@ -75,66 +66,16 @@ export async function main(
 		);
 		return 1;
 	}
-	const template = options.template ?? askTemplate(io);
-	if (template === null) {
+	const resolved = resolveOptions(options, io);
+	if ('cancelled' in resolved) {
 		io.err(`${NAME}: cancelled, nothing written.`);
 		return 1;
 	}
-	if (typeof template === 'object') {
-		io.err(`${NAME}: ${template.error}\n\n${USAGE}`);
+	if ('error' in resolved) {
+		io.err(`${NAME}: ${resolved.error}${resolved.usage ? `\n\n${USAGE}` : ''}`);
 		return 1;
 	}
-
-	const refusedOption = productRefusal(template, options);
-	if (refusedOption) {
-		io.err(`${NAME}: ${refusedOption}\n\n${USAGE}`);
-		return 1;
-	}
-	let auth = options.auth ?? 'none';
-	if (auth === 'clavix' && !AUTH_TEMPLATES.includes(template)) {
-		io.err(
-			`${NAME}: --auth clavix is for the ${AUTH_TEMPLATES.join(' and ')} templates only, not ${template}.\n\n${USAGE}`,
-		);
-		return 1;
-	}
-	// Asked only along with the template itself: given both, nothing is asked.
-	if (options.template === undefined && options.auth === undefined) {
-		if (AUTH_TEMPLATES.includes(template)) {
-			const answer = io.ask('Sign in with Clavix? none or clavix', 'none');
-			if (answer === null) {
-				io.err(`${NAME}: cancelled, nothing written.`);
-				return 1;
-			}
-			if (answer !== undefined) {
-				if (!isAuth(answer)) {
-					io.err(`${NAME}: unknown auth ${answer}: use none or clavix.`);
-					return 1;
-				}
-				auth = answer;
-			}
-		}
-	}
-
-	let tenancy: Tenancy = options.tenancy ?? 'single';
-	// Asked only along with the template itself, as the auth is.
-	if (
-		template === 'product' &&
-		options.template === undefined &&
-		options.tenancy === undefined
-	) {
-		const answer = io.ask('Tenancy? single or multi', 'single');
-		if (answer === null) {
-			io.err(`${NAME}: cancelled, nothing written.`);
-			return 1;
-		}
-		if (answer !== undefined) {
-			if (!isTenancy(answer)) {
-				io.err(`${NAME}: unknown tenancy ${answer}: use single or multi.`);
-				return 1;
-			}
-			tenancy = answer;
-		}
-	}
+	const { template, auth, tenancy } = resolved;
 
 	const target = resolve(cwd, dir);
 	const refused = await refusal(target, dir);
@@ -171,22 +112,6 @@ export async function main(
 	return installed ? 0 : 1;
 }
 
-/** Why the options do not fit `template`, or undefined when they do. */
-function productRefusal(
-	template: Template,
-	options: { auth?: string; tenancy?: string },
-): string | undefined {
-	if (template !== 'product') {
-		return options.tenancy === undefined
-			? undefined
-			: `--tenancy is for the product template only, not ${template}.`;
-	}
-	if (options.auth !== undefined) {
-		return '--auth is not offered for the product template: Clavix is built in.';
-	}
-	return undefined;
-}
-
 /** The last thing printed: what was written, and the commands to run next. */
 function done(where: string, template: Template, installed: boolean): string {
 	const steps = [
@@ -197,16 +122,4 @@ function done(where: string, template: Template, installed: boolean): string {
 	return `\nDone: ${where === '.' ? 'this directory' : where} holds the ${template} template. Next:\n\n${steps
 		.map((step) => `  ${step}`)
 		.join('\n')}\n`;
-}
-
-/** The template answered; null when cancelled. */
-function askTemplate(io: Io): Template | { error: string } | null {
-	const answer = io.ask(`Which template? ${TEMPLATE_LIST}`, 'minimal');
-	if (answer === null) return null;
-	if (answer === undefined) {
-		return { error: 'no --template given, and no terminal to ask in.' };
-	}
-	return isTemplate(answer)
-		? answer
-		: { error: `unknown template ${answer}: use ${TEMPLATE_LIST}.` };
 }

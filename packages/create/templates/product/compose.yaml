@@ -24,12 +24,16 @@ services:
       CLAVIX_API_ORIGIN: ${API_PUBLIC_URL:?set it in .env}
       CLAVIX_SCOPE: ${CLAVIX_SCOPE:?set it in .env}
       # Mail, all optional (an empty value counts as unset): bumail's Mail API
-      # when BUMAIL_KEY_FILE is set (mount the key file into the container and
-      # point to it), else SMTP when MAIL_URL is set, else mail is off.
-      BUMAIL_KEY_FILE: ${BUMAIL_KEY_FILE:-}
+      # when its key is given as a file secret (uncomment the three
+      # `bumail_key` lines here and below, and put the key in
+      # secrets/bumail_key, chmod 600), else SMTP when MAIL_URL is set, else
+      # mail is off.
+      # BUMAIL_KEY_FILE: /run/secrets/bumail_key
       BUMAIL_URL: ${BUMAIL_URL:-}
       MAIL_URL: ${MAIL_URL:-}
       MAIL_FROM: ${MAIL_FROM:-}
+    # secrets:
+    #   - bumail_key
     depends_on:
       redis:
         condition: service_healthy
@@ -94,3 +98,6 @@ secrets:
     file: ./secrets/clavix_session
   clavix_client:
     file: ./secrets/clavix_client
+  # Optional: bumail's Mail API key (see the api service).
+  # bumail_key:
+  #   file: ./secrets/bumail_key

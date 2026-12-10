@@ -20,7 +20,7 @@ export function scoped(db: Db, organisationId: string) {
       get,
       add(text: string, authorId: string): NoteRecord {
         const note = {
-          id: String(db.notes.length + 1),
+          id: crypto.randomUUID(),
           organisationId,
           text,
           authorId,

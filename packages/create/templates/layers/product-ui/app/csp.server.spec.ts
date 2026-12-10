@@ -9,9 +9,13 @@ const widget = feedbackOf({
   FEEDBACK_WIDGET_KEY: "k",
 });
 
-async function policyOf(production: boolean, on: boolean) {
+async function policyOf(
+  production: boolean,
+  on: boolean,
+  issuer: string | null = null,
+) {
   const app = alxia()
-    .use(pageHeadersOf(production, on ? widget : null))
+    .use(pageHeadersOf(production, on ? widget : null, issuer))
     .get("/page", ({ reply }) => reply(200, "ok"));
   const response = await app.request("/page");
   const policy = response.headers.get("content-security-policy") ?? "";
@@ -60,6 +64,20 @@ describe("the page policy", () => {
   });
 
   test("no directive change when the widget is off", () => {
+    expect(directivesOf(null)).toEqual({});
+  });
+
+  test("form-action allows the Clavix issuer's origin, for the sign-out redirect", async () => {
+    const policy = await policyOf(true, false, "https://acme.clavix.example/");
+    expect(policy.get("form-action")).toEqual([
+      "'self'",
+      "https://acme.clavix.example",
+    ]);
+  });
+
+  test("form-action stays 'self' with no issuer (mock mode)", async () => {
+    const policy = await policyOf(true, true);
+    expect(policy.get("form-action")).toEqual(["'self'"]);
     expect(directivesOf(null)).toEqual({});
   });
 });

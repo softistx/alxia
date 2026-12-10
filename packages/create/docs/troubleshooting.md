@@ -11,8 +11,8 @@ print, or — for a trap that prints nothing — the symptom.
 
 **The command line**
 
-- [`create-alxia: unknown template vue: use minimal, api, graphql or react-router.`](#create-alxia-unknown-template-vue-use-minimal-api-graphql-react-router-or-product)
-- [`create-alxia: --template needs a template: minimal, api, graphql or react-router.`](#create-alxia---template-needs-a-template-minimal-api-graphql-react-router-or-product)
+- [`create-alxia: unknown template vue: use minimal, api, graphql, react-router or product.`](#create-alxia-unknown-template-vue-use-minimal-api-graphql-react-router-or-product)
+- [`create-alxia: --template needs a template: minimal, api, graphql, react-router or product.`](#create-alxia---template-needs-a-template-minimal-api-graphql-react-router-or-product)
 - [`create-alxia: unknown option --yes.`](#create-alxia-unknown-option---yes)
 - [`create-alxia: one directory only, given a and b.`](#create-alxia-one-directory-only-given-a-and-b)
 - [`create-alxia: no directory given, and no terminal to ask in.`](#create-alxia-no-directory-given-and-no-terminal-to-ask-in)
@@ -104,7 +104,7 @@ then run `bunx @softistx/alxia-create`.
 **When:** `--template` names a template the command does not have, or the
 prompt was answered with one.
 
-**Fix:** `--template minimal`, `--template api`, `--template graphql` or
+**Fix:** `--template minimal`, `--template api`, `--template graphql`,
 `--template react-router` or `--template product`. `bunx @softistx/alxia-create --help` lists them.
 
 ### `create-alxia: --template needs a template: minimal, api, graphql, react-router or product.`
@@ -150,9 +150,9 @@ created the organisation or been added to its `memberships`.
 
 ### `create-alxia: unknown option --yes.`
 
-**When:** an option the command does not take. It takes `--template`,
-`--no-install` and `--help`; it never asks a question the command line
-answered, so it needs no `--yes`.
+**When:** an option the command does not take. It takes `--template` (`-t`),
+`--auth`, `--tenancy`, `--no-install` and `--help` (`-h`); it never asks a
+question the command line answered, so it needs no `--yes`.
 
 **Fix:** drop it. With npm, options go after `--`, or npm reads them as
 its own: `npx @softistx/alxia-create my-app -- --template api`.
@@ -784,24 +784,27 @@ secret files, and register both addresses with Clavix.
 
 ## The `product` project
 
-### `AUTH_MOCK=1 authenticates every request: it is a development seam and is refused with NODE_ENV=production.`
+### `AUTH_MOCK=1 authenticates every request: it is a development seam and is refused unless NODE_ENV is development or test.`
 
-**When:** an app of a `product` project starts with `AUTH_MOCK` set and
-`NODE_ENV=production`, in the image or in compose.
+**When:** an app of a `product` project starts with `AUTH_MOCK=1` and a
+`NODE_ENV` that is not `development` or `test`: `production`, `staging`, or
+unset.
 
 **Why:** the mock identity signs everybody in; it is a development seam, and
-both apps refuse it in production.
+both apps accept it only in development or test, so a forgotten `NODE_ENV` in a
+container fails closed.
 
 **Fix:** remove `AUTH_MOCK` from the environment of the container, and give it
-the Clavix settings from `.env.example`.
+the Clavix settings from `.env.example`. For local work, start the apps with
+`bun dev` (it sets `NODE_ENV=development`).
 
 ### `AUTH_MOCK=1: every request is trusted as the user its x-mock-user header names.`
 
 **When:** an app of a `product` project logs this warning at start.
 
 **Why:** the mock identity is on. It is only a development seam: the check
-refuses it with `NODE_ENV=production`, but `NODE_ENV` alone is not a proof of
-production, so each app also warns loudly, once, whenever the mock is on.
+refuses it outside `NODE_ENV=development` and `test`, but `NODE_ENV` alone is not a
+proof of the environment, so each app also warns loudly, once, whenever the mock is on.
 
 **Fix:** none in development. If you see it anywhere else, remove `AUTH_MOCK`
 from the environment and restart.
