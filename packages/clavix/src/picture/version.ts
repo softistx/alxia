@@ -18,7 +18,7 @@ const FNV_PRIME = 0x01000193;
  * // API resolver
  * pictureVersion: pictureVersionOf(user.picture);
  * // UI
- * <Avatar src={accountPictureUrl(member.id, member.pictureVersion)} name={member.name} />
+ * <Avatar src={accountPictureUrl(member.id, member.pictureVersion ?? undefined)} name={member.name} />
  * ```
  */
 export function pictureVersionOf(
