@@ -4,6 +4,7 @@ import { clavixResourceOf, replayStoreOf } from "./auth/clavix";
 import { authMock, mockViewer } from "./auth/mock";
 import { env } from "./env";
 import type { Loaders } from "./loaders";
+import { mailerOf } from "./mail/mailer";
 import { db } from "./store";
 
 // The viewer is the account Clavix signed in: `resource.viewer` verifies the
@@ -15,6 +16,12 @@ import { db } from "./store";
 // only a person signs in here, never a machine client. Return null to refuse
 // an account (disabled, erased).
 const replay = await replayStoreOf(env.REDIS_URL);
+
+// The mailer, chosen once from the environment (src/mail/mailer.ts): bumail's
+// Mail API, else SMTP, else the console in development, else disabled.
+// A resolver sends with `sendInBackground(ctx.mail, message)` (same module):
+// the request never waits for the transport.
+export const { mailer: mail } = await mailerOf();
 
 export function userOf(id: string, name: unknown) {
   const known = db.users.get(id);
@@ -58,13 +65,13 @@ export function createBase(trusted: string[] | undefined) {
   return alxia({
     ...(trusted && { proxy: trustProxy({ trusted, untrusted: "refuse" }) }),
   })
-    .decorate({ env, db })
+    .decorate({ env, db, mail })
     .use(viewer);
 }
 
 export const base = createBase(env.TRUSTED_PROXIES);
 
-// A resolver's context: graxia's, the base's (`env`, `db`, `viewer`) and the
+// A resolver's context: graxia's, the base's (`env`, `db`, `mail`, `viewer`) and the
 // per-request `loaders` that src/app.ts's `context` option builds. The
 // generated `Resolvers` takes it (codegen.ts: `contextType`).
 export type Context = GraphQLContext<typeof base, { loaders: Loaders }>;

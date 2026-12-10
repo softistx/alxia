@@ -6,6 +6,8 @@ import {
 import { useRef, useState } from "react";
 import { Outlet } from "react-router";
 import { BrandMark } from "../components/brand-mark";
+import { FeedbackWidget } from "../components/feedback-widget";
+import { feedbackWidget, widgetFor } from "../feedback.server";
 import { useTranslation } from "../i18n";
 import { identityOf } from "../identity.server";
 import { requireIdentity } from "../session.server";
@@ -14,11 +16,13 @@ import type { Route } from "./+types/shell";
 // The signed-in shell, a layout route around `/home` and `/settings`: a guest
 // is sent through the sign-in and back. Its children read their own data.
 export async function loader({ request }: Route.LoaderArgs) {
-  return { identity: await requireIdentity(request, identityOf) };
+  const identity = await requireIdentity(request, identityOf);
+  // The widget's configuration reaches a signed-in session only, never a guest.
+  return { identity, widget: widgetFor(feedbackWidget, identity) };
 }
 
 export default function Shell({ loaderData }: Route.ComponentProps) {
-  const { identity } = loaderData;
+  const { identity, widget } = loaderData;
   const { t } = useTranslation();
   const signOutForm = useRef<HTMLFormElement>(null);
   const [signingOut, setSigningOut] = useState(false);
@@ -60,6 +64,7 @@ export default function Shell({ loaderData }: Route.ComponentProps) {
     >
       <form ref={signOutForm} method="post" action="/sign-out" hidden />
       <Outlet />
+      {widget && <FeedbackWidget src={widget.src} projectKey={widget.key} />}
     </ActivityLayout>
   );
 }

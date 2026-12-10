@@ -25,8 +25,13 @@ Each item is a slice of the product template, not yet in this skeleton:
 2. The shell and `/settings` hold Home only: add each feature's navigation
    item and its Settings sections (Integrations holds the API address; add
    MCP there when the product has it).
-3. There is no feedback widget and no mail: wire the feedback widget and the
-   mailer when the product needs them.
+3. The feedback widget and the mailer are wired and off by default: set
+   `FEEDBACK_WIDGET_SRC` and `FEEDBACK_WIDGET_KEY` (UI) to turn the widget on,
+   and `BUMAIL_KEY_FILE` or `MAIL_URL` (API) to send mail. No resolver sends a
+   mail yet: use `sendInBackground(ctx.mail, message)` from
+   `apps/api/src/mail/mailer.ts`.
+5. The PWA icons (`apps/ui/public/pwa-*.png`, `maskable-icon-512x512.png`) are
+   placeholders: replace them with the product's mark.
 4. The product is single tenant (`--tenancy single`): the viewer is one
    account, not a member of an organisation.
 5. `AUTH_MOCK=1` exists for development only. Nothing else skips Clavix.

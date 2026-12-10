@@ -1,4 +1,13 @@
 {
   "name": "@my-product/api",
-  "description": "The product's GraphQL API: Clavix verifies its tokens"
+  "description": "The product's GraphQL API: Clavix verifies its tokens",
+  "dependencies": {
+    "@softistx/mail": "^1.8.1",
+    "@softistx/mail-bumail": "^1.2.2",
+    "@softistx/mail-smtp": "^1.2.2",
+    "nodemailer": "^10.6.6"
+  },
+  "devDependencies": {
+    "@types/nodemailer": "^8.0.2"
+  }
 }

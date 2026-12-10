@@ -23,6 +23,13 @@ services:
       CLAVIX_AUDIENCE: ${API_PUBLIC_URL:?set it in .env}
       CLAVIX_API_ORIGIN: ${API_PUBLIC_URL:?set it in .env}
       CLAVIX_SCOPE: ${CLAVIX_SCOPE:?set it in .env}
+      # Mail, all optional (an empty value counts as unset): bumail's Mail API
+      # when BUMAIL_KEY_FILE is set (mount the key file into the container and
+      # point to it), else SMTP when MAIL_URL is set, else mail is off.
+      BUMAIL_KEY_FILE: ${BUMAIL_KEY_FILE:-}
+      BUMAIL_URL: ${BUMAIL_URL:-}
+      MAIL_URL: ${MAIL_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-}
     depends_on:
       redis:
         condition: service_healthy
@@ -50,6 +57,9 @@ services:
       CLAVIX_SCOPE: ${CLAVIX_SCOPE:?set it in .env}
       CLAVIX_SESSION_SECRET_FILE: /run/secrets/clavix_session
       CLAVIX_CLIENT_SECRET_FILE: /run/secrets/clavix_client
+      # The feedback widget, off unless both are set (an empty value is unset).
+      FEEDBACK_WIDGET_SRC: ${FEEDBACK_WIDGET_SRC:-}
+      FEEDBACK_WIDGET_KEY: ${FEEDBACK_WIDGET_KEY:-}
     secrets:
       - clavix_session
       - clavix_client

@@ -4,6 +4,7 @@ export const resources = {
   en: {
     app: {
       name: "My product",
+      pwa: { description: "Installable web app." },
       home: {
         title: "Home",
         signedIn: "Signed in as {name}.",
@@ -124,6 +125,7 @@ export const resources = {
   fr: {
     app: {
       name: "Mon produit",
+      pwa: { description: "Application web installable." },
       home: {
         title: "Accueil",
         signedIn: "Connecté en tant que {name}.",

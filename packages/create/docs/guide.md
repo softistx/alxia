@@ -1120,6 +1120,29 @@ the UI signs in a fixed development user. Either app refuses to start with
 `--tenancy single` is the default and the only value for now; `multi` is
 refused. `--auth` is refused too, because Clavix is part of the template.
 
+### PWA, feedback widget and mail
+
+The UI is an installable app: alxia's worker (`app/service-worker.ts`, the
+`shell` precache) caches the built static files only, never an API answer or
+a page, and `public/offline.html` is the offline page. The manifest is served
+at `/manifest.webmanifest` in the visitor's language with the lavande colours.
+The four `public/pwa-*.png` and `maskable-icon-512x512.png` files are
+placeholders: replace them with your mark (`@vite-pwa/assets-generator`, the
+`minimal-2023` preset, same file names). A new version is offered by a floating
+`UpdateSnackbar` (Later on the left, Reload on the right) that never moves the
+layout.
+
+The feedback widget is off unless `FEEDBACK_WIDGET_SRC` (an https script URL)
+and `FEEDBACK_WIDGET_KEY` are both set in the UI's environment. It loads in the
+signed-in shell only; its script carries the CSP nonce, and its origin, taken
+from the URL, is added to `script-src` and `connect-src` only then.
+
+The API's `ctx.mail` is a `Mailer` chosen at start-up: bumail's Mail API when
+`BUMAIL_KEY_FILE` is set (with `BUMAIL_URL` and `MAIL_FROM`; the key file must
+be mode 600), else SMTP when `MAIL_URL` is set (with `MAIL_FROM`), else a
+console mailer with `NODE_ENV=development`, else mail is off and every send is
+refused with `MAIL_DISABLED`. Send with `sendInBackground(ctx.mail, message)`.
+
 The Docker image of each app is a target of the root `Dockerfile`:
 
 ```sh
