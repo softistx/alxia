@@ -2,6 +2,12 @@
 
 > Released as `@alxia/clavix` up to 0.1.7; `@softistx/alxia-clavix` from 0.2.0.
 
+## 0.11.0
+
+### Minor Changes
+
+- [#1096](https://github.com/softistx/alxia/pull/1096) [`a7a82ce`](https://github.com/softistx/alxia/commit/a7a82ce2ff1a9c7cbd5c300f2f76a800907d8344) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `clavixPictureHandler`'s `authorize` now receives the route's context as a third argument, `authorize(request, accountId, context)`, typed through a `Ctx` generic (`clavixPictureHandler<Ctx>`, `ClavixPictureOptions<Ctx>`, `ClavixPictureHandler<Ctx>`). `clavixPictureRoute` passes its context and requires `Ctx` of the app that mounts it, so an `authorize` can read the viewer an earlier middleware resolved. A callback that reads only the request keeps working, and a handler called by hand takes the context as an optional third argument while `Ctx` is `unknown`.
+
 ## 0.10.0
 
 ### Minor Changes
