@@ -2,6 +2,12 @@
 
 > Released as `@alxia/clavix` up to 0.1.7; `@softistx/alxia-clavix` from 0.2.0.
 
+## 0.10.0
+
+### Minor Changes
+
+- [#1091](https://github.com/softistx/alxia/pull/1091) [`81ab2d6`](https://github.com/softistx/alxia/commit/81ab2d604620004f4852c33264531202f027f7fe) Thanks [@SteveGT96](https://github.com/SteveGT96)! - One shared Clavix account-picture route, `GET /media/accounts/:accountId/picture?v=<pictureVersion>`, in two halves. `@softistx/alxia-clavix/picture` adds `clavixPictureHandler({ machine, issuer, authorize })` and `clavixPictureRoute`: the picture is read through the machine client, fetched from the issuer's origin only (no redirect elsewhere), capped in size, checked to be a raster image, and streamed with an `ETag`, a 304 and an immutable private cache; no picture is a 404 and an unreachable Clavix a 503. `@softistx/alxia-react-router/media` adds `accountPictureRelay({ upstream, hasSession, signedOut, signRequest })`, the BFF loader (same-site only, id and version checked first, signed upstream request, streamed answer), and `/media/client` adds `accountPictureUrl(accountId, pictureVersion)`.
+
 ## 0.9.3
 
 ### Patch Changes
