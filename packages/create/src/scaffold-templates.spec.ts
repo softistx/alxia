@@ -117,9 +117,95 @@ describe('create-alxia: the minimal and graphql projects written', () => {
 		expect(out.at(-1)).toContain('holds the product template');
 	});
 
-	test('product: --tenancy multi and --auth are refused, --tenancy is for product only', async () => {
+	test('product --tenancy multi: organisations in the API and the UI, the single skeleton\u2019s home replaced', async () => {
+		const { io, err } = ask();
+		const code = await main(
+			['shop', '--template', 'product', '--tenancy', 'multi', '--no-install'],
+			project.root,
+			io,
+		);
+		expect({
+			code,
+			errors: err.filter((line) => !line.includes('warning')),
+		}).toEqual({
+			code: 0,
+			errors: [],
+		});
+		const dir = join(project.root, 'shop');
+		const has = (file: string) => Bun.file(join(dir, file)).exists();
+		for (const file of [
+			'apps/api/src/organisations/organisations.ts',
+			'apps/api/src/organisations/scoped.ts',
+			'apps/ui/app/organisation.server.ts',
+			'apps/ui/app/routes/entry.ts',
+			'apps/ui/app/routes/organisations.tsx',
+			'apps/ui/app/routes/organisation-new.tsx',
+			'apps/ui/app/routes/organisation-home.tsx',
+			'apps/ui/app/routes/shell.tsx',
+			'apps/ui/app/routes/settings.tsx',
+		]) {
+			expect(await has(file)).toBe(true);
+		}
+		// The single tenant's home is gone: the entry redirects instead.
+		expect(await has('apps/ui/app/routes/home.tsx')).toBe(false);
+		const routes = await Bun.file(join(dir, 'apps/ui/app/routes.ts')).text();
+		expect(routes).toContain('organisations/:organisationId/home');
+		expect(routes).not.toMatch(/"[^"]*:\w*slug/i);
+		// The API and the UI hold the one schema.
+		expect(await Bun.file(join(dir, 'apps/ui/schema.graphql')).text()).toBe(
+			await Bun.file(join(dir, 'apps/api/schema.graphql')).text(),
+		);
+		const agents = await Bun.file(join(dir, 'AGENTS.md')).text();
+		expect(agents).toContain('## Tenancy');
+		expect(agents).not.toContain('single tenant');
+	});
+
+	test('product, single (the default, given or not): no organisation anywhere, the same files', async () => {
+		const trees: string[][] = [];
+		for (const flags of [[], ['--tenancy', 'single']]) {
+			const { io } = ask();
+			const name = `solo${trees.length}`;
+			expect(
+				await main(
+					[name, '--template', 'product', ...flags, '--no-install'],
+					project.root,
+					io,
+				),
+			).toBe(0);
+			const dir = join(project.root, name);
+			const files = (
+				await Array.fromAsync(
+					new Bun.Glob('**/*').scan({ cwd: dir, dot: true }),
+				)
+			).sort();
+			expect(files.filter((file) => /organisation/i.test(file))).toEqual([]);
+			expect(files).toContain('apps/ui/app/routes/home.tsx');
+			expect(await Bun.file(join(dir, 'AGENTS.md')).text()).toContain(
+				'single tenant',
+			);
+			trees.push(files);
+		}
+		expect(trees[1]).toEqual(trees[0]);
+	});
+
+	test('the template prompt asks the tenancy of a product, and only of one', async () => {
+		const { io, err } = ask({ answers: ['asked', 'product', 'multi'] });
+		expect(await main(['--no-install'], project.root, io)).toBe(0);
+		expect(err.filter((line) => !line.includes('warning'))).toEqual([]);
+		expect(
+			await Bun.file(
+				join(project.root, 'asked/apps/ui/app/routes/organisations.tsx'),
+			).exists(),
+		).toBe(true);
+		const refused = ask({ answers: ['bad', 'product', 'several'] });
+		expect(await main(['--no-install'], project.root, refused.io)).toBe(1);
+		expect(refused.err[0]).toContain('unknown tenancy several');
+		const plain = ask({ answers: ['plain', 'minimal'] });
+		expect(await main(['--no-install'], project.root, plain.io)).toBe(0);
+	});
+
+	test('product: --auth is refused, --tenancy is for product only', async () => {
 		for (const [args, text] of [
-			[['--template', 'product', '--tenancy', 'multi'], 'not available yet'],
 			[['--template', 'product', '--auth', 'clavix'], 'Clavix is built in'],
 			[
 				['--template', 'minimal', '--tenancy', 'single'],

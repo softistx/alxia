@@ -1117,8 +1117,37 @@ that `compose.yaml` mounts. For local work without a Clavix tenant, set
 the UI signs in a fixed development user. Either app refuses to start with
 `AUTH_MOCK` and `NODE_ENV=production`.
 
-`--tenancy single` is the default and the only value for now; `multi` is
-refused. `--auth` is refused too, because Clavix is part of the template.
+`--tenancy single` is the default. `--auth` is refused, because Clavix is part
+of the template. `--tenancy multi` is described next.
+
+#### `--tenancy multi`
+
+The tenant is an organisation. The single-tenant output is unchanged: `multi`
+only lays more files over it.
+
+- **API.** `notes`, `note`, `addNote`, `updateNote` and the `noteAdded`
+  subscription take an `organisationId`; `organisations` lists the viewer's
+  own and `createOrganisation(name)` makes one, its creator being its `owner`.
+  Every tenant operation calls `requireMember` first
+  (`src/organisations/organisations.ts`): a viewer who is not a member, and an
+  organisation that does not exist, get the same `ORGANISATION_NOT_FOUND`, so
+  no id can be probed. Data goes through `scoped(db, organisationId)`
+  (`src/organisations/scoped.ts`); a spec fails when another file reads the
+  notes collection directly. The store is in memory, as in the single-tenant
+  template: put your database behind the same `scoped()` calls.
+- **UI.** The tenant is an id, never a slug: `/organisations/:organisationId/home`
+  and whatever you add under it. `/organisations` lists the viewer's
+  organisations (material's `AccountFrame` and `WorkspacePicker`) and
+  `/organisations/new` creates one, both before the shell. `/home`, where the
+  sign-in and the landing send a signed-in visitor, redirects: to the only
+  organisation, else to the picker. In an organisation the head of the
+  sidebar and of the phone drawer is the organisation switcher
+  (`WorkspaceSwitcher`), not the app's logo and name; an "Organisations" menu
+  entry leads back to the picker. `/settings` needs no organisation and keeps
+  the app's mark.
+- The schema, the UI's copy of it and both apps' generated files are
+  committed, as for `single`; add a tenant collection to `scoped()` with its
+  guard and a cross-tenant spec, and `bun run generate` in both apps.
 
 ### PWA, feedback widget and mail
 

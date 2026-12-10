@@ -1,0 +1,43 @@
+type Query {
+  "The signed-in user, or null with no valid token."
+  me: User
+  "The organisations the viewer is a member of."
+  organisations: [Organisation!]!
+  "The notes of one organisation. Refused unless the viewer is a member."
+  notes(organisationId: ID!): [Note!]!
+  "One note of that organisation, or null when it has none with that id."
+  note(organisationId: ID!, id: ID!): Note
+}
+
+type Mutation {
+  "Creates an organisation; the viewer becomes its owner."
+  createOrganisation(name: String!): Organisation!
+  "Adds a note to the organisation. Needs a token and a membership."
+  addNote(organisationId: ID!, text: String!): Note!
+  "Changes the text of a note of that organisation."
+  updateNote(organisationId: ID!, id: ID!, text: String!): Note!
+}
+
+type Subscription {
+  "Each note added to the organisation, as it is added, over server-sent events."
+  noteAdded(organisationId: ID!): Note!
+}
+
+type User {
+  id: ID!
+  name: String!
+}
+
+type Organisation {
+  id: ID!
+  name: String!
+  "The viewer's role in it: owner or member."
+  role: String!
+}
+
+type Note {
+  id: ID!
+  organisationId: ID!
+  text: String!
+  author: User!
+}

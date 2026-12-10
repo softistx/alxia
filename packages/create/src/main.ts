@@ -9,10 +9,12 @@ import {
 	AUTH_TEMPLATES,
 	isAuth,
 	isTemplate,
+	isTenancy,
 	NAME,
 	parseArgs,
 	TEMPLATE_LIST,
 	type Template,
+	type Tenancy,
 } from './args';
 import type { Io } from './io';
 import { clean, refusal } from './target';
@@ -41,7 +43,8 @@ Options:
                          verifies DPoP-bound access tokens; a BFF that signs users in
                          and relays account pictures); none by default
   --tenancy <single|multi>
-                         product: single (the default); multi is not available yet
+                         product: single (the default), or multi: organisations, a
+                         picker and a switcher, notes scoped to the organisation
   -h, --help             show this help`;
 
 /** Runs the command in `cwd`; resolves to the process's exit code. */
@@ -112,6 +115,27 @@ export async function main(
 		}
 	}
 
+	let tenancy: Tenancy = options.tenancy ?? 'single';
+	// Asked only along with the template itself, as the auth is.
+	if (
+		template === 'product' &&
+		options.template === undefined &&
+		options.tenancy === undefined
+	) {
+		const answer = io.ask('Tenancy? single or multi', 'single');
+		if (answer === null) {
+			io.err(`${NAME}: cancelled, nothing written.`);
+			return 1;
+		}
+		if (answer !== undefined) {
+			if (!isTenancy(answer)) {
+				io.err(`${NAME}: unknown tenancy ${answer}: use single or multi.`);
+				return 1;
+			}
+			tenancy = answer;
+		}
+	}
+
 	const target = resolve(cwd, dir);
 	const refused = await refusal(target, dir);
 	if (refused) {
@@ -121,7 +145,9 @@ export async function main(
 
 	const existed = (await stat(target).catch(() => undefined)) !== undefined;
 	const made = await alxiaRanges()
-		.then((alxia) => write(target, template, alxia, io, undefined, auth))
+		.then((alxia) =>
+			write(target, template, alxia, io, undefined, auth, tenancy),
+		)
 		.catch(async (error) => {
 			// The directory was empty or absent: what is in it now is ours.
 			await clean(target, existed);
@@ -157,9 +183,6 @@ function productRefusal(
 	}
 	if (options.auth !== undefined) {
 		return '--auth is not offered for the product template: Clavix is built in.';
-	}
-	if (options.tenancy === 'multi') {
-		return '--tenancy multi is not available yet: the product template is single-tenant.';
 	}
 	return undefined;
 }

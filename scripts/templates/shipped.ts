@@ -25,7 +25,10 @@ const SHIPPED: Readonly<
 		| 'react-router-clavix'
 		| 'layers/clavix-bff'
 		| 'layers/product-api'
-		| 'layers/product-ui',
+		| 'layers/product-ui'
+		| 'layers/product-api-multi'
+		| 'layers/product-ui-multi'
+		| 'layers/product-multi',
 		readonly string[]
 	>
 > = {
@@ -167,7 +170,6 @@ const SHIPPED: Readonly<
 		'app/entry.server.tsx',
 		'app/generated/gql.ts',
 		'app/generated/graphql.ts',
-		'app/generated/index.ts',
 		'app/graphql.server.ts',
 		'app/graphql/documents.ts',
 		'app/i18n/index.ts',
@@ -216,6 +218,44 @@ const SHIPPED: Readonly<
 		'react-router.config.ts',
 		'vite.config.ts',
 	],
+	// `--tenancy multi`: organisations, laid over the product's API and UI.
+	'layers/product-api-multi': [
+		'codegen.ts',
+		'overrides.json',
+		'schema.graphql',
+		'src/app.spec.ts',
+		'src/generated/resolvers.ts',
+		'src/organisations/organisations.ts',
+		'src/organisations/scoped.ts',
+		'src/organisations/scoped.spec.ts',
+		'src/resolvers.ts',
+		'src/store.ts',
+	],
+	'layers/product-ui-multi': [
+		'overrides.json',
+		'removes.json',
+		'schema.graphql',
+		'app/components/account-controls.tsx',
+		'app/generated/gql.ts',
+		'app/generated/graphql.ts',
+		'app/generated/index.ts',
+		'app/graphql/documents.ts',
+		'app/i18n/index.ts',
+		'app/i18n/organisations.ts',
+		'app/i18n/organisations.spec.ts',
+		'app/organisation-api.server.ts',
+		'app/organisation.server.ts',
+		'app/organisation.server.spec.ts',
+		'app/organisation.ts',
+		'app/routes.ts',
+		'app/routes.spec.ts',
+		'app/routes/entry.ts',
+		'app/routes/organisation-home.tsx',
+		'app/routes/organisation-new.tsx',
+		'app/routes/organisations.tsx',
+		'app/routes/shell.tsx',
+	],
+	'layers/product-multi': ['AGENTS.md', 'overrides.json'],
 };
 
 export function templateShipped(tarballs: readonly Tarball[]): boolean {

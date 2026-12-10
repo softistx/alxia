@@ -60,10 +60,15 @@ async function templateWorks(
 	registryUrl: string,
 	docker: boolean,
 ): Promise<boolean> {
-	const label = check.auth ? `${check.template}-${check.auth}` : check.template;
-	const flags = check.auth
-		? ['--template', check.template, '--auth', check.auth]
-		: ['--template', check.template];
+	const label = [check.template, check.auth, check.tenancy]
+		.filter(Boolean)
+		.join('-');
+	const flags = [
+		'--template',
+		check.template,
+		...(check.auth ? ['--auth', check.auth] : []),
+		...(check.tenancy ? ['--tenancy', check.tenancy] : []),
+	];
 	const name = `my-${label}`;
 	const dir = join(workdir, name);
 	console.log(`\n=== bunx @softistx/alxia-create ${name} ${flags.join(' ')}\n`);

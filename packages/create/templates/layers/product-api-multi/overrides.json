@@ -1,0 +1,8 @@
+[
+  "codegen.ts",
+  "schema.graphql",
+  "src/app.spec.ts",
+  "src/generated/resolvers.ts",
+  "src/resolvers.ts",
+  "src/store.ts"
+]

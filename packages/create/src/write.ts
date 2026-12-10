@@ -1,7 +1,7 @@
 /** Writes a template's project, its dependencies moved to the registry's newest. */
 
 import { join } from 'node:path';
-import { type Auth, NAME, type Template } from './args';
+import { type Auth, NAME, type Template, type Tenancy } from './args';
 import { copyTemplate } from './copy';
 import type { Io } from './io';
 import { bumpDependencies, registryUrl } from './registry';
@@ -16,6 +16,7 @@ export async function write(
 	io: Io,
 	root?: string,
 	auth: Auth = 'none',
+	tenancy: Tenancy = 'single',
 ): Promise<true> {
 	const { manifest, packages, files } = await copyTemplate(
 		template,
@@ -24,6 +25,7 @@ export async function write(
 		root,
 		undefined,
 		auth,
+		tenancy,
 	);
 	const manifests = { 'package.json': manifest, ...packages };
 
