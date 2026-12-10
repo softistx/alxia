@@ -7,6 +7,8 @@ export interface Check {
 	readonly template: TemplateName;
 	/** The `--auth` the project is created with, when it has one. */
 	readonly auth?: 'clavix';
+	/** The `--tenancy` the project is created with, when it is not the default (`single`). */
+	readonly tenancy?: 'multi';
 	/** Files the project must hold, as a template copied them. */
 	readonly files: readonly string[];
 	readonly scripts: readonly string[];
@@ -225,6 +227,35 @@ export const CHECKS: readonly Check[] = [
 			'apps/ui/schema.graphql',
 		],
 		// Both apps, from the root: generate, typecheck and build.
+		scripts: ['schema:check', 'typecheck', 'build'],
+		request: pageAndAsset,
+		expected: 200,
+	},
+	{
+		// The product with organisations: the tenant is an id in the path, the
+		// picker and the switcher come before and inside the shell.
+		template: 'product',
+		tenancy: 'multi',
+		apps: true,
+		files: [
+			'.gitignore',
+			'.env.example',
+			'biome.json',
+			'compose.yaml',
+			'Dockerfile',
+			'apps/api/src/app.ts',
+			'apps/api/src/organisations/organisations.ts',
+			'apps/api/src/organisations/scoped.ts',
+			'apps/ui/app/root.tsx',
+			'apps/ui/app/organisation.server.ts',
+			'apps/ui/app/routes/entry.ts',
+			'apps/ui/app/routes/organisations.tsx',
+			'apps/ui/app/routes/organisation-new.tsx',
+			'apps/ui/app/routes/organisation-home.tsx',
+			'apps/ui/app/routes/shell.tsx',
+			'apps/ui/app/routes/settings.tsx',
+			'apps/ui/schema.graphql',
+		],
 		scripts: ['schema:check', 'typecheck', 'build'],
 		request: pageAndAsset,
 		expected: 200,

@@ -131,12 +131,22 @@ way.
 
 **Fix:** drop `--auth`. The `product` template always signs in with Clavix.
 
-### `create-alxia: --tenancy multi is not available yet: the product template is single-tenant.`
+### `create-alxia: --tenancy is for the product template only`
 
-**When:** `--tenancy multi` is given.
+**When:** `--tenancy` is given with a template other than `product`.
 
-**Fix:** use `--tenancy single`, or leave the option out. `--tenancy` on any
-other template is refused too (`--tenancy is for the product template only`).
+**Fix:** drop `--tenancy`, or use `--template product`. `single` is the
+default; `multi` makes the tenant an organisation.
+
+### `ORGANISATION_NOT_FOUND` / `No such organisation` (a `--tenancy multi` project)
+
+**When:** an operation names an `organisationId` the viewer is not a member of.
+
+**Why:** the API refuses a non-member and a missing organisation the same way,
+so an id cannot be probed. In the UI the same case is a 404.
+
+**Fix:** use an id from `organisations`. Test data needs the viewer to have
+created the organisation or been added to its `memberships`.
 
 ### `create-alxia: unknown option --yes.`
 

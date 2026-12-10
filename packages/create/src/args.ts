@@ -31,7 +31,7 @@ export function isAuth(value: string): value is Auth {
 	return (AUTHS as readonly string[]).includes(value);
 }
 
-/** How many tenants a `product` serves: one, or organisations (not available yet). */
+/** How many tenants a `product` serves: one, or organisations. */
 export const TENANCIES = ['single', 'multi'] as const;
 export type Tenancy = (typeof TENANCIES)[number];
 

@@ -8,7 +8,7 @@
  * alxia's versions in place of `workspace:^`.
  */
 import { fileURLToPath } from 'node:url';
-import type { Auth, Template } from './args';
+import type { Auth, Template, Tenancy } from './args';
 import { layDown } from './copy-lay-down';
 import { isManifest, mergeFields, resolve } from './copy-manifest';
 import { MANIFEST_MERGE, OVERRIDES, REMOVES, RENAMED } from './copy-source';
@@ -74,13 +74,33 @@ export const SOURCES: Readonly<Record<Template, readonly string[]>> = {
 };
 
 /**
+ * What `--tenancy multi` adds to the `product` template, over its own layers:
+ * organisations and tenant-scoped notes in the API, routes under
+ * `/organisations/:organisationId` with the picker and the switcher in the UI,
+ * and the root's own notes.
+ */
+export const MULTI_TENANT_SOURCES: readonly string[] = [
+	'layers/product-api-multi:apps/api',
+	'layers/product-ui-multi:apps/ui',
+	'layers/product-multi',
+];
+
+/**
  * The sources of `template` written with `auth`: `--auth clavix` adds the
  * shared layer of the host's kind (`layers/clavix-api` for an API,
  * `layers/clavix-bff` for a React Router BFF), then the host's own wiring
  * over it.
  */
-export function sourcesOf(template: Template, auth: Auth = 'none'): string[] {
+export function sourcesOf(
+	template: Template,
+	auth: Auth = 'none',
+	tenancy: Tenancy = 'single',
+): string[] {
 	const base = [...SOURCES[template]];
+	// `--tenancy multi` lays its layers over the single-tenant product.
+	if (template === 'product' && tenancy === 'multi') {
+		return [...base, ...MULTI_TENANT_SOURCES];
+	}
 	// The product has Clavix built in: its sources already hold the layers.
 	if (auth === 'none' || template === 'product') return base;
 	const layer = template === 'react-router' ? 'clavix-bff' : 'clavix-api';
@@ -103,6 +123,7 @@ export async function copyTemplate(
 	root: string = TEMPLATES,
 	sources?: readonly string[],
 	auth: Auth = 'none',
+	tenancy: Tenancy = 'single',
 ): Promise<{
 	manifest: Manifest;
 	packages: Record<string, Manifest>;
@@ -110,7 +131,7 @@ export async function copyTemplate(
 }> {
 	const { merged, merges } = await layDown(
 		template,
-		sources ?? sourcesOf(template, auth),
+		sources ?? sourcesOf(template, auth, tenancy),
 		root,
 	);
 	const rootFile = merged.get('package.json');

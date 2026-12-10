@@ -199,6 +199,18 @@ describe('sourcesOf and package.merge.json', () => {
 		]);
 	});
 
+	test('the multi tenancy adds the organisation layers last, for the product only', () => {
+		const single = sourcesOf('product');
+		expect(sourcesOf('product', 'none', 'single')).toEqual(single);
+		expect(sourcesOf('product', 'none', 'multi')).toEqual([
+			...single,
+			'layers/product-api-multi:apps/api',
+			'layers/product-ui-multi:apps/ui',
+			'layers/product-multi',
+		]);
+		expect(sourcesOf('graphql', 'none', 'multi')).toEqual(['graphql']);
+	});
+
 	test('a package.merge.json adds to the manifest, keys sorted, and is not copied', async () => {
 		const root = await mkdtemp(join(tmpdir(), 'alxia-merge-'));
 		try {
