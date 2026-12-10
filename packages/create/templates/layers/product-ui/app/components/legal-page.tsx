@@ -19,7 +19,8 @@ export function LegalPage({ page }: Props) {
         align="start"
         title={t(`app.legal.${page}.title`)}
       >
-        <div className="flex flex-col gap-4">
+        {/* A link in the text keeps its underline (WCAG 1.4.1). */}
+        <div className="flex flex-col gap-4 [&_a]:underline [&_a]:underline-offset-2">
           <Alert
             variant="warning"
             title={t("app.legal.placeholder.title")}

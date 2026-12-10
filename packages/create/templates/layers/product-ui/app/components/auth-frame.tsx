@@ -30,6 +30,8 @@ export function useAuthFrame() {
           { label: t("app.public.privacy"), href: "/privacy" },
         ]}
         languageSwitcher={<LanguageSwitcher variant="link" />}
+        // Links in text keep their underline (WCAG 1.4.1); button links never have one.
+        className="[&_a]:underline [&_a]:underline-offset-2"
         linkComponent={AppLink}
       />
     ),

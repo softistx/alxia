@@ -804,6 +804,14 @@ from the environment and restart.
 
 **Fix:** replace the `legal.terms` and `legal.privacy` bodies in `apps/ui/app/i18n/resources.ts`, in both languages, and drop the warning.
 
+### Icons are blank boxes in a `product` project
+
+**When:** every icon draws as an empty box.
+
+**Why:** material's `Icon` points at sprite sheets on the app's own origin and ships none (Font Awesome is licensed to the app). The template copies the Free sheets into `apps/ui/public/assets/icons/sprites/` before `dev` and `build`; the folder is missing when that script did not run (a build that skips the `prebuild` script).
+
+**Fix:** run `bun run icons` in `apps/ui`, or call `bun run build` / `bun run dev` instead of `react-router build` directly.
+
 ### `/sign-in` redirects to Clavix instead of showing a page
 
 **When:** opening `/sign-in` in a `product` project goes straight to `/auth/clavix`.

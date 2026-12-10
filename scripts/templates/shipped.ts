@@ -158,6 +158,7 @@ const SHIPPED: Readonly<
 		'package.merge.json',
 		'removes.json',
 		'schema.graphql',
+		'scripts/copy-icons.ts',
 		'app/app.css',
 		'app/auth-mock.server.ts',
 		'app/clavix.server.ts',

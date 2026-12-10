@@ -33,3 +33,7 @@ bun run generate           # app/generated/, from schema.graphql and the documen
   side from 768 px. Clavix is the only method, so `/sign-in` redirects to it and
   only shows for a signed-out notice, a refusal with its reference, or an
   expired session. The logic is in `app/session.server.ts`.
+- **Icons and theme**: `bun run icons` copies Font Awesome Free's sheets to
+  `public/assets/icons/sprites/` (before `dev` and `build`; git-ignored). The
+  root gives `lavande` in the system's light or dark through material's boot
+  script, which carries the CSP nonce.

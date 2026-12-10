@@ -7,7 +7,10 @@
     "schema:check": "diff -u ../api/schema.graphql schema.graphql",
     "test": "bun test ./app",
     "typecheck": "react-router typegen && tsc",
-    "verify": "bun run schema:check && bun run generate --check && bun run check:ci && bun run typecheck && bun run test && bun run build"
+    "verify": "bun run schema:check && bun run generate --check && bun run check:ci && bun run typecheck && bun run test && bun run build",
+    "icons": "bun scripts/copy-icons.ts",
+    "predev": "bun run icons",
+    "prebuild": "bun run icons"
   },
   "dependencies": {
     "@softistx/alxia-secure-headers": "workspace:^",
@@ -17,6 +20,7 @@
   },
   "devDependencies": {
     "@graphql-codegen/cli": "^8.0.0",
-    "@graphql-codegen/client-preset": "^7.0.1"
+    "@graphql-codegen/client-preset": "^7.0.1",
+    "@fortawesome/fontawesome-free": "^7.3.1"
   }
 }
