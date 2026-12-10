@@ -8,8 +8,8 @@
 secrets
 node_modules
 **/node_modules
-dist
-build
-.react-router
+**/dist
+**/build
+**/.react-router
 **/*.spec.ts
 README.md

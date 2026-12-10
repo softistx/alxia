@@ -7,11 +7,15 @@
  * `docker build -t` does; `package.json` is rewritten, with that name and
  * alxia's versions in place of `workspace:^`.
  */
-import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Auth, Template } from './args';
+import { layDown } from './copy-lay-down';
+import { isManifest, mergeFields, resolve } from './copy-manifest';
+import { MANIFEST_MERGE, OVERRIDES, REMOVES, RENAMED } from './copy-source';
 import type { Manifest } from './registry';
 import type { AlxiaPackage } from './versions';
+
+export { MANIFEST_MERGE, OVERRIDES, REMOVES, RENAMED };
 
 /**
  * Where the templates are, beside `src/` here and beside `dist/` published:
@@ -21,20 +25,6 @@ import type { AlxiaPackage } from './versions';
 export const TEMPLATES = fileURLToPath(
 	new URL('../templates', import.meta.url),
 );
-
-/**
- * Files a template stores under another name: a published tarball would not
- * hold them — `bun publish`, as `npm publish`, leaves every `.gitignore`
- * out, and Bun leaves `bunfig.toml` out too — or this repository's Biome
- * would refuse them: a `biome.json` with no `"root": false` inside the
- * workspace is a nested root configuration, an error, and the project's
- * own must be a root.
- */
-export const RENAMED: Readonly<Record<string, string>> = {
-	gitignore: '.gitignore',
-	'_bunfig.toml': 'bunfig.toml',
-	'_biome.json': 'biome.json',
-};
 
 /**
  * `file` with `name` for every whole-word `placeholder` in it, or `file`
@@ -56,17 +46,6 @@ export async function withName(
 	const named = text.replace(word, () => name);
 	return named === text ? file : new Blob([named]);
 }
-
-/** The file a source directory declares the files it replaces in; never copied. */
-export const OVERRIDES = 'overrides.json';
-
-/**
- * The file a source directory declares the files of an earlier source it
- * drops in (a Dockerfile the repository's root holds once for every app);
- * never copied. A JSON array of paths as they are stored, each of which an
- * earlier source must store.
- */
-export const REMOVES = 'removes.json';
 
 /**
  * The source directories of each template under `templates/`, in the order
@@ -106,156 +85,6 @@ export function sourcesOf(template: Template, auth: Auth = 'none'): string[] {
 	if (auth === 'none' || template === 'product') return base;
 	const layer = template === 'react-router' ? 'clavix-bff' : 'clavix-api';
 	return [...base, `layers/${layer}`, `${template}-clavix`];
-}
-
-/** The file a source adds fields to a manifest with, beside it; never copied. */
-export const MANIFEST_MERGE = 'package.merge.json';
-
-/** A manifest a template stores, and the path it is written at. */
-const isManifest = (path: string) =>
-	path === 'package.json' || path.endsWith('/package.json');
-
-/** `path` under the folder a source is laid at (`''` for the project's root). */
-const under = (prefix: string, path: string) =>
-	prefix === '' ? path : `${prefix}/${path}`;
-
-/** A source written `dir` or `dir:prefix`: where it is stored, and the folder it is laid at. */
-function parseSource(spec: string): { dir: string; prefix: string } {
-	const at = spec.indexOf(':');
-	return at < 0
-		? { dir: spec, prefix: '' }
-		: { dir: spec.slice(0, at), prefix: spec.slice(at + 1) };
-}
-
-/**
- * Resolves every `workspace:` range of `manifest` a project could not
- * install: alxia's packages take their built range; a range naming one of
- * the project's own `siblings` stays, bun resolves it in the workspace.
- */
-function resolve(
-	manifest: Manifest,
-	alxia: Record<AlxiaPackage, string>,
-): Manifest {
-	const resolved: Manifest = { ...manifest };
-	for (const field of ['dependencies', 'devDependencies'] as const) {
-		const deps = manifest[field];
-		if (deps === undefined) continue;
-		resolved[field] = Object.fromEntries(
-			Object.entries(deps).map(([pkg, range]) => [
-				pkg,
-				Object.hasOwn(alxia, pkg) ? alxia[pkg as AlxiaPackage] : range,
-			]),
-		);
-	}
-	return resolved;
-}
-
-/** The JSON array of paths in `file`, as the files are stored, written under `prefix`. */
-async function readPaths(file: string, prefix: string): Promise<string[]> {
-	const declared: unknown = await Bun.file(file).json();
-	if (
-		!Array.isArray(declared) ||
-		!declared.every((item) => typeof item === 'string')
-	) {
-		throw new Error(
-			`${file} must be a JSON array of paths, as the files are stored`,
-		);
-	}
-	// Declared by stored name (`gitignore`), compared by written name.
-	return declared.map((item) => under(prefix, RENAMED[item] ?? item));
-}
-
-interface Source {
-	files: Map<string, string>;
-	overrides: string[];
-	removes: string[];
-	merge: { path: string; fields: Manifest } | undefined;
-}
-
-/** `dir`'s files by the path they are written at under `prefix`, its declarations apart. */
-async function readSource(dir: string, prefix: string): Promise<Source> {
-	const source: Source = {
-		files: new Map(),
-		overrides: [],
-		removes: [],
-		merge: undefined,
-	};
-	for await (const path of new Bun.Glob('**').scan({ cwd: dir, dot: true })) {
-		// A Finder file in a local checkout is not the template's.
-		if (path.endsWith('.DS_Store')) continue;
-		const file = join(dir, path);
-		if (path === MANIFEST_MERGE) {
-			source.merge = {
-				path: under(prefix, 'package.json'),
-				fields: await Bun.file(file).json(),
-			};
-		} else if (path === OVERRIDES) {
-			source.overrides = await readPaths(file, prefix);
-		} else if (path === REMOVES) {
-			source.removes = await readPaths(file, prefix);
-		} else source.files.set(under(prefix, RENAMED[path] ?? path), file);
-	}
-	return source;
-}
-
-/** The files of `template`'s sources laid down in order, and the manifest fields each adds. */
-async function layDown(
-	template: Template,
-	sources: readonly string[],
-	root: string,
-): Promise<{ merged: Map<string, string>; merges: Map<string, Manifest[]> }> {
-	const merged = new Map<string, string>();
-	const merges = new Map<string, Manifest[]>();
-	for (const spec of sources) {
-		const { dir, prefix } = parseSource(spec);
-		const source = await readSource(join(root, dir), prefix);
-		if (source.merge !== undefined) {
-			const { path, fields } = source.merge;
-			merges.set(path, [...(merges.get(path) ?? []), fields]);
-		}
-		for (const path of source.removes) {
-			if (!merged.delete(path)) {
-				throw new Error(
-					`the ${template} template's ${spec} removes ${path}, which no earlier source stores`,
-				);
-			}
-		}
-		for (const path of source.overrides) {
-			if (!merged.has(path)) {
-				throw new Error(
-					`the ${template} template's ${spec} overrides ${path}, which no earlier source stores`,
-				);
-			}
-		}
-		for (const [path, file] of source.files) {
-			if (merged.has(path) && !source.overrides.includes(path)) {
-				throw new Error(
-					`the ${template} template's ${spec} stores ${path}, which an earlier source already stores: declare it in ${spec}/${OVERRIDES} to replace it`,
-				);
-			}
-			merged.set(path, file);
-		}
-	}
-	return { merged, merges };
-}
-
-/** `stored` with each of `merges`' fields added: an object field shallow-merged, sorted by key. */
-function mergeFields(stored: Manifest, merges: readonly Manifest[]): Manifest {
-	for (const merge of merges) {
-		for (const [field, value] of Object.entries(merge)) {
-			const held = stored[field];
-			stored[field] =
-				typeof value === 'object' && value !== null && !Array.isArray(value)
-					? Object.fromEntries(
-							Object.entries({
-								...(held as object | undefined),
-								...value,
-							}).sort(([a], [b]) => a.localeCompare(b)),
-						)
-					: value;
-		}
-	}
-	return stored;
 }
 
 /**

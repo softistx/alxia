@@ -59,14 +59,14 @@ The routes are three files:
 // app/routes/auth.clavix.ts
 import { clavix } from '../clavix.server';
 
-export const { loader } = clavix.routes.start;
+export const loader = clavix.routes.start.loader;
 ```
 
 ```ts
 // app/routes/auth.clavix.callback.ts
 import { clavix } from '../clavix.server';
 
-export const { loader } = clavix.routes.callback;
+export const loader = clavix.routes.callback.loader;
 ```
 
 ```ts

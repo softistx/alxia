@@ -111,6 +111,8 @@ describe('copyTemplate with layers', () => {
 		await put('ren/overrides.json', JSON.stringify(['gitignore']));
 		await put('bad/overrides.json', JSON.stringify({ src: 1 }));
 		await put('stale/overrides.json', JSON.stringify(['src/none.ts']));
+		await put('badrm/removes.json', JSON.stringify({ src: 1 }));
+		await put('stalerm/removes.json', JSON.stringify(['src/none.ts']));
 	});
 	afterAll(() => rm(root, { recursive: true, force: true }));
 
@@ -154,6 +156,20 @@ describe('copyTemplate with layers', () => {
 		await expect(
 			copyTemplate('api', 'mine', ALXIA, root, ['base', 'bad']),
 		).rejects.toThrow('bad/overrides.json must be a JSON array of paths');
+	});
+
+	test('refuses a removes.json that is not an array of strings', async () => {
+		await expect(
+			copyTemplate('api', 'mine', ALXIA, root, ['base', 'badrm']),
+		).rejects.toThrow('badrm/removes.json must be a JSON array of paths');
+	});
+
+	test('refuses a removal of a file no earlier source stores, naming the source', async () => {
+		await expect(
+			copyTemplate('api', 'mine', ALXIA, root, ['base', 'stalerm']),
+		).rejects.toThrow(
+			'stalerm removes src/none.ts, which no earlier source stores',
+		);
 	});
 
 	test('refuses an undeclared collision, and an override of a file nothing stores', async () => {

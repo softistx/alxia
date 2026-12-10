@@ -37,6 +37,8 @@ export const resource = clavixResourceOf({
 
 // With AUTH_MOCK=1 (development only, src/auth/mock.ts) the viewer is read
 // from the `x-mock-user` header instead of a Clavix token.
+// The cast is safe: mockViewer sets the same `viewer` context key to the same
+// User type, only the middleware's generic parameters differ.
 const viewer = authMock
   ? (mockViewer((id) =>
       userOf(id, `Mock ${id}`),
