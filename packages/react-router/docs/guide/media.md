@@ -297,6 +297,24 @@ export const loader = accountPictureRelay({
 });
 ```
 
+A DPoP sender that signs by method and URL, performs the fetch itself and retries on `use_dpop_nonce` passes `send` instead of `signRequest` (exactly one of the two; passing both or neither is a compile error):
+
+```ts
+declare function signSendAndRetry(upstream: Request, source: Request): Promise<Response>;
+
+export const loader = accountPictureRelay({
+	upstream: 'https://api.example.com',
+	hasSession,
+	signedOut: () => {
+		throw redirect('/sign-in');
+	},
+	// Signs, sends, answers a nonce challenge and retries: returns the final Response.
+	send: signSendAndRetry,
+});
+```
+
+The relay filters that `Response` as before (status, allowed headers, streamed body; a 401 is `signedOut`, a redirect a 502). `send` replaces `fetch` too; the `timeout` aborts `upstream.signal`, which the sender should pass on to its own requests and retries.
+
 In the page, build the `src` with `accountPictureUrl`, never by hand:
 
 ```tsx
@@ -310,7 +328,7 @@ What the loader does, in order:
 1. `GET` and `HEAD` only (405); same-site only (403, `Origin` and `Sec-Fetch-Site`, `origin` option for the app's own).
 2. The id (`[A-Za-z0-9_-]{1,64}`) and `v` (digits, 0 when absent) are checked, a bad one a 404, before the API is called.
 3. No session (`hasSession` false), or a 401 from the API: `signedOut(request)` answers, returning or throwing the redirect.
-4. `If-None-Match`, `Range`, `If-Range` and `Accept-Language` go up with your `headers`; `signRequest` signs the request (see [the Clavix BFF](https://github.com/softistx/alxia/blob/develop/packages/react-router/README.md) for a DPoP `fetch`).
+4. `If-None-Match`, `Range`, `If-Range` and `Accept-Language` go up with your `headers`; `signRequest` signs the request, or `send` signs, sends and retries it (see [the Clavix BFF](https://github.com/softistx/alxia/blob/develop/packages/react-router/README.md) for a DPoP `fetch`).
 5. The status (200, 304, 404, 503…) and the allowed headers (`ETag`, `Cache-Control`, `Content-Type`…) come back, the body streamed. An error status is `no-store`. A redirect from the API is a 502, never passed on.
 
-Options: `upstream`, `hasSession`, `signedOut`, `signRequest`, `headers`, `apiPath` (default `/media/accounts/:accountId/picture`), `origin`, `fetch`, `timeout` (30 000). The same rule as above holds for the cache: do not set `no-store` on this path.
+Options: `upstream`, `hasSession`, `signedOut`, `signRequest` or `send` (exactly one), `headers`, `apiPath` (default `/media/accounts/:accountId/picture`), `origin`, `fetch` (with `signRequest` only), `timeout` (30 000). The same rule as above holds for the cache: do not set `no-store` on this path.

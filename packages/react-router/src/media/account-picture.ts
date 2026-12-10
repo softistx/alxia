@@ -16,7 +16,7 @@ const FORWARDED = [
 	'accept-language',
 ] as const;
 
-export interface AccountPictureRelayOptions<Context = unknown> {
+interface AccountPictureRelayBase<Context> {
 	/** The API's origin, an absolute `http://` or `https://` URL. */
 	readonly upstream: string | URL;
 	/** Whether the request has a session. Without one, `signedOut` answers. */
@@ -26,15 +26,6 @@ export interface AccountPictureRelayOptions<Context = unknown> {
 	 * as a loader does. Also called on a 401 from the API.
 	 */
 	readonly signedOut: (request: Request) => Response | never;
-	/**
-	 * Signs the upstream request: the session's access token as `Authorization:
-	 * Bearer`, or `DPoP` plus its proof for DPoP-bound tokens. Receives the
-	 * request about to be sent and the incoming one; returns the request to send.
-	 */
-	readonly signRequest: (
-		upstream: Request,
-		source: Request,
-	) => Request | Promise<Request>;
 	/** Extra upstream headers (client name, proxy secret), fixed or per request. */
 	readonly headers?:
 		| HeaderValues
@@ -46,11 +37,43 @@ export interface AccountPictureRelayOptions<Context = unknown> {
 	readonly apiPath?: `/${string}:accountId${string}`;
 	/** The app's own origin for the cross-site check; the request's own by default. */
 	readonly origin?: string | (() => string | undefined);
-	/** The `fetch` used upstream (the global one by default). */
-	readonly fetch?: (request: Request) => Promise<Response>;
 	/** Milliseconds the API has to send its headers (default 30 000). */
 	readonly timeout?: number;
 }
+
+/** The upstream request is signed here, then sent with `fetch`. */
+interface SignedRelay {
+	/**
+	 * Signs the upstream request: the session's access token as `Authorization:
+	 * Bearer`, or `DPoP` plus its proof for DPoP-bound tokens. Receives the
+	 * request about to be sent and the incoming one; returns the request to send.
+	 */
+	readonly signRequest: (
+		upstream: Request,
+		source: Request,
+	) => Request | Promise<Request>;
+	/** The `fetch` used upstream (the global one by default). */
+	readonly fetch?: (request: Request) => Promise<Response>;
+	readonly send?: never;
+}
+
+/** A sender that signs, sends and retries by itself (a DPoP nonce challenge). */
+interface SendingRelay {
+	/**
+	 * Signs and performs the upstream request, and returns its `Response`: a
+	 * sender that signs by method and URL and retries on `use_dpop_nonce` fits
+	 * here. Receives the request about to be sent and the incoming one. The
+	 * request's `signal` carries the timeout. The relay filters the response as
+	 * usual. Used instead of `signRequest` and `fetch`.
+	 */
+	readonly send: (upstream: Request, source: Request) => Promise<Response>;
+	readonly signRequest?: never;
+	readonly fetch?: never;
+}
+
+/** Exactly one of `signRequest` and `send` is required. */
+export type AccountPictureRelayOptions<Context = unknown> =
+	AccountPictureRelayBase<Context> & (SignedRelay | SendingRelay);
 
 /** What the browser needs of the API's answer: a 3xx is never passed on. */
 const MOVED = (status: number) =>
@@ -133,8 +156,20 @@ export function accountPictureRelay<Context = unknown>(
 				signal: abort.signal,
 				redirect: 'manual',
 			});
-			const sent = await options.signRequest(upstream, request);
-			return await answer(sent, request, options, abort, timer);
+			const send =
+				options.send ??
+				(async (toSign: Request, source: Request) =>
+					(options.fetch ?? ((r: Request) => fetch(r)))(
+						await options.signRequest(toSign, source),
+					));
+			return await answer(
+				upstream,
+				request,
+				send,
+				options.signedOut,
+				abort,
+				timer,
+			);
 		} catch (thrown) {
 			clearTimeout(timer);
 			// A `signedOut` that threw its redirect, as a loader does.
@@ -144,24 +179,26 @@ export function accountPictureRelay<Context = unknown>(
 	};
 }
 
-async function answer<Context>(
+async function answer(
 	sent: Request,
 	request: Request,
-	options: AccountPictureRelayOptions<Context>,
+	send: (upstream: Request, source: Request) => Promise<Response>,
+	signedOut: (request: Request) => Response | never,
 	abort: AbortController,
 	timer: ReturnType<typeof setTimeout>,
 ): Promise<Response> {
 	let upstream: Response;
 	try {
-		upstream = await (options.fetch ?? ((r: Request) => fetch(r)))(sent);
-	} catch {
+		upstream = await send(sent, request);
+	} catch (thrown) {
+		if (thrown instanceof Response) throw thrown;
 		return refuse(abort.signal.aborted ? 504 : 502, 'unavailable');
 	} finally {
 		clearTimeout(timer);
 	}
 	if (upstream.status === 401) {
 		abort.abort();
-		return options.signedOut(request);
+		return signedOut(request);
 	}
 	if (MOVED(upstream.status)) {
 		abort.abort();

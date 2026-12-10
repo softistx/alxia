@@ -1326,7 +1326,7 @@ const extras: Partial<MediaProxyOptions> = {
 };
 ```
 
-A Clavix account's picture has its own loader, `accountPictureRelay`, for `GET /media/accounts/:accountId/picture?v=` (the API half is `clavixPictureHandler` in `@softistx/alxia-clavix/picture`). It is same-site only, checks the id and version before the API is called, answers `signedOut` without a session, forwards `If-None-Match`, `Range`, `If-Range` and `Accept-Language`, signs the request through `signRequest` (Bearer or DPoP) and streams the status and cache headers back. The page builds the `src` with `accountPictureUrl(id, pictureVersion)` from `/media/client`.
+A Clavix account's picture has its own loader, `accountPictureRelay`, for `GET /media/accounts/:accountId/picture?v=` (the API half is `clavixPictureHandler` in `@softistx/alxia-clavix/picture`). It is same-site only, checks the id and version before the API is called, answers `signedOut` without a session, forwards `If-None-Match`, `Range`, `If-Range` and `Accept-Language`, signs the request through `signRequest` (Bearer or DPoP) or, for a sender that sends and retries itself, hands it to `send` and streams the status and cache headers back. The page builds the `src` with `accountPictureUrl(id, pictureVersion)` from `/media/client`.
 
 ```ts
 import { accountPictureRelay } from '@softistx/alxia-react-router/media';
@@ -1344,6 +1344,24 @@ export const loader = accountPictureRelay({
 	signRequest: (upstream, source) => signedRequest(upstream, source),
 });
 ```
+
+A DPoP sender that signs by method and URL, performs the fetch itself and retries on `use_dpop_nonce` passes `send` instead of `signRequest` (exactly one of the two; passing both or neither is a compile error):
+
+```ts
+declare function signSendAndRetry(upstream: Request, source: Request): Promise<Response>;
+
+export const loader = accountPictureRelay({
+	upstream: 'https://api.example.com',
+	hasSession,
+	signedOut: () => {
+		throw redirect('/sign-in');
+	},
+	// Signs, sends, answers a nonce challenge and retries: returns the final Response.
+	send: signSendAndRetry,
+});
+```
+
+The relay filters that `Response` as before (status, allowed headers, streamed body; a 401 is `signedOut`, a redirect a 502). `send` replaces `fetch` too; the `timeout` aborts `upstream.signal`, which the sender should pass on to its own requests and retries.
 
 See the [media guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/media.md) for the rules, the options and the refusals.
 
@@ -2251,7 +2269,7 @@ From `@softistx/alxia-react-router/media` (no import, no peer):
 | export | |
 | --- | --- |
 | `proxyMediaRead(args, options)` | a resource route's `loader`: `GET` and `HEAD` of a file or a rendition, relayed with the session's Bearer |
-| `accountPictureRelay({ upstream, hasSession, signedOut, signRequest, headers?, apiPath?, origin?, fetch?, timeout? })`, `AccountPictureRelayOptions` | a resource route's `loader` for `GET /media/accounts/:accountId/picture?v=`: same-site only, id and version checked first, `signedOut` without a session or on a 401, `signRequest` signs the upstream request, the answer streamed |
+| `accountPictureRelay({ upstream, hasSession, signedOut, signRequest \| send, headers?, apiPath?, origin?, fetch?, timeout? })`, `AccountPictureRelayOptions` | a resource route's `loader` for `GET /media/accounts/:accountId/picture?v=`: same-site only, id and version checked first, `signedOut` without a session or on a 401, `signRequest` signs the upstream request (or `send` signs, sends and retries, returning the `Response`), the answer streamed |
 | `proxyMediaWrite(args, options)` | a resource route's `action`: `PUT <kind>` (the raw file, streamed; 413 before the API when the declared length is over `maxBytes`) and `DELETE <kind>/<key>`; 401 without a session |
 | `MediaProxyOptions` (`api`, `kinds`, `getToken`, `headers?`, `origin?`, `prefix?`, `apiPrefix?`, `fetch?`, `onRefusal?`, `onSuccess?`, `forwardQuery?`, `requireHeaders?`), `MediaArgs`, `MediaKindLimit`, `MediaRefusal`, `MediaSuccess`, `MediaHookResult` | the options and the route's arguments |
 
