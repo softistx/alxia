@@ -1,6 +1,6 @@
 {
 	"name": "@softistx/alxia-clavix",
-	"version": "0.13.0",
+	"version": "0.14.0",
 	"description": "Verify the access tokens an OpenID Connect identity provider issues in an alxia API: a multi-tenant issuer allow-list on the RFC 9068 profile of @softistx/alxia-jwt, a receiver for the identity provider's user webhooks and a client of its machine users API",
 	"license": "MIT",
 	"type": "module",

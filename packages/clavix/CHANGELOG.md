@@ -2,6 +2,12 @@
 
 > Released as `@alxia/clavix` up to 0.1.7; `@softistx/alxia-clavix` from 0.2.0.
 
+## 0.14.0
+
+### Minor Changes
+
+- [#1106](https://github.com/softistx/alxia/pull/1106) [`68ceae2`](https://github.com/softistx/alxia/commit/68ceae25d31c8961b2f8ef1ce8d148c4a1640e3f) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `clavixResource` accepts machine tokens: `scope` takes a string or a list (any-of: the token must carry at least one, the 403 challenge names them all), and `ClavixPrincipal` has `kind: 'user' | 'machine'`, `'machine'` when `sub` equals `client_id` as Clavix sets it on a `client_credentials` token. A DPoP-bound machine token is verified like a user's; the guide documents it.
+
 ## 0.13.0
 
 ### Minor Changes
