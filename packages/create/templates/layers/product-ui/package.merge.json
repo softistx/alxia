@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@softistx/alxia-secure-headers": "workspace:^",
-    "@softistx/material": "^3.357.0",
+    "@softistx/material": "^3.408.0",
     "@graphql-typed-document-node/core": "^3.2.0",
     "graphql": "^17.1.0"
   },

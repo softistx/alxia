@@ -1,10 +1,19 @@
-import { index, type RouteConfig, route } from "@react-router/dev/routes";
+import {
+  index,
+  layout,
+  type RouteConfig,
+  route,
+} from "@react-router/dev/routes";
 
 // Paths are English, whatever the language of the page. The signed-in shell
-// is added around `home`.
+// (`routes/shell.tsx`) wraps `home` and `settings`; add the app's own signed-in
+// routes as its children.
 export default [
   index("routes/landing.tsx"),
-  route("home", "routes/home.tsx"),
+  layout("routes/shell.tsx", [
+    route("home", "routes/home.tsx"),
+    route("settings", "routes/settings.tsx"),
+  ]),
   route("sign-in", "routes/sign-in.tsx"),
   route("terms", "routes/terms.tsx"),
   route("privacy", "routes/privacy.tsx"),

@@ -6,7 +6,12 @@ import type { Identity } from "./identity.server";
 import { landingOf, requireIdentity, signInPage } from "./session.server";
 
 const get = (path: string) => new Request(`${APP}${path}`);
-const ada: Identity = { name: "Ada" };
+const ada: Identity = {
+  id: "ada",
+  name: "Ada",
+  email: "ada@example.test",
+  picture: null,
+};
 const guest = async () => null;
 const signedIn = async () => ada;
 

@@ -812,6 +812,22 @@ from the environment and restart.
 
 **Fix:** run `bun run icons` in `apps/ui`, or call `bun run build` / `bun run dev` instead of `react-router build` directly.
 
+### The account avatar shows initials instead of the picture
+
+**When:** the header's account menu shows the initials of a signed-in user who has a Clavix picture.
+
+**Why:** the picture is the BFF's `/media/accounts/:id/picture` route (the CSP allows `img-src 'self'` only). It is built only when the account id matches `[A-Za-z0-9_-]{1,64}`, and the route needs the `accountPictureRelay` of `@softistx/alxia-react-router` mounted at `/media`. With `AUTH_MOCK=1` there is no picture by design.
+
+**Fix:** keep the `media` route of `app/routes.ts`, and check that the issuer answers the relay for that account.
+
+### The language picker snaps back after a reload
+
+**When:** choosing a language in Settings, then reloading, shows the previous one.
+
+**Why:** the choice is saved in the `lang` cookie, which `languageOf` reads before `Accept-Language`. A cookie blocked or cleared by the browser, or an `I18nProvider` without `onLanguageChange`, loses it.
+
+**Fix:** keep `rememberLanguage` in `app/root.tsx` wired to `I18nProvider`.
+
 ### `/sign-in` redirects to Clavix instead of showing a page
 
 **When:** opening `/sign-in` in a `product` project goes straight to `/auth/clavix`.

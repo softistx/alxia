@@ -33,4 +33,19 @@ describe("i18n", () => {
     expect(of("fr-CA,fr;q=0.9,en;q=0.8")).toBe("fr");
     expect(of("de")).toBe("en");
   });
+
+  test("the lang cookie wins over Accept-Language", () => {
+    const of = (cookie: string, asked?: string) =>
+      languageOf(
+        new Request("http://x", {
+          headers: {
+            cookie,
+            ...(asked ? { "accept-language": asked } : {}),
+          },
+        }),
+      );
+    expect(of("a=1; lang=fr", "en")).toBe("fr");
+    expect(of("lang=en", "fr")).toBe("en");
+    expect(of("lang=de", "fr")).toBe("fr");
+  });
 });

@@ -119,6 +119,19 @@ split illustrated side from 768 px. Clavix is the only sign-in method, so
 out, a refusal with its reference, an expired session). `app/session.server.ts`
 holds the loaders' logic so that specs run without an issuer.
 
+Signed in, `/home` and `/settings` sit in a layout route, `routes/shell.tsx`:
+material's `ActivityLayout` with `header={{ surface: "sidebar" }}`, a sidebar
+with Home and, in its footer dock, a Settings gear, and an account menu in the
+header (the picture the BFF relays from `/media/accounts/:id/picture`, initials
+when there is none, Sign out as a POST to `/sign-out`). `/settings` is
+material's `SettingsLayout`: General (the language, saved in the `lang` cookie
+that `languageOf` reads first, and the identity read-only with a link to the
+Clavix account), Appearance (`ThemePicker`, `lavande` by default, with a
+labelled Clair / Sombre / Système mode) and Integrations (the API address in
+`CopyValue` from the loader, and numbered steps). An app that adds MCP puts its
+command and values in `IntegrationsSection`, from the loader, never typed in
+the page.
+
 The root wires material's icons and theme. `IconSpritesProvider` reads the
 Font Awesome Free sheets from `/assets/icons/sprites/`, on the app's own
 origin: `scripts/copy-icons.ts` copies `solid.svg`, `regular.svg` and

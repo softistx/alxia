@@ -4,5 +4,6 @@
   "app/root.tsx",
   "app/routes.ts",
   "app/routes/home.tsx",
-  "app/routes/sign-in.tsx"
+  "app/routes/sign-in.tsx",
+  "vite.config.ts"
 ]

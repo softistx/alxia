@@ -1,7 +1,11 @@
 import { useNonce } from "@softistx/alxia-react-router/document";
 import { IconSpritesProvider } from "@softistx/material/components";
 import { I18nProvider } from "@softistx/material/i18n";
-import { NxgtThemeProvider, themeBootScript } from "@softistx/material/themes";
+import {
+  NxgtThemeProvider,
+  THEME_PRESETS,
+  themeBootScript,
+} from "@softistx/material/themes";
 import { useEffect, useRef, ViewTransition } from "react";
 import {
   isRouteErrorResponse,
@@ -31,9 +35,19 @@ function useLanguage(): Language {
   return useRouteLoaderData<typeof loader>("root")?.language ?? "en";
 }
 
-// Before the first paint: lavande, and the system's light or dark when the
-// visitor chose nothing. Inline, so it carries the CSP nonce.
-const BOOT_SCRIPT = themeBootScript({ themes: ["lavande"] });
+// Before the first paint: the theme and mode the visitor stored, else lavande
+// in the system's light or dark. Every built-in theme is listed so the picker's
+// choice survives a reload. Inline, so it carries the CSP nonce.
+const BOOT_SCRIPT = themeBootScript({
+  themes: THEME_PRESETS.map((theme) => theme.name),
+  defaultTheme: "lavande",
+});
+
+// The language picker's choice, read back by `languageOf` on the server.
+function rememberLanguage(language: string) {
+  // biome-ignore lint/suspicious/noDocumentCookie: a plain first-party preference cookie; the Cookie Store API is not in every browser.
+  document.cookie = `lang=${language}; path=/; max-age=31536000; samesite=lax`;
+}
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const nonce = useNonce();
@@ -45,6 +59,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <script
           nonce={nonce}
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: a constant boot script, inline so it carries the CSP nonce.
           dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }}
         />
         <Meta />
@@ -54,9 +69,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <I18nProvider
           defaultLanguage="en"
           initialLanguage={language}
+          onLanguageChange={rememberLanguage}
           resources={resources}
         >
-          <NxgtThemeProvider>
+          <NxgtThemeProvider defaultTheme="lavande">
             {/* The sheets scripts/copy-icons.ts copies: same origin, so the CSP allows them. */}
             <IconSpritesProvider base="/assets/icons/sprites/" edition="free">
               {children}
