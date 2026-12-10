@@ -2,6 +2,12 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.96.1
+
+### Patch Changes
+
+- [#1126](https://github.com/softistx/alxia/pull/1126) [`2f9c575`](https://github.com/softistx/alxia/commit/2f9c575f9122a300ae1fa34b63f3d86d887ba79e) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Document the Clavix route files with `export const loader = clavix.routes.start.loader;`: React Router's route-exports plugin rejects the destructured `export const { loader } = ...` form.
+
 ## 0.96.0
 
 ### Minor Changes

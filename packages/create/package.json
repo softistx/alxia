@@ -1,6 +1,6 @@
 {
 	"name": "@softistx/alxia-create",
-	"version": "0.10.2",
+	"version": "0.11.0",
 	"description": "Start an alxia app: `bunx @softistx/alxia-create` writes a minimal API, a spec-first one, a GraphQL one, React Router's official template served by alxia, or a whole product (API and UI in one repository)",
 	"license": "MIT",
 	"type": "module",
