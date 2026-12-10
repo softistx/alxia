@@ -2,6 +2,12 @@
 
 > Released as `@alxia/clavix` up to 0.1.7; `@softistx/alxia-clavix` from 0.2.0.
 
+## 0.12.0
+
+### Minor Changes
+
+- [#1098](https://github.com/softistx/alxia/pull/1098) [`35a2f3b`](https://github.com/softistx/alxia/commit/35a2f3b21b3cb0b7619022eff18c9d8eb0d73d14) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `pictureVersionOf(pictureUrl)` to `@softistx/alxia-clavix/picture`: a synchronous, dependency-free hash (32-bit FNV-1a, 1 to 10 decimal digits) of the identity provider's picture URL, `null` when there is no picture, to pass as the version of `accountPictureUrl`.
+
 ## 0.11.0
 
 ### Minor Changes
