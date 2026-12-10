@@ -33,7 +33,7 @@ export type {
  *   scopes: ['app:api'],
  * });
  * await clavix.ready();
- * // app/routes/auth.clavix.ts: export const { loader } = clavix.routes.start;
+ * // app/routes/auth.clavix.ts: export const loader = clavix.routes.start.loader;
  */
 export function clavixRoutes(options: ClavixRoutesOptions): ClavixRoutes {
 	const c = clavixCore(options);

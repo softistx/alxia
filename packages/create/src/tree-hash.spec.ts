@@ -50,7 +50,7 @@ describe('the written projects', () => {
 	afterAll(async () => {
 		for (const dir of roots) await rm(dir, { recursive: true, force: true });
 	});
-	for (const template of TEMPLATES) {
+	for (const template of TEMPLATES.filter((name) => name !== 'product')) {
 		test(`${template}: byte-identical to the project written before layers`, async () => {
 			const root = await mkdtemp(join(tmpdir(), 'alxia-tree-'));
 			roots.push(root);

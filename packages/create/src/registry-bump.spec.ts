@@ -12,6 +12,19 @@ function registry(options: { failing?: readonly string[] } = {}) {
 }
 
 describe('bumpDependencies', () => {
+	test('leaves a workspace: range alone', async () => {
+		const { url } = registry();
+		const manifest: Manifest = {
+			dependencies: { '@my-product/api': 'workspace:^', zod: '^4.2.0' },
+		};
+		const bumped = await bumpDependencies(manifest, { url });
+		expect(manifest.dependencies).toEqual({
+			'@my-product/api': 'workspace:^',
+			zod: '^4.6.5',
+		});
+		expect(bumped.failed).toEqual([]);
+	});
+
 	test("moves each to the newest within alxia's range, and says which newer major it left out", async () => {
 		const { url } = registry();
 		const manifest: Manifest = {

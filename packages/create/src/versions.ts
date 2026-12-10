@@ -15,6 +15,7 @@ export type AlxiaPackage =
 	| '@softistx/alxia-openapi'
 	| '@softistx/alxia-react-router'
 	| '@softistx/alxia-redis'
+	| '@softistx/alxia-secure-headers'
 	| '@softistx/alxia-tenancy';
 
 const ALXIA_PACKAGES: readonly AlxiaPackage[] = [
@@ -25,6 +26,7 @@ const ALXIA_PACKAGES: readonly AlxiaPackage[] = [
 	'@softistx/alxia-openapi',
 	'@softistx/alxia-react-router',
 	'@softistx/alxia-redis',
+	'@softistx/alxia-secure-headers',
 	'@softistx/alxia-tenancy',
 ];
 

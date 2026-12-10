@@ -9,7 +9,12 @@ import { report } from './report';
  * repository's Biome would refuse as a nested root. `.vscode/` ships as it is.
  */
 /** The templates `@softistx/alxia-create` ships. */
-export type TemplateName = 'minimal' | 'api' | 'graphql' | 'react-router';
+export type TemplateName =
+	| 'minimal'
+	| 'api'
+	| 'graphql'
+	| 'react-router'
+	| 'product';
 
 /** By folder of `templates/`: a template, or what an option composes onto one. */
 const SHIPPED: Readonly<
@@ -18,7 +23,9 @@ const SHIPPED: Readonly<
 		| 'graphql-clavix'
 		| 'layers/clavix-api'
 		| 'react-router-clavix'
-		| 'layers/clavix-bff',
+		| 'layers/clavix-bff'
+		| 'layers/product-api'
+		| 'layers/product-ui',
 		readonly string[]
 	>
 > = {
@@ -121,6 +128,54 @@ const SHIPPED: Readonly<
 		'app/routes/auth/clavix-start.ts',
 		'app/routes/auth/clavix-callback.ts',
 		'app/routes/auth/sign-out.ts',
+	],
+	product: [
+		'gitignore',
+		'_biome.json',
+		'.dockerignore',
+		'.env.example',
+		'.vscode/extensions.json',
+		'.vscode/settings.json',
+		'AGENTS.md',
+		'Dockerfile',
+		'README.md',
+		'compose.yaml',
+		'package.json',
+		'packages/README.md',
+	],
+	'layers/product-api': [
+		'.env.example',
+		'overrides.json',
+		'package.merge.json',
+		'removes.json',
+		'src/auth/mock.ts',
+		'src/context.ts',
+	],
+	'layers/product-ui': [
+		'.env.example',
+		'codegen.ts',
+		'overrides.json',
+		'package.merge.json',
+		'removes.json',
+		'schema.graphql',
+		'app/app.css',
+		'app/auth-mock.server.ts',
+		'app/clavix.server.ts',
+		'app/entry.server.tsx',
+		'app/generated/gql.ts',
+		'app/generated/graphql.ts',
+		'app/generated/index.ts',
+		'app/graphql.server.ts',
+		'app/graphql/documents.ts',
+		'app/i18n/index.ts',
+		'app/i18n/resources.ts',
+		'app/identity.server.ts',
+		'app/note.server.ts',
+		'app/root.tsx',
+		'app/routes.ts',
+		'app/routes/home.tsx',
+		'app/routes/sign-in.tsx',
+		'app/server.ts',
 	],
 };
 

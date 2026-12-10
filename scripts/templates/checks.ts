@@ -14,6 +14,8 @@ export interface Check {
 	readonly expected: number;
 	/** What the production server and the image are run with, beside `PORT` and `NODE_ENV=production`. */
 	readonly env?: Readonly<Record<string, string>>;
+	/** A repository of two apps has no `start` or single image at its root: those steps are skipped. */
+	readonly apps?: boolean;
 }
 
 /** The api template's key in the checks: required outside development and test. */
@@ -194,5 +196,25 @@ export const CHECKS: readonly Check[] = [
 			CLAVIX_CLIENT_SECRET: 'template-check-secret',
 			CLAVIX_SESSION_SECRET: 'x'.repeat(40),
 		},
+	},
+	{
+		template: 'product',
+		apps: true,
+		files: [
+			'.gitignore',
+			'.dockerignore',
+			'.env.example',
+			'biome.json',
+			'compose.yaml',
+			'Dockerfile',
+			'apps/api/src/app.ts',
+			'apps/ui/app/root.tsx',
+			'apps/ui/app/graphql.server.ts',
+			'apps/ui/schema.graphql',
+		],
+		// Both apps, from the root: generate, typecheck and build.
+		scripts: ['schema:check', 'typecheck', 'build'],
+		request: pageAndAsset,
+		expected: 200,
 	},
 ];

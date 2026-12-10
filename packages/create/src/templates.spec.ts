@@ -109,23 +109,32 @@ describe('the stored templates', () => {
 				).text();
 				const stages = dockerfile.split(/^(?=FROM )/m).slice(1);
 				expect(stages.length).toBeGreaterThanOrEqual(2);
-				const final = stages.at(-1) ?? '';
-				const building = stages.slice(0, -1);
-				// Built on Debian's glibc, run on Alpine: the output is pure JS.
+				// Built on Debian's glibc, run on Alpine: the output is pure JS. A
+				// template with several images (the product's api and ui) ends in
+				// one Alpine stage per image, named by `AS`.
+				const finals = stages.filter((stage) =>
+					/^FROM oven\/bun:1-alpine( AS \w+)?\n/.test(stage),
+				);
+				const building = stages.filter((stage) => !finals.includes(stage));
+				expect(finals.length).toBeGreaterThan(0);
+				expect(stages.at(-1)).toBe(finals.at(-1));
 				for (const stage of building)
 					expect(stage).toStartWith('FROM oven/bun:1 AS ');
-				expect(final).toStartWith('FROM oven/bun:1-alpine\n');
+				if (finals.length === 1)
+					expect(finals[0]).toStartWith('FROM oven/bun:1-alpine\n');
 				expect(
 					building.some((stage) => /^RUN bun run build$/m.test(stage)),
 				).toBe(true);
-				// What the image holds is copied from the build stage alone.
-				const copies = final.match(/^COPY .+$/gm) ?? [];
-				expect(copies.length).toBeGreaterThan(0);
-				for (const copy of copies) {
-					expect(copy).toStartWith('COPY --from=build ');
-					expect(copy).not.toContain('node_modules');
+				for (const final of finals) {
+					// What the image holds is copied from the build stage alone.
+					const copies = final.match(/^COPY .+$/gm) ?? [];
+					expect(copies.length).toBeGreaterThan(0);
+					for (const copy of copies) {
+						expect(copy).toStartWith('COPY --from=build ');
+						expect(copy).not.toContain('node_modules');
+					}
+					expect(final).not.toMatch(/^RUN bun install/m);
 				}
-				expect(final).not.toMatch(/^RUN bun install/m);
 			});
 
 			test("names alxia's packages as workspace:^, which the copy replaces", async () => {

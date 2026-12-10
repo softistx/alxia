@@ -146,7 +146,12 @@ export async function bumpDependencies(
 	built: Readonly<Record<string, string>> = {},
 ): Promise<Bumped> {
 	const fields = ['dependencies', 'devDependencies'] as const;
-	const names = fields.flatMap((field) => Object.keys(manifest[field] ?? {}));
+	// A `workspace:` range names a sibling of the project: never looked up.
+	const names = fields.flatMap((field) =>
+		Object.entries(manifest[field] ?? {})
+			.filter(([, range]) => !range.startsWith('workspace:'))
+			.map(([name]) => name),
+	);
 	const fetched = await packuments(names, registry);
 	const moved: string[] = [];
 	const held: string[] = [];

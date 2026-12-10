@@ -45,8 +45,14 @@ export function createClavix(options: {
  * picture, relayed from the API with the signed-in user's DPoP-bound token, so
  * the browser stays on this app's origin.
  */
-export function accountPictureLoader(clavix: ClavixRoutes) {
+export function accountPictureLoader(
+  clavix: ClavixRoutes,
+  env: Source = process.env,
+) {
   return accountPictureRelay({
+    // The cross-site check compares with the app's own origin, not the
+    // request's (behind a proxy the two differ).
+    origin: env.APP_ORIGIN,
     upstream: new URL(clavix.apiUrl("/")).origin,
     hasSession: (request) => clavix.hasSession(request),
     signedOut: () => new Response(null, { status: 401 }),

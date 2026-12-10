@@ -1,3 +1,4 @@
 import { clavix } from "../../clavix.server";
 
-export const { action, loader } = clavix.routes.signOut;
+export const action = clavix.routes.signOut.action;
+export const loader = clavix.routes.signOut.loader;

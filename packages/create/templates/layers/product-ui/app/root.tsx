@@ -1,0 +1,100 @@
+import { useNonce } from "@softistx/alxia-react-router/document";
+import { I18nProvider } from "@softistx/material/i18n";
+import { useEffect, useRef, ViewTransition } from "react";
+import {
+  isRouteErrorResponse,
+  Links,
+  Meta,
+  Outlet,
+  Scripts,
+  ScrollRestoration,
+  useLocation,
+  useRouteLoaderData,
+} from "react-router";
+import type { Route } from "./+types/root";
+import {
+  type Language,
+  type LocaleKey,
+  languageOf,
+  resources,
+  translate,
+} from "./i18n";
+import "./app.css";
+
+export function loader({ request }: Route.LoaderArgs) {
+  return { language: languageOf(request) };
+}
+
+function useLanguage(): Language {
+  return useRouteLoaderData<typeof loader>("root")?.language ?? "en";
+}
+
+export function Layout({ children }: { children: React.ReactNode }) {
+  const nonce = useNonce();
+  const language = useLanguage();
+  return (
+    <html lang={language}>
+      <head>
+        <meta charSet="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <Meta />
+        <Links nonce={nonce} />
+      </head>
+      <body>
+        <I18nProvider
+          defaultLanguage="en"
+          initialLanguage={language}
+          resources={resources}
+        >
+          {children}
+        </I18nProvider>
+        <ScrollRestoration />
+        <Scripts />
+      </body>
+    </html>
+  );
+}
+
+export default function App() {
+  // One boundary for the pages: a navigation to another pathname
+  // animates, while a fetcher's answer or a new ?q= updates in place.
+  const { pathname } = useLocation();
+  const shown = useRef(pathname);
+  useEffect(() => {
+    shown.current = pathname;
+  }, [pathname]);
+  return (
+    <ViewTransition update={shown.current === pathname ? "none" : "auto"}>
+      <Outlet />
+    </ViewTransition>
+  );
+}
+
+export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  const language = useLanguage();
+  const t = (key: LocaleKey) => translate(key, undefined, language);
+  let details = t("app.error.unexpected");
+  let stack: string | undefined;
+
+  if (isRouteErrorResponse(error)) {
+    details =
+      error.status === 404
+        ? t("app.error.notFound")
+        : error.statusText || details;
+  } else if (import.meta.env.DEV && error instanceof Error) {
+    details = error.message;
+    stack = error.stack;
+  }
+
+  return (
+    <main className="container mx-auto p-4 pt-16">
+      <h1 className="text-2xl font-semibold">{t("app.error.title")}</h1>
+      <p className="text-muted-foreground">{details}</p>
+      {stack && (
+        <pre className="w-full overflow-x-auto p-4">
+          <code>{stack}</code>
+        </pre>
+      )}
+    </main>
+  );
+}

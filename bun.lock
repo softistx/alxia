@@ -154,6 +154,7 @@
         "@softistx/alxia-openapi": "workspace:^",
         "@softistx/alxia-react-router": "workspace:^",
         "@softistx/alxia-redis": "workspace:^",
+        "@softistx/alxia-secure-headers": "workspace:^",
         "@softistx/alxia-tenancy": "workspace:^",
         "@softistx/graxia": "^0.20.1",
         "@softistx/graxia-graphiql": "^0.5.1",

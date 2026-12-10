@@ -1,0 +1,22 @@
+{
+  "name": "@my-product/ui",
+  "description": "The product's web UI: React Router as a back end for the front end in front of the API.",
+  "scripts": {
+    "generate": "graphql-codegen --config codegen.ts",
+    "schema:sync": "cp ../api/schema.graphql schema.graphql && bun run generate",
+    "schema:check": "diff -u ../api/schema.graphql schema.graphql",
+    "test": "bun test ./app",
+    "typecheck": "react-router typegen && tsc",
+    "verify": "bun run schema:check && bun run generate --check && bun run check:ci && bun run typecheck && bun run test && bun run build"
+  },
+  "dependencies": {
+    "@softistx/alxia-secure-headers": "workspace:^",
+    "@softistx/material": "^3.357.0",
+    "@graphql-typed-document-node/core": "^3.2.0",
+    "graphql": "^17.1.0"
+  },
+  "devDependencies": {
+    "@graphql-codegen/cli": "^8.0.0",
+    "@graphql-codegen/client-preset": "^7.0.1"
+  }
+}

@@ -79,7 +79,7 @@ host wiring. A later source may replace a file an earlier one wrote only by
 listing its path in its own `overrides.json`, a JSON array of paths as they are
 stored (`["src/index.ts"]`, or `gitignore` for the `.gitignore` it is written as; anything but an array of strings is refused); `overrides.json` itself is never copied. Any other
 collision, and an override of a file no earlier source stores, stops the
-command with an error naming both. The four templates are one source each.
+command with an error naming both. The `minimal`, `api`, `graphql` and `react-router` templates are one source each.
 
 An option adds sources after the template's own. `--auth clavix` on `graphql`
 lays down `layers/clavix-api` (the Clavix guard, the account-picture route and
@@ -94,6 +94,23 @@ manifest only (not a nested one), shallowly and per field: an object field such
 as `dependencies` is merged key by key and its keys sorted, a later source's key
 wins, and an array or a scalar replaces the earlier value. It is never copied
 into the project.
+
+The `product` template is made of several sources, each laid down under a
+folder of the project: a source is written `dir:prefix`, so
+`graphql:apps/api` writes the `graphql` template into `apps/api`, and a bare
+name writes at the root. In order: `product` (the root: workspaces, Biome,
+`compose.yaml`, the `Dockerfile`), `graphql:apps/api`,
+`layers/clavix-api:apps/api`, `graphql-clavix:apps/api`,
+`layers/product-api:apps/api`, `react-router:apps/ui`,
+`layers/clavix-bff:apps/ui` and `layers/product-ui:apps/ui`. A source may
+also hold a `removes.json`, an array of paths an earlier source wrote and this
+one drops (the base's `Dockerfile`, `README.md` and Biome files, which the
+root owns). Under a prefix, a `package.merge.json` is merged into the nested
+manifest. Every nested manifest takes the project's name as `@<name>/api` and
+`@<name>/ui`, and a `workspace:` range between those siblings is kept as it
+is, while `workspace:` ranges on `@softistx/alxia*` are still replaced by the
+published ones.
+
 `schema.graphql` and `src/generated/` are the template's own, so
 `generate --check` passes as before.
 
@@ -1035,6 +1052,49 @@ The scripts are those of the [`api`](#the-rest) project, with `generate` as
 `graphql-codegen --config codegen.ts` and `start` as `NODE_ENV=production bun dist/server.js`.
 For graxia's plugins, the IDE and the typed context, see
 [`@softistx/alxia-graphql`'s guide](https://github.com/softistx/alxia/tree/develop/packages/graphql/docs).
+
+## The `product` template
+
+`bunx @softistx/alxia-create my-product --template product` writes one
+repository with two apps. It is for a product that ships an API and a UI
+together: the schema they share changes in one commit.
+
+```text
+my-product/
+  package.json        workspaces apps/* and packages/*, one lockfile
+  Dockerfile          one build stage, then the api and ui targets
+  compose.yaml        api, ui, redis; limits, no published port
+  apps/api/           the graphql template, verifying Clavix's tokens
+  apps/ui/            the react-router template, signing in with Clavix
+  packages/           reserved, README only
+```
+
+The UI never calls the API from the browser. A loader or an action runs
+`execute(request, document, variables)` (`app/graphql.server.ts`), which sends
+the query with the signed-in user's DPoP-bound token through the Clavix
+session, and a session that has expired answers with Clavix's own redirect.
+The documents are in `app/graphql/documents.ts` and typed by
+`bun run generate` into `app/generated/`; `apps/ui/schema.graphql` is a copy of
+the API's, and `bun run schema:check` fails when they differ (`schema:sync`
+copies it again). `bun run verify` runs Biome, `schema:check`, the types,
+the tests and the builds of both apps.
+
+`.env.example` at the root and in each app lists the variables. Both apps
+need the Clavix tenant's settings and the two secret files in `secrets/`
+that `compose.yaml` mounts. For local work without a Clavix tenant, set
+`AUTH_MOCK=1` in both apps: the API then trusts an `x-mock-user` header and
+the UI signs in a fixed development user. Either app refuses to start with
+`AUTH_MOCK` and `NODE_ENV=production`.
+
+`--tenancy single` is the default and the only value for now; `multi` is
+refused. `--auth` is refused too, because Clavix is part of the template.
+
+The Docker image of each app is a target of the root `Dockerfile`:
+
+```sh
+docker build --target api -t my-product:api .
+docker build --target ui -t my-product:ui .
+```
 
 ## The `react-router` template
 

@@ -52,6 +52,7 @@ describe('alxiaRanges', () => {
 			'@softistx/alxia-openapi': `^${await versionOf('openapi')}`,
 			'@softistx/alxia-react-router': `^${await versionOf('react-router')}`,
 			'@softistx/alxia-redis': `^${await versionOf('redis')}`,
+			'@softistx/alxia-secure-headers': `^${await versionOf('secure-headers')}`,
 			'@softistx/alxia-tenancy': `^${await versionOf('tenancy')}`,
 		});
 	});
@@ -71,6 +72,7 @@ describe('alxiaRanges', () => {
 					'@softistx/alxia-openapi': '^0.4.0',
 					'@softistx/alxia-react-router': '^0.2.0',
 					'@softistx/alxia-redis': '^0.1.0',
+					'@softistx/alxia-secure-headers': '^0.6.0',
 					'@softistx/alxia-tenancy': '^0.1.0',
 				},
 			}),
@@ -83,6 +85,7 @@ describe('alxiaRanges', () => {
 			'@softistx/alxia-openapi': '^0.4.0',
 			'@softistx/alxia-react-router': '^0.2.0',
 			'@softistx/alxia-redis': '^0.1.0',
+			'@softistx/alxia-secure-headers': '^0.6.0',
 			'@softistx/alxia-tenancy': '^0.1.0',
 		});
 	});

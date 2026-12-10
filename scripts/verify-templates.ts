@@ -101,6 +101,7 @@ async function templateWorks(
 		);
 	}
 	ok = (await biomeClean(check.template, dir, env)) && ok;
+	if (check.apps) return ok;
 	const status = await served(dir, env, check.request, check.env);
 	ok =
 		report(
