@@ -158,6 +158,29 @@ if (user && !user.active) await machine.enableUser(user.id);
 
 An `invalid_scope` on the token means the client lacks the read scope; a `FORBIDDEN` on `user()` means the token was asked without it.
 
+### Calling another API as a machine: `tokenSource`
+
+`tokenSource` is the token half of the client, for any audience and scope. It caches the `client_credentials` token until shortly before it expires, shares one request between concurrent callers, and forgets a token the API refused.
+
+```ts
+import { tokenSource } from '@softistx/alxia-clavix/machine';
+
+const tokens = tokenSource({
+	origin: 'https://id.example.com',
+	audience: 'https://orders.example.com',
+	clientId: 'orders-worker',
+	clientSecretFile: '/run/secrets/orders-worker', // or clientSecret
+	scope: 'orders:read orders:write',
+	dpop: true, // bind the token to a key pair of the process (default false: Bearer)
+});
+
+// the token under its own scheme (`Bearer`, or `DPoP` with a fresh proof per request),
+// asked again once after a 401, a `use_dpop_nonce` answer retried once
+const response = await tokens.send('https://orders.example.com/v1/orders', { method: 'GET' });
+```
+
+`get()` answers the cached `{ value, type, expiresAt }` and `invalidate(token)` forgets it, for a caller that builds its own request. Options: `origin`, `audience`, `clientId`, one of `clientSecret` and `clientSecretFile`, `scope`, `dpop`, `fetch`, `transport`, `timeoutMs`, `now`. A bad setting is a `TypeError` at construction; a refused grant is a `ClavixMachineError` (`token_refused`). Leave `authorization` and `dpop` out of `send`'s headers: it sets them.
+
 See [Receiving Clavix webhooks](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/receiving-webhooks.md) and [Managing users with the machine client](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/machine-users.md).
 
 ## Account pictures

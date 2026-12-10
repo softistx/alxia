@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { secretFileProblem } from '../env/secret-file';
 import { graphqlCall } from './graphql';
 import {
 	createUserOf,
@@ -13,6 +11,7 @@ import {
 	machineOf,
 } from './operations';
 import { proofMaker } from './proof';
+import { failOf, originOf, secretOf } from './settings';
 import { CLAVIX_USERS_SCOPE, tokenSource } from './token';
 import { transportOf } from './transport';
 import type {
@@ -21,40 +20,7 @@ import type {
 	ClavixMachineOptions,
 } from './types';
 
-const fail = (reason: string): never => {
-	throw new TypeError(`clavixMachine: ${reason}`);
-};
-
-function secretOf(options: ClavixMachineOptions): string {
-	const { clientSecret, clientSecretFile } = options;
-	if ((clientSecret === undefined) === (clientSecretFile === undefined)) {
-		return fail('give clientSecret or clientSecretFile, one of them');
-	}
-	if (clientSecret !== undefined) {
-		return clientSecret.trim() === ''
-			? fail('clientSecret is empty')
-			: clientSecret;
-	}
-	const path = clientSecretFile ?? '';
-	const problem = secretFileProblem('clientSecretFile', path);
-	return problem === undefined
-		? readFileSync(path, 'utf8').trim()
-		: fail(problem);
-}
-
-function originOf(issuer: string): string {
-	let url: URL;
-	try {
-		url = new URL(issuer);
-	} catch {
-		return fail(`issuer is not a URL: ${issuer}`);
-	}
-	const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-	if (url.protocol !== 'https:' && !(url.protocol === 'http:' && local)) {
-		return fail(`issuer must be an https URL: ${issuer}`);
-	}
-	return url.origin;
-}
+const fail = failOf('clavixMachine');
 
 /**
  * The client of a Clavix tenant's machine users API: a client_credentials
@@ -69,9 +35,9 @@ function originOf(issuer: string): string {
  * ```
  */
 function build(options: ClavixMachineOptions): ClavixMachine {
-	const origin = originOf(options.issuer);
+	const origin = originOf(options.issuer, fail);
 	if (options.clientId.trim() === '') fail('clientId is empty');
-	const clientSecret = secretOf(options);
+	const clientSecret = secretOf(options, fail);
 	const audience = `${origin}/machine/graphql`;
 	const now = options.now ?? Date.now;
 	const transport = transportOf({
@@ -88,7 +54,7 @@ function build(options: ClavixMachineOptions): ClavixMachine {
 		transport,
 		now,
 	});
-	const call = graphqlCall({ url: audience, tokens, transport });
+	const call = graphqlCall({ url: audience, tokens });
 
 	const importUsers = importUsersOf(call);
 	return {

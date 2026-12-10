@@ -1,6 +1,6 @@
 import { ClavixMachineError } from './errors';
 import type { TokenSource } from './token';
-import { retryAfterOf, type Transport } from './transport';
+import { retryAfterOf } from './transport';
 
 type Record_ = Record<string, unknown>;
 export const isRecord = (value: unknown): value is Record_ =>
@@ -24,36 +24,19 @@ function codeOf(body: unknown): string | undefined {
 export function graphqlCall(options: {
 	readonly url: string;
 	readonly tokens: TokenSource;
-	readonly transport: Transport;
 }): Call {
-	const { url, tokens, transport } = options;
-	async function send(
-		query: string,
-		variables: Record_ | undefined,
-		retry: boolean,
-	) {
-		const token = await tokens.get();
-		const response = await transport.send(
-			url,
-			{
-				method: 'POST',
-				headers: {
-					authorization: `${token.type} ${token.value}`,
-					'content-type': 'application/json',
-					accept: 'application/json',
-				},
-				body: JSON.stringify({ query, variables }),
+	const { url, tokens } = options;
+	const send = (query: string, variables: Record_ | undefined) =>
+		tokens.send(url, {
+			method: 'POST',
+			headers: {
+				'content-type': 'application/json',
+				accept: 'application/json',
 			},
-			token.value,
-		);
-		if (response.status === 401 && retry) {
-			tokens.invalidate(token);
-			return send(query, variables, false);
-		}
-		return response;
-	}
+			body: JSON.stringify({ query, variables }),
+		});
 	return async (query, variables) => {
-		const response = await send(query, variables, true);
+		const response = await send(query, variables);
 		const body: unknown = await response.json().catch(() => null);
 		const code = codeOf(body);
 		if (code !== undefined || !response.ok) {
