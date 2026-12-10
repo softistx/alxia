@@ -13,7 +13,9 @@ number on it. Every release, with each change it made, is in
 
 ## Next
 
-Nothing scheduled yet.
+- **A `product` template: an app ready to ship.** One repository holds a GraphQL API (`apps/api`) and a server-rendered React Router UI in front of it (`apps/ui`). It signs in with Clavix from the first run: PAR, DPoP and PKCE, sign-out back to `/sign-in`, a sealed session cookie and account pictures served from the app's own origin. It has a landing page, terms and privacy pages, an app shell with a settings page (general, appearance with theme and light or dark mode, integrations), French and English, and it installs as a PWA. A feedback widget and mail through bumail (its Mail API or SMTP) come wired, and stay off until their environment variables are set. It is single-tenant by default; `--tenancy multi` puts each organisation under `/organisations/:id`. (#1116)
+
+- **`--auth clavix` for the `graphql` and `react-router` templates.** It adds only the Clavix wiring, with the same files as the `product` template. The API verifies DPoP-bound access tokens and their scopes. The UI signs in with PAR, DPoP and PKCE, signs out to `/sign-in`, keeps the session and relays account pictures. (#1109, #1110)
 
 ## Later
 
