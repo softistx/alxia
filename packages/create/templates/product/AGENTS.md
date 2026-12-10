@@ -24,8 +24,8 @@ Each item is a slice of the product template, not yet in this skeleton:
    home page and a sign-in page.
 2. There is no application shell: no navigation, no settings, no account menu,
    no theme picker.
-3. There is no feedback widget and no mail: wire the Pulsarix widget and the
-   Bumail mailer when the product needs them.
+3. There is no feedback widget and no mail: wire the feedback widget and the
+   mailer when the product needs them.
 4. The product is single tenant (`--tenancy single`): the viewer is one
    account, not a member of an organisation.
 5. `AUTH_MOCK=1` exists for development only. Nothing else skips Clavix.
