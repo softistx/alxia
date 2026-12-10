@@ -6,3 +6,4 @@ export {
 	clavixPictureHandler,
 } from './picture';
 export { clavixPictureRoute } from './route';
+export { pictureVersionOf } from './version';

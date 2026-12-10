@@ -100,7 +100,34 @@ See [Media through the BFF](https://github.com/softistx/alxia/blob/develop/packa
 ```tsx
 import { accountPictureUrl } from '@softistx/alxia-react-router/media/client';
 
-<Avatar src={accountPictureUrl(member.id, member.pictureVersion)} name={member.name} />;
+<Avatar src={accountPictureUrl(member.id, member.pictureVersion ?? undefined)} name={member.name} />;
 ```
 
-Bump `pictureVersion` when the user's `user.avatarChanged` webhook arrives (see [Receiving webhooks](receiving-webhooks.md)): the new `v` busts the year-long cache.
+The `pictureVersion` comes from the API, derived as in section 4.
+
+## 4. The version
+
+`v` busts the year-long cache, so it must change when the picture does, and only then. Derive it from the identity provider's picture URL (which changes with the picture) with `pictureVersionOf`, the same in every app, so the cache keys agree:
+
+```ts
+import { pictureVersionOf } from '@softistx/alxia-clavix/picture';
+
+// API resolver: send the version beside the account.
+declare const user: { id: string; name: string | null; picture: string | null };
+export const member = {
+	id: user.id,
+	name: user.name,
+	pictureVersion: pictureVersionOf(user.picture), // string | null
+};
+```
+
+```tsx
+// UI: pass it to the avatar's src. A null version (no picture) becomes `v=0`.
+<Avatar src={accountPictureUrl(member.id, member.pictureVersion ?? undefined)} name={member.name} />;
+```
+
+`pictureVersionOf(pictureUrl: string | null | undefined): string | null` returns `null` for no picture, otherwise the 32-bit FNV-1a hash of the URL's UTF-8 bytes in decimal, 1 to 10 digits (for example `pictureVersionOf('a')` is `"3826002220"`). That is exactly what the route and the BFF relay accept for `v` (`/^\d{1,10}$/`), so the value is never refused.
+
+Why FNV-1a and not SHA-256 or crc32: it is synchronous (a resolver or a loader calls it without `await`, which Web Crypto's `digest` forbids), has no dependency, and runs in Bun, Node and the browser alike. A cache-busting key does not need a cryptographic hash: a 32-bit collision between two successive pictures of one account is a one in four billion event whose cost is a stale avatar until the next change. Decimal digits, not base36, so the output fits the digits-only check of already deployed routes and relays.
+
+Without the helper, bump the version yourself when the user's `user.avatarChanged` webhook arrives (see [Receiving webhooks](receiving-webhooks.md)): the new `v` busts the cache too, but each app then invents its own key.
