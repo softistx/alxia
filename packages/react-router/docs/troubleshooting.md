@@ -3990,6 +3990,18 @@ key is not a UUID, or the method does not fit the path (`PUT` takes no key,
 
 **Fix:** add the kind to `kinds`, and check the URL is `/media/<kind>/<key>`.
 
+### The avatar shows initials, though the user has a Clavix picture
+
+`accountPictureRelay` answers something other than 200 for that user; the avatar falls back to initials on any failure. Open `accountPictureUrl(id, version)` in a signed-in tab and read the status:
+
+- **302 to the sign-in**: `hasSession` is false, or the API answered 401 (an expired or unsigned token: check `signRequest` sets `Authorization` and, for a DPoP-bound token, `DPoP`).
+- **403 `forbidden`**: the request is cross-site (an `<img>` on another origin) or `origin` is wrong behind a proxy.
+- **404 `not_found`**: the id or `v` is malformed, the route's param is not named `accountId`, or the API says there is no picture or the viewer may not see it (`authorize`).
+- **502 or 504 `unavailable`**: `upstream` is wrong (check the API serves `/media/accounts/:accountId/picture`, or set `apiPath`), the API is down, or it redirected.
+- **503**: the API could not reach Clavix.
+
+**Fix:** the relay must answer 200 for a signed-in user with a picture. See [Account pictures](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/media.md#account-pictures).
+
 ### `405 method_not_allowed` from the media proxy
 
 `proxyMediaRead` takes `GET` and `HEAD`, `proxyMediaWrite` takes `PUT` and

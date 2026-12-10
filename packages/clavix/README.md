@@ -160,6 +160,29 @@ An `invalid_scope` on the token means the client lacks the read scope; a `FORBID
 
 See [Receiving Clavix webhooks](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/receiving-webhooks.md) and [Managing users with the machine client](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/machine-users.md).
 
+## Account pictures
+
+`@softistx/alxia-clavix/picture` serves a Clavix account's picture from your own origin, read live through the machine client and never copied: `GET /media/accounts/:accountId/picture?v=<pictureVersion>`. The picture is fetched from the issuer's origin only (no other host, no redirect elsewhere), capped in size, checked to be a raster `image/*`, and streamed with an `ETag`, a 304 and a year-long private cache when `v` is given. `authorize` decides who may see whom (a refusal is a 404, no oracle); no picture is a 404 (the avatar shows initials) and an unreachable Clavix a 503. The BFF half is `accountPictureRelay` in `@softistx/alxia-react-router/media`, the avatar `src` is `accountPictureUrl`.
+
+```ts
+import { alxia } from '@softistx/alxia';
+import { clavixPictureHandler, clavixPictureRoute } from '@softistx/alxia-clavix/picture';
+import type { clavixMachine } from '@softistx/alxia-clavix/machine';
+
+declare const machine: ReturnType<typeof clavixMachine>; // built with scope: CLAVIX_MACHINE_SCOPE
+declare function canSee(request: Request, accountId: string): Promise<boolean>;
+
+const picture = clavixPictureHandler({
+	machine,
+	issuer: 'https://acme.clavix.example.com',
+	authorize: (request, accountId) => canSee(request, accountId),
+});
+
+alxia().plugin(clavixPictureRoute(picture)); // GET /media/accounts/:accountId/picture
+```
+
+Options: `machine`, `issuer`, `authorize`, `allowedOrigins`, `maxBytes` (2 MiB), `timeoutMs` (10 000), `fetch`. See [Serving account pictures](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/account-pictures.md).
+
 ## Issuers and tenants
 
 An issuer is allowed when it is listed (byte for byte) or is exactly `https://<one label>.<domain>`
@@ -234,6 +257,7 @@ See [Security notes](https://github.com/softistx/alxia/blob/develop/packages/cla
 | `clavixWebhooks(options)`, `clavixWebhookRoute(webhooks, path?)`, `CLAVIX_WEBHOOK_PATH`, `memoryDedupeStore()`, `memoryStatusOrderStore()`, `DELETED_AT` (`@softistx/alxia-clavix/webhooks`) | the Clavix event receiver: `handler(request)`, `receive(request)`, an alxia route at `/webhooks/clavix`; options `secret` or `secretFile`, `dedupe`, `resolve`, `unlinked`, `on`, `order`, `tolerance`, `maxBytes`, `dedupeTtlMs`, `leaseMs`, `onLog` |
 | `ClavixWebhooksOptions`, `ClavixWebhooks`, `ClavixWebhookCall`, `ClavixWebhookHandler`, `ClavixWebhookStatus`, `ClavixUserEvent`, `ClavixUserEventType`, `DedupeStore`, `DedupeClaim`, `StatusOrderStore` | the webhook types |
 | `clavixMachine(options)`, `clavixMachine.fromEnv(env, extra?)`, `ClavixMachineError`, `CLAVIX_USERS_SCOPE`, `CLAVIX_USERS_READ_SCOPE`, `CLAVIX_MACHINE_SCOPE` (`@softistx/alxia-clavix/machine`) | the machine users client: `machine`, `inviteUser`, `createUser`, `importUsers`, `ensureUserByEmail`, `user`, `disableUser`, `enableUser`, `deleteUser`; options `issuer`, `clientId`, `clientSecret` or `clientSecretFile`, `scope`, `dpop`, `timeoutMs`, `fetch`, `now` |
+| `clavixPictureHandler(options)`, `clavixPictureRoute(handler)`, `CLAVIX_PICTURE_PATH`, `ClavixPictureOptions`, `ClavixPictureHandler` (`@softistx/alxia-clavix/picture`) | the account-picture route: `handler(request, accountId)` answers 200, 304, 404, 405 or 503; options `machine`, `issuer`, `authorize`, `allowedOrigins`, `maxBytes`, `timeoutMs`, `fetch` |
 | `ClavixMachineOptions`, `ClavixMachine`, `ClavixMachineIdentity`, `ClavixInvitation`, `ClavixTenantUser`, `ClavixCreateUserInput`, `ClavixImportUser`, `ClavixImportedUser`, `ClavixEnsureUserInput`, `ClavixEnsuredUser`, `ClavixMachineEnv`, `ClavixMachineReason`, `ClavixMachineCode` | the machine types |
 | `ClavixPrincipal` | `subject`, `tenant`, `issuer`, `clientId`, `scopes`, `roles`, `claims` |
 | `ClavixOptions`, `ClavixVerifier`, `DpopOptions`, `DpopReplayStore`, `DpopNonce`, `DpopReason`, `ClavixGuard`, `ClavixUnauthorizedBody`, `ClavixUnauthorizedProblem`, `ClavixUnavailableBody`, `ClavixUnavailableProblem`, `RequireScope`, `InsufficientScopeBody`, `InsufficientScopeProblem`, `ClavixResource`, `ClavixResourceOptions`, `ClavixViewerContext`, `ClavixViewerMiddleware`, `ClavixRefusal`, `ViewerOf`, `ClavixSubject` (and from `/env`: `ClavixEnv`, `ClavixResourceEnv`, `ClavixEnvOptions`, `ClavixEnvIssue`, `ClavixEnvSource`) | the types |
@@ -245,7 +269,7 @@ Why a token is refused (`verify` result, or the 401 `reason`; `keys_unavailable`
 
 ## Documentation
 
-- [Guide](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/README.md): wiring an API to Clavix, issuers and tenants, the principal and scopes, readiness and warm-up, receiving webhooks, managing users with the machine client, security notes.
+- [Guide](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/README.md): wiring an API to Clavix, issuers and tenants, the principal and scopes, readiness and warm-up, receiving webhooks, managing users with the machine client, serving account pictures, security notes.
 - [Troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/troubleshooting.md): an error message, and what to do about it.
 - [Roadmap](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/roadmap.md): what is coming, and what is not planned.
 - [Authenticate requests](https://github.com/softistx/alxia/blob/develop/docs/recipes/authentication.md): the recipe for bearer tokens in general.

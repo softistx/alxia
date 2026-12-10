@@ -77,6 +77,7 @@ Each entry is headed by the text you see: an exception thrown at startup by `cla
 
 **Traps**
 
+- [The avatar shows initials for a user who has a picture](#the-avatar-shows-initials-for-a-user-who-has-a-picture)
 - [`/ready` stays 503 or flips back](#ready-stays-503-or-flips-back)
 
 ## Startup
@@ -569,3 +570,14 @@ The `secretFile` is not there yet (see above), or the same delivery, or with `or
 
 `ready` is `false` while a `warm` issuer's keys are not loaded. Warm issuers are pinned and never
 evicted, so check the issuer's discovery URL is reachable. See [Readiness and warm-up](guide/readiness.md).
+
+### The avatar shows initials for a user who has a picture
+
+The picture route answers 404 or 503 and the page falls back to initials. Open `/media/accounts/<id>/picture?v=1` signed in on the app's origin and read the status:
+
+- **302 to the sign-in**: the BFF has no session; sign in first.
+- **404**: `authorize` returned `false` for that viewer and account; the user has no picture in Clavix; the picture's URL is not on the issuer's origin (add its host to `allowedOrigins`); it is an SVG or not an image; or it is over `maxBytes`. The machine client also answers "no user" without `clavix:users.read`: build it with `scope: CLAVIX_MACHINE_SCOPE`.
+- **503** with `retry-after`: Clavix or the picture's host is unreachable.
+- **502 or 404 from the BFF while the API route works**: the relay points at another path. Both halves use `/media/accounts/:accountId/picture`; check `upstream`, and that the app's route file matches the path.
+
+Build the `src` with `accountPictureUrl`, never by hand. See [Serving account pictures](guide/account-pictures.md).

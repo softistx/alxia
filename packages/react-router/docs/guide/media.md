@@ -271,3 +271,46 @@ private file. The proxy passes it through, so **do not** list `/media` in a
 middleware that sets `Cache-Control: no-store` on the app's responses (or
 exempt it): a no-store there would turn off the browser's year-long cache.
 The proxy's own refusals are `no-store`.
+
+## Account pictures
+
+`/media/<kind>/<key>` cannot carry `GET /media/accounts/:accountId/picture?v=` (its keys are one segment), so a Clavix account's picture has its own loader, `accountPictureRelay`. It pairs with `clavixPictureHandler` on the API ([Serving account pictures](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/account-pictures.md)); the path is the same on both.
+
+```ts
+// app/routes.ts: route('media/accounts/:accountId/picture', 'routes/account-picture.ts')
+// app/routes/account-picture.ts
+import { accountPictureRelay } from '@softistx/alxia-react-router/media';
+import { redirect } from 'react-router';
+
+declare function hasSession(request: Request): Promise<boolean>;
+declare function signedRequest(upstream: Request, source: Request): Promise<Request>;
+
+export const loader = accountPictureRelay({
+	upstream: process.env.API_URL ?? 'http://localhost:3000',
+	hasSession,
+	signedOut: () => {
+		throw redirect('/sign-in');
+	},
+	// Authorization: Bearer <token>, or DPoP <token> plus its proof for a DPoP-bound token.
+	signRequest: (upstream, source) => signedRequest(upstream, source),
+	headers: { 'x-client': 'my-ui' },
+});
+```
+
+In the page, build the `src` with `accountPictureUrl`, never by hand:
+
+```tsx
+import { accountPictureUrl } from '@softistx/alxia-react-router/media/client';
+
+<Avatar src={accountPictureUrl(member.id, member.pictureVersion)} name={member.name} />;
+```
+
+What the loader does, in order:
+
+1. `GET` and `HEAD` only (405); same-site only (403, `Origin` and `Sec-Fetch-Site`, `origin` option for the app's own).
+2. The id (`[A-Za-z0-9_-]{1,64}`) and `v` (digits, 0 when absent) are checked, a bad one a 404, before the API is called.
+3. No session (`hasSession` false), or a 401 from the API: `signedOut(request)` answers, returning or throwing the redirect.
+4. `If-None-Match`, `Range`, `If-Range` and `Accept-Language` go up with your `headers`; `signRequest` signs the request (see [the Clavix BFF](https://github.com/softistx/alxia/blob/develop/packages/react-router/README.md) for a DPoP `fetch`).
+5. The status (200, 304, 404, 503…) and the allowed headers (`ETag`, `Cache-Control`, `Content-Type`…) come back, the body streamed. An error status is `no-store`. A redirect from the API is a 502, never passed on.
+
+Options: `upstream`, `hasSession`, `signedOut`, `signRequest`, `headers`, `apiPath` (default `/media/accounts/:accountId/picture`), `origin`, `fetch`, `timeout` (30 000). The same rule as above holds for the cache: do not set `no-store` on this path.
