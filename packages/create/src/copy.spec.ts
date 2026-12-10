@@ -246,8 +246,10 @@ describe('a project named "Mon Super Projet"', () => {
 			const docker = ((await files['README.md']?.text()) ?? '')
 				.split('\n')
 				.filter((line) => /^docker (build|run) /.test(line));
-			expect(docker.length).toBe(3);
-			for (const line of docker) expect(line).toMatch(/ mon-super-projet( |$)/);
+			// The product builds one image per target (`name:api`, `name:ui`).
+			expect(docker.length).toBe(name === 'product' ? 2 : 3);
+			for (const line of docker)
+				expect(line).toMatch(/ mon-super-projet(:\w+)?( |$)/);
 		});
 	}
 });

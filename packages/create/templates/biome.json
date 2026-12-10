@@ -7,6 +7,6 @@
     "./react-router/_biome.json"
   ],
   "files": {
-    "includes": ["!!**/src/generated"]
+    "includes": ["!!**/src/generated", "!!**/app/generated"]
   }
 }

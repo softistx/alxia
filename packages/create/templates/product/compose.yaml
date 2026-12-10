@@ -1,0 +1,86 @@
+# The product's services. No port is published: a reverse proxy on the same
+# network reaches the UI, and the API is reached by the UI alone, as
+# http://api:3000, so it has no public router.
+name: my-product
+
+x-limits: &small
+  resources:
+    limits:
+      cpus: "0.5"
+      memory: 512M
+
+services:
+  api:
+    build:
+      context: .
+      target: api
+    image: my-product:api
+    restart: unless-stopped
+    environment:
+      PORT: "3000"
+      REDIS_URL: redis://redis:6379
+      CLAVIX_ISSUER: ${CLAVIX_ISSUER:?set it in .env}
+      CLAVIX_AUDIENCE: ${API_PUBLIC_URL:?set it in .env}
+      CLAVIX_API_ORIGIN: ${API_PUBLIC_URL:?set it in .env}
+      CLAVIX_SCOPE: ${CLAVIX_SCOPE:?set it in .env}
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    deploy: *small
+
+  ui:
+    build:
+      context: .
+      target: ui
+    image: my-product:ui
+    restart: unless-stopped
+    environment:
+      PORT: "3000"
+      APP_ORIGIN: ${APP_ORIGIN:?set it in .env}
+      API_PUBLIC_URL: ${API_PUBLIC_URL:?set it in .env}
+      API_URL: http://api:3000
+      CLAVIX_ISSUER: ${CLAVIX_ISSUER:?set it in .env}
+      CLAVIX_CLIENT_ID: ${CLAVIX_CLIENT_ID:?set it in .env}
+      CLAVIX_SCOPE: ${CLAVIX_SCOPE:?set it in .env}
+      CLAVIX_SESSION_SECRET_FILE: /run/secrets/clavix_session
+      CLAVIX_CLIENT_SECRET_FILE: /run/secrets/clavix_client
+    secrets:
+      - clavix_session
+      - clavix_client
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    deploy: *small
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 256M
+
+secrets:
+  clavix_session:
+    file: ./secrets/clavix_session
+  clavix_client:
+    file: ./secrets/clavix_client

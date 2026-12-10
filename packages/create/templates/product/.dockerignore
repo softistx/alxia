@@ -1,0 +1,15 @@
+# A secret boundary: the build context is the repository root, and the
+# Dockerfile copies it whole, so no environment file or secret may be in it.
+.env
+.env.*
+**/.env
+**/.env.*
+!**/.env.example
+secrets
+node_modules
+**/node_modules
+dist
+build
+.react-router
+**/*.spec.ts
+README.md

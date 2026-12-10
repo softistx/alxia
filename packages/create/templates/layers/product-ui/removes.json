@@ -1,0 +1,12 @@
+[
+  ".dockerignore",
+  ".vscode/extensions.json",
+  ".vscode/settings.json",
+  "Dockerfile",
+  "README.md",
+  "_biome.json",
+  "app/welcome/logo-dark.svg",
+  "app/welcome/logo-light.svg",
+  "app/welcome/welcome.tsx",
+  "gitignore"
+]

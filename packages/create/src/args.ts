@@ -4,7 +4,13 @@
 export const NAME = 'create-alxia';
 
 /** The templates, in the order the prompt lists them. */
-export const TEMPLATES = ['minimal', 'api', 'graphql', 'react-router'] as const;
+export const TEMPLATES = [
+	'minimal',
+	'api',
+	'graphql',
+	'react-router',
+	'product',
+] as const;
 export type Template = (typeof TEMPLATES)[number];
 
 /** The templates as a sentence: `minimal, api, graphql or react-router`. */
@@ -25,11 +31,20 @@ export function isAuth(value: string): value is Auth {
 	return (AUTHS as readonly string[]).includes(value);
 }
 
+/** How many tenants a `product` serves: one, or organisations (not available yet). */
+export const TENANCIES = ['single', 'multi'] as const;
+export type Tenancy = (typeof TENANCIES)[number];
+
+export function isTenancy(value: string): value is Tenancy {
+	return (TENANCIES as readonly string[]).includes(value);
+}
+
 /** What the arguments asked for. A missing `dir` or `template` is prompted. */
 export interface Options {
 	readonly dir?: string;
 	readonly template?: Template;
 	readonly auth?: Auth;
+	readonly tenancy?: Tenancy;
 	readonly install: boolean;
 	readonly help: boolean;
 }
@@ -41,6 +56,7 @@ export function parseArgs(
 	let dir: string | undefined;
 	let template: Template | undefined;
 	let auth: Auth | undefined;
+	let tenancy: Tenancy | undefined;
 	let install = true;
 	let help = false;
 	for (let i = 0; i < args.length; i++) {
@@ -77,6 +93,19 @@ export function parseArgs(
 				};
 			}
 			auth = value;
+		} else if (arg === '--tenancy' || arg.startsWith('--tenancy=')) {
+			const value = arg.includes('=')
+				? arg.slice(arg.indexOf('=') + 1)
+				: args[++i];
+			if (value === undefined || value === '') {
+				return { error: `${arg} needs a value: ${TENANCIES.join(' or ')}.` };
+			}
+			if (!isTenancy(value)) {
+				return {
+					error: `unknown tenancy ${value}: use ${TENANCIES.join(' or ')}.`,
+				};
+			}
+			tenancy = value;
 		} else if (arg.startsWith('-')) return { error: `unknown option ${arg}.` };
 		else if (dir === undefined) dir = arg;
 		else return { error: `one directory only, given ${dir} and ${arg}.` };
@@ -85,6 +114,7 @@ export function parseArgs(
 		...(dir === undefined ? {} : { dir }),
 		...(template === undefined ? {} : { template }),
 		...(auth === undefined ? {} : { auth }),
+		...(tenancy === undefined ? {} : { tenancy }),
 		install,
 		help,
 	};

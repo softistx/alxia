@@ -34,10 +34,14 @@ Options:
                          api           spec first: openapi.yaml, generated operations, Zod
                          graphql       a GraphQL API, schema first, on @softistx/graxia
                          react-router  React Router's official template, served by alxia
+                         product       one repository: a Clavix-protected GraphQL API and its
+                                       React Router BFF (apps/api, apps/ui), Docker and compose
   --no-install           write the files, skip bun install
   --auth <none|clavix>   graphql or react-router: sign in with Clavix (an API that
                          verifies DPoP-bound access tokens; a BFF that signs users in
                          and relays account pictures); none by default
+  --tenancy <single|multi>
+                         product: single (the default); multi is not available yet
   -h, --help             show this help`;
 
 /** Runs the command in `cwd`; resolves to the process's exit code. */
@@ -78,6 +82,11 @@ export async function main(
 		return 1;
 	}
 
+	const refusedOption = productRefusal(template, options);
+	if (refusedOption) {
+		io.err(`${NAME}: ${refusedOption}\n\n${USAGE}`);
+		return 1;
+	}
 	let auth = options.auth ?? 'none';
 	if (auth === 'clavix' && !AUTH_TEMPLATES.includes(template)) {
 		io.err(
@@ -134,6 +143,25 @@ export async function main(
 		done(relative(cwd, target) || '.', template, options.install && installed),
 	);
 	return installed ? 0 : 1;
+}
+
+/** Why the options do not fit `template`, or undefined when they do. */
+function productRefusal(
+	template: Template,
+	options: { auth?: string; tenancy?: string },
+): string | undefined {
+	if (template !== 'product') {
+		return options.tenancy === undefined
+			? undefined
+			: `--tenancy is for the product template only, not ${template}.`;
+	}
+	if (options.auth !== undefined) {
+		return '--auth is not offered for the product template: Clavix is built in.';
+	}
+	if (options.tenancy === 'multi') {
+		return '--tenancy multi is not available yet: the product template is single-tenant.';
+	}
+	return undefined;
 }
 
 /** The last thing printed: what was written, and the commands to run next. */

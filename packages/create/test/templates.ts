@@ -11,6 +11,7 @@ export const ALXIA = {
 	'@softistx/alxia-openapi': '^0.4.0',
 	'@softistx/alxia-react-router': '^0.2.0',
 	'@softistx/alxia-redis': '^0.1.0',
+	'@softistx/alxia-secure-headers': '^0.6.0',
 	'@softistx/alxia-tenancy': '^0.1.0',
 };
 

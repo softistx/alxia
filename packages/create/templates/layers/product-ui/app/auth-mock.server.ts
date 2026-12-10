@@ -1,0 +1,20 @@
+type Source = Readonly<Record<string, string | undefined>>;
+
+// A development seam: with AUTH_MOCK=1 the UI signs nobody in at Clavix and
+// the API takes the `x-mock-user` header for the account (its own
+// AUTH_MOCK=1). It authenticates everyone, so the server refuses to start with
+// it and NODE_ENV=production, and the check runs at import.
+export function authMockOf(source: Source = process.env): boolean {
+  if (source["AUTH_MOCK"] !== "1") return false;
+  if (source["NODE_ENV"] === "production") {
+    throw new Error(
+      "AUTH_MOCK=1 authenticates every request: it is a development seam and is refused with NODE_ENV=production.",
+    );
+  }
+  return true;
+}
+
+export const authMock = authMockOf();
+
+/** The account the mock signs in, named by AUTH_MOCK_USER (`ada` by default). */
+export const MOCK_USER = process.env["AUTH_MOCK_USER"] || "ada";

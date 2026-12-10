@@ -11,8 +11,8 @@ print, or — for a trap that prints nothing — the symptom.
 
 **The command line**
 
-- [`create-alxia: unknown template vue: use minimal, api, graphql or react-router.`](#create-alxia-unknown-template-vue-use-minimal-api-graphql-or-react-router)
-- [`create-alxia: --template needs a template: minimal, api, graphql or react-router.`](#create-alxia---template-needs-a-template-minimal-api-graphql-or-react-router)
+- [`create-alxia: unknown template vue: use minimal, api, graphql or react-router.`](#create-alxia-unknown-template-vue-use-minimal-api-graphql-react-router-or-product)
+- [`create-alxia: --template needs a template: minimal, api, graphql or react-router.`](#create-alxia---template-needs-a-template-minimal-api-graphql-react-router-or-product)
 - [`create-alxia: unknown option --yes.`](#create-alxia-unknown-option---yes)
 - [`create-alxia: one directory only, given a and b.`](#create-alxia-one-directory-only-given-a-and-b)
 - [`create-alxia: no directory given, and no terminal to ask in.`](#create-alxia-no-directory-given-and-no-terminal-to-ask-in)
@@ -99,15 +99,15 @@ then run `bunx @softistx/alxia-create`.
 
 ## The command line
 
-### `create-alxia: unknown template vue: use minimal, api, graphql or react-router.`
+### `create-alxia: unknown template vue: use minimal, api, graphql, react-router or product.`
 
 **When:** `--template` names a template the command does not have, or the
 prompt was answered with one.
 
 **Fix:** `--template minimal`, `--template api`, `--template graphql` or
-`--template react-router`. `bunx @softistx/alxia-create --help` lists them.
+`--template react-router` or `--template product`. `bunx @softistx/alxia-create --help` lists them.
 
-### `create-alxia: --template needs a template: minimal, api, graphql or react-router.`
+### `create-alxia: --template needs a template: minimal, api, graphql, react-router or product.`
 
 **When:** `--template` is the last argument, or `--template=` is empty.
 The message names the option as typed: `-t needs a template` for `-t`,
@@ -124,6 +124,19 @@ The message names the option as typed: `-t needs a template` for `-t`,
 or drop `--auth`. An unknown
 value (`create-alxia: unknown auth saml: use none or clavix.`) is fixed the same
 way.
+
+### `create-alxia: --auth is not offered for the product template: Clavix is built in.`
+
+**When:** `--auth` is given with `--template product`.
+
+**Fix:** drop `--auth`. The `product` template always signs in with Clavix.
+
+### `create-alxia: --tenancy multi is not available yet: the product template is single-tenant.`
+
+**When:** `--tenancy multi` is given.
+
+**Fix:** use `--tenancy single`, or leave the option out. `--tenancy` on any
+other template is refused too (`--tenancy is for the product template only`).
 
 ### `create-alxia: unknown option --yes.`
 
@@ -758,6 +771,29 @@ as its post-logout address.
 
 **Fix:** copy `.env.example` to `.env`, set the five required values and the two
 secret files, and register both addresses with Clavix.
+
+## The `product` project
+
+### `AUTH_MOCK=1 authenticates every request: it is a development seam and is refused with NODE_ENV=production.`
+
+**When:** an app of a `product` project starts with `AUTH_MOCK` set and
+`NODE_ENV=production`, in the image or in compose.
+
+**Why:** the mock identity signs everybody in; it is a development seam, and
+both apps refuse it in production.
+
+**Fix:** remove `AUTH_MOCK` from the environment of the container, and give it
+the Clavix settings from `.env.example`.
+
+### `schema.graphql` differs between `apps/api` and `apps/ui`
+
+**When:** `bun run schema:check` prints a diff.
+
+**Why:** the UI generates its typed documents from its own copy of the API's
+schema, so the two must match.
+
+**Fix:** `bun run --cwd apps/ui schema:sync` copies the API's file and
+generates again; commit both.
 
 ## The environment
 

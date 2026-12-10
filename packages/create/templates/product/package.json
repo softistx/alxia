@@ -1,0 +1,25 @@
+{
+  "name": "my-product",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "bun run --filter '@my-product/*' dev",
+    "generate": "bun run --filter '@my-product/*' generate",
+    "build": "bun run --filter '@my-product/*' build",
+    "typecheck": "bun run --filter '@my-product/*' typecheck",
+    "test": "bun run --filter '@my-product/*' test",
+    "schema:check": "bun run --cwd apps/ui schema:check",
+    "lint": "biome lint",
+    "format": "biome format --write",
+    "check": "biome check --write",
+    "check:ci": "biome ci",
+    "verify": "bun run check:ci && bun run schema:check && bun run typecheck && bun run test && bun run build"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.15"
+  }
+}

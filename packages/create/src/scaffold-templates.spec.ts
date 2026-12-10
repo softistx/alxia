@@ -76,4 +76,61 @@ describe('create-alxia: the minimal and graphql projects written', () => {
 			await Bun.file(join(project.root, 'here/src/index.ts')).exists(),
 		).toBe(true);
 	});
+
+	test('product: two apps in one repository, named for the project, with sibling workspaces kept', async () => {
+		const { io, out } = ask();
+		expect(
+			await main(
+				['shop', '--template', 'product', '--no-install'],
+				project.root,
+				io,
+			),
+		).toBe(0);
+		const dir = join(project.root, 'shop');
+		const root = await json(join(dir, 'package.json'));
+		expect(root.name).toBe('shop');
+		expect(root.workspaces).toEqual(['apps/*', 'packages/*']);
+		const api = await json(join(dir, 'apps/api/package.json'));
+		const ui = await json(join(dir, 'apps/ui/package.json'));
+		expect(api.name).toBe('@shop/api');
+		expect(ui.name).toBe('@shop/ui');
+		expect(JSON.stringify([root, api, ui])).not.toContain('workspace:^"');
+		for (const file of [
+			'Dockerfile',
+			'compose.yaml',
+			'.gitignore',
+			'biome.json',
+			'apps/api/src/auth/mock.ts',
+			'apps/ui/schema.graphql',
+			'apps/ui/app/generated/gql.ts',
+			'apps/ui/app/graphql.server.ts',
+		]) {
+			expect(await Bun.file(join(dir, file)).exists()).toBe(true);
+		}
+		// The base's own Dockerfile and README are the root's now.
+		expect(await Bun.file(join(dir, 'apps/ui/Dockerfile')).exists()).toBe(
+			false,
+		);
+		expect(await Bun.file(join(dir, 'apps/api/Dockerfile')).exists()).toBe(
+			false,
+		);
+		expect(out.at(-1)).toContain('holds the product template');
+	});
+
+	test('product: --tenancy multi and --auth are refused, --tenancy is for product only', async () => {
+		for (const [args, text] of [
+			[['--template', 'product', '--tenancy', 'multi'], 'not available yet'],
+			[['--template', 'product', '--auth', 'clavix'], 'Clavix is built in'],
+			[
+				['--template', 'minimal', '--tenancy', 'single'],
+				'product template only',
+			],
+		] as const) {
+			const { io, err } = ask();
+			expect(await main(['x', ...args, '--no-install'], project.root, io)).toBe(
+				1,
+			);
+			expect(err[0]).toContain(text);
+		}
+	});
 });

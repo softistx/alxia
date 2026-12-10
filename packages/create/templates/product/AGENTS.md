@@ -1,0 +1,31 @@
+# my-product
+
+One product, one repository: `apps/api` (GraphQL, Clavix resource server) and
+`apps/ui` (React Router BFF, Clavix client). Read the README first.
+
+## Layout
+
+- The two apps share code by `workspace:^` packages under `packages/`, never
+  published (`workspace:*` never). A schema change is one pull request.
+- `apps/ui/schema.graphql` is a committed copy of `apps/api/schema.graphql`;
+  `bun run schema:check` is part of `verify`.
+- Each app has its own `tsconfig.json`: there is no `tsconfig.base.json` yet.
+  Add one when a third workspace needs it.
+- Dockerfile at the root, build context the repository root, two targets.
+  `RUN bun run build` runs both apps' builds; never `--cwd` in a `RUN`.
+- `.dockerignore` keeps every `.env*` (but `.env.example`) and `secrets/` out
+  of the build context. Keep it that way.
+
+## Left to do
+
+Each item is a slice of the product template, not yet in this skeleton:
+
+1. The public pages (landing, legal, sitemap) are not built: the UI has one
+   home page and a sign-in page.
+2. There is no application shell: no navigation, no settings, no account menu,
+   no theme picker.
+3. There is no feedback widget and no mail: wire the Pulsarix widget and the
+   Bumail mailer when the product needs them.
+4. The product is single tenant (`--tenancy single`): the viewer is one
+   account, not a member of an organisation.
+5. `AUTH_MOCK=1` exists for development only. Nothing else skips Clavix.

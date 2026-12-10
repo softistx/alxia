@@ -1,0 +1,9 @@
+[
+  ".dockerignore",
+  "Dockerfile",
+  "README.md",
+  "_biome.json",
+  "gitignore",
+  ".vscode/extensions.json",
+  ".vscode/settings.json"
+]
