@@ -28,9 +28,6 @@ export interface NoteRecord {
 // An in-memory store, for the example: swap it for your database.
 export const db = {
   users: new Map<string, UserRecord>([["1", { id: "1", name: "Ada" }]]),
-  // Bearer tokens and the user each one is: for development. Use a real
-  // session or a JWT (`@softistx/alxia-jwt`'s `bearer`) outside it.
-  tokens: new Map([["ada-token", "1"]]),
   organisations: new Map<string, OrganisationRecord>(),
   // The role of each member, by organisation id then user id. A user with no
   // entry is not a member: that is the whole membership check.

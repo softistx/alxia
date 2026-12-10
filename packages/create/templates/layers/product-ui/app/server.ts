@@ -40,5 +40,11 @@ export default createServer({
           headers: MANIFEST_HEADERS,
         }),
       )
-      .use(pageHeadersOf(production, feedbackWidget)),
+      .use(
+        pageHeadersOf(
+          production,
+          feedbackWidget,
+          process.env["CLAVIX_ISSUER"] || null,
+        ),
+      ),
 });

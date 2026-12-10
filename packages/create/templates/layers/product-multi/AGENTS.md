@@ -20,21 +20,22 @@ One product, one repository: `apps/api` (GraphQL, Clavix resource server) and
 
 Each item is a slice of the product template, not yet in this skeleton:
 
-1. The public pages (landing, legal, sitemap) are not built: the UI has one
-   home page and a sign-in page.
-2. The shell and `/settings` hold Home only: add each feature's navigation
-   item and its Settings sections (Integrations holds the API address; add
-   MCP there when the product has it).
+1. The landing page's text and the `/terms` and `/privacy` pages are
+   placeholders: write the product's own.
+2. Add each feature's navigation item to the shell and its sections to
+   `/settings` (Integrations holds the API address; add MCP there when the
+   product has it).
 3. The feedback widget and the mailer are wired and off by default: set
    `FEEDBACK_WIDGET_SRC` and `FEEDBACK_WIDGET_KEY` (UI) to turn the widget on,
    and `BUMAIL_KEY_FILE` or `MAIL_URL` (API) to send mail. No resolver sends a
    mail yet: use `sendInBackground(ctx.mail, message)` from
    `apps/api/src/mail/mailer.ts`.
-5. The PWA icons (`apps/ui/public/pwa-*.png`, `maskable-icon-512x512.png`) are
+4. The PWA icons (`apps/ui/public/pwa-*.png`, `maskable-icon-512x512.png`) are
    placeholders: replace them with the product's mark.
-4. The product is multi tenant (`--tenancy multi`): the tenant is an
+5. The product is multi tenant (`--tenancy multi`): the tenant is an
    organisation, see "Tenancy" below.
-5. `AUTH_MOCK=1` exists for development only. Nothing else skips Clavix.
+6. `AUTH_MOCK=1` exists for development only, with `NODE_ENV=development` or
+   `test`. Nothing else skips Clavix.
 
 ## Tenancy
 

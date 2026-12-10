@@ -309,6 +309,51 @@ describe("subscriptions", () => {
     }
   });
 
+  test("a viewer removed from the organisation stops receiving its notes", async () => {
+    const { a } = await twoOrganisations();
+    const { response } = await post(SUBSCRIBE, {
+      ...as(a.who),
+      stream: true,
+      variables: { id: a.organisation },
+    });
+    const reader = response.body?.getReader();
+    if (reader === undefined) throw new Error("no body");
+    const note = (text: string) => ({
+      id: "9",
+      organisationId: a.organisation,
+      text,
+      authorId: "1",
+    });
+    const publish = setInterval(() => {
+      pubsub.publish(
+        "noteAdded",
+        note(
+          db.memberships.get(a.organisation)?.has(a.who) ? "Before" : "After",
+        ),
+      );
+    }, 20);
+    try {
+      let seen = "";
+      while (!seen.includes("Before")) {
+        const { done, value } = await reader.read();
+        if (done) throw new Error(`the stream ended early: ${seen}`);
+        seen += new TextDecoder().decode(value);
+      }
+      db.memberships.get(a.organisation)?.delete(a.who);
+      // Events keep coming; the stream must end without carrying one.
+      let after = "";
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        after += new TextDecoder().decode(value);
+      }
+      expect(after).not.toContain("After");
+    } finally {
+      clearInterval(publish);
+      await reader.cancel().catch(() => {});
+    }
+  });
+
   test("a viewer who is not a member gets a refusal, not a stream of the other organisation", async () => {
     const { a, b } = await twoOrganisations();
     const { response } = await post(SUBSCRIBE, {

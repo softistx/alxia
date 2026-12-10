@@ -7,6 +7,20 @@ const project = useProject();
 /** A fake terminal asking this test's registry. */
 const ask = (options: FakeOptions = {}) => fake(project.registry.url, options);
 
+/** The generated files (text only) that still name a placeholder of a base template. */
+async function placeholdersIn(dir: string): Promise<string[]> {
+	const found: string[] = [];
+	for await (const file of new Bun.Glob('**/*').scan({ cwd: dir, dot: true })) {
+		const text = await Bun.file(join(dir, file))
+			.text()
+			.catch(() => '');
+		if (/(?<![\w-])(my-graphql-api|my-app)(?![\w-])/.test(text)) {
+			found.push(file);
+		}
+	}
+	return found;
+}
+
 describe('create-alxia: the minimal and graphql projects written', () => {
 	test('minimal: one alxia dependency, the newest tooling, bun dev as the next step', async () => {
 		const { io, out } = ask();
@@ -115,6 +129,7 @@ describe('create-alxia: the minimal and graphql projects written', () => {
 			false,
 		);
 		expect(out.at(-1)).toContain('holds the product template');
+		expect(await placeholdersIn(dir)).toEqual([]);
 	});
 
 	test('product --tenancy multi: organisations in the API and the UI, the single skeleton\u2019s home replaced', async () => {
@@ -158,6 +173,7 @@ describe('create-alxia: the minimal and graphql projects written', () => {
 		const agents = await Bun.file(join(dir, 'AGENTS.md')).text();
 		expect(agents).toContain('## Tenancy');
 		expect(agents).not.toContain('single tenant');
+		expect(await placeholdersIn(dir)).toEqual([]);
 	});
 
 	test('product, single (the default, given or not): no organisation anywhere, the same files', async () => {

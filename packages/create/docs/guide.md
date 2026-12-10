@@ -2,7 +2,8 @@
 
 How `bunx @softistx/alxia-create` asks, what each template writes, how the `api`
 project grows from its OpenAPI document and the `graphql` one from its
-schema, and how the command chooses the versions it writes.
+schema, how the `product` template lays an API and a UI in one repository, and
+how the command chooses the versions it writes.
 
 - [Running it](#running-it)
 - [The `minimal` template](#the-minimal-template)
@@ -10,6 +11,11 @@ schema, and how the command chooses the versions it writes.
   - [Adding an operation](#adding-an-operation)
 - [The `graphql` template](#the-graphql-template)
   - [Adding a field](#adding-a-field)
+  - [`--auth clavix`](#--auth-clavix)
+- [The `product` template](#the-product-template)
+  - [Environment variables](#environment-variables)
+  - [`--tenancy multi`](#--tenancy-multi)
+  - [PWA, feedback widget and mail](#pwa-feedback-widget-and-mail)
 - [The `react-router` template](#the-react-router-template)
 - [Lint and format](#lint-and-format)
 - [Docker](#docker)
@@ -23,11 +29,13 @@ bunx @softistx/alxia-create
 ```
 
 With no arguments it asks two questions, each with a default an empty
-answer takes:
+answer takes, and a third when the template needs one: the `product` template
+asks its tenancy (`single` or `multi`), and `graphql` and `react-router` ask
+whether to sign in with Clavix (`--auth`):
 
 ```
 Where should the project go? [alxia-app] my-app
-Which template? minimal, api, graphql or react-router [minimal]
+Which template? minimal, api, graphql, react-router or product [minimal]
 ```
 
 then writes the project, runs `bun install` in it, and prints what to run
@@ -43,7 +51,9 @@ Done: my-app holds the minimal template. Next:
 | option | default | |
 | --- | --- | --- |
 | `[dir]` | asked, `alxia-app` | where to write: empty, or not there yet |
-| `--template <name>`, `--template=<name>`, `-t <name>` | asked, `minimal` | `minimal`, `api`, `graphql` or `react-router` |
+| `--template <name>`, `--template=<name>`, `-t <name>` | asked, `minimal` | `minimal`, `api`, `graphql`, `react-router` or `product` |
+| `--auth <none\|clavix>` | asked for `graphql` and `react-router`, `none` | `graphql` and `react-router` only: sign in with Clavix. Refused for the others (`product` has it built in) |
+| `--tenancy <single\|multi>` | asked for `product`, `single` | `product` only: `multi` makes the tenant an organisation |
 | `--no-install` | install | write the files, skip `bun install` |
 | `--help`, `-h` | | the usage, and nothing else |
 
@@ -1115,10 +1125,37 @@ need the Clavix tenant's settings and the two secret files in `secrets/`
 that `compose.yaml` mounts. For local work without a Clavix tenant, set
 `AUTH_MOCK=1` in both apps: the API then trusts an `x-mock-user` header and
 the UI signs in a fixed development user. Either app refuses to start with
-`AUTH_MOCK` and `NODE_ENV=production`.
+`AUTH_MOCK` unless `NODE_ENV` is `development` or `test` (unset included).
 
 `--tenancy single` is the default. `--auth` is refused, because Clavix is part
-of the template. `--tenancy multi` is described next.
+of the template. `--tenancy multi` is described below.
+
+### Environment variables
+
+Every variable the generated product reads. "Required" means the app refuses to
+start without it, naming what is missing; compose passes the ones it lists.
+
+| variable | app | default | what it is |
+| --- | --- | --- | --- |
+| `APP_ORIGIN` | ui | required (`http://localhost:5173` in `.env.example`) | the UI's public origin, scheme and host and no path: the sign-in comes back here |
+| `API_PUBLIC_URL` | ui, compose | required (`http://localhost:3000` in `.env.example`) | the API's public origin: what a DPoP proof names, and the token's audience |
+| `API_URL` | ui | `API_PUBLIC_URL` (`http://api:3000` in compose) | the address the UI's server reaches the API at, when it is not the public one |
+| `CLAVIX_ISSUER` | api, ui | required | https URL of the tenant's issuer; its origin is also allowed in the page policy's `form-action`, for Sign out |
+| `CLAVIX_SCOPE` | api, ui | required (`app` in `.env.example`) | the scope the API requires; it must be granted to the UI's client |
+| `CLAVIX_CLIENT_ID` | ui | required | the confidential client registered at Clavix, with PAR and DPoP required |
+| `CLAVIX_SESSION_SECRET_FILE`, `CLAVIX_CLIENT_SECRET_FILE` | ui | required, `/run/secrets/...` in compose | files only their owner reads: the session cookie's seal (32 characters or more) and the client's secret |
+| `CLAVIX_AUDIENCE`, `CLAVIX_API_ORIGIN` | api | required (compose sets both from `API_PUBLIC_URL`) | the API's identifier at Clavix, and the origin a proof's `htu` starts with |
+| `CLAVIX_MACHINE_CLIENT_ID`, `CLAVIX_MACHINE_SECRET_FILE` | api | unset | set together: the machine client that reads accounts, so the API serves account pictures |
+| `PORT` | api | `3000` | the port it listens on |
+| `TRUSTED_PROXIES` | api | unset | CIDR ranges of the proxies in front of the API; unset, no forwarding header is read |
+| `REDIS_URL` | api | unset (`redis://redis:6379` in compose) | shares the DPoP replay store between instances; unset, it is kept in memory (development and tests only) |
+| `AUTH_MOCK` | api, ui | unset | `1` signs a development user in with no Clavix tenant; refused unless `NODE_ENV` is `development` or `test` |
+| `AUTH_MOCK_USER` | ui | `ada` | the account the mock signs in |
+| `BUMAIL_KEY_FILE` | api | unset | the file holding the `bumail_...` key (mode 600): turns on bumail's Mail API; in compose, the `bumail_key` secret at `/run/secrets/bumail_key` |
+| `BUMAIL_URL` | api | none | bumail's GraphQL URL; required with `BUMAIL_KEY_FILE` |
+| `MAIL_URL` | api | unset | an SMTP URL, used when there is no bumail key |
+| `MAIL_FROM` | api | none | the sender, an address or `Name <address>`; required with either transport |
+| `FEEDBACK_WIDGET_SRC`, `FEEDBACK_WIDGET_KEY` | ui | unset | the feedback widget's script URL and project key; off unless both are set |
 
 #### `--tenancy multi`
 
@@ -1168,7 +1205,7 @@ from the URL, is added to `script-src` and `connect-src` only then.
 
 The API's `ctx.mail` is a `Mailer` chosen at start-up: bumail's Mail API when
 `BUMAIL_KEY_FILE` is set (with `BUMAIL_URL` and `MAIL_FROM`; the key file must
-be mode 600), else SMTP when `MAIL_URL` is set (with `MAIL_FROM`), else a
+be mode 600; in compose, uncomment the `bumail_key` secret), else SMTP when `MAIL_URL` is set (with `MAIL_FROM`), else a
 console mailer with `NODE_ENV=development`, else mail is off and every send is
 refused with `MAIL_DISABLED`. Send with `sendInBackground(ctx.mail, message)`.
 
