@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { alxia } from '@softistx/alxia';
+import { alxia, type BaseContext } from '@softistx/alxia';
 import type { ClavixTenantUser } from '../machine';
 import { clavixPictureHandler, clavixPictureRoute } from './index';
 
@@ -236,5 +236,64 @@ describe('clavixPictureRoute', () => {
 		);
 		expect(response.status).toBe(200);
 		expect(response.headers.get('content-type')).toBe('image/png');
+	});
+
+	test('authorize reads the viewer the app put in the context', async () => {
+		type Ctx = BaseContext & { viewer: { canSee: string } | null };
+		const handler = clavixPictureHandler<Ctx>({
+			issuer: ISSUER,
+			machine: { user: async () => user(PICTURE) },
+			authorize: (_request, accountId, { viewer }) =>
+				viewer?.canSee === accountId,
+			fetch: (async () => png()) as unknown as typeof fetch,
+		});
+		const app = alxia()
+			.derive(({ request }) => ({
+				viewer: request.headers.has('x-viewer')
+					? { canSee: request.headers.get('x-viewer') as string }
+					: null,
+			}))
+			.plugin(clavixPictureRoute(handler));
+		const ask = (viewer?: string) =>
+			app.fetch(
+				new Request('https://app.example/media/accounts/u1/picture', {
+					headers: viewer === undefined ? {} : { 'x-viewer': viewer },
+				}),
+			);
+		expect((await ask('u1')).status).toBe(200);
+		expect((await ask('u2')).status).toBe(404);
+		expect((await ask()).status).toBe(404);
+	});
+
+	test('a handler called by hand passes the context as its third argument', async () => {
+		const seen: unknown[] = [];
+		const handler = clavixPictureHandler<{ tag: string }>({
+			issuer: ISSUER,
+			machine: { user: async () => user(PICTURE) },
+			authorize: (_request, _id, context) => {
+				seen.push(context.tag);
+				return true;
+			},
+			fetch: (async () => png()) as unknown as typeof fetch,
+		});
+		expect((await handler(get(), 'u1', { tag: 'x' })).status).toBe(200);
+		expect(seen).toEqual(['x']);
+	});
+
+	test('a typed context is required by the route and by the handler call', () => {
+		type Ctx = BaseContext & { viewer: string };
+		const handler = clavixPictureHandler<Ctx>({
+			issuer: ISSUER,
+			machine: { user: async () => user(PICTURE) },
+			authorize: (_request, _id, { viewer }) => viewer !== '',
+		});
+		// Compile-time only: never called.
+		const _checks = () => {
+			// @ts-expect-error this app gives no `viewer`
+			alxia().plugin(clavixPictureRoute(handler));
+			// @ts-expect-error the context is required once `Ctx` is typed
+			void handler(get(), 'u1');
+		};
+		expect(_checks).toBeInstanceOf(Function);
 	});
 });

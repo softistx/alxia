@@ -1,5 +1,6 @@
 export {
 	CLAVIX_PICTURE_PATH,
+	type ClavixPictureContextArgs,
 	type ClavixPictureHandler,
 	type ClavixPictureOptions,
 	clavixPictureHandler,
