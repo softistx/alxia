@@ -83,6 +83,91 @@ describe('copyTemplate', () => {
 	});
 });
 
+describe('copyTemplate with layers', () => {
+	let root: string;
+	const put = (path: string, content: string) =>
+		Bun.write(join(root, path), content);
+	beforeAll(async () => {
+		root = await mkdtemp(join(tmpdir(), 'alxia-layers-'));
+		await put(
+			'base/package.json',
+			JSON.stringify({ name: 'stored', dependencies: { zod: '^4.2.0' } }),
+		);
+		await put('base/src/a.ts', 'base a stored');
+		await put('base/src/b.ts', 'base b');
+		await put(
+			'base/apps/api/package.json',
+			JSON.stringify({
+				name: 'stored-api',
+				dependencies: { '@softistx/alxia': 'workspace:^' },
+			}),
+		);
+		await put('layer/src/a.ts', 'layer a');
+		await put('layer/overrides.json', JSON.stringify(['src/a.ts']));
+		await put('layer/src/c.ts', 'layer c');
+		await put('clash/src/b.ts', 'clash b');
+		await put('base/gitignore', 'base ignore');
+		await put('ren/gitignore', 'ren ignore');
+		await put('ren/overrides.json', JSON.stringify(['gitignore']));
+		await put('bad/overrides.json', JSON.stringify({ src: 1 }));
+		await put('stale/overrides.json', JSON.stringify(['src/none.ts']));
+	});
+	afterAll(() => rm(root, { recursive: true, force: true }));
+
+	test('lays the sources down in order; a declared override replaces, overrides.json is not copied', async () => {
+		const { files, manifest } = await copyTemplate('api', 'mine', ALXIA, root, [
+			'base',
+			'layer',
+		]);
+		expect(Object.keys(files).sort()).toEqual([
+			'.gitignore',
+			'src/a.ts',
+			'src/b.ts',
+			'src/c.ts',
+		]);
+		expect(await files['src/a.ts']?.text()).toBe('layer a');
+		expect(manifest['name']).toBe('mine');
+	});
+
+	test('resolves the versions of every manifest, nested ones apart', async () => {
+		const { packages, files } = await copyTemplate('api', 'mine', ALXIA, root, [
+			'base',
+		]);
+		expect(files['apps/api/package.json']).toBeUndefined();
+		expect(packages).toEqual({
+			'apps/api/package.json': {
+				name: 'stored-api',
+				dependencies: { '@softistx/alxia': ALXIA['@softistx/alxia'] },
+			},
+		});
+	});
+
+	test('an override names a renamed file by its stored name', async () => {
+		const { files } = await copyTemplate('api', 'mine', ALXIA, root, [
+			'base',
+			'ren',
+		]);
+		expect(await files['.gitignore']?.text()).toBe('ren ignore');
+	});
+
+	test('refuses an overrides.json that is not an array of strings', async () => {
+		await expect(
+			copyTemplate('api', 'mine', ALXIA, root, ['base', 'bad']),
+		).rejects.toThrow('bad/overrides.json must be a JSON array of paths');
+	});
+
+	test('refuses an undeclared collision, and an override of a file nothing stores', async () => {
+		await expect(
+			copyTemplate('api', 'mine', ALXIA, root, ['base', 'clash']),
+		).rejects.toThrow(
+			'clash stores src/b.ts, which an earlier source already stores: declare it in clash/overrides.json',
+		);
+		await expect(
+			copyTemplate('api', 'mine', ALXIA, root, ['base', 'stale']),
+		).rejects.toThrow('overrides src/none.ts, which no earlier source stores');
+	});
+});
+
 describe('withName', () => {
 	test('replaces the placeholder as a whole word only', async () => {
 		const file = new Blob([

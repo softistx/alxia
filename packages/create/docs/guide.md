@@ -71,6 +71,16 @@ publish` leaves those out of a tarball, and `_biome.json` as `biome.json`,
 since alxia's own Biome refuses a second root configuration inside its
 repository ([Lint and format](#lint-and-format)).
 
+## How a template is made
+
+A template is an ordered list of source directories under `templates/`, laid
+down in turn (`SOURCES` in `src/copy.ts`): a base, then its layers, then the
+host wiring. A later source may replace a file an earlier one wrote only by
+listing its path in its own `overrides.json`, a JSON array of paths as they are
+stored (`["src/index.ts"]`, or `gitignore` for the `.gitignore` it is written as; anything but an array of strings is refused); `overrides.json` itself is never copied. Any other
+collision, and an override of a file no earlier source stores, stops the
+command with an error naming both. The four templates are one source each.
+
 ## The `minimal` template
 
 The template to try alxia with: one file, one dependency, a test.
@@ -1349,7 +1359,7 @@ template pins exactly:
 
 | dependency | moved to the newest within |
 | --- | --- |
-| `@softistx/alxia`, `@softistx/alxia-env`, `@softistx/alxia-graphql`, `@softistx/alxia-openapi`, `@softistx/alxia-react-router` | the ranges this `@softistx/alxia-create` was published with, such as `^0.3.1`; while the registry does not serve that version yet, the newest of its minor, `~0.3.0` |
+| `@softistx/alxia`, `@softistx/alxia-clavix`, `@softistx/alxia-env`, `@softistx/alxia-graphql`, `@softistx/alxia-openapi`, `@softistx/alxia-react-router`, `@softistx/alxia-redis`, `@softistx/alxia-tenancy` | the ranges this `@softistx/alxia-create` was published with, such as `^0.3.1`; while the registry does not serve that version yet, the newest of its minor, `~0.3.0` |
 | `typescript` | `^6.0.3 \|\| ^7.0.0`, every alxia package's peer range |
 | `zod` | `^4.2.0`, `@softistx/alxia-zod`'s |
 | `vite` | `^7.0.0 \|\| ^8.0.0`, `@softistx/alxia-react-router`'s |
@@ -1358,6 +1368,8 @@ template pins exactly:
 | `graphql` | `^17.1.0`, `@softistx/alxia-graphql`'s and `@softistx/graxia`'s |
 | `@softistx/graxia` | `^0.18.0 \|\| ^0.19.0 \|\| ^0.20.0`, `@softistx/alxia-graphql`'s |
 | `@softistx/graxia-graphiql` | `^0.4.0 \|\| ^0.5.0`, `@softistx/alxia-graphql`'s: it serves the IDE |
+| `@softistx/material` | `^3.357.0`, `@softistx/alxia-react-router`'s |
+| `jose` | `^6.0.0`, `@softistx/alxia-react-router`'s |
 | `@graphql-codegen/cli`, `@graphql-codegen/typescript`, `@graphql-codegen/typescript-resolvers` | none: the template's exact versions, 7.4.3, 6.1.0 and 6.1.0, are kept, for the reason `@softistx/openapi-codegen`'s are: `generate --check` |
 | `@softistx/openapi-codegen` | none: the template's exact version, `0.13.0`, is kept. Any release may write `src/generated/` differently, and `bun run verify` checks it with `generate --check` |
 | anything else: `react`, `isbot`, Tailwind, `@types/*` | no alxia range: npm's `latest` |
@@ -1387,6 +1399,10 @@ alxia's own packages stay within the ranges they were published with, so
 a project is always written with a set released together, and its patches
 since. `bunx @softistx/alxia-create@latest` takes the newest set; `bun update` moves
 an existing project's within its ranges.
+
+Every `package.json` a template stores is moved the same way, the root's and
+those of a project's workspaces alike (the template's own name is replaced in
+them as text, as in any other file); each package is asked of the registry once.
 
 Right after a release, npm can take a few minutes to serve a version
 while the `@softistx/alxia-create` published beside it is already there. The

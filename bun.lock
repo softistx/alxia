@@ -65,7 +65,7 @@
     },
     "packages/clavix": {
       "name": "@softistx/alxia-clavix",
-      "version": "0.13.0",
+      "version": "0.14.0",
       "devDependencies": {
         "@softistx/alxia": "workspace:^",
         "@softistx/alxia-jwt": "workspace:^",
@@ -148,10 +148,13 @@
         "@nxgt/httpyz": "^0.5.0",
         "@nxgt/openapi-httpyz": "^0.3.3",
         "@softistx/alxia": "workspace:^",
+        "@softistx/alxia-clavix": "workspace:^",
         "@softistx/alxia-env": "workspace:^",
         "@softistx/alxia-graphql": "workspace:^",
         "@softistx/alxia-openapi": "workspace:^",
         "@softistx/alxia-react-router": "workspace:^",
+        "@softistx/alxia-redis": "workspace:^",
+        "@softistx/alxia-tenancy": "workspace:^",
         "@softistx/graxia": "^0.20.1",
         "@softistx/graxia-graphiql": "^0.5.1",
         "@softistx/openapi-codegen": "0.13.0",
