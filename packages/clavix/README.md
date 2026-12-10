@@ -181,6 +181,20 @@ const picture = clavixPictureHandler({
 alxia().plugin(clavixPictureRoute(picture)); // GET /media/accounts/:accountId/picture
 ```
 
+The `v` is `pictureVersionOf(user.picture)`: a synchronous, dependency-free hash of the picture URL (`null` when there is no picture, otherwise 1 to 10 digits, which the route and the relay accept), so every app derives the same cache key.
+
+```ts
+import { pictureVersionOf } from '@softistx/alxia-clavix/picture';
+
+declare const user: { id: string; picture: string | null };
+
+// API resolver
+const pictureVersion = pictureVersionOf(user.picture); // string | null
+
+// UI: accountPictureUrl(user.id, pictureVersion ?? undefined)
+//     from '@softistx/alxia-react-router/media/client'
+```
+
 Options: `machine`, `issuer`, `authorize`, `allowedOrigins`, `maxBytes` (2 MiB), `timeoutMs` (10 000), `fetch`. See [Serving account pictures](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/account-pictures.md).
 
 ## Issuers and tenants
