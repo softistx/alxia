@@ -19,11 +19,14 @@ const image = (async () =>
     headers: { "content-type": "image/png" },
   })) as unknown as typeof fetch;
 
-const appOf = () => {
+const appOf = (
+  authorize?: Parameters<typeof clavixPictureOf>[0]["authorize"],
+) => {
   const picture = clavixPictureOf({
     settings: clavixSettings,
     machine,
     fetch: image,
+    ...(authorize === undefined ? {} : { authorize }),
   });
   if (picture === undefined) throw new Error("no picture handler");
   // The viewer a real app's guard resolves: here, an `x-viewer` header.
@@ -42,6 +45,17 @@ describe("the account picture route", () => {
     expect([...new Uint8Array(await response.arrayBuffer())]).toEqual([
       1, 2, 3,
     ]);
+  });
+
+  test("an authorize that refuses narrows the route: a 404 even when signed in", async () => {
+    const response = await appOf(
+      (_request, accountId, { viewer }) => viewer === accountId,
+    ).request(PATH, { headers: { "x-viewer": "ada" } });
+    expect(response.status).toBe(404);
+    const own = await appOf(
+      (_request, accountId, { viewer }) => viewer === accountId,
+    ).request(PATH, { headers: { "x-viewer": "u1" } });
+    expect(own.status).toBe(200);
   });
 
   test("an anonymous request is a 404, like a missing picture", async () => {

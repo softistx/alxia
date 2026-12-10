@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { alxia } from "@softistx/alxia";
-import { clavixResourceOf, clavixSettings, replayStoreOf } from "./clavix";
+import {
+  clavixResourceOf,
+  clavixSettings,
+  replayStoreOf,
+  requireScope,
+} from "./clavix";
 import { AUDIENCE, issuer, ORIGIN } from "./test-env";
 import { dpopClient } from "./test-issuer";
 
@@ -89,5 +94,65 @@ describe("replayStoreOf", () => {
     const store = await replayStoreOf(undefined);
     expect(await store.claim("jti-1", 1000)).toBe(true);
     expect(await store.claim("jti-1", 1000)).toBe(false);
+  });
+});
+
+describe("start-up checks", () => {
+  test("an unset or empty CLAVIX_SCOPE is refused, naming the variable", () => {
+    expect(() => requireScope({ ...clavixSettings, scope: undefined })).toThrow(
+      "CLAVIX_SCOPE is required",
+    );
+    expect(() => requireScope({ ...clavixSettings, scope: "" })).toThrow(
+      "CLAVIX_SCOPE is required",
+    );
+    expect(requireScope(clavixSettings)).toBe(clavixSettings);
+  });
+
+  test("in production without REDIS_URL, warns that the store is per process", async () => {
+    const warnings: string[] = [];
+    await replayStoreOf(undefined, {
+      nodeEnv: "production",
+      warn: (message) => warnings.push(message),
+    });
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain("per process");
+    expect(warnings[0]).toContain("REDIS_URL");
+    await replayStoreOf(undefined, {
+      nodeEnv: "development",
+      warn: (message) => warnings.push(message),
+    });
+    expect(warnings).toHaveLength(1);
+  });
+
+  test("with REDIS_URL, claims through Redis: SET NX PX, true once", async () => {
+    const sent: unknown[][] = [];
+    const seen = new Set<string>();
+    const client = {
+      send: async (command: string, args: string[]) => {
+        sent.push([command, ...args]);
+        const [key = ""] = args;
+        if (seen.has(key)) return null;
+        seen.add(key);
+        return "OK";
+      },
+    };
+    let url = "";
+    const store = await replayStoreOf("redis://example:6379", {
+      connect: async (given) => {
+        url = given;
+        return { client } as never;
+      },
+    });
+    expect(url).toBe("redis://example:6379");
+    expect(await store.claim("jkt:1", 60_000)).toBe(true);
+    expect(await store.claim("jkt:1", 60_000)).toBe(false);
+    expect(sent[0]).toEqual([
+      "SET",
+      "app:dpop:jkt:1",
+      "1",
+      "NX",
+      "PX",
+      "60000",
+    ]);
   });
 });

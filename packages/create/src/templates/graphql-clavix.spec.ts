@@ -16,6 +16,7 @@ const CLAVIX = {
 	CLAVIX_ISSUER: 'https://acme.clavix.example',
 	CLAVIX_AUDIENCE: 'https://api.example.com',
 	CLAVIX_API_ORIGIN: 'https://api.example.com',
+	CLAVIX_SCOPE: 'notes',
 };
 
 const written = async () =>
@@ -125,7 +126,7 @@ describe('the graphql template with --auth clavix', () => {
 	// Its own specs: the layer's guard and picture specs, the app's.
 	test(
 		'its specs pass: accepted, replay refused, wrong scope refused, picture authorised',
-		() => expectSpecPasses(dir, 29),
+		() => expectSpecPasses(dir, 33),
 		60_000,
 	);
 });

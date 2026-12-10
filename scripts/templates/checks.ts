@@ -149,6 +149,7 @@ export const CHECKS: readonly Check[] = [
 			CLAVIX_ISSUER: 'https://acme.clavix.example',
 			CLAVIX_AUDIENCE: 'https://api.example.com',
 			CLAVIX_API_ORIGIN: 'https://api.example.com',
+			CLAVIX_SCOPE: 'notes',
 		},
 	},
 	{

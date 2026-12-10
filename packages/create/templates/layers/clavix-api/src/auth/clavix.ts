@@ -6,26 +6,50 @@ import {
   type ViewerOf,
 } from "@softistx/alxia-clavix";
 import { type ClavixResourceEnv, clavixEnv } from "@softistx/alxia-clavix/env";
+import type { RedisTarget } from "@softistx/alxia-redis";
 
 // The CLAVIX_* variables, read and checked once, when this module is first
 // imported: a wrong or partial set stops the process with one error naming
 // every refused variable, never a value. This API verifies Clavix access
 // tokens, so the issuer, the audience and the API's public origin are
 // required. A spec sets them before it imports this module.
-export const clavixSettings: ClavixResourceEnv = clavixEnv({ resource: true });
+export const clavixSettings: ClavixResourceEnv = requireScope(
+  clavixEnv({ resource: true }),
+);
+
+// A token is accepted only when it carries this API's scope: an empty
+// CLAVIX_SCOPE would accept every token of the audience, so the start is
+// refused instead (fails closed).
+export function requireScope(settings: ClavixResourceEnv): ClavixResourceEnv {
+  if (settings.scope === undefined || settings.scope === "")
+    throw new Error(
+      "CLAVIX_SCOPE is required: name the scope this API's access tokens must carry (the .env.example sets `notes`).",
+    );
+  return settings;
+}
 
 // Where the DPoP proofs already seen are remembered, so a proof replayed is
 // refused: Redis when REDIS_URL is set (shared by every instance, survives a
 // restart), the process's memory otherwise (development and tests only).
 export async function replayStoreOf(
   redisUrl: string | undefined,
+  options: {
+    nodeEnv?: string | undefined;
+    warn?: (message: string) => void;
+    connect?: (url: string) => Promise<{ client: RedisTarget }>;
+  } = {},
 ): Promise<DpopReplayStore> {
-  if (redisUrl === undefined || redisUrl === "") return memoryDpopReplayStore();
-  const [{ connectRedis }, { redisDpopReplayStore }] = await Promise.all([
-    import("@softistx/redis"),
-    import("@softistx/alxia-redis"),
-  ]);
-  const redis = await connectRedis(redisUrl);
+  if (redisUrl === undefined || redisUrl === "") {
+    if ((options.nodeEnv ?? Bun.env["NODE_ENV"]) === "production")
+      (options.warn ?? console.warn)(
+        "clavix: REDIS_URL is unset, so replayed DPoP proofs are remembered per process. Run one replica, or set REDIS_URL.",
+      );
+    return memoryDpopReplayStore();
+  }
+  const { redisDpopReplayStore } = await import("@softistx/alxia-redis");
+  const connect =
+    options.connect ?? (await import("@softistx/redis")).connectRedis;
+  const redis = await connect(redisUrl);
   return redisDpopReplayStore(redis.client, { name: "app:dpop" });
 }
 
