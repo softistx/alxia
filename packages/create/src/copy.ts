@@ -9,7 +9,7 @@
  */
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Template } from './args';
+import type { Auth, Template } from './args';
 import type { Manifest } from './registry';
 import type { AlxiaPackage } from './versions';
 
@@ -74,6 +74,19 @@ export const SOURCES: Readonly<Record<Template, readonly string[]>> = {
 	'react-router': ['react-router'],
 };
 
+/**
+ * The sources of `template` written with `auth`: `--auth clavix` adds the
+ * shared `layers/clavix-api` layer, then the host's own wiring over it.
+ */
+export function sourcesOf(template: Template, auth: Auth = 'none'): string[] {
+	const base = [...SOURCES[template]];
+	if (auth === 'none') return base;
+	return [...base, 'layers/clavix-api', `${template}-clavix`];
+}
+
+/** The file a source adds fields to the root manifest with; never copied. */
+export const MANIFEST_MERGE = 'package.merge.json';
+
 /** A manifest a template stores, and the path it is written at. */
 const isManifest = (path: string) =>
 	path === 'package.json' || path.endsWith('/package.json');
@@ -98,14 +111,21 @@ function resolve(
 }
 
 /** `dir`'s files by the path they are written at, its overrides apart. */
-async function readSource(
-	dir: string,
-): Promise<{ files: Map<string, string>; overrides: string[] }> {
+async function readSource(dir: string): Promise<{
+	files: Map<string, string>;
+	overrides: string[];
+	merge: Manifest | undefined;
+}> {
 	const files = new Map<string, string>();
 	let overrides: string[] = [];
+	let merge: Manifest | undefined;
 	for await (const path of new Bun.Glob('**').scan({ cwd: dir, dot: true })) {
 		// A Finder file in a local checkout is not the template's.
 		if (path.endsWith('.DS_Store')) continue;
+		if (path === MANIFEST_MERGE) {
+			merge = await Bun.file(join(dir, path)).json();
+			continue;
+		}
 		if (path === OVERRIDES) {
 			const declared: unknown = await Bun.file(join(dir, path)).json();
 			if (
@@ -122,7 +142,7 @@ async function readSource(
 		}
 		files.set(RENAMED[path] ?? path, join(dir, path));
 	}
-	return { files, overrides };
+	return { files, overrides, merge };
 }
 
 /**
@@ -137,16 +157,19 @@ export async function copyTemplate(
 	name: string,
 	alxia: Record<AlxiaPackage, string>,
 	root: string = TEMPLATES,
-	sources: readonly string[] = SOURCES[template] ?? [template],
+	sources?: readonly string[],
+	auth: Auth = 'none',
 ): Promise<{
 	manifest: Manifest;
 	packages: Record<string, Manifest>;
 	files: Record<string, Blob>;
 }> {
 	const merged = new Map<string, string>();
-	for (const source of sources) {
+	const merges: Manifest[] = [];
+	for (const source of sources ?? sourcesOf(template, auth)) {
 		const dir = join(root, source);
-		const { files, overrides } = await readSource(dir);
+		const { files, overrides, merge } = await readSource(dir);
+		if (merge !== undefined) merges.push(merge);
 		for (const path of overrides) {
 			if (!merged.has(path)) {
 				throw new Error(
@@ -168,6 +191,20 @@ export async function copyTemplate(
 		throw new Error(`the ${template} template stores no package.json`);
 	}
 	const stored: Manifest = await Bun.file(rootFile).json();
+	for (const merge of merges) {
+		for (const [field, value] of Object.entries(merge)) {
+			const held = stored[field];
+			stored[field] =
+				typeof value === 'object' && value !== null && !Array.isArray(value)
+					? Object.fromEntries(
+							Object.entries({
+								...(held as object | undefined),
+								...value,
+							}).sort(([a], [b]) => a.localeCompare(b)),
+						)
+					: value;
+		}
+	}
 	const placeholder = typeof stored['name'] === 'string' ? stored['name'] : '';
 	const manifest = resolve({ ...stored, name }, alxia);
 	const packages: Record<string, Manifest> = {};

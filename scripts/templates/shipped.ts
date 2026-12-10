@@ -11,7 +11,13 @@ import { report } from './report';
 /** The templates `@softistx/alxia-create` ships. */
 export type TemplateName = 'minimal' | 'api' | 'graphql' | 'react-router';
 
-const SHIPPED: Readonly<Record<TemplateName, readonly string[]>> = {
+/** By folder of `templates/`: a template, or what an option composes onto one. */
+const SHIPPED: Readonly<
+	Record<
+		TemplateName | 'graphql-clavix' | 'layers/clavix-api',
+		readonly string[]
+	>
+> = {
 	minimal: [
 		'gitignore',
 		'_biome.json',
@@ -64,6 +70,24 @@ const SHIPPED: Readonly<Record<TemplateName, readonly string[]>> = {
 		'src/schema.ts',
 		'src/server.ts',
 		'src/store.ts',
+	],
+	'graphql-clavix': [
+		'_bunfig.toml',
+		'.env.example',
+		'overrides.json',
+		'src/app.ts',
+		'src/app.spec.ts',
+		'src/context.ts',
+		'src/env.ts',
+	],
+	'layers/clavix-api': [
+		'package.merge.json',
+		'src/auth/clavix.ts',
+		'src/auth/clavix.spec.ts',
+		'src/auth/picture.ts',
+		'src/auth/picture.spec.ts',
+		'src/auth/test-env.ts',
+		'src/auth/test-issuer.ts',
 	],
 	'react-router': [
 		'gitignore',

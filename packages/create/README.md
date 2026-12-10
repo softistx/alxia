@@ -207,6 +207,7 @@ which does not load on Alpine.
 | --- | --- |
 | `[dir]` | where to write the project: a directory that is empty or does not exist yet. Asked when not given |
 | `--template <name>`, `-t` | `minimal`, `api`, `graphql` or `react-router`. Asked when not given, `minimal` by default |
+| `--auth <none\|clavix>` | `graphql` only, `none` by default: `clavix` verifies Clavix's DPoP-bound access tokens instead of the Bearer viewer ([guide](https://github.com/softistx/alxia/blob/develop/packages/create/docs/guide.md#--auth-clavix)). Asked only when the template is asked too |
 | `--no-install` | write the files, skip `bun install` |
 | `--help`, `-h` | the usage |
 

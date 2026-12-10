@@ -115,6 +115,14 @@ The message names the option as typed: `-t needs a template` for `-t`,
 
 **Fix:** name one: `bunx @softistx/alxia-create my-app --template minimal`.
 
+### `create-alxia: --auth clavix is for the graphql template only, not api.`
+
+**When:** `--auth clavix` is given with a template other than `graphql`.
+
+**Fix:** use `--template graphql --auth clavix`, or drop `--auth`. An unknown
+value (`create-alxia: unknown auth saml: use none or clavix.`) is fixed the same
+way.
+
 ### `create-alxia: unknown option --yes.`
 
 **When:** an option the command does not take. It takes `--template`,
@@ -717,6 +725,20 @@ curl localhost:3000/graphql -H 'content-type: application/json' \
 
 Tokens live in `src/store.ts`: replace them with a session lookup or a
 JWT check outside development.
+
+### `EnvError` naming `CLAVIX_ISSUER`, or a 401 on every request (`--auth clavix`)
+
+**When:** a project written with `--auth clavix` fails to start naming
+`CLAVIX_ISSUER`, `CLAVIX_AUDIENCE` or `CLAVIX_API_ORIGIN`, or answers 401
+`dpop_proof_replay` or `invalid_dpop_proof` to a client.
+
+**Why:** the three variables are required and read once at start; in
+production the issuer and the origin must be https. A 401 means the proof's
+`htu` is not `CLAVIX_API_ORIGIN` plus the path, or its `jti` was seen already
+(the memory store is per process: behind several replicas set `REDIS_URL`).
+
+**Fix:** copy `.env.example`, set the three values to the tenant's issuer, the
+API's audience and its public origin.
 
 ## The environment
 

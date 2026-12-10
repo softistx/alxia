@@ -6,6 +6,8 @@
 import { stat } from 'node:fs/promises';
 import { relative, resolve } from 'node:path';
 import {
+	AUTH_TEMPLATES,
+	isAuth,
 	isTemplate,
 	NAME,
 	parseArgs,
@@ -33,6 +35,8 @@ Options:
                          graphql       a GraphQL API, schema first, on @softistx/graxia
                          react-router  React Router's official template, served by alxia
   --no-install           write the files, skip bun install
+  --auth <none|clavix>   graphql only: sign in with Clavix (DPoP-bound access tokens,
+                         account pictures); none by default
   -h, --help             show this help`;
 
 /** Runs the command in `cwd`; resolves to the process's exit code. */
@@ -73,6 +77,31 @@ export async function main(
 		return 1;
 	}
 
+	let auth = options.auth ?? 'none';
+	if (auth === 'clavix' && !AUTH_TEMPLATES.includes(template)) {
+		io.err(
+			`${NAME}: --auth clavix is for the ${AUTH_TEMPLATES.join(', ')} template only, not ${template}.\n\n${USAGE}`,
+		);
+		return 1;
+	}
+	// Asked only along with the template itself: given both, nothing is asked.
+	if (options.template === undefined && options.auth === undefined) {
+		if (AUTH_TEMPLATES.includes(template)) {
+			const answer = io.ask('Sign in with Clavix? none or clavix', 'none');
+			if (answer === null) {
+				io.err(`${NAME}: cancelled, nothing written.`);
+				return 1;
+			}
+			if (answer !== undefined) {
+				if (!isAuth(answer)) {
+					io.err(`${NAME}: unknown auth ${answer}: use none or clavix.`);
+					return 1;
+				}
+				auth = answer;
+			}
+		}
+	}
+
 	const target = resolve(cwd, dir);
 	const refused = await refusal(target, dir);
 	if (refused) {
@@ -82,7 +111,7 @@ export async function main(
 
 	const existed = (await stat(target).catch(() => undefined)) !== undefined;
 	const made = await alxiaRanges()
-		.then((alxia) => write(target, template, alxia, io))
+		.then((alxia) => write(target, template, alxia, io, undefined, auth))
 		.catch(async (error) => {
 			// The directory was empty or absent: what is in it now is ours.
 			await clean(target, existed);

@@ -5,6 +5,8 @@ import type { TemplateName } from './shipped';
 /** What `verify-templates.ts` proves of one template. */
 export interface Check {
 	readonly template: TemplateName;
+	/** The `--auth` the project is created with, when it has one. */
+	readonly auth?: 'clavix';
 	/** Files the project must hold, as a template copied them. */
 	readonly files: readonly string[];
 	readonly scripts: readonly string[];
@@ -112,6 +114,42 @@ export const CHECKS: readonly Check[] = [
 			[(base) => fetch(`${base}/health`), 200],
 		]),
 		expected: 200,
+	},
+	{
+		template: 'graphql',
+		auth: 'clavix',
+		files: [
+			'.gitignore',
+			'.env.example',
+			'biome.json',
+			'Dockerfile',
+			'schema.graphql',
+			'src/app.ts',
+			'src/context.ts',
+			'src/env.ts',
+			'src/auth/clavix.ts',
+			'src/auth/picture.ts',
+		],
+		scripts: ['verify', 'build'],
+		// Anonymous queries stay open; the viewer is the token's account.
+		request: inTurn([
+			[
+				(base) =>
+					fetch(`${base}/graphql`, {
+						method: 'POST',
+						headers: { 'content-type': 'application/json' },
+						body: JSON.stringify({ query: '{ __typename }' }),
+					}),
+				200,
+			],
+			[(base) => fetch(`${base}/health`), 200],
+		]),
+		expected: 200,
+		env: {
+			CLAVIX_ISSUER: 'https://acme.clavix.example',
+			CLAVIX_AUDIENCE: 'https://api.example.com',
+			CLAVIX_API_ORIGIN: 'https://api.example.com',
+		},
 	},
 	{
 		template: 'react-router',

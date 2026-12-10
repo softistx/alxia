@@ -81,6 +81,16 @@ stored (`["src/index.ts"]`, or `gitignore` for the `.gitignore` it is written as
 collision, and an override of a file no earlier source stores, stops the
 command with an error naming both. The four templates are one source each.
 
+An option adds sources after the template's own. `--auth clavix` on `graphql`
+lays down `layers/clavix-api` (the Clavix guard, the account-picture route and
+their specs, written for any API) and then `graphql-clavix`, the host wiring
+that overrides `src/app.ts`, `src/context.ts`, `src/env.ts`, `.env.example`,
+`src/app.spec.ts` and `bunfig.toml`. A source may hold a `package.merge.json`,
+shallow-merged into the manifest (each object field, keys sorted) so a layer
+adds its dependencies without copying `package.json`; it is never copied.
+`schema.graphql` and `src/generated/` are the template's own, so
+`generate --check` passes as before.
+
 ## The `minimal` template
 
 The template to try alxia with: one file, one dependency, a test.
@@ -933,6 +943,28 @@ import typeDefs from "../schema.graphql" with { type: "text" };
 `src/graphql.d.ts` declares the `*.graphql` module for TypeScript, and
 `bun run build` puts the file's content in `dist/server.js`, so the image
 holds `dist/` alone and no `.graphql` file beside it.
+
+### `--auth clavix`
+
+`bunx @softistx/alxia-create my-api --template graphql --auth clavix` writes
+the same API with [Clavix](https://www.npmjs.com/package/@softistx/alxia-clavix)
+as its identity provider. The Bearer viewer is replaced by `resource.viewer`:
+the API verifies DPoP-bound access tokens (their signature against the issuer's
+JWKS, the audience, the scope and the proof's `htm`, `htu` and `ath`), refuses a
+replayed proof with a 401 and a missing scope with a 403, and `viewerOf` maps the
+token's account to a note author. Nothing in the schema changes.
+
+| file | holds |
+| --- | --- |
+| `src/auth/clavix.ts` | `clavixSettings` (`clavixEnv({ resource: true })`), `replayStoreOf(REDIS_URL)` (memory, or Redis when set) and `clavixResourceOf` |
+| `src/auth/picture.ts` | `clavixPictureOf`: the `/media/accounts/:accountId/picture` route, mounted only when `CLAVIX_MACHINE_CLIENT_ID` and `CLAVIX_MACHINE_SECRET_FILE` are set |
+| `src/auth/test-issuer.ts`, `test-env.ts` | a local issuer and JWKS the specs sign tokens and DPoP proofs against (jose) |
+
+`.env.example` lists `CLAVIX_ISSUER`, `CLAVIX_AUDIENCE` and `CLAVIX_API_ORIGIN`
+(required), then `CLAVIX_SCOPE`, the machine variables and `REDIS_URL`
+(optional). The memory replay store is for one process; set `REDIS_URL` when
+the API runs several. The specs cover an accepted token, a replayed proof, a
+wrong scope and an authorised picture.
 
 ### Pinned versions
 

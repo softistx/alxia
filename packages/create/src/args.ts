@@ -14,10 +14,22 @@ export function isTemplate(value: string): value is Template {
 	return (TEMPLATES as readonly string[]).includes(value);
 }
 
+/** The sign-in a template can be written with: none, or Clavix as its identity provider. */
+export const AUTHS = ['none', 'clavix'] as const;
+export type Auth = (typeof AUTHS)[number];
+
+/** The templates that take `--auth clavix`. */
+export const AUTH_TEMPLATES: readonly Template[] = ['graphql'];
+
+export function isAuth(value: string): value is Auth {
+	return (AUTHS as readonly string[]).includes(value);
+}
+
 /** What the arguments asked for. A missing `dir` or `template` is prompted. */
 export interface Options {
 	readonly dir?: string;
 	readonly template?: Template;
+	readonly auth?: Auth;
 	readonly install: boolean;
 	readonly help: boolean;
 }
@@ -28,6 +40,7 @@ export function parseArgs(
 ): Options | { readonly error: string } {
 	let dir: string | undefined;
 	let template: Template | undefined;
+	let auth: Auth | undefined;
 	let install = true;
 	let help = false;
 	for (let i = 0; i < args.length; i++) {
@@ -51,6 +64,19 @@ export function parseArgs(
 				};
 			}
 			template = value;
+		} else if (arg === '--auth' || arg.startsWith('--auth=')) {
+			const value = arg.includes('=')
+				? arg.slice(arg.indexOf('=') + 1)
+				: args[++i];
+			if (value === undefined || value === '') {
+				return { error: `${arg} needs a value: ${AUTHS.join(' or ')}.` };
+			}
+			if (!isAuth(value)) {
+				return {
+					error: `unknown auth ${value}: use ${AUTHS.join(' or ')}.`,
+				};
+			}
+			auth = value;
 		} else if (arg.startsWith('-')) return { error: `unknown option ${arg}.` };
 		else if (dir === undefined) dir = arg;
 		else return { error: `one directory only, given ${dir} and ${arg}.` };
@@ -58,6 +84,7 @@ export function parseArgs(
 	return {
 		...(dir === undefined ? {} : { dir }),
 		...(template === undefined ? {} : { template }),
+		...(auth === undefined ? {} : { auth }),
 		install,
 		help,
 	};
