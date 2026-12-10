@@ -115,11 +115,13 @@ The message names the option as typed: `-t needs a template` for `-t`,
 
 **Fix:** name one: `bunx @softistx/alxia-create my-app --template minimal`.
 
-### `create-alxia: --auth clavix is for the graphql template only, not api.`
+### `create-alxia: --auth clavix is for the graphql and react-router templates only, not api.`
 
-**When:** `--auth clavix` is given with a template other than `graphql`.
+**When:** `--auth clavix` is given with a template other than `graphql` or
+`react-router`.
 
-**Fix:** use `--template graphql --auth clavix`, or drop `--auth`. An unknown
+**Fix:** use `--template graphql --auth clavix` or `--template react-router --auth clavix`,
+or drop `--auth`. An unknown
 value (`create-alxia: unknown auth saml: use none or clavix.`) is fixed the same
 way.
 
@@ -739,6 +741,23 @@ production the issuer and the origin must be https. A 401 means the proof's
 
 **Fix:** copy `.env.example`, set the three values to the tenant's issuer, the
 API's audience and its public origin.
+
+### `Missing environment variables: API_PUBLIC_URL` and a sign-in that loops (`--auth clavix`, react-router)
+
+**When:** a `react-router` project written with `--auth clavix` stops at start
+naming `API_PUBLIC_URL`, `APP_ORIGIN` or `CLAVIX_SCOPE`, or `ready()` names
+`CLAVIX_ISSUER`, `CLAVIX_CLIENT_ID` or a secret file; or "Sign in" returns to
+`/sign-in` again and again.
+
+**Why:** the app reads its environment once and refuses to run without it, so a
+half-configured sign-in never starts. Bun loads `.env` from the project folder
+(`bunfig.toml`); a secret is a file path (`CLAVIX_SESSION_SECRET_FILE`), not a
+value. A loop comes from a redirect URI Clavix does not know: register
+`${APP_ORIGIN}/auth/clavix/callback` on the client, and `${APP_ORIGIN}/sign-in`
+as its post-logout address.
+
+**Fix:** copy `.env.example` to `.env`, set the five required values and the two
+secret files, and register both addresses with Clavix.
 
 ## The environment
 

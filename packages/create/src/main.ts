@@ -35,8 +35,9 @@ Options:
                          graphql       a GraphQL API, schema first, on @softistx/graxia
                          react-router  React Router's official template, served by alxia
   --no-install           write the files, skip bun install
-  --auth <none|clavix>   graphql only: sign in with Clavix (DPoP-bound access tokens,
-                         account pictures); none by default
+  --auth <none|clavix>   graphql or react-router: sign in with Clavix (an API that
+                         verifies DPoP-bound access tokens; a BFF that signs users in
+                         and relays account pictures); none by default
   -h, --help             show this help`;
 
 /** Runs the command in `cwd`; resolves to the process's exit code. */
@@ -80,7 +81,7 @@ export async function main(
 	let auth = options.auth ?? 'none';
 	if (auth === 'clavix' && !AUTH_TEMPLATES.includes(template)) {
 		io.err(
-			`${NAME}: --auth clavix is for the ${AUTH_TEMPLATES.join(', ')} template only, not ${template}.\n\n${USAGE}`,
+			`${NAME}: --auth clavix is for the ${AUTH_TEMPLATES.join(' and ')} templates only, not ${template}.\n\n${USAGE}`,
 		);
 		return 1;
 	}

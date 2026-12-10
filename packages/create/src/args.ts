@@ -19,7 +19,7 @@ export const AUTHS = ['none', 'clavix'] as const;
 export type Auth = (typeof AUTHS)[number];
 
 /** The templates that take `--auth clavix`. */
-export const AUTH_TEMPLATES: readonly Template[] = ['graphql'];
+export const AUTH_TEMPLATES: readonly Template[] = ['graphql', 'react-router'];
 
 export function isAuth(value: string): value is Auth {
 	return (AUTHS as readonly string[]).includes(value);

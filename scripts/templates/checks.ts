@@ -167,4 +167,32 @@ export const CHECKS: readonly Check[] = [
 		request: pageAndAsset,
 		expected: 200,
 	},
+	{
+		template: 'react-router',
+		auth: 'clavix',
+		files: [
+			'.gitignore',
+			'.env.example',
+			'biome.json',
+			'Dockerfile',
+			'app/clavix.server.ts',
+			'app/routes/sign-in.tsx',
+			'app/routes/auth/clavix-start.ts',
+			'app/routes/auth/clavix-callback.ts',
+			'app/routes/auth/sign-out.ts',
+		],
+		scripts: ['typecheck', 'build'],
+		// The home page is public; the start of the sign-in needs the issuer.
+		request: pageAndAsset,
+		expected: 200,
+		env: {
+			APP_ORIGIN: 'https://app.example.com',
+			API_PUBLIC_URL: 'https://api.example.com',
+			CLAVIX_SCOPE: 'notes',
+			CLAVIX_ISSUER: 'https://acme.clavix.example',
+			CLAVIX_CLIENT_ID: 'template-check',
+			CLAVIX_CLIENT_SECRET: 'template-check-secret',
+			CLAVIX_SESSION_SECRET: 'x'.repeat(40),
+		},
+	},
 ];
