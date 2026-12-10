@@ -120,6 +120,7 @@ describe('copyTemplate with layers', () => {
 			'layer',
 		]);
 		expect(Object.keys(files).sort()).toEqual([
+			'.gitignore',
 			'src/a.ts',
 			'src/b.ts',
 			'src/c.ts',
