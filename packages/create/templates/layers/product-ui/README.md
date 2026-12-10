@@ -26,3 +26,14 @@ bun run generate           # app/generated/, from schema.graphql and the documen
   and its tokens; no palette class (`bg-blue-600`), colours come from tokens.
 - **Without Clavix**: `AUTH_MOCK=1` here and in the API signs the
   `AUTH_MOCK_USER` account in. Refused with `NODE_ENV=production`.
+- **Pages**: `/` is the public landing page (a signed-in visitor is sent to
+  `/home`); `/terms` and `/privacy` hold placeholder text you must replace;
+  `/home` is the signed-in home. `/sign-in` is an auth page with the minimal
+  frame (logo, card, one legal line, language picker) and a split illustrated
+  side from 768 px. Clavix is the only method, so `/sign-in` redirects to it and
+  only shows for a signed-out notice, a refusal with its reference, or an
+  expired session. The logic is in `app/session.server.ts`.
+- **Icons and theme**: `bun run icons` copies Font Awesome Free's sheets to
+  `public/assets/icons/sprites/` (before `dev` and `build`; git-ignored). The
+  root gives `lavande` in the system's light or dark through material's boot
+  script, which carries the CSP nonce.

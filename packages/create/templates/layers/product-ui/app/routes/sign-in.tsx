@@ -3,11 +3,13 @@ import {
   clavixNoticeText,
   clavixToneOf,
 } from "@softistx/alxia-react-router/clavix";
-import { Alert, LinkButton } from "@softistx/material/components";
-import { data, redirect } from "react-router";
+import { clavixNoticeReferenceOf } from "@softistx/alxia-react-router/clavix/react";
+import { AuthCard, LinkButton } from "@softistx/material/components";
 import { authMock } from "../auth-mock.server";
 import { clavix } from "../clavix.server";
+import { AuthSide, useAuthFrame } from "../components/auth-frame";
 import { translate, useTranslation } from "../i18n";
+import { signInPage } from "../session.server";
 import type { Route } from "./+types/sign-in";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -15,35 +17,30 @@ export function meta({ matches }: Route.MetaArgs) {
   return [{ title: translate("app.signIn", undefined, language) }];
 }
 
-export async function loader({ request }: Route.LoaderArgs) {
-  // With AUTH_MOCK=1 there is nobody to sign in at.
-  if (authMock) throw redirect("/");
-  // Clavix is the only way in: this throws the redirect straight to it unless
-  // the page has something to say (signed out, session ended, refused).
-  const { headers, ...page } = await clavix.landing(request);
-  return data(page, { headers });
+export function loader({ request }: Route.LoaderArgs) {
+  return signInPage(request, { clavix, authMock });
 }
-
-const VARIANTS = { error: "error", warning: "warning", info: "info" } as const;
 
 export default function SignIn({ loaderData }: Route.ComponentProps) {
   const { notice, startHref, endSessionUrl } = loaderData;
   const { t, i18n } = useTranslation();
+  const frame = useAuthFrame();
   const words = clavixMessages[i18n.language];
   const said = notice ? clavixNoticeText(notice, words) : null;
+  const reference = notice ? clavixNoticeReferenceOf(notice) : undefined;
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-6">
-      <h1 className="text-2xl font-semibold">{t("app.signIn")}</h1>
-      {notice && said ? (
-        <Alert
-          icon={null}
-          variant={VARIANTS[clavixToneOf(notice)]}
-          description={
-            said.reference ? `${said.text} (${said.reference})` : said.text
-          }
-        />
-      ) : null}
-      <LinkButton to={startHref} reloadDocument variant="filled">
+    <AuthCard
+      {...frame}
+      layout="split"
+      visual={<AuthSide />}
+      title={t("app.signIn")}
+      description={t("app.auth.description", { name: t("app.name") })}
+      {...(notice && said
+        ? { notice: said.text, noticeTone: clavixToneOf(notice) }
+        : {})}
+      {...(reference ? { noticeReference: reference } : {})}
+    >
+      <LinkButton to={startHref} reloadDocument variant="filled" size="lg">
         {words.continue}
       </LinkButton>
       {endSessionUrl ? (
@@ -51,6 +48,6 @@ export default function SignIn({ loaderData }: Route.ComponentProps) {
           {words.signOutOfProvider}
         </LinkButton>
       ) : null}
-    </main>
+    </AuthCard>
   );
 }

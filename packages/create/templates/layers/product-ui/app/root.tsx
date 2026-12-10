@@ -1,5 +1,7 @@
 import { useNonce } from "@softistx/alxia-react-router/document";
+import { IconSpritesProvider } from "@softistx/material/components";
 import { I18nProvider } from "@softistx/material/i18n";
+import { NxgtThemeProvider, themeBootScript } from "@softistx/material/themes";
 import { useEffect, useRef, ViewTransition } from "react";
 import {
   isRouteErrorResponse,
@@ -29,14 +31,22 @@ function useLanguage(): Language {
   return useRouteLoaderData<typeof loader>("root")?.language ?? "en";
 }
 
+// Before the first paint: lavande, and the system's light or dark when the
+// visitor chose nothing. Inline, so it carries the CSP nonce.
+const BOOT_SCRIPT = themeBootScript({ themes: ["lavande"] });
+
 export function Layout({ children }: { children: React.ReactNode }) {
   const nonce = useNonce();
   const language = useLanguage();
   return (
-    <html lang={language}>
+    <html lang={language} suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <script
+          nonce={nonce}
+          dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }}
+        />
         <Meta />
         <Links nonce={nonce} />
       </head>
@@ -46,7 +56,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
           initialLanguage={language}
           resources={resources}
         >
-          {children}
+          <NxgtThemeProvider>
+            {/* The sheets scripts/copy-icons.ts copies: same origin, so the CSP allows them. */}
+            <IconSpritesProvider base="/assets/icons/sprites/" edition="free">
+              {children}
+            </IconSpritesProvider>
+          </NxgtThemeProvider>
         </I18nProvider>
         <ScrollRestoration />
         <Scripts />

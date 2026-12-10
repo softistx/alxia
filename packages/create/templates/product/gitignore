@@ -7,3 +7,4 @@ build
 .env
 .env.local
 secrets
+apps/ui/public/assets/icons/
