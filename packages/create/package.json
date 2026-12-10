@@ -16,6 +16,7 @@
 		"templates/graphql-clavix",
 		"templates/layers",
 		"templates/react-router",
+		"templates/react-router-clavix",
 		"README.md",
 		"package.json",
 		"LICENSE"

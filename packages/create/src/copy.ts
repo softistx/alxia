@@ -76,12 +76,15 @@ export const SOURCES: Readonly<Record<Template, readonly string[]>> = {
 
 /**
  * The sources of `template` written with `auth`: `--auth clavix` adds the
- * shared `layers/clavix-api` layer, then the host's own wiring over it.
+ * shared layer of the host's kind (`layers/clavix-api` for an API,
+ * `layers/clavix-bff` for a React Router BFF), then the host's own wiring
+ * over it.
  */
 export function sourcesOf(template: Template, auth: Auth = 'none'): string[] {
 	const base = [...SOURCES[template]];
 	if (auth === 'none') return base;
-	return [...base, 'layers/clavix-api', `${template}-clavix`];
+	const layer = template === 'react-router' ? 'clavix-bff' : 'clavix-api';
+	return [...base, `layers/${layer}`, `${template}-clavix`];
 }
 
 /** The file a source adds fields to the root manifest with; never copied. */

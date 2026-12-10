@@ -83,7 +83,7 @@ describe('create-alxia', () => {
 });
 
 describe('create-alxia --auth', () => {
-	test('refuses --auth clavix for a template other than graphql', async () => {
+	test('refuses --auth clavix for a template with no Clavix wiring', async () => {
 		const { io, err } = ask();
 		expect(
 			await main(
@@ -93,7 +93,7 @@ describe('create-alxia --auth', () => {
 			),
 		).toBe(1);
 		expect(err[0]).toStartWith(
-			'create-alxia: --auth clavix is for the graphql template only, not api.',
+			'create-alxia: --auth clavix is for the graphql and react-router templates only, not api.',
 		);
 	});
 
@@ -114,6 +114,16 @@ describe('create-alxia --auth', () => {
 		expect(
 			await Bun.file(
 				join(project.root, 'my-api', 'src/auth/clavix.ts'),
+			).exists(),
+		).toBe(true);
+	});
+
+	test('writes the Clavix BFF layer for react-router on clavix', async () => {
+		const { io } = ask({ answers: ['my-web', 'react-router', 'clavix'] });
+		expect(await main([], project.root, io)).toBe(0);
+		expect(
+			await Bun.file(
+				join(project.root, 'my-web', 'app/clavix.server.ts'),
 			).exists(),
 		).toBe(true);
 	});

@@ -14,7 +14,11 @@ export type TemplateName = 'minimal' | 'api' | 'graphql' | 'react-router';
 /** By folder of `templates/`: a template, or what an option composes onto one. */
 const SHIPPED: Readonly<
 	Record<
-		TemplateName | 'graphql-clavix' | 'layers/clavix-api',
+		| TemplateName
+		| 'graphql-clavix'
+		| 'layers/clavix-api'
+		| 'react-router-clavix'
+		| 'layers/clavix-bff',
 		readonly string[]
 	>
 > = {
@@ -99,6 +103,24 @@ const SHIPPED: Readonly<
 		'Dockerfile',
 		'package.json',
 		'vite.config.ts',
+	],
+	'react-router-clavix': [
+		'.env.example',
+		'overrides.json',
+		'app/routes.ts',
+		'app/routes/home.tsx',
+	],
+	'layers/clavix-bff': [
+		'package.merge.json',
+		'app/clavix-config.server.ts',
+		'app/clavix.server.ts',
+		'app/clavix.server.spec.ts',
+		'app/clavix-test-issuer.ts',
+		'app/routes/sign-in.tsx',
+		'app/routes/media-account-picture.ts',
+		'app/routes/auth/clavix-start.ts',
+		'app/routes/auth/clavix-callback.ts',
+		'app/routes/auth/sign-out.ts',
 	],
 };
 

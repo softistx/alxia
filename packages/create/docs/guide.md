@@ -85,7 +85,10 @@ An option adds sources after the template's own. `--auth clavix` on `graphql`
 lays down `layers/clavix-api` (the Clavix guard, the account-picture route and
 their specs, written for any API) and then `graphql-clavix`, the host wiring
 that overrides `src/app.ts`, `src/context.ts`, `src/env.ts`, `.env.example`,
-`src/app.spec.ts` and `bunfig.toml`. A source may hold a `package.merge.json`, so a layer adds its
+`src/app.spec.ts` and `bunfig.toml`. On `react-router` it lays down
+`layers/clavix-bff` (the Clavix routes, the sign-in page, the account-picture
+route and their specs, written for any React Router host) and then
+`react-router-clavix`, which overrides `app/routes.ts` and `app/routes/home.tsx`. A source may hold a `package.merge.json`, so a layer adds its
 dependencies without copying `package.json`. It is merged into the root
 manifest only (not a nested one), shallowly and per field: an object field such
 as `dependencies` is merged key by key and its keys sorted, a later source's key
@@ -986,6 +989,37 @@ const picture = clavixPictureOf({
 A refusal answers 404, like a missing picture. The specs cover an accepted
 token, a replayed proof, a wrong scope, the scope and replay-store start-up
 checks, the Redis store, and an authorised and a refused picture.
+
+### `--auth clavix` on `react-router`
+
+`bunx @softistx/alxia-create my-web --template react-router --auth clavix`
+writes the same app as a back end for frontend that signs users in with
+[Clavix](https://www.npmjs.com/package/@softistx/alxia-clavix) through
+`@softistx/alxia-react-router/clavix`: authorization code with PKCE, a pushed
+authorization request (PAR) and DPoP, the session in one sealed cookie
+(`__Host-clavix` in production). Clavix is the only sign-in method, so "Sign in"
+and the `/sign-in` route go straight to Clavix, with no page in between.
+
+`/sign-in` shows a page only when it has something to say: after a sign-out
+(`?signed-out=1`, with a link that also ends the Clavix session), after a session
+that ended (`?expired=1`) and after a refused sign-in (its error and reference).
+Sign-out posts to `/sign-out`, ends the local session and returns through Clavix
+to `${APP_ORIGIN}/sign-in`.
+
+| file | holds |
+| --- | --- |
+| `app/clavix-config.server.ts` | `createClavix({ secure, env, fetch })`: reads the environment, fails closed naming every missing variable, and builds `clavixRoutes`; `accountPictureLoader` |
+| `app/clavix.server.ts` | the app's instance, with `await clavix.ready()` at start |
+| `app/routes/auth/clavix-start.ts`, `clavix-callback.ts`, `sign-out.ts` | the three routes `clavixRoutes` serves |
+| `app/routes/sign-in.tsx` | the landing: a redirect to Clavix, or the notice page (plain Tailwind, `clavixMessages`) |
+| `app/routes/media-account-picture.ts` | `/media/accounts/:accountId/picture`, relayed with the viewer's DPoP token |
+| `app/clavix-test-issuer.ts`, `app/clavix.server.spec.ts` | a fake issuer and the specs: start, callback, sign-out, landing, picture, environment |
+
+`.env.example` lists `APP_ORIGIN`, `API_PUBLIC_URL`, `CLAVIX_SCOPE`,
+`CLAVIX_ISSUER` and `CLAVIX_CLIENT_ID` (all required), then the paths of the
+two secrets (`CLAVIX_SESSION_SECRET_FILE`, `CLAVIX_CLIENT_SECRET_FILE`, commented)
+and `API_URL` (an internal address for the API). It holds no secret value.
+`bun test` runs the layer's specs; `bunfig.toml` makes Bun load `.env`.
 
 ### Pinned versions
 

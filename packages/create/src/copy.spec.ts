@@ -176,6 +176,11 @@ describe('sourcesOf and package.merge.json', () => {
 			'layers/clavix-api',
 			'graphql-clavix',
 		]);
+		expect(sourcesOf('react-router', 'clavix')).toEqual([
+			'react-router',
+			'layers/clavix-bff',
+			'react-router-clavix',
+		]);
 	});
 
 	test('a package.merge.json adds to the manifest, keys sorted, and is not copied', async () => {
