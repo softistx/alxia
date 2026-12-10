@@ -214,6 +214,9 @@ export const CHECKS: readonly Check[] = [
 			'apps/ui/app/routes/landing.tsx',
 			'apps/ui/app/routes/terms.tsx',
 			'apps/ui/app/routes/privacy.tsx',
+			'apps/ui/app/routes/shell.tsx',
+			'apps/ui/app/routes/settings.tsx',
+			'apps/ui/app/settings.server.ts',
 			'apps/ui/schema.graphql',
 		],
 		// Both apps, from the root: generate, typecheck and build.

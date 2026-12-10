@@ -33,6 +33,12 @@ bun run generate           # app/generated/, from schema.graphql and the documen
   side from 768 px. Clavix is the only method, so `/sign-in` redirects to it and
   only shows for a signed-out notice, a refusal with its reference, or an
   expired session. The logic is in `app/session.server.ts`.
+- **Shell and settings**: `/home` and `/settings` sit in `routes/shell.tsx`
+  (`ActivityLayout`, Home and a Settings gear, an account menu with the relayed
+  picture and a POST Sign out). `/settings` is `SettingsLayout`: General
+  (language in a server-set `lang` cookie, Clavix identity), Appearance (`ThemePicker`)
+  and Integrations (the API address from the loader; put an MCP command there
+  when the product has one).
 - **Icons and theme**: `bun run icons` copies Font Awesome Free's sheets to
   `public/assets/icons/sprites/` (before `dev` and `build`; git-ignored). The
   root gives `lavande` in the system's light or dark through material's boot

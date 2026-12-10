@@ -22,8 +22,9 @@ Each item is a slice of the product template, not yet in this skeleton:
 
 1. The public pages (landing, legal, sitemap) are not built: the UI has one
    home page and a sign-in page.
-2. There is no application shell: no navigation, no settings, no account menu,
-   no theme picker.
+2. The shell and `/settings` hold Home only: add each feature's navigation
+   item and its Settings sections (Integrations holds the API address; add
+   MCP there when the product has it).
 3. There is no feedback widget and no mail: wire the feedback widget and the
    mailer when the product needs them.
 4. The product is single tenant (`--tenancy single`): the viewer is one
