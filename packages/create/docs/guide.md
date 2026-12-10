@@ -77,7 +77,7 @@ A template is an ordered list of source directories under `templates/`, laid
 down in turn (`SOURCES` in `src/copy.ts`): a base, then its layers, then the
 host wiring. A later source may replace a file an earlier one wrote only by
 listing its path in its own `overrides.json`, a JSON array of paths as they are
-stored (`["src/index.ts"]`); `overrides.json` itself is never copied. Any other
+stored (`["src/index.ts"]`, or `gitignore` for the `.gitignore` it is written as; anything but an array of strings is refused); `overrides.json` itself is never copied. Any other
 collision, and an override of a file no earlier source stores, stops the
 command with an error naming both. The four templates are one source each.
 
@@ -1401,7 +1401,8 @@ since. `bunx @softistx/alxia-create@latest` takes the newest set; `bun update` m
 an existing project's within its ranges.
 
 Every `package.json` a template stores is moved the same way, the root's and
-those of a project's workspaces alike.
+those of a project's workspaces alike (the template's own name is replaced in
+them as text, as in any other file); each package is asked of the registry once.
 
 Right after a release, npm can take a few minutes to serve a version
 while the `@softistx/alxia-create` published beside it is already there. The

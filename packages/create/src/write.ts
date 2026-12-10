@@ -25,9 +25,23 @@ export async function write(
 	const manifests = { 'package.json': manifest, ...packages };
 
 	io.out('Resolving the newest versions alxia accepts...');
+	// One lookup per package for the whole run, however many manifests name it.
+	const call = io.fetch ?? ((request: Request) => fetch(request));
+	const answers = new Map<string, Promise<{ body: string; status: number }>>();
 	const registry = {
 		url: registryUrl(io.env),
-		...(io.fetch ? { fetch: io.fetch } : {}),
+		fetch: async (request: Request) => {
+			let answer = answers.get(request.url);
+			if (answer === undefined) {
+				answer = call(request).then(async (response) => ({
+					body: await response.text(),
+					status: response.status,
+				}));
+				answers.set(request.url, answer);
+			}
+			const { body, status } = await answer;
+			return new Response(body, { status });
+		},
 	};
 	const failed = new Set<string>();
 	for (const [path, m] of Object.entries(manifests)) {

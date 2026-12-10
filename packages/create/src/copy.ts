@@ -107,7 +107,17 @@ async function readSource(
 		// A Finder file in a local checkout is not the template's.
 		if (path.endsWith('.DS_Store')) continue;
 		if (path === OVERRIDES) {
-			overrides = await Bun.file(join(dir, path)).json();
+			const declared: unknown = await Bun.file(join(dir, path)).json();
+			if (
+				!Array.isArray(declared) ||
+				!declared.every((item) => typeof item === 'string')
+			) {
+				throw new Error(
+					`${join(dir, path)} must be a JSON array of paths, as the files are stored`,
+				);
+			}
+			// Declared by stored name (`gitignore`), compared by written name.
+			overrides = declared.map((item) => RENAMED[item] ?? item);
 			continue;
 		}
 		files.set(RENAMED[path] ?? path, join(dir, path));
@@ -170,6 +180,7 @@ export async function copyTemplate(
 			packages[path] = resolve(JSON.parse(await named.text()), alxia);
 		} else files[path] = named;
 	}
+	// Sibling workspace: ranges in a nested manifest are slice S4's (#1111).
 	// A range only the workspace resolves would make the project uninstallable.
 	for (const [path, m] of [
 		['package.json', manifest],

@@ -106,6 +106,10 @@ describe('copyTemplate with layers', () => {
 		await put('layer/overrides.json', JSON.stringify(['src/a.ts']));
 		await put('layer/src/c.ts', 'layer c');
 		await put('clash/src/b.ts', 'clash b');
+		await put('base/gitignore', 'base ignore');
+		await put('ren/gitignore', 'ren ignore');
+		await put('ren/overrides.json', JSON.stringify(['gitignore']));
+		await put('bad/overrides.json', JSON.stringify({ src: 1 }));
 		await put('stale/overrides.json', JSON.stringify(['src/none.ts']));
 	});
 	afterAll(() => rm(root, { recursive: true, force: true }));
@@ -135,6 +139,20 @@ describe('copyTemplate with layers', () => {
 				dependencies: { '@softistx/alxia': ALXIA['@softistx/alxia'] },
 			},
 		});
+	});
+
+	test('an override names a renamed file by its stored name', async () => {
+		const { files } = await copyTemplate('api', 'mine', ALXIA, root, [
+			'base',
+			'ren',
+		]);
+		expect(await files['.gitignore']?.text()).toBe('ren ignore');
+	});
+
+	test('refuses an overrides.json that is not an array of strings', async () => {
+		await expect(
+			copyTemplate('api', 'mine', ALXIA, root, ['base', 'bad']),
+		).rejects.toThrow('bad/overrides.json must be a JSON array of paths');
 	});
 
 	test('refuses an undeclared collision, and an override of a file nothing stores', async () => {
