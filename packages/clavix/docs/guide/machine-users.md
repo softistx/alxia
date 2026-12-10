@@ -205,6 +205,31 @@ By default the client proves possession of a key pair it makes at start-up (RFC 
 request and each call carry a proof, a `use_dpop_nonce` answer is retried once, and a token typed `Bearer` is
 sent as `Bearer`. Pass `dpop: false` to send plain bearer tokens.
 
+## Calling another API as a machine: `tokenSource`
+
+`tokenSource` is the token half of the client, for any audience and scope. It caches the `client_credentials` token until shortly before it expires, shares one request between concurrent callers, and forgets a token the API refused.
+
+```ts
+import { tokenSource } from '@softistx/alxia-clavix/machine';
+
+const tokens = tokenSource({
+	origin: 'https://id.example.com',
+	audience: 'https://orders.example.com',
+	clientId: 'orders-worker',
+	clientSecretFile: '/run/secrets/orders-worker', // or clientSecret
+	scope: 'orders:read orders:write',
+	dpop: true, // bind the token to a key pair of the process (default false: Bearer)
+});
+
+// the token under its own scheme (`Bearer`, or `DPoP` with a fresh proof per request),
+// asked again once after a 401, a `use_dpop_nonce` answer retried once
+const response = await tokens.send('https://orders.example.com/v1/orders', { method: 'GET' });
+```
+
+`get()` answers the cached `{ value, type, expiresAt }` and `invalidate(token)` forgets it, for a caller that builds its own request. Options: `origin`, `audience`, `clientId`, one of `clientSecret` and `clientSecretFile`, `scope`, `dpop`, `fetch`, `transport`, `timeoutMs`, `now`. A bad setting is a `TypeError` at construction; a refused grant is a `ClavixMachineError` (`token_refused`). Leave `authorization` and `dpop` out of `send`'s headers: it sets them.
+
+With `dpop: true` the `/token` request carries a proof, the bound token is sent as `DPoP` with a proof of its own per request (method, URL, `ath`), and the server's nonce is kept for the next one. A target API that requires DPoP from machine callers verifies it with the guard it already uses for DPoP-bound tokens (see [Wiring an API](wiring-an-api.md)).
+
 ## Errors
 
 `error.reason` is `token_refused` (the client was refused; `code` is the OAuth error, such as

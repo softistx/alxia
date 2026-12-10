@@ -8,6 +8,10 @@ export {
 	CLAVIX_MACHINE_SCOPE,
 	CLAVIX_USERS_READ_SCOPE,
 	CLAVIX_USERS_SCOPE,
+	type Token,
+	type TokenSource,
+	type TokenSourceOptions,
+	tokenSource,
 } from './token';
 export type {
 	ClavixCreateUserInput,
