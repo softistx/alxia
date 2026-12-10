@@ -3,6 +3,10 @@
  * own origin, relayed to the API as a resource route. It imports nothing
  * (web APIs only), so it adds no peer.
  */
+export {
+	type AccountPictureRelayOptions,
+	accountPictureRelay,
+} from './account-picture';
 export type {
 	MediaArgs,
 	MediaHookResult,

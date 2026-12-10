@@ -34,6 +34,11 @@
 			"import": "./dist/machine/index.js",
 			"default": "./dist/machine/index.js"
 		},
+		"./picture": {
+			"types": "./dist/picture/index.d.ts",
+			"import": "./dist/picture/index.js",
+			"default": "./dist/picture/index.js"
+		},
 		"./package.json": "./package.json"
 	},
 	"repository": {
@@ -55,7 +60,8 @@
 			"src/index.ts",
 			"src/env/index.ts",
 			"src/webhooks/index.ts",
-			"src/machine/index.ts"
+			"src/machine/index.ts",
+			"src/picture/index.ts"
 		]
 	},
 	"devDependencies": {

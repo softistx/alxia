@@ -1326,6 +1326,25 @@ const extras: Partial<MediaProxyOptions> = {
 };
 ```
 
+A Clavix account's picture has its own loader, `accountPictureRelay`, for `GET /media/accounts/:accountId/picture?v=` (the API half is `clavixPictureHandler` in `@softistx/alxia-clavix/picture`). It is same-site only, checks the id and version before the API is called, answers `signedOut` without a session, forwards `If-None-Match`, `Range`, `If-Range` and `Accept-Language`, signs the request through `signRequest` (Bearer or DPoP) and streams the status and cache headers back. The page builds the `src` with `accountPictureUrl(id, pictureVersion)` from `/media/client`.
+
+```ts
+import { accountPictureRelay } from '@softistx/alxia-react-router/media';
+import { redirect } from 'react-router';
+
+declare function hasSession(request: Request): Promise<boolean>;
+declare function signedRequest(upstream: Request, source: Request): Promise<Request>;
+
+export const loader = accountPictureRelay({
+	upstream: 'https://api.example.com',
+	hasSession,
+	signedOut: () => {
+		throw redirect('/sign-in');
+	},
+	signRequest: (upstream, source) => signedRequest(upstream, source),
+});
+```
+
 See the [media guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/media.md) for the rules, the options and the refusals.
 
 ## A UI library's links through React Router
@@ -2232,6 +2251,7 @@ From `@softistx/alxia-react-router/media` (no import, no peer):
 | export | |
 | --- | --- |
 | `proxyMediaRead(args, options)` | a resource route's `loader`: `GET` and `HEAD` of a file or a rendition, relayed with the session's Bearer |
+| `accountPictureRelay({ upstream, hasSession, signedOut, signRequest, headers?, apiPath?, origin?, fetch?, timeout? })`, `AccountPictureRelayOptions` | a resource route's `loader` for `GET /media/accounts/:accountId/picture?v=`: same-site only, id and version checked first, `signedOut` without a session or on a 401, `signRequest` signs the upstream request, the answer streamed |
 | `proxyMediaWrite(args, options)` | a resource route's `action`: `PUT <kind>` (the raw file, streamed; 413 before the API when the declared length is over `maxBytes`) and `DELETE <kind>/<key>`; 401 without a session |
 | `MediaProxyOptions` (`api`, `kinds`, `getToken`, `headers?`, `origin?`, `prefix?`, `apiPrefix?`, `fetch?`, `onRefusal?`, `onSuccess?`, `forwardQuery?`, `requireHeaders?`), `MediaArgs`, `MediaKindLimit`, `MediaRefusal`, `MediaSuccess`, `MediaHookResult` | the options and the route's arguments |
 
@@ -2240,6 +2260,7 @@ From `@softistx/alxia-react-router/media/client` (no import, no peer; browser on
 | export | |
 | --- | --- |
 | `uploadMedia(kind, file, { onProgress?, signal?, basePath?, timeoutMs?, headers?, query? })` | `PUT /media/<kind>?<query>` on `XMLHttpRequest`: `onProgress(0..100)` while the body goes up, abort through `signal`; resolves `{ key, contentType, size }`. Fits an upload field's `onUpload(file, onProgress, signal)` |
+| `accountPictureUrl(accountId, pictureVersion?)`, `ACCOUNT_PICTURE_PATH` | the `src` of a Clavix account's picture, `/media/accounts/<id>/picture?v=<version>` |
 | `MediaUploadError` (`reason`, `status`, `code?`, `body?` (the whole JSON refusal), `retryAfter?`, seconds from `Retry-After` as seconds or an HTTP date, `undefined` when absent), `MediaUploadReason`, `reasonOf(status)` | what it rejects with; `reason` is `unauthenticated`, `forbidden`, `length_required`, `too_large`, `type_refused`, `rate_limited`, `unavailable`, `timeout`, `failed`, `network`, `invalid_response` or `aborted` |
 | `MediaUploadResult`, `UploadMediaOptions` | the types |
 

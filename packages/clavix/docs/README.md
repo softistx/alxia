@@ -12,6 +12,7 @@ The [package README](../README.md) is the short version. This folder is the long
 | [Readiness and warm-up](guide/readiness.md) | wiring `/ready`, choosing `warm` issuers, or sizing `maxIssuers` |
 | [Receiving Clavix webhooks](guide/receiving-webhooks.md) | handling `user.deleted`, `user.disabled`, `user.enabled` and the profile events: the answers, the linked-identity rule, de-duplication and order |
 | [Managing users with the machine client](guide/machine-users.md) | inviting, creating, importing, disabling or deleting users, or finding a user's `sub` by address |
+| [Serving account pictures](guide/account-pictures.md) | showing a Clavix account's picture from the app's own origin: the API handler, the BFF relay and the avatar `src` |
 | [Security notes](guide/security.md) | exposing the API to many tenants, wildcard DNS, DPoP, step-up |
 | [Troubleshooting](troubleshooting.md) | something went wrong and you have the message |
 | [Roadmap](roadmap.md) | wondering what is coming, and what is not planned |
