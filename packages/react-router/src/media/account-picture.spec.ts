@@ -156,6 +156,111 @@ describe('accountPictureRelay', () => {
 	});
 });
 
+describe('accountPictureRelay with send', () => {
+	const base = {
+		upstream: API,
+		hasSession: () => true,
+		signedOut: () => Response.redirect(SIGN_IN, 302),
+	};
+	const request = () =>
+		new Request('https://app.example/media/accounts/u1/picture?v=3', {
+			headers: { 'if-none-match': '"x"', cookie: 'session=secret' },
+		});
+
+	test('the final Response of a sender that retried a nonce challenge is passed through', async () => {
+		const calls: string[] = [];
+		const loader = accountPictureRelay({
+			...base,
+			headers: { 'x-client': 'app' },
+			send: async (upstream, source) => {
+				calls.push(`${upstream.method} ${upstream.url}`);
+				expect(source.headers.get('cookie')).toBe('session=secret');
+				expect(upstream.headers.get('x-client')).toBe('app');
+				expect(upstream.headers.get('if-none-match')).toBe('"x"');
+				expect(upstream.headers.get('cookie')).toBeNull();
+				const challenge = new Response('', {
+					status: 401,
+					headers: { 'dpop-nonce': 'n1' },
+				});
+				if (challenge.headers.get('dpop-nonce') === 'n1') calls.push('retry');
+				return new Response('png', {
+					status: 200,
+					headers: {
+						'content-type': 'image/png',
+						etag: '"x"',
+						'set-cookie': 'a=b',
+					},
+				});
+			},
+		});
+		const response = await loader({
+			request: request(),
+			params: { accountId: 'u1' },
+		});
+		expect(response.status).toBe(200);
+		expect(await response.text()).toBe('png');
+		expect(response.headers.get('etag')).toBe('"x"');
+		expect(response.headers.get('set-cookie')).toBeNull();
+		expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+		expect(calls).toEqual([
+			`GET ${API}/media/accounts/u1/picture?v=3`,
+			'retry',
+		]);
+	});
+
+	test('a 401 from the sender is the sign-in answer', async () => {
+		const loader = accountPictureRelay({
+			...base,
+			send: async () => new Response('', { status: 401 }),
+		});
+		const response = await loader({
+			request: request(),
+			params: { accountId: 'u1' },
+		});
+		expect(response.status).toBe(302);
+		expect(response.headers.get('location')).toBe(SIGN_IN);
+	});
+
+	test('a sender that throws a Response has it rethrown', async () => {
+		const loader = accountPictureRelay({
+			...base,
+			send: async () => {
+				throw Response.redirect(SIGN_IN, 302);
+			},
+		});
+		const thrown = await loader({
+			request: request(),
+			params: { accountId: 'u1' },
+		}).catch((e: unknown) => e);
+		expect(thrown).toBeInstanceOf(Response);
+	});
+
+	test('a sender that throws is a 502', async () => {
+		const loader = accountPictureRelay({
+			...base,
+			send: async () => {
+				throw new Error('down');
+			},
+		});
+		const response = await loader({
+			request: request(),
+			params: { accountId: 'u1' },
+		});
+		expect(response.status).toBe(502);
+	});
+
+	test('exactly one of signRequest and send is accepted', () => {
+		// @ts-expect-error both
+		accountPictureRelay({
+			...base,
+			signRequest: (u: Request) => u,
+			send: async () => new Response(),
+		});
+		// @ts-expect-error neither
+		accountPictureRelay({ ...base });
+	});
+});
+
 describe('accountPictureUrl', () => {
 	test('builds the path with the version', () => {
 		expect(accountPictureUrl('u1', 3)).toBe('/media/accounts/u1/picture?v=3');
