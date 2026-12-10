@@ -23,7 +23,7 @@ export const clavixSettings: ClavixResourceEnv = requireScope(
 export function requireScope(settings: ClavixResourceEnv): ClavixResourceEnv {
   if (settings.scope === undefined || settings.scope === "")
     throw new Error(
-      "CLAVIX_SCOPE is required: name the scope this API's access tokens must carry (the .env.example sets `notes`).",
+      "CLAVIX_SCOPE is required: name the scope this API's access tokens must carry (the .env.example sets one).",
     );
   return settings;
 }

@@ -7,11 +7,12 @@ import { Alert, LinkButton } from "@softistx/material/components";
 import { data, redirect } from "react-router";
 import { authMock } from "../auth-mock.server";
 import { clavix } from "../clavix.server";
-import { useTranslation } from "../i18n";
+import { translate, useTranslation } from "../i18n";
 import type { Route } from "./+types/sign-in";
 
-export function meta({}: Route.MetaArgs) {
-  return [{ title: "Sign in" }];
+export function meta({ matches }: Route.MetaArgs) {
+  const language = matches[0]?.loaderData.language ?? "en";
+  return [{ title: translate("app.signIn", undefined, language) }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {

@@ -170,6 +170,7 @@ const SHIPPED: Readonly<
 		'app/i18n/index.ts',
 		'app/i18n/resources.ts',
 		'app/identity.server.ts',
+		'app/note.server.ts',
 		'app/root.tsx',
 		'app/routes.ts',
 		'app/routes/home.tsx',

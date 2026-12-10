@@ -10,15 +10,10 @@
     "verify": "bun run schema:check && bun run generate --check && bun run check:ci && bun run typecheck && bun run test && bun run build"
   },
   "dependencies": {
-    "@reduxjs/toolkit": "^2.12.0",
     "@softistx/alxia-secure-headers": "workspace:^",
     "@softistx/material": "^3.357.0",
-    "@tanstack/react-table": "^9.1.2",
     "@graphql-typed-document-node/core": "^3.2.0",
-    "graphql": "^17.1.0",
-    "react-hook-form": "^7.85.0",
-    "react-redux": "^9.3.0",
-    "react-use": "^17.6.1"
+    "graphql": "^17.1.0"
   },
   "devDependencies": {
     "@graphql-codegen/cli": "^8.0.0",

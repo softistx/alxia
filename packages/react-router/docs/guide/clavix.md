@@ -73,7 +73,8 @@ export const loader = clavix.routes.callback.loader;
 // app/routes/sign-out.ts
 import { clavix } from '../clavix.server';
 
-export const { action, loader } = clavix.routes.signOut;
+export const action = clavix.routes.signOut.action;
+export const loader = clavix.routes.signOut.loader;
 ```
 
 Register `https://<app>/auth/clavix/callback` (and `https://<app>/sign-in` as

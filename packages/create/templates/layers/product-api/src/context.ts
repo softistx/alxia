@@ -16,7 +16,7 @@ import { db } from "./store";
 // an account (disabled, erased).
 const replay = await replayStoreOf(env.REDIS_URL);
 
-function userOf(id: string, name: unknown) {
+export function userOf(id: string, name: unknown) {
   const known = db.users.get(id);
   if (known !== undefined) return known;
   const user = {
@@ -39,11 +39,15 @@ export const resource = clavixResourceOf({
 // from the `x-mock-user` header instead of a Clavix token.
 // The cast is safe: mockViewer sets the same `viewer` context key to the same
 // User type, only the middleware's generic parameters differ.
-const viewer = authMock
-  ? (mockViewer((id) =>
-      userOf(id, `Mock ${id}`),
-    ) as unknown as typeof resource.viewer)
-  : resource.viewer;
+export function viewerOf(mocked: boolean): typeof resource.viewer {
+  return mocked
+    ? (mockViewer((id) =>
+        userOf(id, `Mock ${id}`),
+      ) as unknown as typeof resource.viewer)
+    : resource.viewer;
+}
+
+const viewer = viewerOf(authMock);
 
 // The base: what every resolver reads, decorated or derived here.
 //

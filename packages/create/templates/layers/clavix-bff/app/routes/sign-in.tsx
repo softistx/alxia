@@ -7,6 +7,7 @@ import { data } from "react-router";
 import { clavix } from "../clavix.server";
 import type { Route } from "./+types/sign-in";
 
+// Plain-template styling: a material UI (the product) overrides this file and must not copy its palette classes.
 export function meta({}: Route.MetaArgs) {
   return [{ title: "Sign in" }];
 }

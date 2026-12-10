@@ -785,6 +785,17 @@ both apps refuse it in production.
 **Fix:** remove `AUTH_MOCK` from the environment of the container, and give it
 the Clavix settings from `.env.example`.
 
+### `AUTH_MOCK=1: every request is trusted as the user its x-mock-user header names.`
+
+**When:** an app of a `product` project logs this warning at start.
+
+**Why:** the mock identity is on. It is only a development seam: the check
+refuses it with `NODE_ENV=production`, but `NODE_ENV` alone is not a proof of
+production, so each app also warns loudly, once, whenever the mock is on.
+
+**Fix:** none in development. If you see it anywhere else, remove `AUTH_MOCK`
+from the environment and restart.
+
 ### `schema.graphql` differs between `apps/api` and `apps/ui`
 
 **When:** `bun run schema:check` prints a diff.

@@ -1,3 +1,4 @@
+import { useJsonFetcher } from "@softistx/alxia-react-router/errors";
 import {
   Button,
   Card,
@@ -11,12 +12,14 @@ import {
 import { Form } from "react-router";
 import { ADD_NOTE_MUTATION, HOME_QUERY } from "../graphql/documents";
 import { execute } from "../graphql.server";
-import { useTranslation } from "../i18n";
+import { translate, useTranslation } from "../i18n";
 import { identityOf } from "../identity.server";
+import { noteOf } from "../note.server";
 import type { Route } from "./+types/home";
 
-export function meta({}: Route.MetaArgs) {
-  return [{ title: "My product" }];
+export function meta({ matches }: Route.MetaArgs) {
+  const language = matches[0]?.loaderData.language ?? "en";
+  return [{ title: translate("app.name", undefined, language) }];
 }
 
 // The page is public. Signed out it only invites to sign in; signed in it
@@ -29,8 +32,8 @@ export async function loader({ request }: Route.LoaderArgs) {
 }
 
 export async function action({ request }: Route.ActionArgs) {
-  const form = await request.formData();
-  const text = String(form.get("text") ?? "").trim();
+  // JSON only, from this site only: noteOf refuses a cross-site post.
+  const text = await noteOf(request);
   if (text) await execute(request, ADD_NOTE_MUTATION, { text });
   return null;
 }
@@ -38,6 +41,7 @@ export async function action({ request }: Route.ActionArgs) {
 export default function Home({ loaderData }: Route.ComponentProps) {
   const { identity, notes } = loaderData;
   const { t } = useTranslation();
+  const { post, busy } = useJsonFetcher<typeof action>();
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-6 p-4 pt-12">
       <header className="flex items-center justify-between gap-4">
@@ -57,7 +61,15 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       {identity ? (
         <>
           <p>{t("app.home.signedIn", { name: identity.name })}</p>
-          <Form method="post" className="flex items-end gap-2">
+          <form
+            className="flex items-end gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const form = event.currentTarget;
+              const text = String(new FormData(form).get("text") ?? "");
+              void post({ text }).then(() => form.reset());
+            }}
+          >
             <div className="flex-1">
               <TextField
                 name="text"
@@ -66,8 +78,10 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                 required
               />
             </div>
-            <Button type="submit">{t("app.note.add")}</Button>
-          </Form>
+            <Button type="submit" loading={busy}>
+              {t("app.note.add")}
+            </Button>
+          </form>
           <Card>
             <CardHeader>
               <CardTitle>{t("app.home.notes")}</CardTitle>

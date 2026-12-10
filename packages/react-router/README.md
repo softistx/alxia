@@ -1810,7 +1810,8 @@ export const oidc = oidcClient({
 import { signInRoute } from '@softistx/alxia-react-router/oidc';
 import { oidc } from '../oidc.server';
 
-export const { loader } = signInRoute(oidc);
+const route = signInRoute(oidc);
+export const loader = route.loader;
 ```
 
 ```ts
@@ -1818,7 +1819,8 @@ export const { loader } = signInRoute(oidc);
 import { callbackRoute } from '@softistx/alxia-react-router/oidc';
 import { oidc } from '../oidc.server';
 
-export const { loader } = callbackRoute(oidc, { errorPath: '/sign-in/failed' });
+const route = callbackRoute(oidc, { errorPath: '/sign-in/failed' });
+export const loader = route.loader;
 ```
 
 ```ts
@@ -1826,7 +1828,9 @@ export const { loader } = callbackRoute(oidc, { errorPath: '/sign-in/failed' });
 import { signOutRoute } from '@softistx/alxia-react-router/oidc';
 import { oidc } from '../oidc.server';
 
-export const { action, loader } = signOutRoute(oidc);
+const route = signOutRoute(oidc);
+export const action = route.action;
+export const loader = route.loader;
 ```
 
 ```ts

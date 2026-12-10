@@ -2497,7 +2497,8 @@ TypeError: callbackRoute(): errorPath must be a path of this site with no query 
 **Fix:** give the path alone; the code is added for you:
 
 ```ts
-export const { loader } = callbackRoute(oidc, { errorPath: '/sign-in/failed' });
+const route = callbackRoute(oidc, { errorPath: '/sign-in/failed' });
+export const loader = route.loader;
 ```
 
 ### `TypeError: signOutRoute(): redirectTo must be a path of this site, starting with a single "/"; got ….` (`/oidc`)
@@ -2513,7 +2514,9 @@ TypeError: signOutRoute(): redirectTo must be a path of this site, starting with
 **Fix:** pass a path of this site:
 
 ```ts
-export const { action, loader } = signOutRoute(oidc, { redirectTo: '/?signed-out=1' });
+const route = signOutRoute(oidc, { redirectTo: '/?signed-out=1' });
+export const action = route.action;
+export const loader = route.loader;
 ```
 
 ### `TypeError: oidcClient(): refreshFlightMs must be a finite number of milliseconds, from 0 to 2147483647.` (`/oidc`)
