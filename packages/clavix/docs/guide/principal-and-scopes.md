@@ -19,15 +19,30 @@ alxia()
 
 ## `ClavixPrincipal`
 
+
 | Field | From |
 | --- | --- |
 | `subject` | `sub` |
 | `tenant` | the issuer: the slug of a pattern issuer, the mapped name of a listed one |
 | `issuer` | `iss` |
+| `kind` | `'machine'` when `sub` equals `client_id` (a `client_credentials` token), else `'user'` |
 | `clientId` | `client_id` |
 | `scopes` | `scope` split on spaces, `[]` when absent |
 | `roles` | `roles`, `[]` when absent |
 | `claims` | the verified claims, untouched (`permissions`, `cnf`, …) |
+
+### Machine tokens
+
+Clavix gives a `client_credentials` token the client's own id as `sub` (and as `client_id`), and no
+`roles`; there is no `gty` claim. That is the documented signal (Clavix's client-credentials guide, "What
+a token reaches"), and `principal.kind` is `'machine'` exactly when `sub === client_id`. A person's
+token has a user `sub` and `kind: 'user'`. Check `kind` before treating `subject` as an account: a
+machine's `subject` is its client id, not a user of the tenant.
+
+A machine token reaches an API like any access token: the resource must be opted in for the grant at
+Clavix, and the client's `allowedScopes` carry the scope the API asks for. A token bound to a key (the
+`DPoP` one `tokenSource` makes with its `dpop` option) is verified like a user's: the `DPoP` scheme, a
+proof for the request, the same replay store.
 
 `issuer` and `subject` together are the identity key of an account: `(iss, sub)`. Key an app's own
 records on that pair (a `sub` is only unique within one issuer), and use it, never a value of your own

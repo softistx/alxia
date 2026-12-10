@@ -13,6 +13,12 @@ export interface ClavixPrincipal {
 	readonly tenant: string;
 	/** The token's `iss`: the first half of the `(iss, sub)` key, with `subject`. */
 	readonly issuer: string;
+	/**
+	 * Whose token it is: `'machine'` for a `client_credentials` token, whose
+	 * `sub` is the client's own id (equal to `client_id`, as Clavix documents
+	 * it), `'user'` for a person's.
+	 */
+	readonly kind: 'user' | 'machine';
 	/** The client the token was issued to (`client_id`). */
 	readonly clientId: string;
 	/** The granted scopes: `scope` split on spaces, `[]` when absent. */
@@ -68,6 +74,7 @@ export function principalSchema(
 						subject: sub as string,
 						tenant: tenant as string,
 						issuer: iss as string,
+						kind: sub === clientId ? 'machine' : 'user',
 						clientId: clientId as string,
 						scopes:
 							typeof scope === 'string' ? scope.split(' ').filter(Boolean) : [],

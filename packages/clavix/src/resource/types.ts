@@ -59,8 +59,13 @@ export interface ClavixResourceOptions<Viewer> {
 	readonly replay: DpopReplayStore;
 	/** A server nonce for the proofs (`hmacDpopNonce`). Optional. */
 	readonly nonce?: DpopNonce;
-	/** The scope every token must carry. Left out, none is required. */
-	readonly scope?: string | undefined;
+	/**
+	 * The scope a token must carry: one scope, or a list of which it must
+	 * carry at least one (any-of, so a person's scope and a machine's can both
+	 * open the API). Each is a token without spaces or quotes. Left out, none
+	 * is required. Finer checks read `principal.scopes` in `viewerOf`.
+	 */
+	readonly scope?: string | readonly string[] | undefined;
 	/**
 	 * The tenant the issuer stands for. The first label of its host by
 	 * default (`https://acme.clavix.example` is `acme`).

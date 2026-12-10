@@ -21,7 +21,7 @@ export const clavixSettings = clavixEnv({ resource: true });
 | `CLAVIX_ISSUER` | `issuer` | the tenant's issuer, `https` (`http` on localhost outside production) |
 | `CLAVIX_AUDIENCE` | `audience` | the API's identifier at Clavix: a token's `aud` must contain it |
 | `CLAVIX_API_ORIGIN` | `origin` | the public origin of the API (scheme and host, no path), what a DPoP proof's `htu` starts with; `https` in production |
-| `CLAVIX_SCOPE` | `scope` | the scope every token must carry (optional) |
+| `CLAVIX_SCOPE` | `scope` | the scope every token must carry (optional; the option also takes a list, of which a token needs one) |
 | `CLAVIX_CLIENT_ID`, `CLAVIX_CLIENT_SECRET_FILE` | `clientId`, `clientSecretFile` | the client registered with Clavix, for "Sign in with Clavix": both or neither |
 | `CLAVIX_WEBHOOK_SECRET_FILE` | `webhookSecretFile` | the webhook signing secret (optional) |
 | `CLAVIX_MACHINE_CLIENT_ID`, `CLAVIX_MACHINE_SECRET_FILE` | `machineClientId`, `machineSecretFile` | the machine client that calls Clavix's management API: both or neither |
@@ -93,7 +93,7 @@ provides) and passed as it is, without a cast: `viewerOf: (who: ClavixSubject) =
 | --- | --- |
 | no `Authorization` header (or a route `carries` excludes) | goes on, `viewer: null`; a route that needs one refuses |
 | a token or proof the guard refuses | 401 with the guard's `reason` (`signature`, `expired`, `dpop_proof_replay`, …), its `WWW-Authenticate` and `DPoP-Nonce` |
-| a valid token without `scope` (one token, no spaces) | 403 `insufficient_scope`, with its `WWW-Authenticate` challenge |
+| a valid token with none of `scope` (one token, or a list of tokens with no spaces) | 403 `insufficient_scope`, with its `WWW-Authenticate` challenge |
 | `viewerOf` returns `null` | 401 `inactive`, no challenge: refreshing the token would not help |
 | the issuer's keys cannot be fetched | 503 `keys_unavailable` |
 | the replay store or `viewerOf` throws | 503 `unavailable`, after `onError(error)` |

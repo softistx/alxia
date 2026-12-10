@@ -2,6 +2,7 @@ import { errorFormat, problem, problemOf } from '@softistx/alxia';
 import type { ClavixGuard } from '../guard';
 import type { ClavixPrincipal } from '../principal';
 import type { ProvenRequests } from './proven';
+import { holdsAny, requiredScopes } from './scopes';
 import type {
 	ClavixRefusal,
 	ClavixResourceOptions,
@@ -111,7 +112,8 @@ export function viewerMiddleware<Viewer>(
 	guard: ClavixGuard,
 	proven: ProvenRequests,
 ): ClavixViewerMiddleware<Viewer> {
-	const scope = options.scope ?? '';
+	const scopes = requiredScopes(options.scope);
+	const scope = scopes.join(' ');
 	const carries = options.carries ?? (() => true);
 	const body = options.body;
 	const run = guard as unknown as (
@@ -133,7 +135,7 @@ export function viewerMiddleware<Viewer>(
 			const result = await run(guarded, async ({ user }) => {
 				entered = true;
 				proven.prove(request);
-				if (scope && !user.scopes.includes(scope)) {
+				if (!holdsAny(user.scopes, scopes)) {
 					// RFC 6750 section 3.1, as `requireScope` answers it.
 					const scheme = /^dpop\s/i.test(
 						request.headers.get('authorization') ?? '',
