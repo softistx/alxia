@@ -45,7 +45,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <script
           nonce={nonce}
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: the library's own boot script, no user input
           dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }}
         />
         <Meta />
