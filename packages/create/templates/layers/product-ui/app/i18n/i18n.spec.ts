@@ -14,6 +14,13 @@ describe("i18n", () => {
     expect(keysOf(resources.fr)).toEqual(keysOf(resources.en));
   });
 
+  test("the legal pages say they are placeholders, in both languages", () => {
+    expect(resources.en.app.legal.terms.body).toContain("PLACEHOLDER");
+    expect(resources.en.app.legal.privacy.body).toContain("PLACEHOLDER");
+    expect(resources.fr.app.legal.terms.body).toContain("PROVISOIRE");
+    expect(resources.fr.app.legal.privacy.body).toContain("PROVISOIRE");
+  });
+
   test("the language follows Accept-Language, English by default", () => {
     const of = (value?: string) =>
       languageOf(

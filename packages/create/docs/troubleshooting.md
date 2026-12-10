@@ -796,6 +796,22 @@ production, so each app also warns loudly, once, whenever the mock is on.
 **Fix:** none in development. If you see it anywhere else, remove `AUTH_MOCK`
 from the environment and restart.
 
+### `/terms` and `/privacy` show a PLACEHOLDER notice
+
+**When:** a `product` project's legal pages show a warning saying the text is a placeholder.
+
+**Why:** the template ships neutral text so the links work; it is not legal advice.
+
+**Fix:** replace the `legal.terms` and `legal.privacy` bodies in `apps/ui/app/i18n/resources.ts`, in both languages, and drop the warning.
+
+### `/sign-in` redirects to Clavix instead of showing a page
+
+**When:** opening `/sign-in` in a `product` project goes straight to `/auth/clavix`.
+
+**Why:** Clavix is the only method, so the page shows only for a signed-out notice (`?signed-out=1`), a refusal (`?clavix-error=…&ref=…`) or an expired session (`?expired=1`). With `AUTH_MOCK=1` it goes to `/home`.
+
+**Fix:** none; it is by design.
+
 ### `schema.graphql` differs between `apps/api` and `apps/ui`
 
 **When:** `bun run schema:check` prints a diff.

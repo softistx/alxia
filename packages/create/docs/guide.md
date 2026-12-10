@@ -111,6 +111,14 @@ manifest. Every nested manifest takes the project's name as `@<name>/api` and
 is, while `workspace:` ranges on `@softistx/alxia*` are still replaced by the
 published ones.
 
+The UI's pages: `/` is a public landing page in a public frame (a signed-in
+visitor is redirected to `/home`), `/terms` and `/privacy` carry placeholder
+text marked as such, and `/sign-in` is an auth page with the minimal frame and a
+split illustrated side from 768 px. Clavix is the only sign-in method, so
+`/sign-in` redirects to `/auth/clavix` unless it has a notice to show (signed
+out, a refusal with its reference, an expired session). `app/session.server.ts`
+holds the loaders' logic so that specs run without an issuer.
+
 `schema.graphql` and `src/generated/` are the template's own, so
 `generate --check` passes as before.
 
