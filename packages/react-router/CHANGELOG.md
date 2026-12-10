@@ -2,6 +2,12 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.96.0
+
+### Minor Changes
+
+- [#1100](https://github.com/softistx/alxia/pull/1100) [`da1ceee`](https://github.com/softistx/alxia/commit/da1ceee5c91cd73908f59988a0f458a2929cbf5e) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `accountPictureRelay` takes an optional `send(upstream, source) => Promise<Response>` in place of `signRequest` + `fetch`, for a sender that signs by method and URL, performs the fetch itself and retries on a DPoP nonce challenge. Exactly one of `signRequest` and `send` is required (a union: passing both or neither is a compile error); existing callers are unchanged.
+
 ## 0.95.0
 
 ### Minor Changes
