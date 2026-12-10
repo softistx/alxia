@@ -81,6 +81,19 @@ stored (`["src/index.ts"]`, or `gitignore` for the `.gitignore` it is written as
 collision, and an override of a file no earlier source stores, stops the
 command with an error naming both. The four templates are one source each.
 
+An option adds sources after the template's own. `--auth clavix` on `graphql`
+lays down `layers/clavix-api` (the Clavix guard, the account-picture route and
+their specs, written for any API) and then `graphql-clavix`, the host wiring
+that overrides `src/app.ts`, `src/context.ts`, `src/env.ts`, `.env.example`,
+`src/app.spec.ts` and `bunfig.toml`. A source may hold a `package.merge.json`, so a layer adds its
+dependencies without copying `package.json`. It is merged into the root
+manifest only (not a nested one), shallowly and per field: an object field such
+as `dependencies` is merged key by key and its keys sorted, a later source's key
+wins, and an array or a scalar replaces the earlier value. It is never copied
+into the project.
+`schema.graphql` and `src/generated/` are the template's own, so
+`generate --check` passes as before.
+
 ## The `minimal` template
 
 The template to try alxia with: one file, one dependency, a test.
@@ -933,6 +946,46 @@ import typeDefs from "../schema.graphql" with { type: "text" };
 `src/graphql.d.ts` declares the `*.graphql` module for TypeScript, and
 `bun run build` puts the file's content in `dist/server.js`, so the image
 holds `dist/` alone and no `.graphql` file beside it.
+
+### `--auth clavix`
+
+`bunx @softistx/alxia-create my-api --template graphql --auth clavix` writes
+the same API with [Clavix](https://www.npmjs.com/package/@softistx/alxia-clavix)
+as its identity provider. The Bearer viewer is replaced by `resource.viewer`:
+the API verifies DPoP-bound access tokens (their signature against the issuer's
+JWKS, the audience, the scope and the proof's `htm`, `htu` and `ath`), refuses a
+replayed proof with a 401 and a missing scope with a 403, and `viewerOf` maps the
+token's account to a note author. Nothing in the schema changes.
+
+| file | holds |
+| --- | --- |
+| `src/auth/clavix.ts` | `clavixSettings` (`clavixEnv({ resource: true })`), `replayStoreOf(REDIS_URL)` (memory, or Redis when set) and `clavixResourceOf` |
+| `src/auth/picture.ts` | `clavixPictureOf`: the `/media/accounts/:accountId/picture` route, mounted only when `CLAVIX_MACHINE_CLIENT_ID` and `CLAVIX_MACHINE_SECRET_FILE` are set |
+| `src/auth/test-issuer.ts`, `test-env.ts` | a local issuer and JWKS the specs sign tokens and DPoP proofs against (jose) |
+
+`.env.example` lists `CLAVIX_ISSUER`, `CLAVIX_AUDIENCE`, `CLAVIX_API_ORIGIN` and
+`CLAVIX_SCOPE` (all required: the API refuses to start without a scope, since
+an empty one would accept every token of the audience), then the machine
+variables and `REDIS_URL` (optional).
+
+The replay store is the process's memory without `REDIS_URL`, and the API logs a
+warning at start in production: it is per process, so run one replica or set
+`REDIS_URL`.
+
+The picture route's default `authorize` lets any signed-in viewer read any
+account's picture. Narrow it in `src/app.ts`:
+
+```ts
+const picture = clavixPictureOf({
+  settings: clavixSettings,
+  authorize: (_request, accountId, { viewer }) =>
+    viewer !== null && sharesAnOrganisationWith(viewer, accountId),
+});
+```
+
+A refusal answers 404, like a missing picture. The specs cover an accepted
+token, a replayed proof, a wrong scope, the scope and replay-store start-up
+checks, the Redis store, and an authorised and a refused picture.
 
 ### Pinned versions
 

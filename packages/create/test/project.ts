@@ -4,6 +4,7 @@ import { cp, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { $ } from 'bun';
+import type { Auth } from '../src/args';
 import { copyTemplate } from '../src/copy';
 import { alxiaRanges } from '../src/versions';
 
@@ -14,14 +15,21 @@ import { alxiaRanges } from '../src/versions';
  * `scripts/verify-templates.ts` does the same from the packed tarballs,
  * installed. Removed after the file.
  */
-export function useFixture(template: string): string {
-	const dir = join(import.meta.dir, '..', `.fixture-${template}`);
+export function useFixture(template: string, auth?: Auth): string {
+	const dir = join(
+		import.meta.dir,
+		'..',
+		`.fixture-${template}${auth === undefined ? '' : `-${auth}`}`,
+	);
 	beforeAll(async () => {
 		await rm(dir, { recursive: true, force: true });
 		const { manifest, packages, files } = await copyTemplate(
 			template as never,
 			`fixture-${template}`,
 			await alxiaRanges(),
+			undefined,
+			undefined,
+			auth,
 		);
 		for (const [file, content] of Object.entries(files)) {
 			await Bun.write(join(dir, file), content);

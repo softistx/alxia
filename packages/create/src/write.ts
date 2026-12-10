@@ -1,7 +1,7 @@
 /** Writes a template's project, its dependencies moved to the registry's newest. */
 
 import { join } from 'node:path';
-import { NAME, type Template } from './args';
+import { type Auth, NAME, type Template } from './args';
 import { copyTemplate } from './copy';
 import type { Io } from './io';
 import { bumpDependencies, registryUrl } from './registry';
@@ -15,12 +15,15 @@ export async function write(
 	alxia: Record<AlxiaPackage, string>,
 	io: Io,
 	root?: string,
+	auth: Auth = 'none',
 ): Promise<true> {
 	const { manifest, packages, files } = await copyTemplate(
 		template,
 		packageName(target),
 		alxia,
 		root,
+		undefined,
+		auth,
 	);
 	const manifests = { 'package.json': manifest, ...packages };
 

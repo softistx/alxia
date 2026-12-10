@@ -29,6 +29,7 @@ describe('PEER_RANGES', () => {
 			] as string,
 			'@softistx/material': reactRouter['@softistx/material'] as string,
 			jose: reactRouter['jose'] as string,
+			'@softistx/redis': (await peersOf('redis'))['@softistx/redis'] as string,
 		});
 		for (const dir of ['react-router', 'zod', 'graphql']) {
 			expect((await peersOf(dir))['typescript']).toBe(PEER_RANGES.typescript);

@@ -43,4 +43,19 @@ describe('parseArgs', () => {
 			error: 'one directory only, given a and b.',
 		});
 	});
+
+	test('--auth takes none or clavix, in either form', () => {
+		expect(
+			parseArgs(['a', '--template', 'graphql', '--auth', 'clavix']),
+		).toMatchObject({
+			auth: 'clavix',
+		});
+		expect(parseArgs(['--auth=none'])).toMatchObject({ auth: 'none' });
+		expect(parseArgs(['--auth'])).toEqual({
+			error: '--auth needs a value: none or clavix.',
+		});
+		expect(parseArgs(['--auth', 'saml'])).toEqual({
+			error: 'unknown auth saml: use none or clavix.',
+		});
+	});
 });

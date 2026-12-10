@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ALXIA } from '../test/templates';
 import { TEMPLATES as NAMES } from './args';
-import { copyTemplate, TEMPLATES, withName } from './copy';
+import { copyTemplate, sourcesOf, TEMPLATES, withName } from './copy';
 import { packageName } from './target';
 
 describe('copyTemplate', () => {
@@ -165,6 +165,42 @@ describe('copyTemplate with layers', () => {
 		await expect(
 			copyTemplate('api', 'mine', ALXIA, root, ['base', 'stale']),
 		).rejects.toThrow('overrides src/none.ts, which no earlier source stores');
+	});
+});
+
+describe('sourcesOf and package.merge.json', () => {
+	test('the Clavix auth adds the shared layer, then the template\u2019s own wiring', () => {
+		expect(sourcesOf('graphql')).toEqual(['graphql']);
+		expect(sourcesOf('graphql', 'clavix')).toEqual([
+			'graphql',
+			'layers/clavix-api',
+			'graphql-clavix',
+		]);
+	});
+
+	test('a package.merge.json adds to the manifest, keys sorted, and is not copied', async () => {
+		const root = await mkdtemp(join(tmpdir(), 'alxia-merge-'));
+		try {
+			await Bun.write(
+				join(root, 'base/package.json'),
+				JSON.stringify({ name: 'x', dependencies: { zod: '^4.2.0' } }),
+			);
+			await Bun.write(
+				join(root, 'layer/package.merge.json'),
+				JSON.stringify({ dependencies: { jose: '^6.2.0' } }),
+			);
+			const { files, manifest } = await copyTemplate(
+				'api',
+				'mine',
+				ALXIA,
+				root,
+				['base', 'layer'],
+			);
+			expect(Object.keys(manifest.dependencies ?? {})).toEqual(['jose', 'zod']);
+			expect(Object.keys(files)).not.toContain('package.merge.json');
+		} finally {
+			await rm(root, { recursive: true, force: true });
+		}
 	});
 });
 

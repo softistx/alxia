@@ -82,6 +82,49 @@ describe('create-alxia', () => {
 	});
 });
 
+describe('create-alxia --auth', () => {
+	test('refuses --auth clavix for a template other than graphql', async () => {
+		const { io, err } = ask();
+		expect(
+			await main(
+				['app', '--template', 'api', '--auth', 'clavix'],
+				project.root,
+				io,
+			),
+		).toBe(1);
+		expect(err[0]).toStartWith(
+			'create-alxia: --auth clavix is for the graphql template only, not api.',
+		);
+	});
+
+	test('given a directory and a template, asks nothing about auth: the project has none', async () => {
+		const { io, ran } = ask({ answers: [] });
+		expect(await main(['app', '--template', 'graphql'], project.root, io)).toBe(
+			0,
+		);
+		expect(ran).toHaveLength(1);
+		expect(
+			await Bun.file(join(project.root, 'app', 'src/auth/clavix.ts')).exists(),
+		).toBe(false);
+	});
+
+	test('asks for auth only when it asked the template itself, and writes the Clavix layer on clavix', async () => {
+		const { io } = ask({ answers: ['my-api', 'graphql', 'clavix'] });
+		expect(await main([], project.root, io)).toBe(0);
+		expect(
+			await Bun.file(
+				join(project.root, 'my-api', 'src/auth/clavix.ts'),
+			).exists(),
+		).toBe(true);
+	});
+
+	test('an unknown auth answered is refused', async () => {
+		const { io, err } = ask({ answers: ['my-api', 'graphql', 'saml'] });
+		expect(await main([], project.root, io)).toBe(1);
+		expect(err[0]).toStartWith('create-alxia: unknown auth saml');
+	});
+});
+
 describe('packageName', () => {
 	test("the directory's name, as npm accepts one", () => {
 		expect(packageName('/x/My App!')).toBe('my-app');

@@ -1,0 +1,7 @@
+[
+  ".env.example",
+  "src/app.spec.ts",
+  "src/app.ts",
+  "src/context.ts",
+  "src/env.ts"
+]

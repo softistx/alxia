@@ -1,0 +1,4 @@
+# The specs run against a local issuer: this sets the CLAVIX_* variables
+# before any of them imports the app, which reads them once.
+[test]
+preload = ["./src/auth/test-env.ts"]

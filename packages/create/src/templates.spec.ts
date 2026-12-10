@@ -66,7 +66,10 @@ describe('the stored templates', () => {
 		const dirs = (await readdir(TEMPLATES, { withFileTypes: true }))
 			.filter((entry) => entry.isDirectory())
 			.map((entry) => entry.name);
-		expect(dirs.sort()).toEqual([...NAMES].sort());
+		// `layers/` and `<template>-<option>/` hold what an option composes on.
+		expect(
+			dirs.filter((dir) => dir !== 'layers' && !dir.includes('-clavix')).sort(),
+		).toEqual([...NAMES].sort());
 	});
 
 	for (const name of NAMES) {

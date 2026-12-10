@@ -60,16 +60,17 @@ async function templateWorks(
 	registryUrl: string,
 	docker: boolean,
 ): Promise<boolean> {
-	const name = `my-${check.template}`;
+	const label = check.auth ? `${check.template}-${check.auth}` : check.template;
+	const flags = check.auth
+		? ['--template', check.template, '--auth', check.auth]
+		: ['--template', check.template];
+	const name = `my-${label}`;
 	const dir = join(workdir, name);
-	console.log(
-		`\n=== bunx @softistx/alxia-create ${name} --template ${check.template}\n`,
-	);
-	const created =
-		await $`bunx @softistx/alxia-create ${name} --template ${check.template}`
-			.cwd(workdir)
-			.env(env)
-			.nothrow();
+	console.log(`\n=== bunx @softistx/alxia-create ${name} ${flags.join(' ')}\n`);
+	const created = await $`bunx @softistx/alxia-create ${name} ${flags}`
+		.cwd(workdir)
+		.env(env)
+		.nothrow();
 	if (created.exitCode !== 0) {
 		return report(
 			false,
