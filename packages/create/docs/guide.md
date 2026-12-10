@@ -124,9 +124,9 @@ material's `ActivityLayout` with `header={{ surface: "sidebar" }}`, a sidebar
 with Home and, in its footer dock, a Settings gear, and an account menu in the
 header (the picture the BFF relays from `/media/accounts/:id/picture`, initials
 when there is none, Sign out as a POST to `/sign-out`). `/settings` is
-material's `SettingsLayout`: General (the language, saved in the `lang` cookie
-that `languageOf` reads first, and the identity read-only with a link to the
-Clavix account), Appearance (`ThemePicker`, `lavande` by default, with a
+material's `SettingsLayout`: General (the language, kept in a `lang`
+cookie the server sets through `POST /language` and `languageOf` reads first,
+and the identity read-only with a link to the Clavix account), Appearance (`ThemePicker`, `lavande` by default, with a
 labelled Clair / Sombre / Système mode) and Integrations (the API address in
 `CopyValue` from the loader, and numbered steps). An app that adds MCP puts its
 command and values in `IntegrationsSection`, from the loader, never typed in

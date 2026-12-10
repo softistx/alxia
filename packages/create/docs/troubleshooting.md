@@ -824,9 +824,9 @@ from the environment and restart.
 
 **When:** choosing a language in Settings, then reloading, shows the previous one.
 
-**Why:** the choice is saved in the `lang` cookie, which `languageOf` reads before `Accept-Language`. A cookie blocked or cleared by the browser, or an `I18nProvider` without `onLanguageChange`, loses it.
+**Why:** the choice is saved in the `lang` cookie, which `languageOf` reads before `Accept-Language`. The cookie is set by the server (`POST /language`, a same-origin JSON action); a browser that blocks cookies, or an `I18nProvider` without `onLanguageChange`, loses it.
 
-**Fix:** keep `rememberLanguage` in `app/root.tsx` wired to `I18nProvider`.
+**Fix:** keep the `language` route in `app/routes.ts` and `onLanguageChange` posting to it in `app/root.tsx`.
 
 ### `/sign-in` redirects to Clavix instead of showing a page
 

@@ -47,6 +47,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       title={t("app.home.title")}
       subtitle={t("app.home.signedIn", { name: identity.name })}
       headerTone="tint"
+      titleSize="headline"
     >
       <div className="grid gap-6">
         <Card>

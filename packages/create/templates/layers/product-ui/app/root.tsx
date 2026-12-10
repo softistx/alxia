@@ -1,4 +1,5 @@
 import { useNonce } from "@softistx/alxia-react-router/document";
+import { useJsonFetcher } from "@softistx/alxia-react-router/errors";
 import { IconSpritesProvider } from "@softistx/material/components";
 import { I18nProvider } from "@softistx/material/i18n";
 import {
@@ -43,14 +44,10 @@ const BOOT_SCRIPT = themeBootScript({
   defaultTheme: "lavande",
 });
 
-// The language picker's choice, read back by `languageOf` on the server.
-function rememberLanguage(language: string) {
-  // biome-ignore lint/suspicious/noDocumentCookie: a plain first-party preference cookie; the Cookie Store API is not in every browser.
-  document.cookie = `lang=${language}; path=/; max-age=31536000; samesite=lax`;
-}
-
 export function Layout({ children }: { children: React.ReactNode }) {
   const nonce = useNonce();
+  // The language picker posts its choice to /language, which sets the cookie.
+  const { post } = useJsonFetcher(undefined, "/language");
   const language = useLanguage();
   return (
     <html lang={language} suppressHydrationWarning>
@@ -69,7 +66,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <I18nProvider
           defaultLanguage="en"
           initialLanguage={language}
-          onLanguageChange={rememberLanguage}
+          onLanguageChange={(next) => void post({ language: next })}
           resources={resources}
         >
           <NxgtThemeProvider defaultTheme="lavande">

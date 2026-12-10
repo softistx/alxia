@@ -194,6 +194,9 @@ const SHIPPED: Readonly<
 		'app/session.server.ts',
 		'app/settings.server.ts',
 		'app/settings.server.spec.ts',
+		'app/language.server.ts',
+		'app/language.server.spec.ts',
+		'app/routes/language.ts',
 		'vite.config.ts',
 	],
 };

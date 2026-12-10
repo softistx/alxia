@@ -36,7 +36,7 @@ bun run generate           # app/generated/, from schema.graphql and the documen
 - **Shell and settings**: `/home` and `/settings` sit in `routes/shell.tsx`
   (`ActivityLayout`, Home and a Settings gear, an account menu with the relayed
   picture and a POST Sign out). `/settings` is `SettingsLayout`: General
-  (language in the `lang` cookie, Clavix identity), Appearance (`ThemePicker`)
+  (language in a server-set `lang` cookie, Clavix identity), Appearance (`ThemePicker`)
   and Integrations (the API address from the loader; put an MCP command there
   when the product has one).
 - **Icons and theme**: `bun run icons` copies Font Awesome Free's sheets to

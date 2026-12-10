@@ -16,7 +16,7 @@ export type Language = "en" | "fr";
 
 /**
  * The language a request asks for: the `lang` cookie the language picker sets
- * (see `root.tsx`), else `Accept-Language` (French, else English).
+ * (set by `language.server.ts`), else `Accept-Language` (French, else English).
  */
 export function languageOf(request: Request): Language {
   const cookie = request.headers

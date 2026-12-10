@@ -19,6 +19,7 @@ export default [
   route("privacy", "routes/privacy.tsx"),
   route("auth/clavix", "routes/auth/clavix-start.ts"),
   route("auth/clavix/callback", "routes/auth/clavix-callback.ts"),
+  route("language", "routes/language.ts"),
   route("sign-out", "routes/auth/sign-out.ts"),
   route("media/accounts/:accountId/picture", "routes/media-account-picture.ts"),
 ] satisfies RouteConfig;

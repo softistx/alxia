@@ -63,6 +63,7 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
       title={t("app.settings.title")}
       subtitle={t("app.settings.subtitle")}
       headerTone="tint"
+      titleSize="headline"
       inset
     >
       <SettingsLayout
