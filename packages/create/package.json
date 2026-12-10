@@ -42,10 +42,13 @@
 	},
 	"devDependencies": {
 		"@softistx/alxia": "workspace:^",
+		"@softistx/alxia-clavix": "workspace:^",
 		"@softistx/alxia-env": "workspace:^",
 		"@softistx/alxia-graphql": "workspace:^",
 		"@softistx/alxia-openapi": "workspace:^",
 		"@softistx/alxia-react-router": "workspace:^",
+		"@softistx/alxia-redis": "workspace:^",
+		"@softistx/alxia-tenancy": "workspace:^",
 		"@graphql-codegen/cli": "7.4.3",
 		"@graphql-codegen/typescript": "6.1.0",
 		"@graphql-codegen/typescript-resolvers": "6.1.0",

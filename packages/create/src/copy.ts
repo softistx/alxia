@@ -57,45 +57,130 @@ export async function withName(
 	return named === text ? file : new Blob([named]);
 }
 
+/** The file a source directory declares the files it replaces in; never copied. */
+export const OVERRIDES = 'overrides.json';
+
 /**
- * `template`, from `root`: its manifest, named `name` with alxia's packages
- * at `alxia`'s ranges, and every other file, by the path it is written at.
+ * The source directories of each template under `templates/`, in the order
+ * they are laid down: the base first, then its layers, then the host wiring.
+ * A later source may replace a file an earlier one wrote only by naming it
+ * in its own `overrides.json` (a JSON array of paths as they are stored); any
+ * other collision is an error.
  */
-export async function copyTemplate(
-	template: Template,
-	name: string,
+export const SOURCES: Readonly<Record<Template, readonly string[]>> = {
+	minimal: ['minimal'],
+	api: ['api'],
+	graphql: ['graphql'],
+	'react-router': ['react-router'],
+};
+
+/** A manifest a template stores, and the path it is written at. */
+const isManifest = (path: string) =>
+	path === 'package.json' || path.endsWith('/package.json');
+
+/** Resolves every `workspace:` range of `manifest`, which a project could not install. */
+function resolve(
+	manifest: Manifest,
 	alxia: Record<AlxiaPackage, string>,
-	root: string = TEMPLATES,
-): Promise<{ manifest: Manifest; files: Record<string, Blob> }> {
-	const dir = join(root, template);
-	const stored: Manifest = await Bun.file(join(dir, 'package.json')).json();
-	const manifest: Manifest = { ...stored, name };
+): Manifest {
+	const resolved: Manifest = { ...manifest };
 	for (const field of ['dependencies', 'devDependencies'] as const) {
-		const deps = stored[field];
+		const deps = manifest[field];
 		if (deps === undefined) continue;
-		manifest[field] = Object.fromEntries(
+		resolved[field] = Object.fromEntries(
 			Object.entries(deps).map(([pkg, range]) => [
 				pkg,
 				Object.hasOwn(alxia, pkg) ? alxia[pkg as AlxiaPackage] : range,
 			]),
 		);
 	}
-	// A range only the workspace resolves would make the project uninstallable.
-	const left = JSON.stringify(manifest).match(/"([^"]+)":"workspace:/);
-	if (left) {
-		throw new Error(
-			`the ${template} template names ${left[1]} at workspace:, which this @softistx/alxia-create has no version for`,
-		);
-	}
-	const files: Record<string, Blob> = {};
+	return resolved;
+}
+
+/** `dir`'s files by the path they are written at, its overrides apart. */
+async function readSource(
+	dir: string,
+): Promise<{ files: Map<string, string>; overrides: string[] }> {
+	const files = new Map<string, string>();
+	let overrides: string[] = [];
 	for await (const path of new Bun.Glob('**').scan({ cwd: dir, dot: true })) {
 		// A Finder file in a local checkout is not the template's.
-		if (path === 'package.json' || path.endsWith('.DS_Store')) continue;
-		const file = Bun.file(join(dir, path));
-		files[RENAMED[path] ?? path] =
-			typeof stored['name'] === 'string'
-				? await withName(file, stored['name'], name)
-				: file;
+		if (path.endsWith('.DS_Store')) continue;
+		if (path === OVERRIDES) {
+			overrides = await Bun.file(join(dir, path)).json();
+			continue;
+		}
+		files.set(RENAMED[path] ?? path, join(dir, path));
 	}
-	return { manifest, files };
+	return { files, overrides };
+}
+
+/**
+ * `template`, from `root`: its root manifest, named `name` with alxia's
+ * packages at `alxia`'s ranges, the other manifests it holds (`packages`, by
+ * path, their versions resolved the same way), and every other file, by the
+ * path it is written at. The sources of `template` are laid down in order;
+ * see `SOURCES`.
+ */
+export async function copyTemplate(
+	template: Template,
+	name: string,
+	alxia: Record<AlxiaPackage, string>,
+	root: string = TEMPLATES,
+	sources: readonly string[] = SOURCES[template] ?? [template],
+): Promise<{
+	manifest: Manifest;
+	packages: Record<string, Manifest>;
+	files: Record<string, Blob>;
+}> {
+	const merged = new Map<string, string>();
+	for (const source of sources) {
+		const dir = join(root, source);
+		const { files, overrides } = await readSource(dir);
+		for (const path of overrides) {
+			if (!merged.has(path)) {
+				throw new Error(
+					`the ${template} template's ${source} overrides ${path}, which no earlier source stores`,
+				);
+			}
+		}
+		for (const [path, file] of files) {
+			if (merged.has(path) && !overrides.includes(path)) {
+				throw new Error(
+					`the ${template} template's ${source} stores ${path}, which an earlier source already stores: declare it in ${source}/${OVERRIDES} to replace it`,
+				);
+			}
+			merged.set(path, file);
+		}
+	}
+	const rootFile = merged.get('package.json');
+	if (rootFile === undefined) {
+		throw new Error(`the ${template} template stores no package.json`);
+	}
+	const stored: Manifest = await Bun.file(rootFile).json();
+	const placeholder = typeof stored['name'] === 'string' ? stored['name'] : '';
+	const manifest = resolve({ ...stored, name }, alxia);
+	const packages: Record<string, Manifest> = {};
+	const files: Record<string, Blob> = {};
+	for (const [path, source] of merged) {
+		const file = Bun.file(source);
+		const named = placeholder ? await withName(file, placeholder, name) : file;
+		if (path === 'package.json') continue;
+		if (isManifest(path)) {
+			packages[path] = resolve(JSON.parse(await named.text()), alxia);
+		} else files[path] = named;
+	}
+	// A range only the workspace resolves would make the project uninstallable.
+	for (const [path, m] of [
+		['package.json', manifest],
+		...Object.entries(packages),
+	] as const) {
+		const left = JSON.stringify(m).match(/"([^"]+)":"workspace:/);
+		if (left) {
+			throw new Error(
+				`the ${template} template names ${left[1]} at workspace:${path === 'package.json' ? '' : ` in ${path}`}, which this @softistx/alxia-create has no version for`,
+			);
+		}
+	}
+	return { manifest, packages, files };
 }

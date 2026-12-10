@@ -142,10 +142,8 @@ describe('create-alxia: the project written', () => {
 	test('an @softistx/alxia* version npm has not propagated yet: the newest of its minor, still within its range', async () => {
 		// Fixed ranges, not this checkout's: at x.y.0 nothing older shares the minor.
 		const published = {
+			...ALXIA,
 			'@softistx/alxia': '^0.3.1',
-			'@softistx/alxia-env': ALXIA['@softistx/alxia-env'],
-			'@softistx/alxia-graphql': ALXIA['@softistx/alxia-graphql'],
-			'@softistx/alxia-openapi': ALXIA['@softistx/alxia-openapi'],
 			'@softistx/alxia-react-router': '^0.2.0',
 		};
 		project.registry.stop();

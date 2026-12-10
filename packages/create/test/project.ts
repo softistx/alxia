@@ -18,7 +18,7 @@ export function useFixture(template: string): string {
 	const dir = join(import.meta.dir, '..', `.fixture-${template}`);
 	beforeAll(async () => {
 		await rm(dir, { recursive: true, force: true });
-		const { manifest, files } = await copyTemplate(
+		const { manifest, packages, files } = await copyTemplate(
 			template as never,
 			`fixture-${template}`,
 			await alxiaRanges(),
@@ -26,10 +26,12 @@ export function useFixture(template: string): string {
 		for (const [file, content] of Object.entries(files)) {
 			await Bun.write(join(dir, file), content);
 		}
-		await Bun.write(
-			join(dir, 'package.json'),
-			`${JSON.stringify(manifest, null, 2)}\n`,
-		);
+		for (const [path, m] of Object.entries({
+			'package.json': manifest,
+			...packages,
+		})) {
+			await Bun.write(join(dir, path), `${JSON.stringify(m, null, 2)}\n`);
+		}
 	});
 	afterAll(() => rm(dir, { recursive: true, force: true }));
 	return dir;
