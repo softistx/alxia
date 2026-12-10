@@ -9,17 +9,25 @@ import { dirname } from 'node:path';
 /** The `@softistx/alxia*` packages a template depends on. */
 export type AlxiaPackage =
 	| '@softistx/alxia'
+	| '@softistx/alxia-clavix'
 	| '@softistx/alxia-env'
 	| '@softistx/alxia-graphql'
 	| '@softistx/alxia-openapi'
-	| '@softistx/alxia-react-router';
+	| '@softistx/alxia-react-router'
+	| '@softistx/alxia-redis'
+	| '@softistx/alxia-secure-headers'
+	| '@softistx/alxia-tenancy';
 
 const ALXIA_PACKAGES: readonly AlxiaPackage[] = [
 	'@softistx/alxia',
+	'@softistx/alxia-clavix',
 	'@softistx/alxia-env',
 	'@softistx/alxia-graphql',
 	'@softistx/alxia-openapi',
 	'@softistx/alxia-react-router',
+	'@softistx/alxia-redis',
+	'@softistx/alxia-secure-headers',
+	'@softistx/alxia-tenancy',
 ];
 
 /**
@@ -27,7 +35,9 @@ const ALXIA_PACKAGES: readonly AlxiaPackage[] = [
  * must stay within, by the package they constrain: `typescript` is every
  * package's, `zod` is `@softistx/alxia-zod`'s, `react-router` and `vite` are
  * `@softistx/alxia-react-router`'s, `graphql`, `@softistx/graxia` and `@softistx/graxia-graphiql` are
- * `@softistx/alxia-graphql`'s (graxia's own `graphql` peer is the same range).
+ * `@softistx/alxia-graphql`'s (graxia's own `graphql` peer is the same range),
+ * `@softistx/material` and `jose` are `@softistx/alxia-react-router`'s,
+ * `@softistx/redis` is `@softistx/alxia-redis`'s.
  * `versions.spec.ts` checks each against the package that declares it, so a
  * widened peer fails there until it is widened here too.
  */
@@ -39,6 +49,10 @@ export const PEER_RANGES = {
 	graphql: '^17.1.0',
 	'@softistx/graxia': '^0.18.0 || ^0.19.0 || ^0.20.0',
 	'@softistx/graxia-graphiql': '^0.4.0 || ^0.5.0',
+	'@softistx/material': '^3.357.0',
+	jose: '^6.0.0',
+	'@softistx/redis':
+		'^0.14.0 || ^0.15.0 || ^0.16.0 || ^0.17.0 || ^0.18.0 || ^0.19.0 || ^0.20.0 || ^0.21.0 || ^0.22.0 || ^0.23.0 || ^0.24.0',
 } as const;
 
 /**

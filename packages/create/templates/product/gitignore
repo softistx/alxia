@@ -1,0 +1,10 @@
+node_modules
+dist
+build
+.react-router
+*.log
+.DS_Store
+.env
+.env.local
+secrets
+apps/ui/public/assets/icons/

@@ -11,8 +11,8 @@ print, or — for a trap that prints nothing — the symptom.
 
 **The command line**
 
-- [`create-alxia: unknown template vue: use minimal, api, graphql or react-router.`](#create-alxia-unknown-template-vue-use-minimal-api-graphql-or-react-router)
-- [`create-alxia: --template needs a template: minimal, api, graphql or react-router.`](#create-alxia---template-needs-a-template-minimal-api-graphql-or-react-router)
+- [`create-alxia: unknown template vue: use minimal, api, graphql, react-router or product.`](#create-alxia-unknown-template-vue-use-minimal-api-graphql-react-router-or-product)
+- [`create-alxia: --template needs a template: minimal, api, graphql, react-router or product.`](#create-alxia---template-needs-a-template-minimal-api-graphql-react-router-or-product)
 - [`create-alxia: unknown option --yes.`](#create-alxia-unknown-option---yes)
 - [`create-alxia: one directory only, given a and b.`](#create-alxia-one-directory-only-given-a-and-b)
 - [`create-alxia: no directory given, and no terminal to ask in.`](#create-alxia-no-directory-given-and-no-terminal-to-ask-in)
@@ -99,15 +99,15 @@ then run `bunx @softistx/alxia-create`.
 
 ## The command line
 
-### `create-alxia: unknown template vue: use minimal, api, graphql or react-router.`
+### `create-alxia: unknown template vue: use minimal, api, graphql, react-router or product.`
 
 **When:** `--template` names a template the command does not have, or the
 prompt was answered with one.
 
-**Fix:** `--template minimal`, `--template api`, `--template graphql` or
-`--template react-router`. `bunx @softistx/alxia-create --help` lists them.
+**Fix:** `--template minimal`, `--template api`, `--template graphql`,
+`--template react-router` or `--template product`. `bunx @softistx/alxia-create --help` lists them.
 
-### `create-alxia: --template needs a template: minimal, api, graphql or react-router.`
+### `create-alxia: --template needs a template: minimal, api, graphql, react-router or product.`
 
 **When:** `--template` is the last argument, or `--template=` is empty.
 The message names the option as typed: `-t needs a template` for `-t`,
@@ -115,11 +115,44 @@ The message names the option as typed: `-t needs a template` for `-t`,
 
 **Fix:** name one: `bunx @softistx/alxia-create my-app --template minimal`.
 
+### `create-alxia: --auth clavix is for the graphql and react-router templates only, not api.`
+
+**When:** `--auth clavix` is given with a template other than `graphql` or
+`react-router`.
+
+**Fix:** use `--template graphql --auth clavix` or `--template react-router --auth clavix`,
+or drop `--auth`. An unknown
+value (`create-alxia: unknown auth saml: use none or clavix.`) is fixed the same
+way.
+
+### `create-alxia: --auth is not offered for the product template: Clavix is built in.`
+
+**When:** `--auth` is given with `--template product`.
+
+**Fix:** drop `--auth`. The `product` template always signs in with Clavix.
+
+### `create-alxia: --tenancy is for the product template only`
+
+**When:** `--tenancy` is given with a template other than `product`.
+
+**Fix:** drop `--tenancy`, or use `--template product`. `single` is the
+default; `multi` makes the tenant an organisation.
+
+### `ORGANISATION_NOT_FOUND` / `No such organisation` (a `--tenancy multi` project)
+
+**When:** an operation names an `organisationId` the viewer is not a member of.
+
+**Why:** the API refuses a non-member and a missing organisation the same way,
+so an id cannot be probed. In the UI the same case is a 404.
+
+**Fix:** use an id from `organisations`. Test data needs the viewer to have
+created the organisation or been added to its `memberships`.
+
 ### `create-alxia: unknown option --yes.`
 
-**When:** an option the command does not take. It takes `--template`,
-`--no-install` and `--help`; it never asks a question the command line
-answered, so it needs no `--yes`.
+**When:** an option the command does not take. It takes `--template` (`-t`),
+`--auth`, `--tenancy`, `--no-install` and `--help` (`-h`); it never asks a
+question the command line answered, so it needs no `--yes`.
 
 **Fix:** drop it. With npm, options go after `--`, or npm reads them as
 its own: `npx @softistx/alxia-create my-app -- --template api`.
@@ -717,6 +750,146 @@ curl localhost:3000/graphql -H 'content-type: application/json' \
 
 Tokens live in `src/store.ts`: replace them with a session lookup or a
 JWT check outside development.
+
+### `EnvError` naming `CLAVIX_ISSUER`, or a 401 on every request (`--auth clavix`)
+
+**When:** a project written with `--auth clavix` fails to start naming
+`CLAVIX_ISSUER`, `CLAVIX_AUDIENCE` or `CLAVIX_API_ORIGIN`, or answers 401
+`dpop_proof_replay` or `invalid_dpop_proof` to a client.
+
+**Why:** the three variables are required and read once at start; in
+production the issuer and the origin must be https. A 401 means the proof's
+`htu` is not `CLAVIX_API_ORIGIN` plus the path, or its `jti` was seen already
+(the memory store is per process: behind several replicas set `REDIS_URL`).
+
+**Fix:** copy `.env.example`, set the three values to the tenant's issuer, the
+API's audience and its public origin.
+
+### `Missing environment variables: API_PUBLIC_URL` and a sign-in that loops (`--auth clavix`, react-router)
+
+**When:** a `react-router` project written with `--auth clavix` stops at start
+naming `API_PUBLIC_URL`, `APP_ORIGIN` or `CLAVIX_SCOPE`, or `ready()` names
+`CLAVIX_ISSUER`, `CLAVIX_CLIENT_ID` or a secret file; or "Sign in" returns to
+`/sign-in` again and again.
+
+**Why:** the app reads its environment once and refuses to run without it, so a
+half-configured sign-in never starts. Bun loads `.env` from the project folder
+(`bunfig.toml`); a secret is a file path (`CLAVIX_SESSION_SECRET_FILE`), not a
+value. A loop comes from a redirect URI Clavix does not know: register
+`${APP_ORIGIN}/auth/clavix/callback` on the client, and `${APP_ORIGIN}/sign-in`
+as its post-logout address.
+
+**Fix:** copy `.env.example` to `.env`, set the five required values and the two
+secret files, and register both addresses with Clavix.
+
+## The `product` project
+
+### `AUTH_MOCK=1 authenticates every request: it is a development seam and is refused unless NODE_ENV is development or test.`
+
+**When:** an app of a `product` project starts with `AUTH_MOCK=1` and a
+`NODE_ENV` that is not `development` or `test`: `production`, `staging`, or
+unset.
+
+**Why:** the mock identity signs everybody in; it is a development seam, and
+both apps accept it only in development or test, so a forgotten `NODE_ENV` in a
+container fails closed.
+
+**Fix:** remove `AUTH_MOCK` from the environment of the container, and give it
+the Clavix settings from `.env.example`. For local work, start the apps with
+`bun dev` (it sets `NODE_ENV=development`).
+
+### `AUTH_MOCK=1: every request is trusted as the user its x-mock-user header names.`
+
+**When:** an app of a `product` project logs this warning at start.
+
+**Why:** the mock identity is on. It is only a development seam: the check
+refuses it outside `NODE_ENV=development` and `test`, but `NODE_ENV` alone is not a
+proof of the environment, so each app also warns loudly, once, whenever the mock is on.
+
+**Fix:** none in development. If you see it anywhere else, remove `AUTH_MOCK`
+from the environment and restart.
+
+### `/terms` and `/privacy` show a PLACEHOLDER notice
+
+**When:** a `product` project's legal pages show a warning saying the text is a placeholder.
+
+**Why:** the template ships neutral text so the links work; it is not legal advice.
+
+**Fix:** replace the `legal.terms` and `legal.privacy` bodies in `apps/ui/app/i18n/resources.ts`, in both languages, and drop the warning.
+
+### Icons are blank boxes in a `product` project
+
+**When:** every icon draws as an empty box.
+
+**Why:** material's `Icon` points at sprite sheets on the app's own origin and ships none (Font Awesome is licensed to the app). The template copies the Free sheets into `apps/ui/public/assets/icons/sprites/` before `dev` and `build`; the folder is missing when that script did not run (a build that skips the `prebuild` script).
+
+**Fix:** run `bun run icons` in `apps/ui`, or call `bun run build` / `bun run dev` instead of `react-router build` directly.
+
+### The account avatar shows initials instead of the picture
+
+**When:** the header's account menu shows the initials of a signed-in user who has a Clavix picture.
+
+**Why:** the picture is the BFF's `/media/accounts/:id/picture` route (the CSP allows `img-src 'self'` only). It is built only when the account id matches `[A-Za-z0-9_-]{1,64}`, and the route needs the `accountPictureRelay` of `@softistx/alxia-react-router` mounted at `/media`. With `AUTH_MOCK=1` there is no picture by design.
+
+**Fix:** keep the `media` route of `app/routes.ts`, and check that the issuer answers the relay for that account.
+
+### The language picker snaps back after a reload
+
+**When:** choosing a language in Settings, then reloading, shows the previous one.
+
+**Why:** the choice is saved in the `lang` cookie, which `languageOf` reads before `Accept-Language`. The cookie is set by the server (`POST /language`, a same-origin JSON action); a browser that blocks cookies, or an `I18nProvider` without `onLanguageChange`, loses it.
+
+**Fix:** keep the `language` route in `app/routes.ts` and `onLanguageChange` posting to it in `app/root.tsx`.
+
+### `/sign-in` redirects to Clavix instead of showing a page
+
+**When:** opening `/sign-in` in a `product` project goes straight to `/auth/clavix`.
+
+**Why:** Clavix is the only method, so the page shows only for a signed-out notice (`?signed-out=1`), a refusal (`?clavix-error=…&ref=…`) or an expired session (`?expired=1`). With `AUTH_MOCK=1` it goes to `/home`.
+
+**Fix:** none; it is by design.
+
+### The feedback widget does not appear in a `product` project
+
+**When:** `FEEDBACK_WIDGET_SRC` and `FEEDBACK_WIDGET_KEY` are set and no widget shows.
+
+**Why:** the widget needs both variables (the server warns at start when only one is set), loads in the signed-in shell only, and the script must be an https URL (http only on localhost outside production; the server refuses to start otherwise, naming `FEEDBACK_WIDGET_SRC`). An empty value, as `docker compose` passes for an unset `${X:-}`, counts as unset.
+
+**Fix:** set both, restart the UI, sign in, and check the console for a Content-Security-Policy violation: only the script's origin is allowed, in `script-src` and `connect-src`.
+
+### `mail is off: set BUMAIL_KEY_FILE or MAIL_URL`
+
+**When:** the API warns at start, or a send fails with the transport code `MAIL_DISABLED`.
+
+**Why:** neither `BUMAIL_KEY_FILE` nor `MAIL_URL` is set, and `NODE_ENV` is not `development` (which prints mails to the console).
+
+**Fix:** set `BUMAIL_KEY_FILE`, `BUMAIL_URL` and `MAIL_FROM`, or `MAIL_URL` and `MAIL_FROM`.
+
+### `BUMAIL_KEY_FILE must not be readable by group or others`
+
+**When:** the API refuses to start with a bumail key file.
+
+**Why:** the file holds a service key and its mode lets another user read it.
+
+**Fix:** `chmod 600` the file, owned by the user the API runs as (uid 1000 in the image). The key is never printed; a file that does not hold a `bumail_…` key is refused the same way.
+
+### The installed app shows the placeholder icon
+
+**When:** the installed app or its home screen icon is the default mark.
+
+**Why:** `public/pwa-*.png` and `maskable-icon-512x512.png` are placeholders that ship with the template.
+
+**Fix:** replace the four files with your mark, keeping their names (`@vite-pwa/assets-generator`, `minimal-2023` preset).
+
+### `schema.graphql` differs between `apps/api` and `apps/ui`
+
+**When:** `bun run schema:check` prints a diff.
+
+**Why:** the UI generates its typed documents from its own copy of the API's
+schema, so the two must match.
+
+**Fix:** `bun run --cwd apps/ui schema:sync` copies the API's file and
+generates again; commit both.
 
 ## The environment
 

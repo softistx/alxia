@@ -5,14 +5,9 @@
  */
 import { stat } from 'node:fs/promises';
 import { relative, resolve } from 'node:path';
-import {
-	isTemplate,
-	NAME,
-	parseArgs,
-	TEMPLATE_LIST,
-	type Template,
-} from './args';
+import { NAME, parseArgs, type Template } from './args';
 import type { Io } from './io';
+import { resolveOptions } from './options';
 import { clean, refusal } from './target';
 import { alxiaRanges } from './versions';
 import { write } from './write';
@@ -32,7 +27,15 @@ Options:
                          api           spec first: openapi.yaml, generated operations, Zod
                          graphql       a GraphQL API, schema first, on @softistx/graxia
                          react-router  React Router's official template, served by alxia
+                         product       one repository: a Clavix-protected GraphQL API and its
+                                       React Router BFF (apps/api, apps/ui), Docker and compose
   --no-install           write the files, skip bun install
+  --auth <none|clavix>   graphql or react-router: sign in with Clavix (an API that
+                         verifies DPoP-bound access tokens; a BFF that signs users in
+                         and relays account pictures); none by default
+  --tenancy <single|multi>
+                         product: single (the default), or multi: organisations, a
+                         picker and a switcher, notes scoped to the organisation
   -h, --help             show this help`;
 
 /** Runs the command in `cwd`; resolves to the process's exit code. */
@@ -63,15 +66,16 @@ export async function main(
 		);
 		return 1;
 	}
-	const template = options.template ?? askTemplate(io);
-	if (template === null) {
+	const resolved = resolveOptions(options, io);
+	if ('cancelled' in resolved) {
 		io.err(`${NAME}: cancelled, nothing written.`);
 		return 1;
 	}
-	if (typeof template === 'object') {
-		io.err(`${NAME}: ${template.error}\n\n${USAGE}`);
+	if ('error' in resolved) {
+		io.err(`${NAME}: ${resolved.error}${resolved.usage ? `\n\n${USAGE}` : ''}`);
 		return 1;
 	}
+	const { template, auth, tenancy } = resolved;
 
 	const target = resolve(cwd, dir);
 	const refused = await refusal(target, dir);
@@ -82,7 +86,9 @@ export async function main(
 
 	const existed = (await stat(target).catch(() => undefined)) !== undefined;
 	const made = await alxiaRanges()
-		.then((alxia) => write(target, template, alxia, io))
+		.then((alxia) =>
+			write(target, template, alxia, io, undefined, auth, tenancy),
+		)
 		.catch(async (error) => {
 			// The directory was empty or absent: what is in it now is ours.
 			await clean(target, existed);
@@ -116,16 +122,4 @@ function done(where: string, template: Template, installed: boolean): string {
 	return `\nDone: ${where === '.' ? 'this directory' : where} holds the ${template} template. Next:\n\n${steps
 		.map((step) => `  ${step}`)
 		.join('\n')}\n`;
-}
-
-/** The template answered; null when cancelled. */
-function askTemplate(io: Io): Template | { error: string } | null {
-	const answer = io.ask(`Which template? ${TEMPLATE_LIST}`, 'minimal');
-	if (answer === null) return null;
-	if (answer === undefined) {
-		return { error: 'no --template given, and no terminal to ask in.' };
-	}
-	return isTemplate(answer)
-		? answer
-		: { error: `unknown template ${answer}: use ${TEMPLATE_LIST}.` };
 }

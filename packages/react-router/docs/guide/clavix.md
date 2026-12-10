@@ -59,21 +59,22 @@ The routes are three files:
 // app/routes/auth.clavix.ts
 import { clavix } from '../clavix.server';
 
-export const { loader } = clavix.routes.start;
+export const loader = clavix.routes.start.loader;
 ```
 
 ```ts
 // app/routes/auth.clavix.callback.ts
 import { clavix } from '../clavix.server';
 
-export const { loader } = clavix.routes.callback;
+export const loader = clavix.routes.callback.loader;
 ```
 
 ```ts
 // app/routes/sign-out.ts
 import { clavix } from '../clavix.server';
 
-export const { action, loader } = clavix.routes.signOut;
+export const action = clavix.routes.signOut.action;
+export const loader = clavix.routes.signOut.loader;
 ```
 
 Register `https://<app>/auth/clavix/callback` (and `https://<app>/sign-in` as

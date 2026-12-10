@@ -60,16 +60,22 @@ async function templateWorks(
 	registryUrl: string,
 	docker: boolean,
 ): Promise<boolean> {
-	const name = `my-${check.template}`;
+	const label = [check.template, check.auth, check.tenancy]
+		.filter(Boolean)
+		.join('-');
+	const flags = [
+		'--template',
+		check.template,
+		...(check.auth ? ['--auth', check.auth] : []),
+		...(check.tenancy ? ['--tenancy', check.tenancy] : []),
+	];
+	const name = `my-${label}`;
 	const dir = join(workdir, name);
-	console.log(
-		`\n=== bunx @softistx/alxia-create ${name} --template ${check.template}\n`,
-	);
-	const created =
-		await $`bunx @softistx/alxia-create ${name} --template ${check.template}`
-			.cwd(workdir)
-			.env(env)
-			.nothrow();
+	console.log(`\n=== bunx @softistx/alxia-create ${name} ${flags.join(' ')}\n`);
+	const created = await $`bunx @softistx/alxia-create ${name} ${flags}`
+		.cwd(workdir)
+		.env(env)
+		.nothrow();
 	if (created.exitCode !== 0) {
 		return report(
 			false,
@@ -100,6 +106,7 @@ async function templateWorks(
 		);
 	}
 	ok = (await biomeClean(check.template, dir, env)) && ok;
+	if (check.apps) return ok;
 	const status = await served(dir, env, check.request, check.env);
 	ok =
 		report(

@@ -1,0 +1,19 @@
+@import "tailwindcss";
+@import "@softistx/material/styles.css";
+/* The theme picker's tiles, and the sheet of every built-in theme it can choose. */
+@import "@softistx/material/theme-picker.css";
+@import "@softistx/material/themes/ambre.css";
+@import "@softistx/material/themes/ardoise.css";
+@import "@softistx/material/themes/bleumono.css";
+@import "@softistx/material/themes/bluemoon.css";
+@import "@softistx/material/themes/corail.css";
+@import "@softistx/material/themes/foret.css";
+@import "@softistx/material/themes/lavande.css";
+@import "@softistx/material/themes/menthe.css";
+@import "@softistx/material/themes/ocean.css";
+@import "@softistx/material/themes/pink.css";
+@import "@softistx/material/themes/prune.css";
+@import "@softistx/material/themes/sable.css";
+@import "@softistx/material/themes/slate.css";
+@import "@softistx/material/themes/teal.css";
+@source "../node_modules/@softistx/material";

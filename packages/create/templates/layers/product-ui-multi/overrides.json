@@ -1,0 +1,9 @@
+[
+  "app/generated/gql.ts",
+  "app/generated/graphql.ts",
+  "app/graphql/documents.ts",
+  "app/i18n/index.ts",
+  "app/routes.ts",
+  "app/routes/shell.tsx",
+  "schema.graphql"
+]

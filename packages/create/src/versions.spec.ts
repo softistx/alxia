@@ -27,6 +27,9 @@ describe('PEER_RANGES', () => {
 			'@softistx/graxia-graphiql': graphqlPeers[
 				'@softistx/graxia-graphiql'
 			] as string,
+			'@softistx/material': reactRouter['@softistx/material'] as string,
+			jose: reactRouter['jose'] as string,
+			'@softistx/redis': (await peersOf('redis'))['@softistx/redis'] as string,
 		});
 		for (const dir of ['react-router', 'zod', 'graphql']) {
 			expect((await peersOf(dir))['typescript']).toBe(PEER_RANGES.typescript);
@@ -43,10 +46,14 @@ describe('alxiaRanges', () => {
 	test("in the workspace, workspace:^ reads as ^ and the sibling's version, as bun publish writes it", async () => {
 		expect(await alxiaRanges()).toEqual({
 			'@softistx/alxia': `^${await versionOf('core')}`,
+			'@softistx/alxia-clavix': `^${await versionOf('clavix')}`,
 			'@softistx/alxia-env': `^${await versionOf('env')}`,
 			'@softistx/alxia-graphql': `^${await versionOf('graphql')}`,
 			'@softistx/alxia-openapi': `^${await versionOf('openapi')}`,
 			'@softistx/alxia-react-router': `^${await versionOf('react-router')}`,
+			'@softistx/alxia-redis': `^${await versionOf('redis')}`,
+			'@softistx/alxia-secure-headers': `^${await versionOf('secure-headers')}`,
+			'@softistx/alxia-tenancy': `^${await versionOf('tenancy')}`,
 		});
 	});
 
@@ -59,19 +66,27 @@ describe('alxiaRanges', () => {
 			JSON.stringify({
 				devDependencies: {
 					'@softistx/alxia': '^0.3.0',
+					'@softistx/alxia-clavix': '^0.14.0',
 					'@softistx/alxia-env': '^0.1.0',
 					'@softistx/alxia-graphql': '^0.2.0',
 					'@softistx/alxia-openapi': '^0.4.0',
 					'@softistx/alxia-react-router': '^0.2.0',
+					'@softistx/alxia-redis': '^0.1.0',
+					'@softistx/alxia-secure-headers': '^0.6.0',
+					'@softistx/alxia-tenancy': '^0.1.0',
 				},
 			}),
 		);
 		expect(await alxiaRanges(new URL(`file://${file}`))).toEqual({
 			'@softistx/alxia': '^0.3.0',
+			'@softistx/alxia-clavix': '^0.14.0',
 			'@softistx/alxia-env': '^0.1.0',
 			'@softistx/alxia-graphql': '^0.2.0',
 			'@softistx/alxia-openapi': '^0.4.0',
 			'@softistx/alxia-react-router': '^0.2.0',
+			'@softistx/alxia-redis': '^0.1.0',
+			'@softistx/alxia-secure-headers': '^0.6.0',
+			'@softistx/alxia-tenancy': '^0.1.0',
 		});
 	});
 

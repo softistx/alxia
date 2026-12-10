@@ -19,7 +19,7 @@ describe('create-alxia', () => {
 		const { io, err } = ask();
 		expect(await main(['app', '--template', 'vue'], project.root, io)).toBe(1);
 		expect(err).toEqual([
-			`create-alxia: unknown template vue: use minimal, api, graphql or react-router.\n\n${USAGE}`,
+			`create-alxia: unknown template vue: use minimal, api, graphql, react-router or product.\n\n${USAGE}`,
 		]);
 	});
 
@@ -77,8 +77,61 @@ describe('create-alxia', () => {
 		const { io, err } = ask({ answers: ['my-api', 'vue'] });
 		expect(await main([], project.root, io)).toBe(1);
 		expect(err[0]).toStartWith(
-			'create-alxia: unknown template vue: use minimal, api, graphql or react-router.',
+			'create-alxia: unknown template vue: use minimal, api, graphql, react-router or product.',
 		);
+	});
+});
+
+describe('create-alxia --auth', () => {
+	test('refuses --auth clavix for a template with no Clavix wiring', async () => {
+		const { io, err } = ask();
+		expect(
+			await main(
+				['app', '--template', 'api', '--auth', 'clavix'],
+				project.root,
+				io,
+			),
+		).toBe(1);
+		expect(err[0]).toStartWith(
+			'create-alxia: --auth clavix is for the graphql and react-router templates only, not api.',
+		);
+	});
+
+	test('given a directory and a template, asks nothing about auth: the project has none', async () => {
+		const { io, ran } = ask({ answers: [] });
+		expect(await main(['app', '--template', 'graphql'], project.root, io)).toBe(
+			0,
+		);
+		expect(ran).toHaveLength(1);
+		expect(
+			await Bun.file(join(project.root, 'app', 'src/auth/clavix.ts')).exists(),
+		).toBe(false);
+	});
+
+	test('asks for auth only when it asked the template itself, and writes the Clavix layer on clavix', async () => {
+		const { io } = ask({ answers: ['my-api', 'graphql', 'clavix'] });
+		expect(await main([], project.root, io)).toBe(0);
+		expect(
+			await Bun.file(
+				join(project.root, 'my-api', 'src/auth/clavix.ts'),
+			).exists(),
+		).toBe(true);
+	});
+
+	test('writes the Clavix BFF layer for react-router on clavix', async () => {
+		const { io } = ask({ answers: ['my-web', 'react-router', 'clavix'] });
+		expect(await main([], project.root, io)).toBe(0);
+		expect(
+			await Bun.file(
+				join(project.root, 'my-web', 'app/clavix.server.ts'),
+			).exists(),
+		).toBe(true);
+	});
+
+	test('an unknown auth answered is refused', async () => {
+		const { io, err } = ask({ answers: ['my-api', 'graphql', 'saml'] });
+		expect(await main([], project.root, io)).toBe(1);
+		expect(err[0]).toStartWith('create-alxia: unknown auth saml');
 	});
 });
 

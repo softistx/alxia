@@ -1,7 +1,7 @@
 {
 	"name": "@softistx/alxia-create",
 	"version": "0.10.2",
-	"description": "Start an alxia app: `bunx @softistx/alxia-create` writes a minimal API, a spec-first one, a GraphQL one, or React Router's official template served by alxia",
+	"description": "Start an alxia app: `bunx @softistx/alxia-create` writes a minimal API, a spec-first one, a GraphQL one, React Router's official template served by alxia, or a whole product (API and UI in one repository)",
 	"license": "MIT",
 	"type": "module",
 	"bin": {
@@ -13,7 +13,11 @@
 		"templates/minimal",
 		"templates/api",
 		"templates/graphql",
+		"templates/graphql-clavix",
+		"templates/layers",
+		"templates/product",
 		"templates/react-router",
+		"templates/react-router-clavix",
 		"README.md",
 		"package.json",
 		"LICENSE"
@@ -42,14 +46,19 @@
 	},
 	"devDependencies": {
 		"@softistx/alxia": "workspace:^",
+		"@softistx/alxia-clavix": "workspace:^",
 		"@softistx/alxia-env": "workspace:^",
 		"@softistx/alxia-graphql": "workspace:^",
 		"@softistx/alxia-openapi": "workspace:^",
 		"@softistx/alxia-react-router": "workspace:^",
+		"@softistx/alxia-redis": "workspace:^",
+		"@softistx/alxia-secure-headers": "workspace:^",
+		"@softistx/alxia-tenancy": "workspace:^",
 		"@graphql-codegen/cli": "7.4.3",
 		"@graphql-codegen/typescript": "6.1.0",
 		"@graphql-codegen/typescript-resolvers": "6.1.0",
 		"@softistx/graxia": "^0.20.1",
+		"@softistx/redis": "^0.24.1",
 		"@softistx/graxia-graphiql": "^0.5.1",
 		"@nxgt/httpyz": "^0.5.0",
 		"@softistx/openapi-codegen": "0.13.0",
@@ -57,6 +66,7 @@
 		"@types/bun": "^1.4.5",
 		"dataloader": "^2.2.3",
 		"graphql": "^17.1.0",
+		"jose": "^6.2.0",
 		"zod": "^4.6.5"
 	}
 }

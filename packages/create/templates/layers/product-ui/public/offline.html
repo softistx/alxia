@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- The worker serves this page from its cache, so no response header
+         carries a policy: this one loads nothing, and allows only the
+         inline style below. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <title>Offline</title>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --fg: #1e1b3a;
+        --muted: #4d4a6b;
+        --primary: #485096;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #15142a;
+          --fg: #f4f3fb;
+          --muted: #b5b3d1;
+          --primary: #aab0f0;
+        }
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 1rem;
+        background: var(--bg);
+        color: var(--fg);
+        font-family: system-ui, sans-serif;
+        text-align: center;
+      }
+      main {
+        max-width: 28rem;
+      }
+      h1 {
+        margin: 0 0 0.5rem;
+        font-size: 1.5rem;
+        color: var(--primary);
+      }
+      p {
+        margin: 0 0 1rem;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+      a {
+        display: inline-block;
+        min-height: 2.75rem;
+        padding: 0.65rem 1.25rem;
+        box-sizing: border-box;
+        border-radius: 0.625rem;
+        background: var(--primary);
+        color: var(--bg);
+        font-weight: 600;
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>You are offline</h1>
+      <p>Check your connection and try again.</p>
+      <h1 lang="fr">Vous êtes hors ligne</h1>
+      <p lang="fr">Vérifiez votre connexion et réessayez.</p>
+      <a href="/">Try again / Réessayer</a>
+    </main>
+  </body>
+</html>

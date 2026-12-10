@@ -2,7 +2,8 @@
 
 How `bunx @softistx/alxia-create` asks, what each template writes, how the `api`
 project grows from its OpenAPI document and the `graphql` one from its
-schema, and how the command chooses the versions it writes.
+schema, how the `product` template lays an API and a UI in one repository, and
+how the command chooses the versions it writes.
 
 - [Running it](#running-it)
 - [The `minimal` template](#the-minimal-template)
@@ -10,6 +11,11 @@ schema, and how the command chooses the versions it writes.
   - [Adding an operation](#adding-an-operation)
 - [The `graphql` template](#the-graphql-template)
   - [Adding a field](#adding-a-field)
+  - [`--auth clavix`](#--auth-clavix)
+- [The `product` template](#the-product-template)
+  - [Environment variables](#environment-variables)
+  - [`--tenancy multi`](#--tenancy-multi)
+  - [PWA, feedback widget and mail](#pwa-feedback-widget-and-mail)
 - [The `react-router` template](#the-react-router-template)
 - [Lint and format](#lint-and-format)
 - [Docker](#docker)
@@ -23,11 +29,13 @@ bunx @softistx/alxia-create
 ```
 
 With no arguments it asks two questions, each with a default an empty
-answer takes:
+answer takes, and a third when the template needs one: the `product` template
+asks its tenancy (`single` or `multi`), and `graphql` and `react-router` ask
+whether to sign in with Clavix (`--auth`):
 
 ```
 Where should the project go? [alxia-app] my-app
-Which template? minimal, api, graphql or react-router [minimal]
+Which template? minimal, api, graphql, react-router or product [minimal]
 ```
 
 then writes the project, runs `bun install` in it, and prints what to run
@@ -43,7 +51,9 @@ Done: my-app holds the minimal template. Next:
 | option | default | |
 | --- | --- | --- |
 | `[dir]` | asked, `alxia-app` | where to write: empty, or not there yet |
-| `--template <name>`, `--template=<name>`, `-t <name>` | asked, `minimal` | `minimal`, `api`, `graphql` or `react-router` |
+| `--template <name>`, `--template=<name>`, `-t <name>` | asked, `minimal` | `minimal`, `api`, `graphql`, `react-router` or `product` |
+| `--auth <none\|clavix>` | asked for `graphql` and `react-router`, `none` | `graphql` and `react-router` only: sign in with Clavix. Refused for the others (`product` has it built in) |
+| `--tenancy <single\|multi>` | asked for `product`, `single` | `product` only: `multi` makes the tenant an organisation |
 | `--no-install` | install | write the files, skip `bun install` |
 | `--help`, `-h` | | the usage, and nothing else |
 
@@ -70,6 +80,80 @@ written as `.gitignore` and `_bunfig.toml` as `bunfig.toml`, since `bun
 publish` leaves those out of a tarball, and `_biome.json` as `biome.json`,
 since alxia's own Biome refuses a second root configuration inside its
 repository ([Lint and format](#lint-and-format)).
+
+## How a template is made
+
+A template is an ordered list of source directories under `templates/`, laid
+down in turn (`SOURCES` in `src/copy.ts`): a base, then its layers, then the
+host wiring. A later source may replace a file an earlier one wrote only by
+listing its path in its own `overrides.json`, a JSON array of paths as they are
+stored (`["src/index.ts"]`, or `gitignore` for the `.gitignore` it is written as; anything but an array of strings is refused); `overrides.json` itself is never copied. Any other
+collision, and an override of a file no earlier source stores, stops the
+command with an error naming both. The `minimal`, `api`, `graphql` and `react-router` templates are one source each.
+
+An option adds sources after the template's own. `--auth clavix` on `graphql`
+lays down `layers/clavix-api` (the Clavix guard, the account-picture route and
+their specs, written for any API) and then `graphql-clavix`, the host wiring
+that overrides `src/app.ts`, `src/context.ts`, `src/env.ts`, `.env.example`,
+`src/app.spec.ts` and `bunfig.toml`. On `react-router` it lays down
+`layers/clavix-bff` (the Clavix routes, the sign-in page, the account-picture
+route and their specs, written for any React Router host) and then
+`react-router-clavix`, which overrides `app/routes.ts` and `app/routes/home.tsx`. A source may hold a `package.merge.json`, so a layer adds its
+dependencies without copying `package.json`. It is merged into the root
+manifest only (not a nested one), shallowly and per field: an object field such
+as `dependencies` is merged key by key and its keys sorted, a later source's key
+wins, and an array or a scalar replaces the earlier value. It is never copied
+into the project.
+
+The `product` template is made of several sources, each laid down under a
+folder of the project: a source is written `dir:prefix`, so
+`graphql:apps/api` writes the `graphql` template into `apps/api`, and a bare
+name writes at the root. In order: `product` (the root: workspaces, Biome,
+`compose.yaml`, the `Dockerfile`), `graphql:apps/api`,
+`layers/clavix-api:apps/api`, `graphql-clavix:apps/api`,
+`layers/product-api:apps/api`, `react-router:apps/ui`,
+`layers/clavix-bff:apps/ui` and `layers/product-ui:apps/ui`. A source may
+also hold a `removes.json`, an array of paths an earlier source wrote and this
+one drops (the base's `Dockerfile`, `README.md` and Biome files, which the
+root owns). Under a prefix, a `package.merge.json` is merged into the nested
+manifest. Every nested manifest takes the project's name as `@<name>/api` and
+`@<name>/ui`, and a `workspace:` range between those siblings is kept as it
+is, while `workspace:` ranges on `@softistx/alxia*` are still replaced by the
+published ones.
+
+The UI's pages: `/` is a public landing page in a public frame (a signed-in
+visitor is redirected to `/home`), `/terms` and `/privacy` carry placeholder
+text marked as such, and `/sign-in` is an auth page with the minimal frame and a
+split illustrated side from 768 px. Clavix is the only sign-in method, so
+`/sign-in` redirects to `/auth/clavix` unless it has a notice to show (signed
+out, a refusal with its reference, an expired session). `app/session.server.ts`
+holds the loaders' logic so that specs run without an issuer.
+
+Signed in, `/home` and `/settings` sit in a layout route, `routes/shell.tsx`:
+material's `ActivityLayout` with `header={{ surface: "sidebar" }}`, a sidebar
+with Home and, in its footer dock, a Settings gear, and an account menu in the
+header (the picture the BFF relays from `/media/accounts/:id/picture`, initials
+when there is none, Sign out as a POST to `/sign-out`). `/settings` is
+material's `SettingsLayout`: General (the language, kept in a `lang`
+cookie the server sets through `POST /language` and `languageOf` reads first,
+and the identity read-only with a link to the Clavix account), Appearance (`ThemePicker`, `lavande` by default, with a
+labelled Clair / Sombre / Système mode) and Integrations (the API address in
+`CopyValue` from the loader, and numbered steps). An app that adds MCP puts its
+command and values in `IntegrationsSection`, from the loader, never typed in
+the page.
+
+The root wires material's icons and theme. `IconSpritesProvider` reads the
+Font Awesome Free sheets from `/assets/icons/sprites/`, on the app's own
+origin: `scripts/copy-icons.ts` copies `solid.svg`, `regular.svg` and
+`brands.svg` from `@fortawesome/fontawesome-free` there before `dev` and
+`build` (the copies are git-ignored, and the Free icons are CC BY 4.0). A
+Pro licence holder puts the Pro sheets in the same folder and drops
+`edition="free"`. `NxgtThemeProvider` and an inline boot script (it carries the
+CSP nonce) give `lavande` and follow the system's light or dark until the
+visitor chooses.
+
+`schema.graphql` and `src/generated/` are the template's own, so
+`generate --check` passes as before.
 
 ## The `minimal` template
 
@@ -924,6 +1008,77 @@ import typeDefs from "../schema.graphql" with { type: "text" };
 `bun run build` puts the file's content in `dist/server.js`, so the image
 holds `dist/` alone and no `.graphql` file beside it.
 
+### `--auth clavix`
+
+`bunx @softistx/alxia-create my-api --template graphql --auth clavix` writes
+the same API with [Clavix](https://www.npmjs.com/package/@softistx/alxia-clavix)
+as its identity provider. The Bearer viewer is replaced by `resource.viewer`:
+the API verifies DPoP-bound access tokens (their signature against the issuer's
+JWKS, the audience, the scope and the proof's `htm`, `htu` and `ath`), refuses a
+replayed proof with a 401 and a missing scope with a 403, and `viewerOf` maps the
+token's account to a note author. Nothing in the schema changes.
+
+| file | holds |
+| --- | --- |
+| `src/auth/clavix.ts` | `clavixSettings` (`clavixEnv({ resource: true })`), `replayStoreOf(REDIS_URL)` (memory, or Redis when set) and `clavixResourceOf` |
+| `src/auth/picture.ts` | `clavixPictureOf`: the `/media/accounts/:accountId/picture` route, mounted only when `CLAVIX_MACHINE_CLIENT_ID` and `CLAVIX_MACHINE_SECRET_FILE` are set |
+| `src/auth/test-issuer.ts`, `test-env.ts` | a local issuer and JWKS the specs sign tokens and DPoP proofs against (jose) |
+
+`.env.example` lists `CLAVIX_ISSUER`, `CLAVIX_AUDIENCE`, `CLAVIX_API_ORIGIN` and
+`CLAVIX_SCOPE` (all required: the API refuses to start without a scope, since
+an empty one would accept every token of the audience), then the machine
+variables and `REDIS_URL` (optional).
+
+The replay store is the process's memory without `REDIS_URL`, and the API logs a
+warning at start in production: it is per process, so run one replica or set
+`REDIS_URL`.
+
+The picture route's default `authorize` lets any signed-in viewer read any
+account's picture. Narrow it in `src/app.ts`:
+
+```ts
+const picture = clavixPictureOf({
+  settings: clavixSettings,
+  authorize: (_request, accountId, { viewer }) =>
+    viewer !== null && sharesAnOrganisationWith(viewer, accountId),
+});
+```
+
+A refusal answers 404, like a missing picture. The specs cover an accepted
+token, a replayed proof, a wrong scope, the scope and replay-store start-up
+checks, the Redis store, and an authorised and a refused picture.
+
+### `--auth clavix` on `react-router`
+
+`bunx @softistx/alxia-create my-web --template react-router --auth clavix`
+writes the same app as a back end for frontend that signs users in with
+[Clavix](https://www.npmjs.com/package/@softistx/alxia-clavix) through
+`@softistx/alxia-react-router/clavix`: authorization code with PKCE, a pushed
+authorization request (PAR) and DPoP, the session in one sealed cookie
+(`__Host-clavix` in production). Clavix is the only sign-in method, so "Sign in"
+and the `/sign-in` route go straight to Clavix, with no page in between.
+
+`/sign-in` shows a page only when it has something to say: after a sign-out
+(`?signed-out=1`, with a link that also ends the Clavix session), after a session
+that ended (`?expired=1`) and after a refused sign-in (its error and reference).
+Sign-out posts to `/sign-out`, ends the local session and returns through Clavix
+to `${APP_ORIGIN}/sign-in`.
+
+| file | holds |
+| --- | --- |
+| `app/clavix-config.server.ts` | `createClavix({ secure, env, fetch })`: reads the environment, fails closed naming every missing variable, and builds `clavixRoutes`; `accountPictureLoader` |
+| `app/clavix.server.ts` | the app's instance, with `await clavix.ready()` at start |
+| `app/routes/auth/clavix-start.ts`, `clavix-callback.ts`, `sign-out.ts` | the three routes `clavixRoutes` serves |
+| `app/routes/sign-in.tsx` | the landing: a redirect to Clavix, or the notice page (plain Tailwind, `clavixMessages`) |
+| `app/routes/media-account-picture.ts` | `/media/accounts/:accountId/picture`, relayed with the viewer's DPoP token |
+| `app/clavix-test-issuer.ts`, `app/clavix.server.spec.ts` | a fake issuer and the specs: start, callback, sign-out, landing, picture, environment |
+
+`.env.example` lists `APP_ORIGIN`, `API_PUBLIC_URL`, `CLAVIX_SCOPE`,
+`CLAVIX_ISSUER` and `CLAVIX_CLIENT_ID` (all required), then the paths of the
+two secrets (`CLAVIX_SESSION_SECRET_FILE`, `CLAVIX_CLIENT_SECRET_FILE`, commented)
+and `API_URL` (an internal address for the API). It holds no secret value.
+`bun test` runs the layer's specs; `bunfig.toml` makes Bun load `.env`.
+
 ### Pinned versions
 
 `@graphql-codegen/cli` (7.4.3), `typescript` and `typescript-resolvers`
@@ -938,6 +1093,128 @@ The scripts are those of the [`api`](#the-rest) project, with `generate` as
 `graphql-codegen --config codegen.ts` and `start` as `NODE_ENV=production bun dist/server.js`.
 For graxia's plugins, the IDE and the typed context, see
 [`@softistx/alxia-graphql`'s guide](https://github.com/softistx/alxia/tree/develop/packages/graphql/docs).
+
+## The `product` template
+
+`bunx @softistx/alxia-create my-product --template product` writes one
+repository with two apps. It is for a product that ships an API and a UI
+together: the schema they share changes in one commit.
+
+```text
+my-product/
+  package.json        workspaces apps/* and packages/*, one lockfile
+  Dockerfile          one build stage, then the api and ui targets
+  compose.yaml        api, ui, redis; limits, no published port
+  apps/api/           the graphql template, verifying Clavix's tokens
+  apps/ui/            the react-router template, signing in with Clavix
+  packages/           reserved, README only
+```
+
+The UI never calls the API from the browser. A loader or an action runs
+`execute(request, document, variables)` (`app/graphql.server.ts`), which sends
+the query with the signed-in user's DPoP-bound token through the Clavix
+session, and a session that has expired answers with Clavix's own redirect.
+The documents are in `app/graphql/documents.ts` and typed by
+`bun run generate` into `app/generated/`; `apps/ui/schema.graphql` is a copy of
+the API's, and `bun run schema:check` fails when they differ (`schema:sync`
+copies it again). `bun run verify` runs Biome, `schema:check`, the types,
+the tests and the builds of both apps.
+
+`.env.example` at the root and in each app lists the variables. Both apps
+need the Clavix tenant's settings and the two secret files in `secrets/`
+that `compose.yaml` mounts. For local work without a Clavix tenant, set
+`AUTH_MOCK=1` in both apps: the API then trusts an `x-mock-user` header and
+the UI signs in a fixed development user. Either app refuses to start with
+`AUTH_MOCK` unless `NODE_ENV` is `development` or `test` (unset included).
+
+`--tenancy single` is the default. `--auth` is refused, because Clavix is part
+of the template. `--tenancy multi` is described below.
+
+### Environment variables
+
+Every variable the generated product reads. "Required" means the app refuses to
+start without it, naming what is missing; compose passes the ones it lists.
+
+| variable | app | default | what it is |
+| --- | --- | --- | --- |
+| `APP_ORIGIN` | ui | required (`http://localhost:5173` in `.env.example`) | the UI's public origin, scheme and host and no path: the sign-in comes back here |
+| `API_PUBLIC_URL` | ui, compose | required (`http://localhost:3000` in `.env.example`) | the API's public origin: what a DPoP proof names, and the token's audience |
+| `API_URL` | ui | `API_PUBLIC_URL` (`http://api:3000` in compose) | the address the UI's server reaches the API at, when it is not the public one |
+| `CLAVIX_ISSUER` | api, ui | required | https URL of the tenant's issuer; its origin is also allowed in the page policy's `form-action`, for Sign out |
+| `CLAVIX_SCOPE` | api, ui | required (`app` in `.env.example`) | the scope the API requires; it must be granted to the UI's client |
+| `CLAVIX_CLIENT_ID` | ui | required | the confidential client registered at Clavix, with PAR and DPoP required |
+| `CLAVIX_SESSION_SECRET_FILE`, `CLAVIX_CLIENT_SECRET_FILE` | ui | required, `/run/secrets/...` in compose | files only their owner reads: the session cookie's seal (32 characters or more) and the client's secret |
+| `CLAVIX_AUDIENCE`, `CLAVIX_API_ORIGIN` | api | required (compose sets both from `API_PUBLIC_URL`) | the API's identifier at Clavix, and the origin a proof's `htu` starts with |
+| `CLAVIX_MACHINE_CLIENT_ID`, `CLAVIX_MACHINE_SECRET_FILE` | api | unset | set together: the machine client that reads accounts, so the API serves account pictures |
+| `PORT` | api | `3000` | the port it listens on |
+| `TRUSTED_PROXIES` | api | unset | CIDR ranges of the proxies in front of the API; unset, no forwarding header is read |
+| `REDIS_URL` | api | unset (`redis://redis:6379` in compose) | shares the DPoP replay store between instances; unset, it is kept in memory (development and tests only) |
+| `AUTH_MOCK` | api, ui | unset | `1` signs a development user in with no Clavix tenant; refused unless `NODE_ENV` is `development` or `test` |
+| `AUTH_MOCK_USER` | ui | `ada` | the account the mock signs in |
+| `BUMAIL_KEY_FILE` | api | unset | the file holding the `bumail_...` key (mode 600): turns on bumail's Mail API; in compose, the `bumail_key` secret at `/run/secrets/bumail_key` |
+| `BUMAIL_URL` | api | none | bumail's GraphQL URL; required with `BUMAIL_KEY_FILE` |
+| `MAIL_URL` | api | unset | an SMTP URL, used when there is no bumail key |
+| `MAIL_FROM` | api | none | the sender, an address or `Name <address>`; required with either transport |
+| `FEEDBACK_WIDGET_SRC`, `FEEDBACK_WIDGET_KEY` | ui | unset | the feedback widget's script URL and project key; off unless both are set |
+
+#### `--tenancy multi`
+
+The tenant is an organisation. The single-tenant output is unchanged: `multi`
+only lays more files over it.
+
+- **API.** `notes`, `note`, `addNote`, `updateNote` and the `noteAdded`
+  subscription take an `organisationId`; `organisations` lists the viewer's
+  own and `createOrganisation(name)` makes one, its creator being its `owner`.
+  Every tenant operation calls `requireMember` first
+  (`src/organisations/organisations.ts`): a viewer who is not a member, and an
+  organisation that does not exist, get the same `ORGANISATION_NOT_FOUND`, so
+  no id can be probed. Data goes through `scoped(db, organisationId)`
+  (`src/organisations/scoped.ts`); a spec fails when another file reads the
+  notes collection directly. The store is in memory, as in the single-tenant
+  template: put your database behind the same `scoped()` calls.
+- **UI.** The tenant is an id, never a slug: `/organisations/:organisationId/home`
+  and whatever you add under it. `/organisations` lists the viewer's
+  organisations (material's `AccountFrame` and `WorkspacePicker`) and
+  `/organisations/new` creates one, both before the shell. `/home`, where the
+  sign-in and the landing send a signed-in visitor, redirects: to the only
+  organisation, else to the picker. In an organisation the head of the
+  sidebar and of the phone drawer is the organisation switcher
+  (`WorkspaceSwitcher`), not the app's logo and name; an "Organisations" menu
+  entry leads back to the picker. `/settings` needs no organisation and keeps
+  the app's mark.
+- The schema, the UI's copy of it and both apps' generated files are
+  committed, as for `single`; add a tenant collection to `scoped()` with its
+  guard and a cross-tenant spec, and `bun run generate` in both apps.
+
+### PWA, feedback widget and mail
+
+The UI is an installable app: alxia's worker (`app/service-worker.ts`, the
+`shell` precache) caches the built static files only, never an API answer or
+a page, and `public/offline.html` is the offline page. The manifest is served
+at `/manifest.webmanifest` in the visitor's language with the lavande colours.
+The four `public/pwa-*.png` and `maskable-icon-512x512.png` files are
+placeholders: replace them with your mark (`@vite-pwa/assets-generator`, the
+`minimal-2023` preset, same file names). A new version is offered by a floating
+`UpdateSnackbar` (Later on the left, Reload on the right) that never moves the
+layout.
+
+The feedback widget is off unless `FEEDBACK_WIDGET_SRC` (an https script URL)
+and `FEEDBACK_WIDGET_KEY` are both set in the UI's environment. It loads in the
+signed-in shell only; its script carries the CSP nonce, and its origin, taken
+from the URL, is added to `script-src` and `connect-src` only then.
+
+The API's `ctx.mail` is a `Mailer` chosen at start-up: bumail's Mail API when
+`BUMAIL_KEY_FILE` is set (with `BUMAIL_URL` and `MAIL_FROM`; the key file must
+be mode 600; in compose, uncomment the `bumail_key` secret), else SMTP when `MAIL_URL` is set (with `MAIL_FROM`), else a
+console mailer with `NODE_ENV=development`, else mail is off and every send is
+refused with `MAIL_DISABLED`. Send with `sendInBackground(ctx.mail, message)`.
+
+The Docker image of each app is a target of the root `Dockerfile`:
+
+```sh
+docker build --target api -t my-product:api .
+docker build --target ui -t my-product:ui .
+```
 
 ## The `react-router` template
 
@@ -1349,7 +1626,7 @@ template pins exactly:
 
 | dependency | moved to the newest within |
 | --- | --- |
-| `@softistx/alxia`, `@softistx/alxia-env`, `@softistx/alxia-graphql`, `@softistx/alxia-openapi`, `@softistx/alxia-react-router` | the ranges this `@softistx/alxia-create` was published with, such as `^0.3.1`; while the registry does not serve that version yet, the newest of its minor, `~0.3.0` |
+| `@softistx/alxia`, `@softistx/alxia-clavix`, `@softistx/alxia-env`, `@softistx/alxia-graphql`, `@softistx/alxia-openapi`, `@softistx/alxia-react-router`, `@softistx/alxia-redis`, `@softistx/alxia-tenancy` | the ranges this `@softistx/alxia-create` was published with, such as `^0.3.1`; while the registry does not serve that version yet, the newest of its minor, `~0.3.0` |
 | `typescript` | `^6.0.3 \|\| ^7.0.0`, every alxia package's peer range |
 | `zod` | `^4.2.0`, `@softistx/alxia-zod`'s |
 | `vite` | `^7.0.0 \|\| ^8.0.0`, `@softistx/alxia-react-router`'s |
@@ -1358,6 +1635,8 @@ template pins exactly:
 | `graphql` | `^17.1.0`, `@softistx/alxia-graphql`'s and `@softistx/graxia`'s |
 | `@softistx/graxia` | `^0.18.0 \|\| ^0.19.0 \|\| ^0.20.0`, `@softistx/alxia-graphql`'s |
 | `@softistx/graxia-graphiql` | `^0.4.0 \|\| ^0.5.0`, `@softistx/alxia-graphql`'s: it serves the IDE |
+| `@softistx/material` | `^3.357.0`, `@softistx/alxia-react-router`'s |
+| `jose` | `^6.0.0`, `@softistx/alxia-react-router`'s |
 | `@graphql-codegen/cli`, `@graphql-codegen/typescript`, `@graphql-codegen/typescript-resolvers` | none: the template's exact versions, 7.4.3, 6.1.0 and 6.1.0, are kept, for the reason `@softistx/openapi-codegen`'s are: `generate --check` |
 | `@softistx/openapi-codegen` | none: the template's exact version, `0.13.0`, is kept. Any release may write `src/generated/` differently, and `bun run verify` checks it with `generate --check` |
 | anything else: `react`, `isbot`, Tailwind, `@types/*` | no alxia range: npm's `latest` |
@@ -1387,6 +1666,10 @@ alxia's own packages stay within the ranges they were published with, so
 a project is always written with a set released together, and its patches
 since. `bunx @softistx/alxia-create@latest` takes the newest set; `bun update` moves
 an existing project's within its ranges.
+
+Every `package.json` a template stores is moved the same way, the root's and
+those of a project's workspaces alike (the template's own name is replaced in
+them as text, as in any other file); each package is asked of the registry once.
 
 Right after a release, npm can take a few minutes to serve a version
 while the `@softistx/alxia-create` published beside it is already there. The

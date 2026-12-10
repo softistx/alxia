@@ -21,7 +21,8 @@ export interface SignInRouteOptions {
  *
  * @example
  * // app/routes/sign-in.ts
- * export const { loader } = signInRoute(oidc);
+ * const route = signInRoute(oidc);
+ * export const loader = route.loader;
  */
 export function signInRoute(
 	oidc: Pick<OidcClient, 'signIn'>,
@@ -58,7 +59,8 @@ export interface CallbackRouteOptions {
  *
  * @example
  * // app/routes/auth.callback.ts
- * export const { loader } = callbackRoute(oidc, { errorPath: '/sign-in/failed' });
+ * const route = callbackRoute(oidc, { errorPath: '/sign-in/failed' });
+ * export const loader = route.loader;
  */
 export function callbackRoute(
 	oidc: Pick<OidcClient, 'callback'>,
@@ -105,7 +107,9 @@ export interface SignOutRouteOptions {
  *
  * @example
  * // app/routes/sign-out.ts
- * export const { action, loader } = signOutRoute(oidc);
+ * const route = signOutRoute(oidc);
+ * export const action = route.action;
+ * export const loader = route.loader;
  */
 export function signOutRoute(
 	oidc: Pick<OidcClient, 'logout'>,

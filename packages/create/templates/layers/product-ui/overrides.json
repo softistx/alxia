@@ -1,0 +1,10 @@
+[
+  "app/app.css",
+  "app/clavix.server.ts",
+  "app/root.tsx",
+  "app/routes.ts",
+  "app/routes/home.tsx",
+  "app/routes/sign-in.tsx",
+  "react-router.config.ts",
+  "vite.config.ts"
+]
