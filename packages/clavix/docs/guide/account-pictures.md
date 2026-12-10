@@ -35,13 +35,40 @@ declare function canSee(request: Request, accountId: string): Promise<boolean>;
 export const app = alxia().plugin(clavixPictureRoute(picture)); // GET /media/accounts/:accountId/picture
 ```
 
-A handler cannot return a raw `Response` in alxia, so `clavixPictureRoute` is a middleware that answers. To mount it yourself, call `picture(request, accountId)` from your own route.
+A handler cannot return a raw `Response` in alxia, so `clavixPictureRoute` is a middleware that answers. To mount it yourself, call `picture(request, accountId, context)` from your own route.
+
+### Reading the viewer in `authorize`
+
+The route passes its context to `authorize` as the third argument, so a viewer an earlier middleware resolved is at hand. Type it with the handler's `Ctx`: the plugin then requires it, and mounting the route on an app that does not give a `viewer` is a compile error.
+
+```ts
+import { alxia, type BaseContext } from '@softistx/alxia';
+import { clavixPictureHandler, clavixPictureRoute } from '@softistx/alxia-clavix/picture';
+
+type Ctx = BaseContext & { viewer: { canSee(accountId: string): boolean } | null };
+
+declare const machine: Parameters<typeof clavixPictureHandler>[0]['machine'];
+declare const issuer: string;
+declare function viewerOf(request: Request): Ctx['viewer'];
+
+const picture = clavixPictureHandler<Ctx>({
+	machine,
+	issuer,
+	authorize: (_request, accountId, { viewer }) => viewer?.canSee(accountId) ?? false,
+});
+
+export const app = alxia()
+	.derive(({ request }) => ({ viewer: viewerOf(request) }))
+	.plugin(clavixPictureRoute(picture));
+```
+
+A handler mounted by hand passes the context itself: `picture(request, params.accountId, context)`.
 
 | Option | Default |
 | --- | --- |
 | `machine` | required; only `user` is used |
 | `issuer` | required; the only origin a picture is fetched from |
-| `authorize(request, accountId)` | required |
+| `authorize(request, accountId, context)` | required; `context` is the route's context (see "Reading the viewer in `authorize`" above), a callback that reads only the request keeps working |
 | `allowedOrigins` | none; extra origins for a picture host apart from the issuer |
 | `maxBytes` | 2 MiB; a picture over it is a 404 |
 | `timeoutMs` | 10 000 |

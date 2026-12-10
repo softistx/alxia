@@ -13,7 +13,16 @@ const VERSION = /^\d{1,10}$/;
 export const CLAVIX_PICTURE_PATH =
 	'/media/accounts/:accountId/picture' as const;
 
-export interface ClavixPictureOptions {
+/**
+ * The trailing argument of a picture handler: the route's context. Optional
+ * while `Ctx` is `unknown` (an `authorize` that reads only the request),
+ * required once the app types what its `authorize` reads.
+ */
+export type ClavixPictureContextArgs<Ctx> = unknown extends Ctx
+	? [context?: Ctx]
+	: [context: Ctx];
+
+export interface ClavixPictureOptions<Ctx = unknown> {
 	/** The machine client: only `user` is used (scope `clavix:users.read`). */
 	readonly machine: Pick<ClavixMachine, 'user'>;
 	/**
@@ -23,11 +32,14 @@ export interface ClavixPictureOptions {
 	readonly issuer: string;
 	/**
 	 * Who may see whom. `false` answers 404, the same as a missing picture, so
-	 * the route is no oracle for account ids.
+	 * the route is no oracle for account ids. It also receives the route's
+	 * context (what the app's middlewares added, such as the viewer), so a
+	 * callback that reads only the request keeps working.
 	 */
 	readonly authorize: (
 		request: Request,
 		accountId: string,
+		context: Ctx,
 	) => boolean | Promise<boolean>;
 	/** Other origins the picture may come from (for a picture host apart from the issuer). */
 	readonly allowedOrigins?: readonly string[];
@@ -39,9 +51,10 @@ export interface ClavixPictureOptions {
 	readonly fetch?: typeof fetch;
 }
 
-export type ClavixPictureHandler = (
+export type ClavixPictureHandler<Ctx = unknown> = (
 	request: Request,
 	accountId: string,
+	...context: ClavixPictureContextArgs<Ctx>
 ) => Promise<Response>;
 
 const NO_STORE = {
@@ -106,12 +119,16 @@ function capped(source: ReadableStream<Uint8Array>, max: number) {
  * ```ts
  * const picture = clavixPictureHandler({ machine, issuer, authorize });
  * app.get(CLAVIX_PICTURE_PATH, ({ request, params }) =>
- *   picture(request, params.accountId));
+ *   picture(request, params.accountId)); // a typed `Ctx` adds the context as a 3rd argument
  * ```
+ *
+ * `Ctx` types the context `authorize` reads as its third argument: the
+ * route passes its own, and a handler mounted by hand passes it as the
+ * third argument of the call.
  */
-export function clavixPictureHandler(
-	options: ClavixPictureOptions,
-): ClavixPictureHandler {
+export function clavixPictureHandler<Ctx = unknown>(
+	options: ClavixPictureOptions<Ctx>,
+): ClavixPictureHandler<Ctx> {
 	const maxBytes = options.maxBytes ?? MAX_BYTES;
 	const timeoutMs = options.timeoutMs ?? TIMEOUT_MS;
 	const send = options.fetch ?? fetch;
@@ -152,7 +169,7 @@ export function clavixPictureHandler(
 		return null;
 	}
 
-	return async (request, accountId) => {
+	return async (request, accountId, ...rest) => {
 		if (request.method !== 'GET' && request.method !== 'HEAD') {
 			return refuse(405, 'method_not_allowed', { allow: 'GET, HEAD' });
 		}
@@ -163,7 +180,10 @@ export function clavixPictureHandler(
 		) {
 			return refuse(404, 'not_found');
 		}
-		if (!(await options.authorize(request, accountId))) {
+		if (
+			!(await // `rest` is `[context?]` or `[context]` by `Ctx`; `authorize` takes `Ctx`.
+			options.authorize(request, accountId, rest[0] as Ctx))
+		) {
 			return refuse(404, 'not_found');
 		}
 		let picture: URL;
