@@ -2,6 +2,7 @@ import { clavix } from '../clavix';
 import { boundKey } from '../guard';
 import { principalSchema } from '../principal';
 import { provenRequests } from './proven';
+import { holdsAny, requiredScopes } from './scopes';
 import type { ClavixResource, ClavixResourceOptions } from './types';
 import { viewerMiddleware } from './viewer';
 
@@ -32,14 +33,7 @@ export function clavixResource<Viewer>(
 	options: ClavixResourceOptions<Viewer>,
 ): ClavixResource<Viewer> {
 	const { issuer, audience, origin, replay } = options;
-	if (
-		options.scope !== undefined &&
-		!/^[\x21\x23-\x5B\x5D-\x7E]*$/.test(options.scope)
-	) {
-		throw new TypeError(
-			'clavixResource: scope is one token, without spaces or quotes',
-		);
-	}
+	const scopes = requiredScopes(options.scope);
 	const tenant = options.tenant ?? tenantOf(issuer);
 	const verifier = clavix({
 		issuers: { [issuer]: tenant },
@@ -51,7 +45,6 @@ export function clavixResource<Viewer>(
 			...(options.nonce === undefined ? {} : { nonce: options.nonce }),
 		},
 	});
-	const scope = options.scope ?? '';
 	const guard = verifier.bearer();
 	const proven = provenRequests();
 	const schema = principalSchema(verifier.tenantOf)['~standard'];
@@ -77,7 +70,7 @@ export function clavixResource<Viewer>(
 			const checked = await schema.validate(verified.claims);
 			if (checked.issues !== undefined) return null;
 			const principal = checked.value;
-			if (scope && !principal.scopes.includes(scope)) return null;
+			if (!holdsAny(principal.scopes, scopes)) return null;
 			return options.viewerOf(principal);
 		},
 	};

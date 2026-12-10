@@ -32,4 +32,11 @@ describe('principalSchema', () => {
 	test('refuses an issuer without a tenant', async () => {
 		expect(paths(await validate(ok, () => undefined))).toEqual(['iss']);
 	});
+
+	test('a token whose sub is its client_id is a machine, any other a user', async () => {
+		expect(await validate({ ...ok, sub: 'web' })).toMatchObject({
+			value: { kind: 'machine' },
+		});
+		expect(await validate(ok)).toMatchObject({ value: { kind: 'user' } });
+	});
 });
