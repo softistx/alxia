@@ -1,6 +1,6 @@
 {
 	"name": "@softistx/alxia-payix",
-	"version": "0.0.0",
+	"version": "0.1.0",
 	"description": "A typed client of the Payix payments API (payment intents, refunds) and a verifier of its signed webhooks, on fetch and WebCrypto only",
 	"license": "MIT",
 	"type": "module",
