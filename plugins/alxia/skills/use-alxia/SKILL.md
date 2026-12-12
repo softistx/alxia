@@ -59,6 +59,7 @@ Start with `@softistx/alxia`; every other package peers it.
 | Redis in the context: idempotent routes, caches, locks | `@softistx/alxia-redis` |
 | JWT, JWKS of an identity provider, a typed bearer guard (an extra scheme, such as DPoP, plugs in with `bearer({ extension })`) | `@softistx/alxia-jwt` |
 | Access tokens issued by an OpenID Connect identity provider, multi-tenant issuers, DPoP-bound tokens (replay store: `@softistx/alxia-redis`), Clavix user webhooks and the machine users client | `@softistx/alxia-clavix` |
+| Payments through Payix: payment intents, refunds, signed webhook verification (WebCrypto only; machine token from `@softistx/alxia-clavix/machine`) | `@softistx/alxia-payix` |
 | Identities and sessions on `@softistx/janus` | `@softistx/alxia-janus` |
 | Permissions, roles and guards | `@softistx/alxia-access` |
 | The request's language, translations | `@softistx/alxia-language`, `@softistx/alxia-i18n` |

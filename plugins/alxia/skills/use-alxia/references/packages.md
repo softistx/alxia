@@ -37,11 +37,12 @@ HTTP response caching for alxia: TTL, stale-while-revalidate, one load for concu
 
 Verify the access tokens an OpenID Connect identity provider issues in an alxia API: a multi-tenant issuer allow-list on the RFC 9068 profile of @softistx/alxia-jwt, a receiver for the identity provider's user webhooks and a client of its machine users API
 
-- Entry points: `@softistx/alxia-clavix`, `@softistx/alxia-clavix/env`, `@softistx/alxia-clavix/webhooks`, `@softistx/alxia-clavix/machine`
+- Entry points: `@softistx/alxia-clavix`, `@softistx/alxia-clavix/env`, `@softistx/alxia-clavix/webhooks`, `@softistx/alxia-clavix/machine`, `@softistx/alxia-clavix/picture`
 - Peers: `@softistx/alxia` `^`, `@softistx/alxia-jwt` `^`, `@softistx/janus-webhooks` `^0.18.6` (optional), `typescript` `^6.0.3 || ^7.0.0`, `zod` `^4.2.0` (optional)
 - Read first: `node_modules/@softistx/alxia-clavix/README.md` (its API section)
 - Shipped docs:
   - `node_modules/@softistx/alxia-clavix/docs/README.md`: @softistx/alxia-clavix documentation
+  - `node_modules/@softistx/alxia-clavix/docs/guide/account-pictures.md`: Serving account pictures
   - `node_modules/@softistx/alxia-clavix/docs/guide/issuers-and-tenants.md`: Issuers and tenants
   - `node_modules/@softistx/alxia-clavix/docs/guide/machine-users.md`: Managing users with the machine client
   - `node_modules/@softistx/alxia-clavix/docs/guide/principal-and-scopes.md`: The principal and scopes
@@ -123,7 +124,7 @@ CORS for alxia: preflights answered before routing, and the headers a browser ne
 
 ## @softistx/alxia-create
 
-Start an alxia app: `bunx @softistx/alxia-create` writes a minimal API, a spec-first one, a GraphQL one, or React Router's official template served by alxia
+Start an alxia app: `bunx @softistx/alxia-create` writes a minimal API, a spec-first one, a GraphQL one, React Router's official template served by alxia, or a whole product (API and UI in one repository)
 
 - Entry points: bin `create-alxia`
 - Peers: none
@@ -309,6 +310,19 @@ OpenAPI spec first for @softistx/alxia: the routes of an app bound to the operat
   - `node_modules/@softistx/alxia-openapi/docs/guide/testing.md`: Testing with the generated client
   - `node_modules/@softistx/alxia-openapi/docs/roadmap.md`: Roadmap
   - `node_modules/@softistx/alxia-openapi/docs/troubleshooting.md`: Troubleshooting
+
+## @softistx/alxia-payix
+
+A typed client of the Payix payments API (payment intents, refunds) and a verifier of its signed webhooks, on fetch and WebCrypto only
+
+- Entry points: `@softistx/alxia-payix`
+- Peers: `typescript` `^6.0.3 || ^7.0.0`
+- Read first: `node_modules/@softistx/alxia-payix/README.md` (its API section)
+- Shipped docs:
+  - `node_modules/@softistx/alxia-payix/docs/README.md`: @softistx/alxia-payix documentation
+  - `node_modules/@softistx/alxia-payix/docs/guide.md`: Guide
+  - `node_modules/@softistx/alxia-payix/docs/roadmap.md`: Roadmap
+  - `node_modules/@softistx/alxia-payix/docs/troubleshooting.md`: Troubleshooting
 
 ## @softistx/alxia-proxy
 
