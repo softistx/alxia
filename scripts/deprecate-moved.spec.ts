@@ -44,7 +44,10 @@ describe('deprecate-moved', () => {
 		}
 	});
 
-	test('lists every package of the workspace, and no other', async () => {
+	// Packages created after the rename never had an old name: they are not on MOVED.
+	const NEW_PACKAGES = ['@softistx/alxia-payix'];
+
+	test('lists every package of the workspace, except the ones created after the rename', async () => {
 		const names = new Set<string>();
 		for await (const file of new Bun.Glob('packages/*/package.json').scan(
 			new URL('..', import.meta.url).pathname,
@@ -54,6 +57,7 @@ describe('deprecate-moved', () => {
 			).json();
 			names.add(manifest.name);
 		}
+		for (const added of NEW_PACKAGES) names.delete(added);
 		expect(new Set(MOVED.map(([, next]) => next))).toEqual(names);
 	});
 
