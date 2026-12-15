@@ -2,6 +2,12 @@
 
 > Released as `@alxia/core` up to 0.27.0; `@softistx/alxia` from 0.28.0.
 
+## 0.29.2
+
+### Patch Changes
+
+- [#1135](https://github.com/softistx/alxia/pull/1135) [`6afe2fc`](https://github.com/softistx/alxia/commit/6afe2fcf85a331af5133305d973c2b748f8b2b5e) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Answer `400 Bad Request` when Bun hands `serve()` a request whose URL is not absolute (an HTTP/1.0 request with no `Host`, or a `Host` that carries userinfo), instead of throwing `TypeError: Invalid URL` and answering 500.
+
 ## 0.29.1
 
 ### Patch Changes
