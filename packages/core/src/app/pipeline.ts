@@ -25,9 +25,17 @@ export async function serve(
 	server: Bun.Server<unknown> | undefined,
 	path: string | undefined,
 ): Promise<Response> {
+	// Bun hands over a relative `request.url` for an HTTP/1.0 request with no
+	// Host, or a Host that carries userinfo: no route can answer it.
+	const url = URL.parse(request.url);
+	if (url === null)
+		return new Response('Bad Request', {
+			status: 400,
+			headers: { 'content-type': 'text/plain;charset=utf-8' },
+		});
 	const ctx = {
 		request,
-		url: new URL(request.url),
+		url,
 		server,
 		ip: undefined,
 		// Bound to the request Bun handed over: `server.timeout` ignores a
