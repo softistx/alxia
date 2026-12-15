@@ -34,8 +34,8 @@ export const clavixMessages = {
 		generic: 'The sign-in could not be completed.',
 		reference: 'Reference to quote to the support: {reference}',
 		copyReference: 'Copy reference',
-		signOutOfProvider: 'Also sign out of Clavix',
-		continue: 'Continue with Clavix',
+		signOutOfProvider: 'Clavix sign-out',
+		continue: 'Sign in',
 	},
 	fr: {
 		'signed-out': 'Vous êtes déconnecté.',
@@ -51,8 +51,8 @@ export const clavixMessages = {
 		generic: 'La connexion n’a pas pu aboutir.',
 		reference: 'Référence à communiquer au support : {reference}',
 		copyReference: 'Copier la référence',
-		signOutOfProvider: 'Me déconnecter aussi de Clavix',
-		continue: 'Continuer avec Clavix',
+		signOutOfProvider: 'Quitter Clavix',
+		continue: 'Connexion',
 	},
 } as const satisfies Record<'en' | 'fr', ClavixMessages>;
 

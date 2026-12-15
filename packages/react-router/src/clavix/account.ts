@@ -23,7 +23,7 @@ export const clavixAccountMessages = {
 		empty: 'Not set',
 		managed:
 			'Your name, email and picture are managed in Clavix. Change them there.',
-		manage: 'Manage in Clavix',
+		manage: 'Manage',
 		opensInNewTab: 'opens in a new tab',
 	},
 	fr: {
@@ -33,7 +33,7 @@ export const clavixAccountMessages = {
 		empty: 'Non renseigné',
 		managed:
 			'Votre nom, votre e-mail et votre photo sont gérés dans Clavix. Modifiez-les là-bas.',
-		manage: 'Gérer dans Clavix',
+		manage: 'Gérer',
 		opensInNewTab: 's’ouvre dans un nouvel onglet',
 	},
 } as const satisfies Record<'en' | 'fr', ClavixAccountMessages>;

@@ -278,7 +278,7 @@ The sign-in button is a link (a GET), since a content security policy's
 
 When the identity lives in Clavix, the account page shows it read-only and
 sends the user to Clavix to change it. `ManagedIdentityCard` (`/clavix/react`)
-is that card: the avatar, the name and e-mail, a `tonal` « Manage in Clavix »
+is that card: the avatar, the name and e-mail, a `tonal` « Manage »
 action that opens the hosted account page in a new tab, and a muted line saying
 the name, e-mail and picture are changed there. It has no Edit button.
 
@@ -323,7 +323,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
 // file: app/account-link.ts
 import { clavixAccountUrl } from '@softistx/alxia-react-router/clavix';
 
-/** The address of the « Manage in Clavix » entry of an account menu, or `null`. */
+/** The address of the « Manage » entry of an account menu, or `null`. */
 export function managedAccountLink(issuer: string | undefined): string | null {
 	return clavixAccountUrl(issuer);
 }
