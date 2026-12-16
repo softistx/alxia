@@ -264,7 +264,7 @@
     },
     "packages/inquiry": {
       "name": "@softistx/alxia-inquiry",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@softistx/captcha": "^0.1.0",
         "@softistx/captcha-redis": "^0.1.0",
