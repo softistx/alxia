@@ -16,7 +16,7 @@
       "name": "react-router-example",
       "dependencies": {
         "@react-router/serve": "^8.5.3",
-        "@softistx/alxia": "^0.29.1",
+        "@softistx/alxia": "^0.29.2",
         "@softistx/alxia-compress": "^0.4.2",
         "@softistx/alxia-logger": "^0.7.2",
         "@softistx/alxia-react-router": "^0.96.1",
@@ -113,7 +113,7 @@
     },
     "packages/core": {
       "name": "@softistx/alxia",
-      "version": "0.29.1",
+      "version": "0.29.2",
       "devDependencies": {
         "@types/bun": "^1.4.5",
         "zod": "^4.1.0",
@@ -262,6 +262,26 @@
         "typescript": "^6.0.3 || ^7.0.0",
       },
     },
+    "packages/inquiry": {
+      "name": "@softistx/alxia-inquiry",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@softistx/captcha": "^0.1.0",
+        "@softistx/captcha-redis": "^0.1.0",
+        "@softistx/mail": "^1.8.1",
+        "@softistx/mail-bumail": "^1.2.2",
+        "@softistx/redis": "^0.24.1",
+        "@types/bun": "^1.4.5",
+        "zod": "^4.6.5",
+      },
+      "peerDependencies": {
+        "@softistx/captcha": "^0.1.0",
+        "@softistx/mail": "^1.8.1",
+        "@softistx/redis": "^0.14.0 || ^0.15.0 || ^0.16.0 || ^0.17.0 || ^0.18.0 || ^0.19.0 || ^0.20.0 || ^0.21.0 || ^0.22.0 || ^0.23.0 || ^0.24.0",
+        "typescript": "^6.0.3 || ^7.0.0",
+        "zod": "^4.6.5",
+      },
+    },
     "packages/janus": {
       "name": "@softistx/alxia-janus",
       "version": "0.5.4",
@@ -363,7 +383,7 @@
     },
     "packages/payix": {
       "name": "@softistx/alxia-payix",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@types/bun": "^1.4.5",
       },
@@ -1201,6 +1221,8 @@
 
     "@softistx/alxia-i18n": ["@softistx/alxia-i18n@workspace:packages/i18n"],
 
+    "@softistx/alxia-inquiry": ["@softistx/alxia-inquiry@workspace:packages/inquiry"],
+
     "@softistx/alxia-janus": ["@softistx/alxia-janus@workspace:packages/janus"],
 
     "@softistx/alxia-jwt": ["@softistx/alxia-jwt@workspace:packages/jwt"],
@@ -1235,6 +1257,10 @@
 
     "@softistx/alxia-zod": ["@softistx/alxia-zod@workspace:packages/zod"],
 
+    "@softistx/captcha": ["@softistx/captcha@0.1.0", "", { "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-cqwVh5Wn4S5yBMDb26YFd+1ITfyl2m39Z7SnY6vm/ej4lX0t6hdrympckUKsLnRN5Eb1sLLB94MIc+2taC44wQ=="],
+
+    "@softistx/captcha-redis": ["@softistx/captcha-redis@0.1.0", "", { "peerDependencies": { "@softistx/captcha": "^0.1.0", "@softistx/redis": ">=0.24.0 <1", "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-URMmmHt9hEDq5sXUNIAU27ZYaiNgJ9D137uI5RNSe6hMHIv6+z5Qz0s0SI/5qLJD3+COX2L80D42JyaEaEyqiw=="],
+
     "@softistx/di": ["@softistx/di@0.3.1", "", { "peerDependencies": { "typescript": "^6.0.3" } }, "sha512-JmtHWJMUZ+4nhmCsGdLm+3M41Bgbs7TRdXlkYZRz5lUHxjRH5xZW3+9n1RRO9HuH8YyCiRbI57CcEDfApUZ5+w=="],
 
     "@softistx/graphql-client": ["@softistx/graphql-client@0.13.0", "", { "dependencies": { "@graphql-typed-document-node/core": "^3.2.0", "@nxgt/httpyz": "^0.5.0" }, "peerDependencies": { "@types/react": "^19.0.0", "graphql": "^16.11.0 || ^17.0.0", "react": "^19.0.0", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["@types/react", "react"] }, "sha512-0/Uval16s6cORm8BYOe77egwSc284FMDlLJe740uUQHM0gY/Tb9J+INoLY6oD/BdQJeb2w1QRargmvItGfKJaA=="],
@@ -1252,6 +1278,10 @@
     "@softistx/janus": ["@softistx/janus@0.85.0", "", { "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-zNHxOY0iUaY2yNk2IDkLB571FcgkPSuvv+LgTuZkknN/QgaeZNRql2sWqCPp+Insv9Ttj6qXKMyR4hE3zWkf7A=="],
 
     "@softistx/janus-webhooks": ["@softistx/janus-webhooks@0.18.6", "", { "peerDependencies": { "@softistx/janus": "^0.89.3", "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-q9tFL8uoYJjcxQF4r6kQl0UUPty5FahIQWEK4zJxZ0oub482UEO0CUgZo2uBdRXK+VqnZmgPU1Es5K1wtxZvZA=="],
+
+    "@softistx/mail": ["@softistx/mail@1.8.1", "", { "peerDependencies": { "@opentelemetry/api": "^1.9.0", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["@opentelemetry/api"] }, "sha512-8bkvPkeUjBHdhaIEP/eTkkjqRMku0gtRl7J3HvHZLZIo2fK6aOLCe303tz0WBJbbgmkMnL2VapLdnsDmimEBTg=="],
+
+    "@softistx/mail-bumail": ["@softistx/mail-bumail@1.2.2", "", { "peerDependencies": { "@softistx/mail": "^1.8.1", "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-KUY7PmtbQX48/xdmAE9L1S9L0pkCckA36ipJzAnpEa0eDjy68mYaZxpetYbIji/YFDFLBTlgGFP+ZKcxB73/jw=="],
 
     "@softistx/material": ["@softistx/material@3.357.0", "", { "dependencies": { "@base-ui/react": "^1.9.0", "@dnd-kit/core": "^6.3.1", "@dnd-kit/sortable": "^10.0.0", "@dnd-kit/utilities": "^3.2.2", "@fortawesome/fontawesome-common-types": "7.3.1", "@hookform/resolvers": "^6.0.2", "@monaco-editor/react": "^4.7.0", "@radix-ui/react-dialog": "1.3.1", "@softistx/material-core": "^0.104.0", "@tanstack/react-virtual": "3.14.31", "@tiptap/core": "^3.35.1", "@tiptap/extension-character-count": "^3.35.1", "@tiptap/extension-code-block": "^3.35.1", "@tiptap/extension-code-block-lowlight": "^3.35.1", "@tiptap/extension-emoji": "^3.35.1", "@tiptap/extension-focus": "^3.35.1", "@tiptap/extension-font-family": "^3.35.1", "@tiptap/extension-highlight": "^3.35.1", "@tiptap/extension-image": "^3.35.1", "@tiptap/extension-list": "^3.35.1", "@tiptap/extension-mention": "^3.35.1", "@tiptap/extension-placeholder": "^3.35.1", "@tiptap/extension-subscript": "^3.35.1", "@tiptap/extension-superscript": "^3.35.1", "@tiptap/extension-table": "^3.35.1", "@tiptap/extension-table-cell": "^3.35.1", "@tiptap/extension-table-header": "^3.35.1", "@tiptap/extension-table-row": "^3.35.1", "@tiptap/extension-text-align": "^3.35.1", "@tiptap/extension-text-style": "^3.35.1", "@tiptap/extension-typography": "^3.35.1", "@tiptap/extension-youtube": "^3.35.1", "@tiptap/extensions": "^3.35.1", "@tiptap/markdown": "^3.35.1", "@tiptap/pm": "^3.35.1", "@tiptap/react": "^3.35.1", "@tiptap/starter-kit": "^3.35.1", "@tiptap/static-renderer": "^3.35.1", "@tiptap/suggestion": "^3.35.1", "@uiw/color-convert": "^2.10.4", "@uiw/react-color-chrome": "^2.10.4", "canvas-confetti": "^1.9.4", "class-variance-authority": "^0.7.1", "clsx": "^2.1.1", "cmdk": "^1.1.1", "d3-scale": "^4.0.3", "d3-shape": "^3.2.1", "date-fns": "^4.4.0", "embla-carousel-react": "^8.6.0", "hast-util-from-html": "^2.1.0", "hast-util-to-jsx-runtime": "^2.3.7", "highlight.js": "^11.11.1", "immer": "^11.2.14", "input-otp": "^1.5.0", "intl-messageformat": "^12.2.1", "katex": "^0.19.1", "libphonenumber-js": "^1.13.17", "lodash-es": "^4.18.1", "lowlight": "^3.3.0", "lucide-react": "^1.86.0", "mermaid": "^12.4.1", "next-themes": "^0.4.6", "pdfjs-dist": "6.5.438", "qrcode-generator": "^2.0.4", "radix-ui": "^1.8.1", "react-barcode": "^1.6.1", "react-day-picker": "^10.0.2", "react-easy-crop": "^6.2.5", "react-markdown": "^10.1.0", "react-qr-code": "^2.2.0", "react-resizable-panels": "^4.27.0", "react-webcam": "^7.2.0", "rehype-katex": "^7.0.1", "remark-gfm": "^4.0.1", "remark-math": "^6.0.0", "sonner": "^2.0.8", "tailwind-merge": "^3.7.3", "tippy.js": "^6.3.7", "tw-animate-css": "^1.4.0", "vaul": "^1.1.2", "zod": "^4.6.7" }, "peerDependencies": { "@reduxjs/toolkit": "^2.12.0", "@tanstack/react-table": "^9.1.2", "react": "^19.3.0", "react-dom": "^19.3.0", "react-hook-form": "^7.85.0", "react-redux": "^9.3.0", "react-router": "^8.5.0", "react-use": "^17.6.1" }, "bin": { "nxgt-theme": "bin/nxgt-theme.js", "nxgt-backdrop-sprite": "bin/nxgt-backdrop-sprite.js" } }, "sha512-nB3bJ967cYExWUMdZlsfHnl2N2+97ID8Hveow131TGrdf3XxJekxztYTvKYgQIKu/T5IVdK6MNGiPR8ZWLvZjw=="],
 

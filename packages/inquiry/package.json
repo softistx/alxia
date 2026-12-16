@@ -1,0 +1,59 @@
+{
+	"name": "@softistx/alxia-inquiry",
+	"version": "0.0.0",
+	"description": "Public demo-request and contact forms for an alxia app: zod validation, honeypot, proof-of-work captcha, per-address rate limit, mail to the operator and an acknowledgment, nothing stored",
+	"license": "MIT",
+	"type": "module",
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"files": [
+		"dist",
+		"docs",
+		"README.md",
+		"package.json",
+		"LICENSE"
+	],
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js",
+			"default": "./dist/index.js"
+		},
+		"./package.json": "./package.json"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/softistx/alxia.git",
+		"directory": "packages/inquiry"
+	},
+	"publishConfig": {
+		"registry": "https://registry.npmjs.org",
+		"access": "public"
+	},
+	"scripts": {
+		"build": "bun run ../../build.ts",
+		"test": "bun test src",
+		"typecheck": "tsc --noEmit"
+	},
+	"alxia": {
+		"entrypoints": [
+			"src/index.ts"
+		]
+	},
+	"devDependencies": {
+		"@softistx/captcha": "^0.1.0",
+		"@softistx/captcha-redis": "^0.1.0",
+		"@softistx/mail": "^1.8.1",
+		"@softistx/mail-bumail": "^1.2.2",
+		"@softistx/redis": "^0.24.1",
+		"@types/bun": "^1.4.5",
+		"zod": "^4.6.5"
+	},
+	"peerDependencies": {
+		"@softistx/captcha": "^0.1.0",
+		"@softistx/mail": "^1.8.1",
+		"@softistx/redis": "^0.14.0 || ^0.15.0 || ^0.16.0 || ^0.17.0 || ^0.18.0 || ^0.19.0 || ^0.20.0 || ^0.21.0 || ^0.22.0 || ^0.23.0 || ^0.24.0",
+		"typescript": "^6.0.3 || ^7.0.0",
+		"zod": "^4.6.5"
+	}
+}
