@@ -45,7 +45,7 @@ describe('deprecate-moved', () => {
 	});
 
 	// Packages created after the rename never had an old name: they are not on MOVED.
-	const NEW_PACKAGES = ['@softistx/alxia-payix'];
+	const NEW_PACKAGES = ['@softistx/alxia-payix', '@softistx/alxia-inquiry'];
 
 	test('lists every package of the workspace, except the ones created after the rename', async () => {
 		const names = new Set<string>();

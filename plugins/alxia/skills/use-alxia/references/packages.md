@@ -210,6 +210,19 @@ Translations for alxia on @softistx/i18n: t() bound to the request's language, k
   - `node_modules/@softistx/alxia-i18n/docs/roadmap.md`: Roadmap
   - `node_modules/@softistx/alxia-i18n/docs/troubleshooting.md`: Troubleshooting
 
+## @softistx/alxia-inquiry
+
+Public demo-request and contact forms for an alxia app: zod validation, honeypot, proof-of-work captcha, per-address rate limit, mail to the operator and an acknowledgment, nothing stored
+
+- Entry points: `@softistx/alxia-inquiry`
+- Peers: `@softistx/captcha` `^0.1.0`, `@softistx/mail` `^1.8.1`, `@softistx/redis` `^0.14.0 || ^0.15.0 || ^0.16.0 || ^0.17.0 || ^0.18.0 || ^0.19.0 || ^0.20.0 || ^0.21.0 || ^0.22.0 || ^0.23.0 || ^0.24.0`, `typescript` `^6.0.3 || ^7.0.0`, `zod` `^4.6.5`
+- Read first: `node_modules/@softistx/alxia-inquiry/README.md` (its API section)
+- Shipped docs:
+  - `node_modules/@softistx/alxia-inquiry/docs/README.md`: @softistx/alxia-inquiry documentation
+  - `node_modules/@softistx/alxia-inquiry/docs/guide.md`: Guide
+  - `node_modules/@softistx/alxia-inquiry/docs/roadmap.md`: Roadmap
+  - `node_modules/@softistx/alxia-inquiry/docs/troubleshooting.md`: Troubleshooting
+
 ## @softistx/alxia-janus
 
 Identities and sessions for alxia on @softistx/janus: the user typed in the context, the session cookie kept and renewed, a typed 401
