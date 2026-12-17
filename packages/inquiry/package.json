@@ -1,6 +1,6 @@
 {
 	"name": "@softistx/alxia-inquiry",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "Public demo-request and contact forms for an alxia app: zod validation, honeypot, proof-of-work captcha, per-address rate limit, mail to the operator and an acknowledgment, nothing stored",
 	"license": "MIT",
 	"type": "module",
