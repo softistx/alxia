@@ -1,5 +1,11 @@
 # @softistx/alxia-inquiry
 
+## 0.2.0
+
+### Minor Changes
+
+- [#1142](https://github.com/softistx/alxia/pull/1142) [`7287c78`](https://github.com/softistx/alxia/commit/7287c78299b5e385ebc4a6f91dbfcd099db0cfc1) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add an optional `redisPrefix` to the inquiry context. It prefixes the rate-limit and acknowledgment keys (`<prefix>:inquiry:<address>`, `<prefix>:inquiry:ack:<id>`) so they fit a Redis ACL user restricted to a key pattern. Without it the keys are unchanged.
+
 ## 0.1.0
 
 ### Minor Changes
