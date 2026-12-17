@@ -141,9 +141,14 @@ export async function handleInquiry(
 	return send(input.kind, parsed.data, String(token), ctx);
 }
 
+/** A Redis key under the optional `ctx.redisPrefix`. */
+function inquiryKey(ctx: InquiryContext, key: string): string {
+	return ctx.redisPrefix ? `${ctx.redisPrefix}:${key}` : key;
+}
+
 async function checkRate(ctx: InquiryContext): Promise<InquiryResult | null> {
 	const definition = defineRateLimit({
-		name: 'inquiry',
+		name: inquiryKey(ctx, 'inquiry'),
 		key: (p: { address: string }) => p.address,
 		limit: ctx.rateLimit?.limit ?? DEFAULT_RATE_LIMIT,
 		per: ctx.rateLimit?.perMs ?? DEFAULT_RATE_WINDOW_MS,
@@ -203,7 +208,7 @@ async function acknowledge(
 	ctx: InquiryContext,
 ): Promise<void> {
 	const id = await hex(inquiry.email);
-	const key = `inquiry:ack:${id}`;
+	const key = inquiryKey(ctx, `inquiry:ack:${id}`);
 	try {
 		const claimed = await ctx.redis.send('SET', [
 			key,

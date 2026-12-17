@@ -85,7 +85,7 @@ says what each one means.
 | `handleInquiry(input, ctx)` | `Promise<InquiryResult>`; `input` is `{ kind, data }` |
 | `inquiryChallenge(kind, ctx)` | the captcha challenge of the form, scoped to `kind` (`ctx.difficulty` overrides the default) |
 | `inquiryDataOf(formData)` | the string fields of a `FormData`, as the `data` of an input |
-| `InquiryContext` | the ports and options: `appName`, `to`, `from?`, `mailer`, `redis` (Bun's `RedisClient`), `replayStore`, `captchaSecret`, `now`, `address`, `rateLimit?` (`{ limit = 5, perMs = 600000 }`), `rateLimitFailure?` (`'closed'` or `'open'`), `honeypot?` (`'website'`), `difficulty?`, `onError?` |
+| `InquiryContext` | the ports and options: `appName`, `to`, `from?`, `mailer`, `redis` (Bun's `RedisClient`), `redisPrefix?` (prefix of every Redis key, e.g. `app-ui` gives `app-ui:inquiry:<address>` and `app-ui:inquiry:ack:<id>`), `replayStore`, `captchaSecret`, `now`, `address`, `rateLimit?` (`{ limit = 5, perMs = 600000 }`), `rateLimitFailure?` (`'closed'` or `'open'`), `honeypot?` (`'website'`), `difficulty?`, `onError?` |
 | `demoSchema`, `contactSchema`, `DemoInquiry`, `ContactInquiry`, `InquiryKind`, `InquiryLanguage`, `INQUIRY_KINDS`, `MAX_MESSAGE_LENGTH` | the validated shapes |
 | `InquiryInput`, `InquiryResult`, `InquiryIssue`, `InquiryRateLimit`, `InquiryStage` | the other types |
 | `DEFAULT_RATE_LIMIT`, `DEFAULT_RATE_WINDOW_MS`, `ACK_WINDOW_MS`, `DEFAULT_HONEYPOT` | the defaults |

@@ -75,6 +75,13 @@ abuse. `ctx.onError('rate-limit', error)` is called either way. The captcha
 replay store and the acknowledgment key use the same Redis, so a Redis outage
 usually fails the form whatever you choose.
 
+**Restricted Redis users.** The package writes `inquiry:<address>` (rate
+limit) and `inquiry:ack:<id>` (acknowledgment). Under an ACL user limited to a
+key pattern such as `~my-app:*`, set `redisPrefix: 'my-app'`: the keys become
+`my-app:inquiry:<address>` and `my-app:inquiry:ack:<id>`. Without it the keys
+are unchanged. The captcha replay store keeps its own keys: give
+`redisReplayStore` its own prefix too.
+
 ## Mail
 
 The operator mail goes to `ctx.to` with the requester as `Reply-To`, a plain

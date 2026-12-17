@@ -278,6 +278,34 @@ describe('rate limit', () => {
 	});
 });
 
+describe('redis keys', () => {
+	async function keysOf(pattern: string) {
+		return ((await db.client.send('KEYS', [pattern])) as string[]).sort();
+	}
+
+	test('default keys are unprefixed', async () => {
+		const { ctx } = setup({ rateLimit: { limit: 10 } });
+		await submit('contact', contact, ctx);
+		expect(await keysOf('*inquiry:*')).toEqual(
+			expect.arrayContaining([expect.stringMatching(/^inquiry:/)]),
+		);
+		const all = await keysOf('*inquiry:*');
+		expect(all.every((k) => k.startsWith('inquiry:'))).toBe(true);
+		expect(all.some((k) => k.startsWith('inquiry:ack:'))).toBe(true);
+		expect(all.some((k) => !k.startsWith('inquiry:ack:'))).toBe(true);
+	});
+
+	test('redisPrefix prefixes the rate limit and the ack key', async () => {
+		const { ctx } = setup({ rateLimit: { limit: 10 }, redisPrefix: 'app-ui' });
+		await submit('contact', contact, ctx);
+		const all = await keysOf('*inquiry:*');
+		expect(all.length).toBeGreaterThanOrEqual(2);
+		expect(all.every((k) => k.startsWith('app-ui:inquiry:'))).toBe(true);
+		expect(all.some((k) => k.startsWith('app-ui:inquiry:ack:'))).toBe(true);
+		expect(all.some((k) => !k.startsWith('app-ui:inquiry:ack:'))).toBe(true);
+	});
+});
+
 describe('acknowledgment', () => {
 	test('is sent in the page language, once per address per hour', async () => {
 		const { ctx, mailer } = setup({ rateLimit: { limit: 10 } });
