@@ -24,6 +24,13 @@ export interface InquiryContext {
 	readonly mailer: Mailer;
 	/** Rate limit and acknowledgment keys live here. */
 	readonly redis: RedisClient;
+	/**
+	 * Prefixes every Redis key this package writes: the rate limit becomes
+	 * `<prefix>:inquiry:<address>` and the acknowledgment
+	 * `<prefix>:inquiry:ack:<id>`. Use it under an ACL user restricted to a key
+	 * pattern such as `~my-app:*`. Default: no prefix (`inquiry:…`).
+	 */
+	readonly redisPrefix?: string;
 	/** `redisReplayStore(redis)` from `@softistx/captcha-redis` for several processes. */
 	readonly replayStore: ReplayStore;
 	/** The captcha signing secret, 16 bytes or more. */
