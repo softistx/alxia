@@ -1,6 +1,5 @@
 export type EndKind =
-	| { kind: 'stop' }
-	| { kind: 'retry'; afterMs?: number | undefined };
+	{ kind: 'stop' } | { kind: 'retry'; afterMs?: number | undefined };
 
 type EndError = {
 	httpStatus?: number;

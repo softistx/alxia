@@ -13,8 +13,7 @@ import { isApiDocsRoute } from './api-docs';
  * keyed by operation id, or a list of them.
  */
 export type Operations =
-	| { readonly [name: string]: RouteOperation }
-	| readonly RouteOperation[];
+	{ readonly [name: string]: RouteOperation } | readonly RouteOperation[];
 
 export interface ImplementedOptions {
 	/**

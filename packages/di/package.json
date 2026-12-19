@@ -42,8 +42,8 @@
 	},
 	"devDependencies": {
 		"@softistx/alxia": "workspace:^",
-		"@softistx/di": "^0.3.1",
-		"@types/bun": "^1.4.5"
+		"@softistx/di": "^0.3.2",
+		"@types/bun": "^1.5.0"
 	},
 	"peerDependencies": {
 		"@softistx/alxia": "workspace:^",

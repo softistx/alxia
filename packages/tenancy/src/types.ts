@@ -95,8 +95,7 @@ export interface EachTenantOptions {
 
 /** One tenant's outcome under `onError: 'collect'`. */
 export type TenantResult<T, R> =
-	| { tenant: T; ok: true; value: R }
-	| { tenant: T; ok: false; error: unknown };
+	{ tenant: T; ok: true; value: R } | { tenant: T; ok: false; error: unknown };
 
 /** `eachTenant`: the results by default, a `TenantResult` per tenant when collecting. */
 export interface EachTenant<C, T> {

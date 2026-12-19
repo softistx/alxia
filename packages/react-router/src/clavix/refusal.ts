@@ -2,12 +2,7 @@ import type { OidcErrorCode } from '../oidc';
 
 /** What a refused sign-in stands for: a bounded set, so a crafted URL shows no free text. */
 export type ClavixRefusal =
-	| 'cancelled'
-	| 'suspended'
-	| 'expired'
-	| 'down'
-	| 'provider'
-	| 'generic';
+	'cancelled' | 'suspended' | 'expired' | 'down' | 'provider' | 'generic';
 
 /** The refusals, in the order the catalogue lists them. */
 export const CLAVIX_REFUSALS: readonly ClavixRefusal[] = [

@@ -22,13 +22,7 @@ import { checkKeepAlive, type GraphQLWsOptions, graphqlSocket } from './ws';
 
 /** The parts of a route's context graxia owns, or that mean nothing to a resolver. */
 type RouteOnly =
-	| 'params'
-	| 'query'
-	| 'headers'
-	| 'cookies'
-	| 'body'
-	| 'reply'
-	| 'redirect';
+	'params' | 'query' | 'headers' | 'cookies' | 'body' | 'reply' | 'redirect';
 
 /**
  * What alxia hands graxia for each request as its `serverContext`: the

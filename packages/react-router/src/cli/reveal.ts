@@ -80,8 +80,7 @@ export async function revealTarget(root: string): Promise<string> {
 }
 
 export type Revealed =
-	| { readonly written: string }
-	| { readonly exists: string };
+	{ readonly written: string } | { readonly exists: string };
 
 /**
  * Writes the server file into the app at `root`, unless one is already

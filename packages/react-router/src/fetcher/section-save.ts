@@ -28,8 +28,7 @@ export function fieldErrorsOf(
  * message when it has one beyond the field messages.
  */
 export type SectionNotice =
-	| { kind: 'stale'; reload: () => void }
-	| { kind: 'error'; message: string };
+	{ kind: 'stale'; reload: () => void } | { kind: 'error'; message: string };
 
 /** The notice of a refusal, or `undefined` when the field messages say it all. */
 export function noticeOf(

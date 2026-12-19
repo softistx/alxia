@@ -114,12 +114,7 @@ export type ModuleCoreMongo<
 // wiring, `as` and `withSession` answer the unnarrowed handle. The first two
 // are left out; the others are re-declared to answer the narrowed one.
 type EscapingKeys =
-	| 'db'
-	| 'transaction'
-	| 'as'
-	| 'withSession'
-	| 'databases'
-	| 'clients';
+	'db' | 'transaction' | 'as' | 'withSession' | 'databases' | 'clients';
 
 // `as` and `withSession` keep the parameters the host's handle gives them
 // and answer `Self`; `never` when the handle has none.

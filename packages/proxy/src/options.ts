@@ -14,9 +14,7 @@ export type ProxyContext<Ctx = unknown> = RequestContext & Ctx;
 
 /** One header's new value: a string sets it, `null` removes it, a function decides per request (`undefined` leaves it). */
 export type HeaderValue<Ctx = unknown> =
-	| string
-	| null
-	| ((ctx: ProxyContext<Ctx>) => string | null | undefined);
+	string | null | ((ctx: ProxyContext<Ctx>) => string | null | undefined);
 
 /**
  * How the proxy changes the headers on one side: header by header, or

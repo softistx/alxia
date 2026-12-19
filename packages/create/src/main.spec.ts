@@ -57,7 +57,7 @@ describe('create-alxia', () => {
 		// Pinned exactly, as Biome asks, and held to the template's minor.
 		expect(
 			(await json(join(dir, 'package.json'))).devDependencies['@biomejs/biome'],
-		).toBe('2.5.16');
+		).toBe('2.6.12');
 		expect(ran).toEqual([{ command: [process.execPath, 'install'], cwd: dir }]);
 		expect(out.at(-1)).toBe(
 			'\nDone: my-api holds the api template. Next:\n\n  cd my-api\n  bun dev\n',

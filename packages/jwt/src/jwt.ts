@@ -10,13 +10,7 @@ import { signToken, type TokenContext, verifyToken } from './token';
 
 export type HmacAlgorithm = 'HS256' | 'HS384' | 'HS512';
 export type KeyAlgorithm =
-	| 'ES256'
-	| 'ES384'
-	| 'ES512'
-	| 'RS256'
-	| 'RS384'
-	| 'RS512'
-	| 'EdDSA';
+	'ES256' | 'ES384' | 'ES512' | 'RS256' | 'RS384' | 'RS512' | 'EdDSA';
 export type Algorithm = HmacAlgorithm | KeyAlgorithm;
 
 /** The claims a token carries. */

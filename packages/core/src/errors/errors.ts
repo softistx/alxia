@@ -4,12 +4,7 @@ export { HttpError, type HttpErrorOptions } from './http-error';
 
 /** Where a refused value was read from. */
 export type ValidationTarget =
-	| 'params'
-	| 'query'
-	| 'headers'
-	| 'cookies'
-	| 'body'
-	| 'message';
+	'params' | 'query' | 'headers' | 'cookies' | 'body' | 'message';
 
 export interface ValidationIssue {
 	readonly target: ValidationTarget;

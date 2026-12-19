@@ -10,11 +10,7 @@ import { report } from './report';
  */
 /** The templates `@softistx/alxia-create` ships. */
 export type TemplateName =
-	| 'minimal'
-	| 'api'
-	| 'graphql'
-	| 'react-router'
-	| 'product';
+	'minimal' | 'api' | 'graphql' | 'react-router' | 'product';
 
 /** By folder of `templates/`: a template, or what an option composes onto one. */
 const SHIPPED: Readonly<

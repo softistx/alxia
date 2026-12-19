@@ -43,11 +43,7 @@ export interface MediaSuccess {
 
 /** What a hook returns: a `Response` sent as it is, data sent as JSON with the status it replaces, or `undefined` to keep the default. */
 export type MediaHookResult =
-	| Response
-	| Readonly<Record<string, unknown>>
-	| unknown[]
-	| undefined
-	| void;
+	Response | Readonly<Record<string, unknown>> | unknown[] | undefined | void;
 
 export interface MediaProxyOptions<Context = unknown> {
 	/** The API's origin, an absolute `http://` or `https://` URL. */

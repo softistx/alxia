@@ -43,8 +43,8 @@
 	"devDependencies": {
 		"@softistx/alxia": "workspace:^",
 		"@softistx/alxia-language": "workspace:^",
-		"@softistx/i18n": "^3.2.2",
-		"@types/bun": "^1.4.5"
+		"@softistx/i18n": "^3.2.4",
+		"@types/bun": "^1.5.0"
 	},
 	"peerDependencies": {
 		"@softistx/alxia": "workspace:^",
