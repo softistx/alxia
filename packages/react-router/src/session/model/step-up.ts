@@ -7,11 +7,7 @@ import type {
 
 /** Where a step-up is. */
 export type StepUpPhase =
-	| 'idle'
-	| 'requesting'
-	| 'code'
-	| 'confirming'
-	| 'done';
+	'idle' | 'requesting' | 'code' | 'confirming' | 'done';
 
 export interface StepUpState {
 	readonly phase: StepUpPhase;

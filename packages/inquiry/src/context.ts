@@ -54,7 +54,4 @@ export interface InquiryContext {
 }
 
 export type InquiryStage =
-	| 'rate-limit'
-	| 'operator-mail'
-	| 'ack-mail'
-	| 'ack-claim';
+	'rate-limit' | 'operator-mail' | 'ack-mail' | 'ack-claim';

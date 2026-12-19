@@ -37,7 +37,7 @@ describe('create-alxia: the minimal and graphql projects written', () => {
 			'@softistx/alxia': ALXIA['@softistx/alxia'],
 		});
 		expect(manifest.devDependencies.typescript).toBe('^7.0.2');
-		expect(manifest.devDependencies['@biomejs/biome']).toBe('2.5.16');
+		expect(manifest.devDependencies['@biomejs/biome']).toBe('2.6.12');
 		expect(
 			await Bun.file(join(project.root, 'hello', 'src/index.ts')).text(),
 		).toContain('alxia().get("/"');
@@ -59,8 +59,8 @@ describe('create-alxia: the minimal and graphql projects written', () => {
 			'@softistx/alxia': ALXIA['@softistx/alxia'],
 			'@softistx/alxia-env': ALXIA['@softistx/alxia-env'],
 			'@softistx/alxia-graphql': ALXIA['@softistx/alxia-graphql'],
-			'@softistx/graxia': '^0.18.0',
-			'@softistx/graxia-graphiql': '^0.4.1',
+			'@softistx/graxia': '^0.20.2',
+			'@softistx/graxia-graphiql': '^0.5.2',
 			dataloader: '^2.2.3',
 			graphql: '^17.1.0',
 			zod: '^4.6.5',

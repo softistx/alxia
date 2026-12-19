@@ -46,11 +46,7 @@ export function parseBrowserManifest(source: string): BrowserManifest {
  * route). The client entry and its imports are always kept.
  */
 export type PrecacheRoutes =
-	| 'shell'
-	| 'all'
-	| 'root'
-	| RegExp
-	| ((routeId: string) => boolean);
+	'shell' | 'all' | 'root' | RegExp | ((routeId: string) => boolean);
 
 function keepsRoute(routes: PrecacheRoutes, id: string): boolean {
 	if (id === 'root' || routes === 'all') return true;

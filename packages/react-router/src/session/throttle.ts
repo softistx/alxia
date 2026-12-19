@@ -27,8 +27,7 @@ export interface SignInThrottleOptions {
 
 /** What `verify` answers: the task's value, or a refusal because the queue was full. */
 export type VerifyResult<T> =
-	| { readonly busy: false; readonly value: T }
-	| { readonly busy: true };
+	{ readonly busy: false; readonly value: T } | { readonly busy: true };
 
 /** A per-process sign-in throttle. */
 export interface SignInThrottle {

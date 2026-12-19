@@ -8,16 +8,7 @@ export type StatusCode =
 
 export type InformationalStatus = 100 | 101 | 102 | 103;
 export type SuccessStatus =
-	| 200
-	| 201
-	| 202
-	| 203
-	| 204
-	| 205
-	| 206
-	| 207
-	| 208
-	| 226;
+	200 | 201 | 202 | 203 | 204 | 205 | 206 | 207 | 208 | 226;
 export type RedirectStatus = 300 | 301 | 302 | 303 | 304 | 307 | 308;
 export type ClientErrorStatus =
 	| 400
@@ -50,17 +41,7 @@ export type ClientErrorStatus =
 	| 431
 	| 451;
 export type ServerErrorStatus =
-	| 500
-	| 501
-	| 502
-	| 503
-	| 504
-	| 505
-	| 506
-	| 507
-	| 508
-	| 510
-	| 511;
+	500 | 501 | 502 | 503 | 504 | 505 | 506 | 507 | 508 | 510 | 511;
 
 /** Statuses whose response never carries a body. */
 export const BODILESS = new Set<number>([101, 204, 205, 304]);

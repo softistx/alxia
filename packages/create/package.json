@@ -57,16 +57,16 @@
 		"@graphql-codegen/cli": "7.4.3",
 		"@graphql-codegen/typescript": "6.1.0",
 		"@graphql-codegen/typescript-resolvers": "6.1.0",
-		"@softistx/graxia": "^0.20.1",
-		"@softistx/redis": "^0.24.1",
-		"@softistx/graxia-graphiql": "^0.5.1",
+		"@softistx/graxia": "^0.20.2",
+		"@softistx/redis": "^0.24.2",
+		"@softistx/graxia-graphiql": "^0.5.2",
 		"@nxgt/httpyz": "^0.5.0",
-		"@softistx/openapi-codegen": "0.13.0",
+		"@softistx/openapi-codegen": "0.13.1",
 		"@nxgt/openapi-httpyz": "^0.3.3",
-		"@types/bun": "^1.4.5",
+		"@types/bun": "^1.5.0",
 		"dataloader": "^2.2.3",
 		"graphql": "^17.1.0",
-		"jose": "^6.2.0",
+		"jose": "^6.3.1",
 		"zod": "^4.6.5"
 	}
 }

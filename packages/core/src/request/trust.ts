@@ -6,10 +6,7 @@ import { canonicalOf, type ParsedIp, parseCidr } from './ip-address';
 
 /** Which proxies to believe: a number of hops, CIDR ranges or addresses, or a test of an address. */
 export type TrustedProxies =
-	| number
-	| string
-	| readonly string[]
-	| ((address: string) => boolean);
+	number | string | readonly string[] | ((address: string) => boolean);
 
 /** The proxies, as a request reads them: a count, or a test of an address. */
 export type Trust =

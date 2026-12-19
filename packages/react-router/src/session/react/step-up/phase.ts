@@ -2,11 +2,7 @@ import type { StepUpState } from '../../model/step-up';
 
 /** Where a step-up is, as a dialog shows it. */
 export type StepUpDialogPhase =
-	| 'asking'
-	| 'failed'
-	| 'code'
-	| 'expired'
-	| 'confirmed';
+	'asking' | 'failed' | 'code' | 'expired' | 'confirmed';
 
 /** The phase a reducer state is in: what the dialog shows. */
 export function stepUpDialogPhase(state: StepUpState): StepUpDialogPhase {

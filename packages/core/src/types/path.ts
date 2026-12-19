@@ -7,8 +7,7 @@
  * ```
  */
 export type PathParamName<Path extends string> =
-	| NamedParams<Path>
-	| WildcardParam<Path>;
+	NamedParams<Path> | WildcardParam<Path>;
 
 type NamedParams<Path extends string> = Path extends `${string}:${infer Rest}`
 	? Rest extends `${infer Name}/${infer Tail}`

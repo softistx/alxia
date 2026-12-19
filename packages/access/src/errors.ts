@@ -19,8 +19,7 @@ export class AccessCatalogueError extends Error {
 }
 
 export type AccessErrorCode =
-	| 'auth.errors.unauthenticated'
-	| 'auth.errors.forbidden';
+	'auth.errors.unauthenticated' | 'auth.errors.forbidden';
 
 /**
  * A refusal of a guard: a stable `code` to translate, the HTTP `status` to

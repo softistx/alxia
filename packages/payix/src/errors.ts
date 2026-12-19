@@ -13,9 +13,7 @@ export class PayixError extends Error {
 }
 
 export type PayixWebhookReason =
-	| 'invalid-signature'
-	| 'stale-timestamp'
-	| 'malformed';
+	'invalid-signature' | 'stale-timestamp' | 'malformed';
 
 /** A webhook that must not be trusted. `reason` says why; the message never holds the secret or the body. */
 export class PayixWebhookError extends Error {
