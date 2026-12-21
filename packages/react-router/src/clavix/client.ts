@@ -1,6 +1,7 @@
 import { readCookie, serializeCookie } from '../session/serialize';
 import { clavixCore } from './core';
 import { endSessionUrlOf, expiredAnswerOf, landingOf } from './landing';
+import { refreshMiddleware } from './middleware';
 import { relays } from './relay';
 import { routeModules } from './routes';
 import { sender } from './send';
@@ -96,6 +97,10 @@ export function clavixRoutes(options: ClavixRoutesOptions): ClavixRoutes {
 		viewer: viewers(c.hasSession, (request) => sendOf(request)),
 		expiredAnswer: expiredFor,
 		refreshedCookies: (request) => states.refreshed(request),
+		middleware: refreshMiddleware({
+			refreshed: (request) => states.refreshed(request),
+			sessionName: async () => (await c.oidc()).names.session,
+		}),
 		async withRefreshedCookies(request, response) {
 			if (!(await c.hasSession(request))) return response;
 			return appendSetCookies(response, await states.refreshed(request));

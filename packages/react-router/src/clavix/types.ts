@@ -99,9 +99,25 @@ export interface ClavixRoutes {
 	): Send;
 	/** What a request gets for an ended session: a redirect to sign-in for a GET or HEAD, a 401 `session-expired` JSON otherwise. */
 	expiredAnswer(request: Request): Response;
-	/** The `Set-Cookie` of a refresh this request made, to put on its response. */
+	/**
+	 * The root middleware that puts the cookies of a refresh on every response of the
+	 * app, so no route has to: `export const middleware = [clavix.middleware];` in
+	 * `app/root.tsx`. It awaits `next()`, then adds the `Set-Cookie` of the rotation the
+	 * request made (thrown redirects and responses, resource routes and `.data`
+	 * requests included), once, and never after a response that already sets the session
+	 * cookie (a sign-out, an ended session, or a `withRefreshedCookies` call still in a
+	 * route). It starts no refresh. The cookie goes on the response's headers, so a
+	 * refresh that first happens after a streamed response started (a deferred loader
+	 * promise) cannot be added: read the session in a loader that is awaited, such as
+	 * the root's `viewer`.
+	 */
+	middleware(
+		args: { readonly request: Request },
+		next: () => Promise<unknown>,
+	): Promise<unknown>;
+	/** The `Set-Cookie` of a refresh this request made, to put on its response. Not needed once {@link ClavixRoutes.middleware} is the root's. */
 	refreshedCookies(request: Request): Promise<string[]>;
-	/** The response with the request's refreshed cookies added (the relays cannot set a cookie themselves). */
+	/** The response with the request's refreshed cookies added (the relays cannot set a cookie themselves). Not needed once {@link ClavixRoutes.middleware} is the root's. */
 	withRefreshedCookies(request: Request, response: Response): Promise<Response>;
 	/** A `Set-Cookie` that ends the sealed token cookie, for one that no longer opens. */
 	clearCookie(): Promise<string>;
@@ -110,7 +126,7 @@ export interface ClavixRoutes {
 	 * function: `load(send)` runs the app's GraphQL query with `send` (the request's `sendOf`).
 	 * `null` without a session. A session that ended throws the answer (a redirect to sign-in
 	 * for a GET, a 401 otherwise), even when the GraphQL client swallowed the `SessionExpired`.
-	 * Put `withRefreshedCookies` on the response as usual.
+	 * The refreshed cookies reach the response through {@link ClavixRoutes.middleware}, mounted once in the root.
 	 */
 	viewer<T>(
 		request: Request,

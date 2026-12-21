@@ -374,6 +374,11 @@ decides when a session is over.
 `commit` takes the expiry as an ISO string or a `Date`, and sets `Max-Age`
 to the seconds left: floored, and 0 for a past or unreadable date.
 
+A BFF that signs in with Clavix does not set the renewed cookie by hand: its
+`clavix.middleware`, mounted once in the root route, puts the rotated session
+cookie on every response. See [the refreshed cookie on every
+response](clavix.md#the-refreshed-cookie-on-every-response).
+
 With no `challenge` option the cookies have no challenge helpers, and `names`
 holds the session alone (`SessionCookies<false>`). The challenge has its own three: `commitChallenge(challenge, expiresAt?)`,
 `challengeOf(request)`, `destroyChallenge()`.

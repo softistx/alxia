@@ -2183,7 +2183,7 @@ From `@softistx/alxia-react-router/clavix` (`react-router`, `/session`'s cookies
 
 | export | |
 | --- | --- |
-| `clavixRoutes(options)`, `ClavixRoutesOptions`, `ClavixRoutes`, `ClavixPaths`, `ClavixRelay` | the sign-in, callback and sign-out routes, `landing`, `sendOf`, `viewer`, `relay`, `apiUrl`, `withRefreshedCookies`, `ready` |
+| `clavixRoutes(options)`, `ClavixRoutesOptions`, `ClavixRoutes`, `ClavixPaths`, `ClavixRelay` | the sign-in, callback and sign-out routes, `landing`, `sendOf`, `viewer`, `relay`, `apiUrl`, `middleware`, `withRefreshedCookies`, `ready` |
 | `SessionExpired`, `isExpiredAnswer`, `ClavixOriginError` | an ended session (its `answer` is the redirect or the 401) and the refusal of a call outside `api.publicUrl` and `api.internalUrl` |
 | `clavixAccountUrl`, `clavixAccountMessages`, `ClavixAccountMessages` | the hosted account page of an issuer and its words (the card is in `/clavix/react`) |
 | `clavixStepUpUrl(next?, { start?, prompt? })`, `ClavixStepUpUrlOptions`, `CLAVIX_STEP_UP_PARAMS`, `ClavixStepUp`, `ClavixRoutes.stepUpUrl(next?, { prompt? })`, option `stepUp` | the step-up: `{ acrValues, prompt? }` allow-list, the start URL `?step-up=1&next=…` with a safe `next`, and the query names the start route reads |

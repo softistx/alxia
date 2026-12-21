@@ -3999,7 +3999,7 @@ key is not a UUID, or the method does not fit the path (`PUT` takes no key,
 
 - **302 to the sign-in**: `hasSession` is false, or the API answered 401 (an expired or unsigned token: check `signRequest` sets `Authorization` and, for a DPoP-bound token, `DPoP`; with `send`, check the sender answers the nonce challenge and retries).
 - **403 `forbidden`**: the request is cross-site (an `<img>` on another origin) or `origin` is wrong behind a proxy.
-- **404 `not_found`**: the id or `v` is malformed, the route's param is not named `accountId`, or the API says there is no picture or the viewer may not see it (`authorize`).
+- **404 `not_found`**: the id or `v` is malformed (`v` is digits only, at most 13, so a date in milliseconds fits; build the address with `accountPictureUrl`, never by hand), the route's param is not named `accountId`, or the API says there is no picture or the viewer may not see it (`authorize`).
 - **502 or 504 `unavailable`**: `upstream` is wrong (check the API serves `/media/accounts/:accountId/picture`, or set `apiPath`), the API is down, or it redirected.
 - **503**: the API could not reach Clavix.
 
@@ -4214,6 +4214,24 @@ The callback sent the visitor to the sign-in page with a refusal notice and a su
 back is not the one signed in (`subject-mismatch`). Clavix answers with the weakest requested
 value the session meets (`urn:clavix:acr:mfa`, or `phr` for a passkey), so list the values the
 app accepts. The live session is kept, and `landing` shows the notice with `next` kept.
+
+### The user is signed out about every access-token lifetime (clavixRoutes)
+
+A response of a request that refreshed the session went out without the rotated
+cookie, so the browser kept the spent refresh token, presented it at the next
+refresh, and Clavix revoked the grant as a reuse.
+
+**Fix:** mount the middleware once, in the root route, instead of calling
+`withRefreshedCookies` in each route:
+
+```ts
+// app/root.tsx
+export const middleware = [clavix.middleware];
+```
+
+See [the refreshed cookie on every response](guide/clavix.md#the-refreshed-cookie-on-every-response).
+A refresh that first happens after a streamed response started cannot set a header:
+read the session in an awaited loader (the root's `viewer`).
 
 ### The sign-in page redirects straight to Clavix and never shows
 

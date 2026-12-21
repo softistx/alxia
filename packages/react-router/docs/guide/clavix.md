@@ -376,8 +376,8 @@ export async function loader({ request }: Route.LoaderArgs) {
   is a redirect to the sign-in page (a GET) or a 401 JSON (anything else);
   `sendOf(request, { expired })` gives another answer. Any other answer, a 503
   included, is returned as it is: an unreachable API is never a sign-out.
-- The refreshed cookie rides on the response: `withRefreshedCookies(request,
-  response)`, or `refreshedCookies(request)` for the raw `Set-Cookie` lines.
+- The refreshed cookie rides on the response; [mount the root middleware](#the-refreshed-cookie-on-every-response)
+  once and no route has to add it.
 
 A call to any address other than `api.publicUrl` or `api.internalUrl` (a
 lookalike host, a `user@host` trick, another port or scheme) throws
@@ -402,8 +402,47 @@ It returns `null` without a session (`load` does not run), runs `load` once per
 request (a second call with the same `load` gets the same answer; another `load` runs), and, when the session ended,
 throws the request's answer, a redirect to sign-in for a GET, **even when your
 client swallowed the `SessionExpired`** into an error of its own. Any other
-error is rethrown and not kept. Put `withRefreshedCookies` on the response as
-usual.
+error is rethrown and not kept. The refreshed cookies reach the response through
+[the root middleware](#the-refreshed-cookie-on-every-response).
+
+### The refreshed cookie on every response
+
+A refresh rotates the refresh token, and the provider treats a spent one that is
+presented again as a theft and revokes the grant. So the rotated cookie must reach
+the browser on **every** response of a request that refreshed, whichever route
+answered. Doing it route by route loses the cookie the first time a route
+forgets, and the user is signed out after about one access-token lifetime. Mount
+the middleware once instead:
+
+```ts
+// app/root.tsx
+import { clavix } from './clavix.server';
+
+export const middleware = [clavix.middleware];
+```
+
+It awaits the rest of the chain, then adds the `Set-Cookie` of the rotation the
+request made to the response it returns:
+
+- the same `Request` reaches the middleware and the loaders and actions, so the
+  refresh a loader started is the one the middleware sees;
+- documents, `.data` requests, resource routes, and a redirect or response a
+  route threw are all covered;
+- it adds nothing when the response already sets the session cookie: a route that
+  still calls `withRefreshedCookies` (migrate at your pace) gets the cookie once,
+  and a sign-out or an ended session, which clear it, are never followed by a
+  refreshed one;
+- it starts no refresh and calls neither the issuer nor the API: a request that
+  never reads the session, or has none, is answered exactly as before.
+
+**Limit:** a cookie is a header, and a header cannot change once the response has
+started to stream. A refresh that first happens in a deferred promise, after the
+page's shell was sent, is not added. Read the session in a loader that is
+awaited, such as the root's `viewer`, and the refresh is done before the first
+byte.
+
+`withRefreshedCookies` and `refreshedCookies` stay for a route that answers
+outside the router, or an app that does not mount the middleware.
 
 `userOf(request)` gives the signed-in user (`claims`, `accessToken`, …) or
 `null`, read once per request. `hasSession(request)` only looks at the cookie

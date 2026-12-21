@@ -326,7 +326,7 @@ import { accountPictureUrl } from '@softistx/alxia-react-router/media/client';
 What the loader does, in order:
 
 1. `GET` and `HEAD` only (405); same-site only (403, `Origin` and `Sec-Fetch-Site`, `origin` option for the app's own).
-2. The id (`[A-Za-z0-9_-]{1,64}`) and `v` (digits, 0 when absent) are checked, a bad one a 404, before the API is called.
+2. The id (`[A-Za-z0-9_-]{1,64}`) and `v` (digits only, at most 13 so a date in milliseconds fits, 0 when absent) are checked, a bad one a 404, before the API is called.
 3. No session (`hasSession` false), or a 401 from the API: `signedOut(request)` answers, returning or throwing the redirect.
 4. `If-None-Match`, `Range`, `If-Range` and `Accept-Language` go up with your `headers`; `signRequest` signs the request, or `send` signs, sends and retries it (see [the Clavix BFF](https://github.com/softistx/alxia/blob/develop/packages/react-router/README.md) for a DPoP `fetch`).
 5. The status (200, 304, 404, 503…) and the allowed headers (`ETag`, `Cache-Control`, `Content-Type`…) come back, the body streamed. An error status is `no-store`. A redirect from the API is a 502, never passed on.

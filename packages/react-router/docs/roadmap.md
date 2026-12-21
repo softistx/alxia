@@ -12,7 +12,8 @@ number on it. Every release, with each change it made, is in
   (PAR, DPoP, a resource), provider-only by default, with the sign-in page's
   landing and refusal notices, an internal-origin client and the `/media` and
   `/live` relays. A step-up (`stepUp: { acrValues, prompt? }`, `?step-up=1`) asks
-  Clavix for a stronger sign-in. See the [Clavix guide](guide/clavix.md).
+  Clavix for a stronger sign-in. A root `middleware` puts the refreshed session
+  cookies on every response, so no route has to. See the [Clavix guide](guide/clavix.md).
 
 - **The client build, served compressed.** `react-router build` writes `.br`
   and `.gz` copies beside the compressible files of `build/client`, and the

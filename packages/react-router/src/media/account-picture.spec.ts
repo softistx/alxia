@@ -104,7 +104,19 @@ describe('accountPictureRelay', () => {
 		const { loader, seen } = setup();
 		expect((await call(loader, '/x?v=3', {}, 'a/b')).status).toBe(404);
 		expect((await call(loader, '/x?v=abc')).status).toBe(404);
+		expect((await call(loader, '/x?v=12345678901234')).status).toBe(404);
+		expect((await call(loader, '/x?v=-1')).status).toBe(404);
+		expect((await call(loader, '/x?v=1.5')).status).toBe(404);
 		expect(seen).toEqual([]);
+	});
+
+	test('a version in milliseconds (13 digits) reaches the API', async () => {
+		const { loader, seen } = setup();
+		const response = await call(loader, '/x?v=1766275200000');
+		expect(response.status).toBe(200);
+		expect(seen[0]?.url).toBe(
+			`${API}/media/accounts/u1/picture?v=1766275200000`,
+		);
 	});
 
 	test('without a session the sign-in answer is sent, the API untouched', async () => {

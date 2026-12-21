@@ -5,7 +5,8 @@ import type { MediaArgs } from './options';
 import { notFound, refuse } from './refusal';
 
 const ACCOUNT_ID = /^[A-Za-z0-9_-]{1,64}$/;
-const VERSION = /^\d{1,10}$/;
+/** A version is digits only, up to 13: a date in milliseconds fits. */
+const VERSION = /^\d{1,13}$/;
 /** Milliseconds the API has to send its response's headers. */
 const TIMEOUT_MS = 30_000;
 /** Request headers that reach the API. */
