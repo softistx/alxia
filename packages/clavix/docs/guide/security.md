@@ -81,6 +81,26 @@ A token with `cnf.jkt` sent as `Bearer`, or in the cookie, is always refused (`d
 when `dpop` is not configured: without the proof it is a stolen token. A token without `cnf.jkt` keeps
 working as `Bearer`.
 
+### Requiring DPoP
+
+By default a token without `cnf.jkt` keeps working as `Bearer`. An API whose clients all use DPoP says so,
+and a token that lost its binding (a client registered without DPoP, say) is then refused:
+
+```ts
+const resource = clavixResource({ issuer, audience, origin, replay, viewerOf, requireDpop: true });
+```
+
+| Request | Answer |
+| --- | --- |
+| a token without `cnf.jkt`, under `Bearer` or `DPoP` | 401 `dpop_binding_required`, `WWW-Authenticate: DPoP error="invalid_token", …`; `viewerOf` is not called |
+| a bound token under `Bearer` | 401 `dpop_required`, as without the option |
+| any other refused `Bearer` token (expired, bad signature) | its own `reason`, challenged with `DPoP` |
+| an `Authorization` header with no token in it | 401 `missing`, `WWW-Authenticate: DPoP algs="…"` |
+| no `Authorization` header | goes on, `viewer: null`, as without the option |
+
+`streamViewer` answers `null` for an unbound token too. The option belongs to `clavixResource()`:
+`clavix().bearer()` has no equivalent, and `verify()` checks a token, never a proof or a binding.
+
 ### Long-lived streams
 
 `clavixResource().streamViewer(request)` serves a subscription or a WebSocket upgrade. It re-checks the

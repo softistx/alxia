@@ -35,6 +35,8 @@ export interface GuardOptions {
 	readonly schema: StandardSchemaV1<unknown, ClavixPrincipal>;
 	readonly cookie?: string | undefined;
 	readonly dpop?: ResolvedDpop | undefined;
+	/** Refuses a token with no `cnf.jkt`, and challenges with `DPoP` alone. Needs `dpop`. */
+	readonly requireDpop?: boolean | undefined;
 }
 
 /**
@@ -61,6 +63,7 @@ const isProofReason = (reason: string): boolean =>
 /** The DPoP half of the guard, as an extension of `@softistx/alxia-jwt`'s `bearer()`. */
 function dpopExtension(
 	dpop: ResolvedDpop | undefined,
+	required: boolean,
 ): BearerExtension<DpopReason> {
 	const algs = dpop?.algorithms.join(' ') ?? '';
 	const scheme = (error: string, description?: string) =>
@@ -70,6 +73,9 @@ function dpopExtension(
 		async bound({ request, token, scheme: used, claims }) {
 			const jkt = boundKey(claims);
 			if (jkt === null) return { reason: 'dpop_malformed' };
+			if (required && jkt === undefined) {
+				return { reason: 'dpop_binding_required' };
+			}
 			if (used !== 'DPoP') {
 				// a bound token as a bearer is a stolen token: no proof was given
 				return jkt === undefined ? undefined : { reason: 'dpop_required' };
@@ -100,7 +106,15 @@ function dpopExtension(
 		},
 		challenge(reason, used) {
 			if (dpop === undefined) return undefined;
-			if (reason === 'missing') return `Bearer, DPoP algs="${algs}"`;
+			if (reason === 'missing') {
+				return required ? `DPoP algs="${algs}"` : `Bearer, DPoP algs="${algs}"`;
+			}
+			if (reason === 'dpop_binding_required') {
+				return scheme(
+					'invalid_token',
+					'a token bound to a DPoP key is required',
+				);
+			}
 			if (reason === 'dpop_required') {
 				return scheme(
 					'invalid_token',
@@ -116,7 +130,8 @@ function dpopExtension(
 			if (reason === 'dpop_nonce') return scheme('use_dpop_nonce');
 			if (isProofReason(reason)) return scheme('invalid_dpop_proof');
 			// a token refused under the DPoP scheme is answered in that scheme
-			if (used === 'DPoP' && reason !== 'insufficient_user_authentication') {
+			const inDpop = required || used === 'DPoP';
+			if (inDpop && reason !== 'insufficient_user_authentication') {
 				return scheme('invalid_token');
 			}
 			return undefined;
@@ -130,6 +145,6 @@ export function guard(options: GuardOptions): ClavixGuard {
 		jwt: options.jwt,
 		schema: options.schema,
 		...(options.cookie === undefined ? {} : { cookie: options.cookie }),
-		extension: dpopExtension(options.dpop),
+		extension: dpopExtension(options.dpop, options.requireDpop === true),
 	});
 }

@@ -26,6 +26,8 @@ Nothing scheduled yet.
 
 ### Unreleased
 
+- **DPoP can be required.** `clavixResource({ requireDpop: true })` refuses a token with no DPoP binding (401 `dpop_binding_required`, a `DPoP` challenge) before `viewerOf`, on streams too. Off by default.
+
 - **Webhook receiver follow-ups.** With `order`, a status event without a valid `timestamp` is a 400; `secretFile` is read on the first request (a 503 with `retry-after` while it is absent, a 500 when it is unsafe or malformed) so the app starts without it; a handled `user.deleted` is terminal in the `StatusOrderStore` (`DELETED_AT`), so a late `user.enabled` cannot re-activate an erased user; and the optional `unlinked(event)` hook handles a deletion of a linked-only identity while `resolve` stays a pure lookup.
 
 - **Clavix webhooks and machine users.** `@softistx/alxia-clavix/webhooks` receives user events as Standard Webhooks (signature with one or two secrets, repeats dropped behind an owned-lease `DedupeStore`, stale status events skipped behind an optional `StatusOrderStore`, a linked identity skipped; the shared Redis stores are in `@softistx/alxia-redis`), and `@softistx/alxia-clavix/machine` (with `tokenSource`, the cached, optionally DPoP-bound `client_credentials` token for any audience and scope) calls the machine users API with `client_credentials` and DPoP (`inviteUser`, `createUser`, `importUsers`, `ensureUserByEmail`, `user`, `disableUser`, `enableUser`, `deleteUser`, built `fromEnv`). An app drops its own receiver and client.
