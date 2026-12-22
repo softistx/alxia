@@ -2,6 +2,15 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.96.3
+
+### Patch Changes
+
+- [#1155](https://github.com/softistx/alxia/pull/1155) [`7c7d79d`](https://github.com/softistx/alxia/commit/7c7d79d973ff5564f5b8fd5d0e11951c6fc46a86) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `clavixRoutes()`: the sign-out keeps the `next` a page posts
+  (`useSignOut({ next })`). It is carried over the provider's end-session hop in
+  the signed-out cookie, and `landing` puts it on the sign-in page, so signing in
+  again returns to that page. Only a path of this site is kept.
+
 ## 0.96.2
 
 ### Patch Changes
