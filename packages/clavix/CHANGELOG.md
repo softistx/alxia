@@ -2,6 +2,12 @@
 
 > Released as `@alxia/clavix` up to 0.1.7; `@softistx/alxia-clavix` from 0.2.0.
 
+## 0.15.0
+
+### Minor Changes
+
+- [#1152](https://github.com/softistx/alxia/pull/1152) [`fa4d52c`](https://github.com/softistx/alxia/commit/fa4d52cff991c20bc34bfb388316953ddb9690c4) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `clavixResource({ requireDpop: true })` accepts DPoP-bound access tokens only: a token with no `cnf.jkt` is a 401 `dpop_binding_required` (a new `DpopReason`) with a `WWW-Authenticate: DPoP` challenge, before `viewerOf`, and `streamViewer` answers `null` for it. Refused `Bearer` tokens are then challenged with `DPoP`. A request without `Authorization` stays anonymous. Off by default: nothing changes without it.
+
 ## 0.14.1
 
 ### Patch Changes
