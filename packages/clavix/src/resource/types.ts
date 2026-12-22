@@ -60,6 +60,13 @@ export interface ClavixResourceOptions<Viewer> {
 	/** A server nonce for the proofs (`hmacDpopNonce`). Optional. */
 	readonly nonce?: DpopNonce;
 	/**
+	 * Accepts DPoP-bound tokens only: a token with no `cnf.jkt` is a 401
+	 * `dpop_binding_required`, before `viewerOf`, every refusal is challenged
+	 * with `DPoP` alone, and `streamViewer` answers `null` for it. A request
+	 * without `Authorization` still goes on anonymous. `false` by default.
+	 */
+	readonly requireDpop?: boolean | undefined;
+	/**
 	 * The scope a token must carry: one scope, or a list of which it must
 	 * carry at least one (any-of, so a person's scope and a machine's can both
 	 * open the API). Each is a token without spaces or quotes. Left out, none

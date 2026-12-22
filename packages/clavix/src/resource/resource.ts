@@ -1,5 +1,6 @@
 import { clavix } from '../clavix';
-import { boundKey } from '../guard';
+import { resolveDpop } from '../dpop';
+import { guard as bearerGuard, boundKey } from '../guard';
 import { principalSchema } from '../principal';
 import { provenRequests } from './proven';
 import { holdsAny, requiredScopes } from './scopes';
@@ -35,19 +36,27 @@ export function clavixResource<Viewer>(
 	const { issuer, audience, origin, replay } = options;
 	const scopes = requiredScopes(options.scope);
 	const tenant = options.tenant ?? tenantOf(issuer);
+	const requireDpop = options.requireDpop === true;
+	const dpop = {
+		origin,
+		replay,
+		...(options.nonce === undefined ? {} : { nonce: options.nonce }),
+	};
 	const verifier = clavix({
 		issuers: { [issuer]: tenant },
 		audience,
 		warm: [issuer],
-		dpop: {
-			origin,
-			replay,
-			...(options.nonce === undefined ? {} : { nonce: options.nonce }),
-		},
+		dpop,
 	});
-	const guard = verifier.bearer();
+	const principal = principalSchema(verifier.tenantOf);
+	const guard = bearerGuard({
+		jwt: verifier,
+		schema: principal,
+		dpop: resolveDpop(dpop),
+		requireDpop,
+	});
 	const proven = provenRequests();
-	const schema = principalSchema(verifier.tenantOf)['~standard'];
+	const schema = principal['~standard'];
 	return {
 		viewer: viewerMiddleware(options, guard, proven),
 		ready: verifier.ready,
@@ -66,12 +75,13 @@ export function clavixResource<Viewer>(
 			const jkt = boundKey(verified.claims);
 			const viaDpop = found?.[1]?.toLowerCase() === 'dpop';
 			if (jkt === null || viaDpop !== (jkt !== undefined)) return null;
+			if (requireDpop && jkt === undefined) return null;
 			if (jkt !== undefined && !proven.has(request, token)) return null;
 			const checked = await schema.validate(verified.claims);
 			if (checked.issues !== undefined) return null;
-			const principal = checked.value;
-			if (!holdsAny(principal.scopes, scopes)) return null;
-			return options.viewerOf(principal);
+			const { value } = checked;
+			if (!holdsAny(value.scopes, scopes)) return null;
+			return options.viewerOf(value);
 		},
 	};
 }

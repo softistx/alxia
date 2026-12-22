@@ -53,6 +53,7 @@ Each entry is headed by the text you see: an exception thrown at startup by `cla
 - [`401 … "reason": "expired"` or `"not_yet_valid"`](#401-reason-expired-or-not_yet_valid)
 - [`401 … "reason": "key"`, and the 503 `keys_unavailable`](#401-reason-key-and-503-keys_unavailable)
 - [`401 … "reason": "dpop_required"`, `"dpop_unsupported"`, `"dpop_malformed"` or `"dpop_unbound"`](#401-reason-dpop_required-dpop_unsupported-dpop_malformed-or-dpop_unbound)
+- [`401 … "reason": "dpop_binding_required"`](#401-reason-dpop_binding_required)
 - [`401 … "reason": "dpop_proof_*"`](#401-reason-dpop_proof_)
 - [`401 … "reason": "dpop_nonce"`](#401-reason-dpop_nonce)
 - [`500` on a request with a DPoP proof](#500-on-a-request-with-a-dpop-proof)
@@ -381,6 +382,12 @@ option. `dpop_unsupported`: the `DPoP` scheme was used while `clavix()` has no `
 `dpop_malformed`: the token's `cnf` is not an object, or its `jkt` is present but not a non-empty string; ask Clavix for a new token.
 `dpop_unbound`: the `DPoP` scheme with a token that has no `cnf.jkt`: ask Clavix for a DPoP-bound
 token (send the proof at the token endpoint) or use `Bearer`.
+
+### 401 reason `dpop_binding_required`
+
+`clavixResource({ requireDpop: true })` received a token with no `cnf.jkt`, under `Bearer` or `DPoP`.
+The client asked for its token without a DPoP proof: register it at Clavix with DPoP required and have it
+send a proof to `/token`. An API that must also accept plain bearer tokens leaves `requireDpop` out.
 
 ### 401 reason `dpop_proof_*`
 

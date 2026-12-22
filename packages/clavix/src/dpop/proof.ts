@@ -14,6 +14,7 @@ import type { DpopAlgorithm, ResolvedDpop } from './options';
 /** Why a request's DPoP check failed. */
 export type DpopReason =
 	| 'dpop_required'
+	| 'dpop_binding_required'
 	| 'dpop_unsupported'
 	| 'dpop_unbound'
 	| 'dpop_proof_missing'

@@ -109,6 +109,8 @@ Options beyond the four above:
   guard's `{ error, reason }` is kept, and RFC 9457 problems under `alxia({ errors: 'problem' })`.
 - `onError(error)`: log what a store or `viewerOf` threw.
 - `nonce`: a `hmacDpopNonce(...)` server nonce for the proofs.
+- `requireDpop: true`: only DPoP-bound tokens are accepted, see [Requiring DPoP](security.md#requiring-dpop).
+  Off by default: an unbound token passes as `Bearer`.
 - `tenant`: the tenant name of the issuer (the first label of its host by default).
 
 ## 3. Streams and readiness
