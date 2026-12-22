@@ -1,9 +1,10 @@
-import { readCookie, serializeCookie } from '../session/serialize';
+import { serializeCookie } from '../session/serialize';
 import { clavixCore } from './core';
 import { endSessionUrlOf, expiredAnswerOf, landingOf } from './landing';
 import { relays } from './relay';
 import { routeModules } from './routes';
 import { sender } from './send';
+import { signedOutOf } from './signed-out';
 import { appendSetCookies, requestStates } from './state';
 import { clavixStepUpUrl } from './step-up';
 import type { ClavixRoutes, ClavixRoutesOptions } from './types';
@@ -71,7 +72,7 @@ export function clavixRoutes(options: ClavixRoutesOptions): ClavixRoutes {
 			return landingOf(
 				{
 					paths: c.paths,
-					signedOut: { was: (req) => readCookie(req, name) === '1', clear },
+					signedOut: { read: (req) => signedOutOf(req, name), clear },
 					clearCookie: c.clearCookie,
 					endSessionUrl: async () => endSessionUrlOf(settings),
 					session: async (req) => {

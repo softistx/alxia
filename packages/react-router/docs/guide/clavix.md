@@ -163,6 +163,35 @@ export const clavix = clavixRoutes({
   function as in `/session/model`), for an app's mock identity or its own redirects.
 - On `/oidc`, `oidcClient().signIn(request, { acrValues, prompt })` does the same.
 
+## Come back after signing out
+
+A page that offers "Not you? Sign out" names the page the person came for, and
+they land on it after signing in again:
+
+```tsx
+import { useSignOut } from '@softistx/alxia-react-router/session/react';
+
+export function NotYou() {
+	const { signOut, busy } = useSignOut({ next: '/invitations/42' });
+	return (
+		<button type="button" disabled={busy} onClick={() => signOut()}>
+			Not you? Sign out
+		</button>
+	);
+}
+```
+
+The sign-out action reads `next` from the JSON body. The provider's
+post-logout redirect cannot carry it, so it waits in the signed-out cookie
+(`__Host-<name>_signed_out`, 120 seconds), and `landing` puts it on the sign-in
+page as `?signed-out=1&next=…`, so the sign-in button keeps it. A `next` already
+in the sign-in URL wins.
+
+The action keeps only a path of this site (`safeNext`), checked again when the
+cookie is read. Anything else, `/`, a body that is not JSON, or a path over 3500
+characters once percent-encoded is dropped: the sign-out goes on, with no
+`next`.
+
 ## The sign-in page
 
 ```ts
@@ -187,7 +216,8 @@ export async function loader({ request }: Route.LoaderArgs) {
 3. The signed-out cookie that sign-out sets (the end-session redirect cannot
    carry a query) becomes `?signed-out=1`: a reload keeps the page instead of
    sending the visitor to Clavix, whose single sign-on would sign them straight
-   back in.
+   back in. The `next` the sign-out posted comes back with it (see
+   [Come back after signing out](#come-back-after-signing-out)).
 4. With nothing to say, a document redirect (`redirectDocument`) to
    `/auth/clavix?next=…`.
 
