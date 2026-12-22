@@ -35,7 +35,10 @@ export const startHrefOf = (startPath: string, next: string | null): string =>
 export interface LandingContext {
 	readonly paths: { readonly start: string; readonly signIn: string };
 	readonly signedOut: {
-		readonly was: (request: Request) => boolean;
+		/** `null` when the visitor did not just sign out. */
+		readonly read: (
+			request: Request,
+		) => { readonly next: string | null } | null;
 		readonly clear: () => string;
 	};
 	/** The issuer's `end-session` address for the signed-out page. */
@@ -59,7 +62,8 @@ export interface LandingContext {
  * - the signed-out cookie (set by sign-out, since the end-session redirect
  *   cannot carry a query) turns into `?signed-out=1`, so a reload keeps the page
  *   instead of sending the visitor to the issuer, whose single sign-on would sign
- *   them straight back in;
+ *   them straight back in; the `next` the sign-out posted comes with it,
+ *   unless the URL already has one;
  * - with nothing to say and no other method, a document redirect to the start
  *   route: no page with a lone button is shown.
  */
@@ -93,10 +97,12 @@ export async function landingOf(
 		};
 	}
 	if (state.has) headers.append('Set-Cookie', await context.clearCookie());
-	if (context.signedOut.was(request)) {
+	const signedOut = context.signedOut.read(request);
+	if (signedOut) {
 		headers.append('Set-Cookie', context.signedOut.clear());
 		const query = new URLSearchParams({ [CLAVIX_PARAMS.signedOut]: '1' });
-		if (params.has('next')) query.set('next', next);
+		const back = params.has('next') ? next : signedOut.next;
+		if (back !== null) query.set('next', back);
 		throw redirect(`${context.paths.signIn}?${query}`, { headers });
 	}
 	const notice = clavixNoticeOf(params);

@@ -1853,7 +1853,7 @@ announces one, else ends the local session only. See the
 
 ### Signing in with Clavix: `clavixRoutes`
 
-`@softistx/alxia-react-router/clavix` (over `/oidc`; `react-router` and `jose` only) is the whole BFF side of a sign-in with Clavix: PAR, DPoP, the sign-in, callback and sign-out routes, provider-only by default (no page with a lone button), the refusal notices with a support reference, and the relays for `/media` (the `/media` subpath) and `/live`. Env is read at start-up and a bad one throws one `OidcEnvError`.
+`@softistx/alxia-react-router/clavix` (over `/oidc`; `react-router` and `jose` only) is the whole BFF side of a sign-in with Clavix: PAR, DPoP, the sign-in, callback and sign-out routes, provider-only by default (no page with a lone button), the refusal notices with a support reference, the `next` of a sign-out carried back to the sign-in page, and the relays for `/media` (the `/media` subpath) and `/live`. Env is read at start-up and a bad one throws one `OidcEnvError`.
 
 ```ts no-check
 // app/clavix.server.ts

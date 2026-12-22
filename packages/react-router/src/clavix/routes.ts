@@ -5,6 +5,7 @@ import { serializeCookie } from '../session/serialize';
 import type { ClavixCore } from './core';
 import { CLAVIX_PARAMS } from './notice';
 import { clavixRefusalOf, needsReference, supportReference } from './refusal';
+import { signedOutValue } from './signed-out';
 import { appendSetCookies } from './state';
 import { stepUpOf } from './step-up';
 import type { ClavixRoutes } from './types';
@@ -48,14 +49,18 @@ export function routeModules(c: ClavixCore): ClavixRoutes['routes'] {
 			 * Ends the session at once: the tokens are revoked (a slow revocation never
 			 * holds it), the cookie goes, and the browser leaves for the issuer's
 			 * `end-session` with the id token as hint, which returns to the sign-in page,
-			 * where a notice says so.
+			 * where a notice says so. A `next` in the posted JSON body crosses that
+			 * hop in the signed-out cookie.
 			 */
 			async action({ request }) {
 				await c.core();
 				const response = await signOut.action({ request });
 				const name = await c.signedOutName();
 				return appendSetCookies(response, [
-					serializeCookie(name, '1', { maxAge: 120, secure: c.secure }),
+					serializeCookie(name, await signedOutValue(request), {
+						maxAge: 120,
+						secure: c.secure,
+					}),
 				]);
 			},
 			async loader({ request }) {
