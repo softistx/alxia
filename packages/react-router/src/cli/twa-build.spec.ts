@@ -253,7 +253,7 @@ describe('twaBuild', () => {
 		await expect(
 			twaBuild(
 				root,
-				{},
+				{ home: root },
 				fakeRunner((argv) =>
 					argv[0] === 'keytool' && argv[1] !== '-help'
 						? { code: 1 }
@@ -265,7 +265,7 @@ describe('twaBuild', () => {
 		await expect(
 			twaBuild(
 				root,
-				{},
+				{ home: root },
 				fakeRunner((argv) =>
 					argv[0] === 'keytool' ? { code: 0, stdout: 'nothing' } : { code: 0 },
 				).runner,
