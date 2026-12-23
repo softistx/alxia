@@ -19,7 +19,7 @@
         "@softistx/alxia": "^0.29.2",
         "@softistx/alxia-compress": "^0.4.2",
         "@softistx/alxia-logger": "^0.7.2",
-        "@softistx/alxia-react-router": "^0.101.0",
+        "@softistx/alxia-react-router": "^0.102.0",
         "@softistx/alxia-secure-headers": "^0.6.2",
         "isbot": "^5.2.6",
         "react": "^19.3.1",
@@ -420,7 +420,7 @@
     },
     "packages/react-router": {
       "name": "@softistx/alxia-react-router",
-      "version": "0.101.0",
+      "version": "0.102.0",
       "bin": {
         "alxia-react-router": "./dist/cli/index.js",
       },

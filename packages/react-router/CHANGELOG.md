@@ -2,6 +2,16 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.102.0
+
+### Minor Changes
+
+- [#1192](https://github.com/softistx/alxia/pull/1192) [`e793332`](https://github.com/softistx/alxia/commit/e793332eecc26e32710fccea7321fe2e1da56464) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `usePushSubscription()` exposes `applicationServerKey`, the VAPID key the browser's current subscription was made with (base64url, `null` when there is none or the browser does not expose it), and `/pwa/react` exports `compareVapidKeys()` (`'same' | 'other' | 'unknown'`), so a page can tell on mount that the server's key changed. `status` and `subscribe()` are unchanged.
+
+### Patch Changes
+
+- [#1193](https://github.com/softistx/alxia/pull/1193) [`7a9e419`](https://github.com/softistx/alxia/commit/7a9e4194bafeda712c64e07c5a54cd799b421443) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `isPrefetch` reads the legacy `Purpose: prefetch` header only on a `.data` request; `Sec-Purpose: prefetch` counts on every request, as before. Safari sends `Purpose: prefetch` on a document it preloads and then shows: with an ended access token, `requireOidcUser` answered it `503` with no body instead of refreshing, and the sign-in route refused it instead of starting the sign-in ([#1191](https://github.com/softistx/alxia/issues/1191)).
+
 ## 0.101.0
 
 ### Minor Changes
