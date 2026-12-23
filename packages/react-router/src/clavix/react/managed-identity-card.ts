@@ -56,6 +56,9 @@ function ExternalIcon(): ReactNode {
  * The account page's card for an app whose identity lives in Clavix: name,
  * e-mail and picture read-only (no Edit), one tonal action to the hosted
  * account page in a new tab, and a muted line saying where they change.
+ * The avatar sits above the name and e-mail until the card is 24rem wide, then
+ * beside them. The app scans `@softistx/material` alone, so keep to classes it
+ * ships.
  */
 export function ManagedIdentityCard({
 	name,
@@ -95,10 +98,10 @@ export function ManagedIdentityCard({
 		},
 		createElement(
 			'div',
-			{ className: 'flex flex-col gap-4' },
+			{ className: '@container flex flex-col gap-4' },
 			createElement(
 				'div',
-				{ className: 'flex items-center gap-4' },
+				{ className: 'flex flex-col gap-4 @sm:flex-row @sm:items-center' },
 				createElement(Avatar, {
 					...(picture ? { src: picture } : {}),
 					...(who ? { name: who } : {}),
