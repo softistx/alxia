@@ -88,6 +88,22 @@ describe('ClavixNoticeAlert', () => {
 		expect(out.querySelector('button')).not.toBeNull();
 	});
 
+	test('a refusal says why before the reference to quote', () => {
+		const text =
+			alert({ kind: 'provider', reference: 'AB12-CD34' }, null).textContent ??
+			'';
+		const why = text.indexOf(clavixMessages.en.provider);
+		expect(why).toBeGreaterThanOrEqual(0);
+		expect(text.indexOf('AB12-CD34')).toBeGreaterThan(why);
+	});
+
+	test('the sign-out link has an icon, hidden from its name', () => {
+		const icon = alert({ kind: 'signed-out' }, 'https://c.test/out')
+			.querySelector('a')
+			?.querySelector('svg');
+		expect(icon?.getAttribute('aria-hidden')).toBe('true');
+	});
+
 	test('the reference copy button is named from the messages, in English and French', () => {
 		for (const lang of ['en', 'fr'] as const) {
 			const out = alert({ kind: 'provider', reference: 'AB12-CD34' }, null, {
