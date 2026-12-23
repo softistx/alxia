@@ -159,6 +159,16 @@ export const clavix = clavixRoutes({
   (`subject-mismatch`) and the live session stays.
 - `clavix.stepUpUrl(next, { prompt })` (or the standalone `clavixStepUpUrl(next, { start, prompt })`)
   builds the start URL with a `next` checked by `safeNext`, so a refusal can link to it.
+  A component imports `clavixStepUpUrl` from `@softistx/alxia-react-router/session/model`
+  (it is the same function): `/clavix` is a server entry, `/session/model` pulls in no other module.
+
+  ```tsx
+  import { clavixStepUpUrl } from '@softistx/alxia-react-router/session/model';
+
+  export function ConfirmIdentity({ next }: { next: string }) {
+  	return <a href={clavixStepUpUrl(next)}>Confirm your identity</a>;
+  }
+  ```
 - `safeNext` is exported from `@softistx/alxia-react-router/clavix` as well (it is the same
   function as in `/session/model`), for an app's mock identity or its own redirects.
 - On `/oidc`, `oidcClient().signIn(request, { acrValues, prompt })` does the same.

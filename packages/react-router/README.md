@@ -1868,7 +1868,7 @@ export const clavix = clavixRoutes({
 // `clavix.landing(request)` in the sign-in loader, `clavix.viewer(request, viewerOf)` for the user
 ```
 
-Step-up: ask Clavix for a stronger sign-in with `?step-up=1`, and link a refusal to `clavixStepUpUrl(next)`.
+Step-up: ask Clavix for a stronger sign-in with `?step-up=1`, and link a refusal to `clavixStepUpUrl(next)`. In a component, import it from `@softistx/alxia-react-router/session/model`, which pulls in no server code (`/clavix` is a server entry).
 
 ```ts
 clavixRoutes({ /* … */ stepUp: { acrValues: ['urn:clavix:acr:mfa', 'phr'] } });
@@ -2110,6 +2110,7 @@ From `@softistx/alxia-react-router/session/model` (it pulls in no other module):
 | export | |
 | --- | --- |
 | `safeNext(value)`, `HOME` | `value` when it is a path of this site (search and hash kept), else `/` (`HOME`): a `//`, a scheme, a backslash, a control character, more than 2000 characters or a dot segment that leaves the site |
+| `clavixStepUpUrl(next?, { start?, prompt? })`, `ClavixStepUpUrlOptions` | the start URL of a Clavix step-up (`/auth/clavix?step-up=1&next=…`, a safe `next`), for a link built in the browser; also exported by `/clavix` |
 | `signInPath(next, { query?, path? }?)` (`path` must be a path of this site with no query or fragment, a `TypeError` otherwise), `secondFactorPath(next)`, `SIGN_IN_PATHS`, `SignInPaths` | the sign-in page's URL coming back to `next`, the second-factor page's, and the default paths `/sign-in` and `/sign-in/second-factor` |
 | `TOTP_CODE` | the regular expression of an authenticator app's code: six digits |
 | `SecondFactorKind`, `SignInStatus`, `StepUpVia` | `'code' \| 'recovery'`, `'signedIn' \| 'secondFactor'` and `'email' \| 'secondFactor'` |

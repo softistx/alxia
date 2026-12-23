@@ -2065,6 +2065,8 @@ const status: SignInStatus = 'secondFactor';
 const via: StepUpVia = 'email';
 ```
 
+- `clavixStepUpUrl(next, { start, prompt })` and `ClavixStepUpUrlOptions` build the start
+  URL of a step-up for an app that signs in with Clavix (see [its guide](clavix.md)).
 - `TOTP_CODE` is the regular expression of an authenticator app's code: six digits.
 - `HOME` is the path `safeNext` returns when a `next` value is unsafe or missing.
 - `SIGN_IN_PATHS` and `SignInPaths` are the sign-in pages' paths and their
