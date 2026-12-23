@@ -2,6 +2,12 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.103.1
+
+### Patch Changes
+
+- [#1199](https://github.com/softistx/alxia/pull/1199) [`dda2532`](https://github.com/softistx/alxia/commit/dda2532975a2dda3bf6f3842820cbd3bd71d1604) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `submitForm` and `formRefusal` say a sentence once: a field issue that maps to no form field and is worded as the refusal itself, or as another such issue, is no longer appended a second time.
+
 ## 0.103.0
 
 ### Minor Changes
