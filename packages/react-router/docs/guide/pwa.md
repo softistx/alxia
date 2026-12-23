@@ -225,6 +225,33 @@ export function PushButton({ vapidPublicKey }: { vapidPublicKey: string }) {
   server), or `null` when there was none.
 - The state also has `supported`, `permission` (`default | granted | denied`),
   `installedPwa`, `subscription` (`toJSON()` or `null`) and `replaced`.
+- **A rotated VAPID key.** `status` is `granted` for any subscription the
+  browser holds, even one made with a key the server no longer signs with.
+  `applicationServerKey` is the key of the current subscription (base64url
+  without padding), and `compareVapidKeys(applicationServerKey, vapidPublicKey)`
+  compares it with the server's: `'same'`, `'other'` or `'unknown'` (no
+  subscription, no server key, or a browser that does not expose
+  `options.applicationServerKey`). On `'other'`, ask the user to turn notices
+  on again: `subscribe(vapidPublicKey)` replaces the old subscription and sets
+  `replaced`.
+
+```tsx
+// file: app/push-renew.tsx
+import { compareVapidKeys, type PushSubscriptionJson, usePushSubscription } from '@softistx/alxia-react-router/pwa/react';
+
+declare function sendToServer(subscription: PushSubscriptionJson): Promise<void>;
+
+export function PushRenew({ vapidPublicKey }: { vapidPublicKey: string }) {
+	const push = usePushSubscription();
+	if (compareVapidKeys(push.applicationServerKey, vapidPublicKey) !== 'other') return null;
+	return (
+		<button type="button" onClick={() => push.subscribe(vapidPublicKey).then((json) => json && sendToServer(json))}>
+			Turn notices on again
+		</button>
+	);
+}
+```
+
 - **Types and helpers.** `PushSubscriptionState` is the hook's return type,
   `PushSubscriptionJson` the shape `subscribe()` resolves, `PushFacts` and
   `PushPermission` what `derivePushStatus(facts)` reads, and

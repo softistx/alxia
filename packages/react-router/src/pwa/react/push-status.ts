@@ -56,3 +56,35 @@ export function urlBase64ToBytes(value: string): Uint8Array<ArrayBuffer> {
 	for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
 	return bytes;
 }
+
+/** Bytes as base64url without padding, the form of a VAPID public key. */
+export function bytesToUrlBase64(value: ArrayBuffer): string {
+	let raw = '';
+	for (const byte of new Uint8Array(value)) raw += String.fromCharCode(byte);
+	return btoa(raw).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/** What `compareVapidKeys` answers. */
+export type VapidKeyMatch = 'same' | 'other' | 'unknown';
+
+/**
+ * Whether a subscription's `applicationServerKey` is the server's VAPID public
+ * key; pure. Padding and the base64 or base64url alphabet make no difference.
+ * `'unknown'` when either key is missing or empty, so a browser that does not
+ * expose the subscription's key is never reported as holding another one.
+ */
+export function compareVapidKeys(
+	applicationServerKey: string | null | undefined,
+	vapidPublicKey: string | null | undefined,
+): VapidKeyMatch {
+	const normalize = (value: string | null | undefined) =>
+		(value ?? '')
+			.trim()
+			.replace(/\+/g, '-')
+			.replace(/\//g, '_')
+			.replace(/=+$/, '');
+	const current = normalize(applicationServerKey);
+	const expected = normalize(vapidPublicKey);
+	if (!current || !expected) return 'unknown';
+	return current === expected ? 'same' : 'other';
+}
