@@ -1,4 +1,5 @@
 import {
+	bytesToUrlBase64,
 	derivePushStatus,
 	type PushFacts,
 	type PushPermission,
@@ -24,6 +25,13 @@ export interface PushSubscriptionState {
 	installedPwa: boolean;
 	/** The current subscription's `toJSON()`, or `null`. */
 	subscription: PushSubscriptionJson | null;
+	/**
+	 * The VAPID public key the current subscription was made with, base64url
+	 * without padding, to compare with the server's (`compareVapidKeys`);
+	 * `null` when there is no subscription or the browser does not expose
+	 * `options.applicationServerKey`.
+	 */
+	applicationServerKey: string | null;
 	/**
 	 * The endpoint of an older subscription the last `subscribe()` replaced
 	 * (made with another VAPID key), so the app can tell its server to drop it;
@@ -81,29 +89,40 @@ function capabilities() {
 	};
 }
 
-async function readEnv(): Promise<{
-	env: Env;
-	sub: PushSubscriptionJson | null;
-}> {
+/** The browser's subscription as the store holds it: its JSON and its key, always together. */
+interface Held {
+	json: PushSubscriptionJson;
+	key: string | null;
+}
+
+function hold(subscription: PushSubscription): Held {
+	const key = subscription.options?.applicationServerKey;
+	return {
+		json: subscription.toJSON(),
+		key: key ? bytesToUrlBase64(key) : null,
+	};
+}
+
+async function readEnv(): Promise<{ env: Env; held: Held | null }> {
 	const caps = capabilities();
-	let sub: PushSubscriptionJson | null = null;
+	let held: Held | null = null;
 	if (caps.hasServiceWorker && caps.hasPushManager) {
 		try {
 			const registration = await navigator.serviceWorker.getRegistration();
 			const current = await registration?.pushManager.getSubscription();
-			sub = current ? current.toJSON() : null;
+			held = current ? hold(current) : null;
 		} catch {
-			sub = null;
+			held = null;
 		}
 	}
 	return {
-		sub,
+		held,
 		env: {
 			...caps,
 			ios: isIos(),
 			installedPwa: isInstalled(),
 			permission: caps.hasNotification ? Notification.permission : 'default',
-			subscribed: sub !== null,
+			subscribed: held !== null,
 		},
 	};
 }
@@ -122,7 +141,7 @@ function sameKey(current: ArrayBuffer | null | undefined, bytes: Uint8Array) {
  */
 export function createPushStore() {
 	let env: Env = NONE;
-	let subscription: PushSubscriptionJson | null = null;
+	let held: Held | null = null;
 	let asking = false;
 	let replaced: string | null = null;
 	/** Bumped by every subscribe and unsubscribe, so an older read never overwrites their result. */
@@ -135,7 +154,7 @@ export function createPushStore() {
 	const build = (): PushSubscriptionState => {
 		const status = derivePushStatus({
 			...env,
-			subscribed: subscription !== null,
+			subscribed: held !== null,
 			asking,
 		});
 		return {
@@ -143,7 +162,8 @@ export function createPushStore() {
 			supported: status !== 'unsupported' && status !== 'install-required',
 			permission: env.permission,
 			installedPwa: env.installedPwa,
-			subscription,
+			subscription: held?.json ?? null,
+			applicationServerKey: held?.key ?? null,
 			replaced,
 			subscribe,
 			unsubscribe,
@@ -159,7 +179,7 @@ export function createPushStore() {
 		const read = await readEnv();
 		if (started !== version) return;
 		env = read.env;
-		subscription = read.sub;
+		held = read.held;
 		publish();
 	}
 
@@ -189,8 +209,8 @@ export function createPushStore() {
 		if (existing) {
 			const same = sameKey(existing.options?.applicationServerKey, bytes);
 			if (same) {
-				subscription = existing.toJSON();
-				return subscription;
+				held = hold(existing);
+				return held.json;
 			}
 			old = existing.endpoint;
 			await existing.unsubscribe();
@@ -210,8 +230,8 @@ export function createPushStore() {
 			created = await pushManager.subscribe(init);
 		}
 		replaced = old;
-		subscription = created.toJSON();
-		return subscription;
+		held = hold(created);
+		return held.json;
 	}
 
 	function subscribe(vapidPublicKey: string) {
@@ -238,12 +258,12 @@ export function createPushStore() {
 			const registration = await navigator.serviceWorker.getRegistration();
 			const current = await registration?.pushManager.getSubscription();
 			if (!current) {
-				subscription = null;
+				held = null;
 				return null;
 			}
 			const { endpoint } = current;
 			await current.unsubscribe();
-			subscription = null;
+			held = null;
 			return endpoint;
 		} finally {
 			version++;

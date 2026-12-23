@@ -146,6 +146,9 @@ number on it. Every release, with each change it made, is in
 
 ### Unreleased
 
+- **A push subscription made with an older VAPID key is visible on mount.**
+  `usePushSubscription()` exposes its `applicationServerKey`, and
+  `compareVapidKeys()` says whether it is the server's (`/pwa/react`).
 - **Trusted Web Activity: serve the asset links, build the signed Android app.**
   `assetLinks(config)` serves `/.well-known/assetlinks.json` from the package
   name and the SHA-256 fingerprints, validated at start (`/twa`).

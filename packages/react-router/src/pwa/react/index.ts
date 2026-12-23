@@ -5,11 +5,13 @@
  */
 
 export {
+	compareVapidKeys,
 	derivePushStatus,
 	type PushFacts,
 	type PushPermission,
 	type PushStatus,
 	urlBase64ToBytes,
+	type VapidKeyMatch,
 } from './push-status';
 export { useOnline } from './use-online';
 export {

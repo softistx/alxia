@@ -31,6 +31,8 @@ export interface PushEnvOptions {
 	request?: 'granted' | 'denied';
 	/** An existing subscription, made with this key (bytes), or any key when `true`. */
 	existing?: boolean | Uint8Array;
+	/** The browser does not expose a subscription's `applicationServerKey`. */
+	hideKey?: boolean;
 	ios?: boolean;
 	standalone?: boolean;
 	pushManager?: boolean;
@@ -57,7 +59,9 @@ export function installPushEnv(options: PushEnvOptions = {}) {
 		: undefined;
 	const made = (endpoint: string, key?: Uint8Array) => ({
 		endpoint,
-		options: { applicationServerKey: key ? key.buffer : null },
+		options: {
+			applicationServerKey: key && !options.hideKey ? key.buffer : null,
+		},
 		toJSON: () => ({ endpoint }),
 		unsubscribe: async () => {
 			calls.unsubscribed++;

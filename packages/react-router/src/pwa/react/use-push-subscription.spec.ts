@@ -3,9 +3,11 @@ import { act, createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { installPushEnv, restorePushEnv } from '../../../test/push-env';
 import {
+	compareVapidKeys,
 	derivePushStatus,
 	type PushStatus,
 	urlBase64ToBytes,
+	type VapidKeyMatch,
 } from './push-status';
 import { usePushSubscription } from './use-push-subscription';
 
@@ -42,6 +44,20 @@ describe('derivePushStatus', () => {
 	});
 });
 
+test.each([
+	['_-8', '_-8', 'same'],
+	['_-8', '_-8=', 'same'],
+	['_-8', '/+8=', 'same'],
+	['_-8', ' _-8\n', 'same'],
+	['_-8', 'CQk', 'other'],
+	[null, '_-8', 'unknown'],
+	[undefined, '_-8', 'unknown'],
+	['_-8', '', 'unknown'],
+	['_-8', undefined, 'unknown'],
+])('compareVapidKeys(%p, %p) is %s', (current, server, expected) => {
+	expect(compareVapidKeys(current, server)).toBe(expected as VapidKeyMatch);
+});
+
 test('urlBase64ToBytes reads base64url', () => {
 	expect([...urlBase64ToBytes('_-8')]).toEqual([255, 239]);
 });
@@ -55,6 +71,75 @@ test('renders on the server with no window, unsupported', () => {
 		}),
 	);
 	expect(html).toBe('<p>unsupported/false</p>');
+});
+
+describe('applicationServerKey', () => {
+	const server = new Uint8Array([255, 239]);
+
+	test('is null with no subscription', async () => {
+		const env = installPushEnv();
+		const page = await env.mount();
+		expect(page.state.applicationServerKey).toBeNull();
+		await page.unmount();
+	});
+
+	test('is read on mount, base64url without padding', async () => {
+		const env = installPushEnv({ permission: 'granted', existing: server });
+		const page = await env.mount();
+		expect(page.state.applicationServerKey).toBe('_-8');
+		await page.unmount();
+	});
+
+	test('tells a subscription made with another key on mount', async () => {
+		const env = installPushEnv({ permission: 'granted', existing: true });
+		const page = await env.mount();
+		expect(page.state.status).toBe('granted');
+		expect(compareVapidKeys(page.state.applicationServerKey, '_-8')).toBe(
+			'other',
+		);
+		expect(env.calls.unsubscribed).toBe(0);
+		await page.unmount();
+	});
+
+	test('is null where the browser does not expose it', async () => {
+		const env = installPushEnv({
+			permission: 'granted',
+			existing: true,
+			hideKey: true,
+		});
+		const page = await env.mount();
+		expect(page.state.subscription).not.toBeNull();
+		expect(page.state.applicationServerKey).toBeNull();
+		await page.unmount();
+	});
+
+	test('follows subscribe and unsubscribe', async () => {
+		const env = installPushEnv({ permission: 'granted', existing: true });
+		const page = await env.mount();
+		await act(async () => {
+			await page.state.subscribe('_-8');
+		});
+		expect(page.state.applicationServerKey).toBe('_-8');
+		await act(async () => {
+			await page.state.unsubscribe();
+		});
+		expect(page.state.applicationServerKey).toBeNull();
+		await page.unmount();
+	});
+
+	test('is read again when the tab shows', async () => {
+		const env = installPushEnv({ permission: 'granted', existing: server });
+		const page = await env.mount();
+		await act(async () => {
+			const registration = await navigator.serviceWorker.getRegistration();
+			const current = await registration?.pushManager.getSubscription();
+			await current?.unsubscribe();
+			const Event = env.win['Event'] as typeof globalThis.Event;
+			env.document.dispatchEvent(new Event('visibilitychange'));
+		});
+		expect(page.state.applicationServerKey).toBeNull();
+		await page.unmount();
+	});
 });
 
 describe('usePushSubscription', () => {
