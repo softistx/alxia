@@ -1,6 +1,7 @@
 import { redirect } from 'react-router';
 import { siteCheck } from '../errors/same-site';
 import { sitePath } from '../session/model/site-path';
+import { isPrefetch, refusedPrefetch } from './ahead';
 import type { OidcClient } from './client';
 import { OidcError } from './errors';
 
@@ -17,7 +18,8 @@ export interface SignInRouteOptions {
 
 /**
  * The sign-in route module: a `loader` that redirects to the issuer (`?next=`
- * is kept, through `safeNext`).
+ * is kept, through `safeNext`). A prefetch is refused with a 503: a sign-in
+ * starts on a click only.
  *
  * @example
  * // app/routes/sign-in.ts
@@ -31,6 +33,8 @@ export function signInRoute(
 	return {
 		async loader({ request }) {
 			await options.guard?.(request);
+			// A hovered link must not push a request or set a flow cookie.
+			if (isPrefetch(request)) return refusedPrefetch();
 			return oidc.signIn(request);
 		},
 	};

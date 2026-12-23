@@ -122,3 +122,35 @@ describe('requireOidcUser and refresh', () => {
 		expect(user.accessToken).toBe('access-1');
 	});
 });
+
+describe('a prefetch, whose Set-Cookie the browser may drop', () => {
+	const prefetch = (cookie: string) =>
+		new Request(`${APP}/`, {
+			headers: { cookie, 'sec-purpose': 'prefetch' },
+		});
+	const refreshes = (calls: readonly { grant: string | undefined }[]) =>
+		calls.filter((call) => call.grant === 'refresh_token');
+
+	test('never refreshes a token that is due, even when forced', async () => {
+		const { issuer, oidc, cookie } = await signedIn({ expiresIn: 120 });
+		issuer.state.clock += 90_000;
+		const user = await oidc.requireOidcUser(prefetch(cookie));
+		expect(user.accessToken).toBe('access-1');
+		expect(user.headers.getSetCookie()).toEqual([]);
+		expect(await oidc.refresh(user, { force: true })).toBe(user);
+		expect(refreshes(issuer.state.tokenCalls)).toHaveLength(0);
+	});
+
+	test('fails on an ended token and keeps the cookie, which the click refreshes', async () => {
+		const { issuer, oidc, cookie } = await signedIn({ expiresIn: 120 });
+		issuer.state.clock += 200_000;
+		expect(await thrown(oidc.requireOidcUser(prefetch(cookie)))).toMatchObject({
+			name: 'OidcError',
+			transient: true,
+		});
+		expect(await oidc.oidcUser(prefetch(cookie))).toBeNull();
+		expect(refreshes(issuer.state.tokenCalls)).toHaveLength(0);
+		await oidc.requireOidcUser(new Request(`${APP}/`, { headers: { cookie } }));
+		expect(refreshes(issuer.state.tokenCalls)).toHaveLength(1);
+	});
+});

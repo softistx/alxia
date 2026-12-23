@@ -19,6 +19,17 @@ describe('signInRoute', () => {
 		);
 	});
 
+	test('refuses a prefetch: no flow cookie, nothing kept', async () => {
+		const { client } = fakeIssuer();
+		const { loader } = signInRoute(client());
+		const response = await loader({
+			request: get('/sign-in', { headers: { 'sec-purpose': 'prefetch' } }),
+		});
+		expect(response.status).toBe(503);
+		expect(response.headers.get('cache-control')).toBe('no-store');
+		expect(response.headers.getSetCookie()).toEqual([]);
+	});
+
 	test('the guard runs first and can refuse', async () => {
 		const { client } = fakeIssuer();
 		const { loader } = signInRoute(client(), {

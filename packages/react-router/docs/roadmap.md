@@ -7,6 +7,9 @@ number on it. Every release, with each change it made, is in
 
 ## Now
 
+- **Faster navigation.** A link prefetches on intent, and the click reuses the
+  data it brought, never across a write. [More](guide/link.md#prefetch-on-intent)
+
 - **`@softistx/alxia-react-router/clavix`: a BFF signing in with Clavix.**
   `clavixRoutes` gives the sign-in, callback and sign-out routes over `/oidc`
   (PAR, DPoP, a resource), provider-only by default, with the sign-in page's

@@ -13,6 +13,7 @@ a loader, a message React Router or the browser prints, or an error from
 - [`TypeError: callbackRoute(): errorPath must be a path of this site with no query or fragment, starting with a single "/"; got ….` (`/oidc`)](#typeerror-callbackroute-errorpath-must-be-a-path-of-this-site-with-no-query-or-fragment-starting-with-a-single--got--oidc)
 - [`TypeError: signOutRoute(): redirectTo must be a path of this site, starting with a single "/"; got ….` (`/oidc`)](#typeerror-signoutroute-redirectto-must-be-a-path-of-this-site-starting-with-a-single--got--oidc)
 - [`TypeError: oidcClient(): refreshFlightMs must be a finite number of milliseconds, from 0 to 2147483647.` (`/oidc`)](#typeerror-oidcclient-refreshflightms-must-be-a-finite-number-of-milliseconds-from-0-to-2147483647-oidc)
+- [`A prefetch never refreshes the session: the request that follows does.` (`/oidc`)](#a-prefetch-never-refreshes-the-session-the-request-that-follows-does-oidc)
 - [`TypeError: oidc.refresh(): the user was not returned by this client.` (`/oidc`)](#typeerror-oidcrefresh-the-user-was-not-returned-by-this-client-oidc)
 - [`The returned state is not the one this sign-in sent.` and the other `OidcError` messages (`/oidc`)](#the-returned-state-is-not-the-one-this-sign-in-sent-and-the-other-oidcerror-messages-oidc)
 - [`capture file x.1440.light.webp is missing from docs/flows/captures/`](#capture-file-x1440lightwebp-is-missing-from-docsflowscaptures)
@@ -186,6 +187,15 @@ a loader, a message React Router or the browser prints, or an error from
 - [A `__Host-` cookie is dropped](#a-__host--cookie-is-dropped)
 - [A token page's token shows in a Referer or a search result](#a-token-pages-token-shows-in-a-referer-or-a-search-result)
 - [`Blocked request. This host ("…") is not allowed.`](#blocked-request-this-host--is-not-allowed)
+
+## `A prefetch never refreshes the session: the request that follows does.` (`/oidc`)
+
+A server log, on a `.data` request with `Sec-Purpose: prefetch`: the pointer
+rested on a link after the access token ended. Nothing is lost: the cookie is
+kept, the prefetch fails and the click refreshes and loads. A rotated refresh
+token sent to a prefetch the browser drops would end the session, so none is
+asked for. `handleError` of `entry.server.tsx` may leave these out with
+`isPrefetch(request)`. [More](guide/link.md#prefetch-on-intent)
 
 ## Thrown or printed
 

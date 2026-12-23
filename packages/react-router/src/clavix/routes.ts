@@ -1,5 +1,6 @@
 import { redirect } from 'react-router';
 import { callbackRoute, type OidcError, signOutRoute } from '../oidc';
+import { isPrefetch, refusedPrefetch } from '../oidc/ahead';
 import { safeNext } from '../session/model/safe-next';
 import { serializeCookie } from '../session/serialize';
 import type { ClavixCore } from './core';
@@ -34,6 +35,8 @@ export function routeModules(c: ClavixCore): ClavixRoutes['routes'] {
 	return {
 		start: {
 			async loader({ request }) {
+				// A hovered link must not push a request or set a flow cookie.
+				if (isPrefetch(request)) return refusedPrefetch();
 				await c.core();
 				return c.lazy.signIn(request, stepUpOf(c.stepUp, request));
 			},
