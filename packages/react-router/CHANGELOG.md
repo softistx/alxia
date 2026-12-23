@@ -2,6 +2,29 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.98.0
+
+### Minor Changes
+
+- [#1176](https://github.com/softistx/alxia/pull/1176) [`47cfe27`](https://github.com/softistx/alxia/commit/47cfe2709c37cfd88b752711895aff5676372894) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `clavixStepUpUrl` (and its `ClavixStepUpUrlOptions`) is also exported by
+  `/session/model`, which pulls in no other module, so a component can build a
+  step-up link in the browser without importing the server entry `/clavix`.
+  `/clavix` keeps exporting it.
+
+### Patch Changes
+
+- [#1178](https://github.com/softistx/alxia/pull/1178) [`8aae4ab`](https://github.com/softistx/alxia/commit/8aae4ab1286c6fb85c3549a6f0a16929cfffcbea) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `ClavixNoticeAlert` says why a sign-in was refused first, then the support
+  reference to quote; they were the other way round. Its « also sign out of
+  Clavix » link has an icon.
+
+- [#1177](https://github.com/softistx/alxia/pull/1177) [`1a562b2`](https://github.com/softistx/alxia/commit/1a562b2cc85bf537f8d19b0d52c9dbc0b2e6aa87) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Under `react-router dev`, `alxia()` now inlines `/clavix/react` as it does
+  `/entry` and `/document`. In an app that inlines `@softistx/material`
+  (`ssr.noExternal`), the external `/clavix/react` imported a second copy of it,
+  whose contexts the app's providers did not fill: `ClavixNoticeAlert` and
+  `ManagedIdentityCard` rendered with material's defaults on the server, and
+  React reported a hydration mismatch. An `ssr.noExternal` entry for
+  `@softistx/alxia-react-router` added to work around it can be removed.
+
 ## 0.97.1
 
 ### Patch Changes
