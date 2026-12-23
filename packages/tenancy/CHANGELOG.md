@@ -2,6 +2,12 @@
 
 > Released as `@alxia/tenancy` up to 0.7.4; `@softistx/alxia-tenancy` from 0.8.0.
 
+## 0.8.2
+
+### Patch Changes
+
+- [#1184](https://github.com/softistx/alxia/pull/1184) [`1b236f2`](https://github.com/softistx/alxia/commit/1b236f255df5f4fbdecb5c1e121c7ae7383f6475) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The `mongodb` peer accepts driver 8: `>=7.7.0 <9`. Driver 8 needs `@softistx/mongo` 0.36.0 or later, and Node 22.24 or later where the app runs on Node.
+
 ## 0.8.1
 
 ### Patch Changes
