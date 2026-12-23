@@ -23,3 +23,11 @@ export function placeFieldErrors<L extends string>(
 	}
 	return { byField, unplaced };
 }
+
+/**
+ * The refusal's message followed by the messages of the unplaced issues, each
+ * sentence once: an API often words a field issue as the refusal itself.
+ */
+export function formMessage(message: string, unplaced: string[]): string {
+	return [...new Set([message, ...unplaced])].join(' ');
+}

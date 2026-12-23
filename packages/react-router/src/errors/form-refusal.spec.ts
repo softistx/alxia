@@ -36,6 +36,15 @@ describe('formRefusal', () => {
 		expect(result.error).toBe('Refused Obligatoire.');
 	});
 
+	test('unmapped issues with the same wording are said once', () => {
+		const result = errors.formRefusal(
+			invalid('items.0', 'items.1'),
+			'fr',
+			fieldOf,
+		);
+		expect(result.error).toBe('Refused Obligatoire.');
+	});
+
 	test('a refusal with no field issue is the dialog message', () => {
 		const result = errors.formRefusal(
 			refusal('todos.errors.title-taken', 'x', { http: { status: 409 } }),

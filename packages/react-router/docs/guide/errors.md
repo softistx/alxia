@@ -688,7 +688,8 @@ posts through a fetcher and shows field errors: it answers `{ error,
 fieldErrors, status }`, each refused field under the form field `fieldOf`
 names for its input path. `error` is empty when every field message found its
 field; otherwise it is the refusal's message followed by the messages of the
-issues that map to no field (the `formError` of `submitForm`), and it is the
+issues that map to no field, each sentence once (the `formError` of
+`submitForm`), and it is the
 refusal's message alone for a refusal that names no field or an API it cannot
 reach.
 On the page, `useFormRefusal(fetcher.data)` (from `@softistx/alxia-react-router/fetcher`) returns the `FormErrors` of the
