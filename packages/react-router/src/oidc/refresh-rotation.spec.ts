@@ -12,6 +12,7 @@ async function withKeys(extra: Record<string, unknown> = {}) {
 		empty: false,
 		sets: [] as unknown[],
 		hugeToken: false,
+		nullToken: false,
 	};
 	const oidc = viaFetch(issuer, async (url, init) => {
 		const { pathname } = new URL(url);
@@ -20,6 +21,13 @@ async function withKeys(extra: Record<string, unknown> = {}) {
 			return Response.json({
 				...((await answer.json()) as object),
 				access_token: 'a'.repeat(5000),
+			});
+		}
+		if (pathname === '/token' && keys.nullToken) {
+			const answer = await issuer.fetcher(url, init);
+			return Response.json({
+				...((await answer.json()) as object),
+				refresh_token: null,
 			});
 		}
 		if (pathname !== '/jwks') return issuer.fetcher(url, init);
@@ -93,6 +101,18 @@ describe('the keys and a rotating refresh token', () => {
 		const { issuer, oidc, keys, request } = await withKeys({
 			refreshRotates: false,
 		});
+		keys.empty = true;
+		issuer.state.clock += 200_000;
+		const error = await thrown(oidc.requireOidcUser(request()));
+		expect((error as OidcError).transient).toBe(true);
+		expect((error as OidcError).headers.getSetCookie()).toEqual([]);
+	});
+
+	test('a null refresh token in the answer is not a rotation', async () => {
+		const { issuer, oidc, keys, request } = await withKeys({
+			refreshRotates: false,
+		});
+		keys.nullToken = true;
 		keys.empty = true;
 		issuer.state.clock += 200_000;
 		const error = await thrown(oidc.requireOidcUser(request()));

@@ -42,8 +42,8 @@ export function refreshing(
 			);
 			return checked.stored;
 		} catch (cause) {
-			const rotated =
-				answer.refresh_token !== undefined && answer.refresh_token !== key;
+			// `null` keeps the old token, as `toStored` does.
+			const rotated = (answer.refresh_token ?? key) !== key;
 			throw rotated ? sessionLost(cause) : cause;
 		}
 	})();

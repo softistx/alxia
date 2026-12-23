@@ -394,7 +394,9 @@ it returns `user` itself while nothing is due (or when the refresh fails and
 leaves a still-valid token, after calling `onFailure` with the `OidcError`), else a new user whose `headers` hold the
 `Set-Cookie`, and throws `OidcError` once the token has ended and the refresh
 fails: `refresh-failed`, or `discovery-failed` or `invalid-id-token` when those
-steps failed; `transient` tells an outage from a refusal. With `{ force: true }` it refreshes even when nothing
+steps failed; `transient` tells an outage from a refusal. It also throws, even with a
+valid access token, when the issuer rotated the refresh token and the new tokens could
+not be kept ([When the issuer is down](#when-the-issuer-is-down)). With `{ force: true }` it refreshes even when nothing
 is due; with no refresh token it returns `user` unchanged while the access token
 is valid, and a forced refresh inside the `refreshFlightMs` window (10 s) shares
 the tokens of the flight already under way. Only a user this client returned can be
@@ -506,7 +508,8 @@ fake issuer also answers `pushed_authorization_request_endpoint` (a `201` with a
 
 - The three tokens live in one cookie, which browsers cap at about 4 KB. A
   large access token or a long id token (many claims or groups) can pass it: the package then throws an `OidcError` with the code
-  `token-cookie-too-large` instead of letting the browser drop the cookie. A
+  `token-cookie-too-large` instead of letting the browser drop the cookie (after a refresh that
+  rotated the refresh token, the code is `refresh-failed` and this error is its `cause`). A
   typical set (a JWT access token, a 300-character refresh token and an id
   token with a dozen groups) is about 3 KB. Ask the issuer for fewer claims or a shorter access token.
 - A refresh the issuer refuses (revoked, expired refresh token) with an access
