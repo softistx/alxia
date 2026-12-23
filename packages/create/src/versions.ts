@@ -49,7 +49,7 @@ export const PEER_RANGES = {
 	graphql: '^17.1.0',
 	'@softistx/graxia': '^0.18.0 || ^0.19.0 || ^0.20.0',
 	'@softistx/graxia-graphiql': '^0.4.0 || ^0.5.0',
-	'@softistx/material': '^3.357.0 || ^4.0.0',
+	'@softistx/material': '^3.357.0 || ^4.0.0 || ^5.0.0',
 	jose: '^6.0.0',
 	'@softistx/redis':
 		'^0.14.0 || ^0.15.0 || ^0.16.0 || ^0.17.0 || ^0.18.0 || ^0.19.0 || ^0.20.0 || ^0.21.0 || ^0.22.0 || ^0.23.0 || ^0.24.0',
