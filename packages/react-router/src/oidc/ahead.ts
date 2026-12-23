@@ -8,9 +8,10 @@
 
 /** As `isPrefetch` of the main entry (`ahead.spec.ts` holds them equal). */
 export function isPrefetch(request: Request): boolean {
-	const purpose =
-		request.headers.get('sec-purpose') ?? request.headers.get('purpose');
-	return purpose !== null && /^prefetch\b/i.test(purpose.trim());
+	const sec = request.headers.get('sec-purpose');
+	const purpose = sec ?? request.headers.get('purpose');
+	if (purpose === null || !/^prefetch\b/i.test(purpose.trim())) return false;
+	return sec !== null || new URL(request.url).pathname.endsWith('.data');
 }
 
 /** The answer to a prefetch of a sign-in: nothing done, nothing kept. */

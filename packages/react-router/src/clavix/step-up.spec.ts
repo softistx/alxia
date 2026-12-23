@@ -40,6 +40,15 @@ describe('the step-up on the start route', () => {
 		expect(s.issuer.state.pushed).toEqual([]);
 	});
 
+	test('starts on a document with the legacy Purpose', async () => {
+		const s = setup({}, { stepUp: STEP_UP });
+		const response = await s.clavix.routes.start.loader({
+			request: get('/auth/clavix', { headers: { purpose: 'prefetch' } }),
+		});
+		expect(response.status).toBe(302);
+		expect(s.issuer.state.pushed).toHaveLength(1);
+	});
+
 	test('forwards acr_values and prompt=login in the pushed request', async () => {
 		const s = setup({}, { stepUp: { ...STEP_UP, prompt: 'login' } });
 		const { pushed } = await start(s, '/auth/clavix?step-up=1&next=/billing');

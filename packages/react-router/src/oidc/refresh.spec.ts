@@ -153,4 +153,39 @@ describe('a prefetch, whose Set-Cookie the browser may drop', () => {
 		await oidc.requireOidcUser(new Request(`${APP}/`, { headers: { cookie } }));
 		expect(refreshes(issuer.state.tokenCalls)).toHaveLength(1);
 	});
+
+	const legacy = (path: string, cookie: string) =>
+		new Request(`${APP}${path}`, {
+			headers: { cookie, purpose: 'prefetch' },
+		});
+
+	test('a .data request with the legacy Purpose is one too', async () => {
+		const { issuer, oidc, cookie } = await signedIn({ expiresIn: 120 });
+		issuer.state.clock += 200_000;
+		const ahead = legacy('/orders.data', cookie);
+		expect(await thrown(oidc.requireOidcUser(ahead))).toMatchObject({
+			name: 'OidcError',
+			transient: true,
+		});
+		expect(await oidc.oidcUser(ahead)).toBeNull();
+		expect(refreshes(issuer.state.tokenCalls)).toHaveLength(0);
+	});
+
+	// Safari shows the document it preloaded with `Purpose: prefetch`.
+	test('a document with the legacy Purpose refreshes: requireOidcUser', async () => {
+		const { issuer, oidc, cookie } = await signedIn({ expiresIn: 120 });
+		issuer.state.clock += 200_000;
+		const user = await oidc.requireOidcUser(legacy('/orders', cookie));
+		expect(user.accessToken).toBe('access-2');
+		expect(user.headers.getSetCookie()).not.toEqual([]);
+		expect(refreshes(issuer.state.tokenCalls)).toHaveLength(1);
+	});
+
+	test('a document with the legacy Purpose refreshes: oidcUser', async () => {
+		const { issuer, oidc, cookie } = await signedIn({ expiresIn: 120 });
+		issuer.state.clock += 200_000;
+		const user = await oidc.oidcUser(legacy('/orders', cookie));
+		expect(user?.accessToken).toBe('access-2');
+		expect(refreshes(issuer.state.tokenCalls)).toHaveLength(1);
+	});
 });

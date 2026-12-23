@@ -1948,7 +1948,7 @@ See the [Clavix guide](https://github.com/softistx/alxia/blob/develop/packages/r
 | `nonceOf(context)` | the request's CSP nonce, for `entry.server.tsx`: the context's `nonce` when a middleware set one, such as `pageHeaders` or `secureHeaders({ nonce: true })`, else `undefined` |
 | `reactRouter(app, options)` | the catch-all and the client's files, for a server of your own. `build`, `mode`, `getLoadContext`, `client`, `precompressed` |
 | `ReactRouterOptions<Ctx>` | its options |
-| `isPrefetch(request)` | whether the browser asked ahead of a click (`Sec-Purpose`, `Purpose`): for a loader whose `GET` has a side effect |
+| `isPrefetch(request)` | whether the browser asked ahead of a click (`Sec-Purpose`; the legacy `Purpose` on a `.data` request only): for a loader whose `GET` has a side effect |
 | `prefetchCache()` | the middleware that lets the click reuse a prefetched `.data` answer (`private, max-age=5`, `Vary: Cookie, Referer`), mounted by `createServer()`; [More](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/link.md#the-answer-the-click-reuses) |
 | `isReactRouterRoute(route)` | whether this package declared a route, for `matchesSpec`'s `exclude` |
 
