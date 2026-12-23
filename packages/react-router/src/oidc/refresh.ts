@@ -16,10 +16,11 @@ export function refreshing(
 	const flying = flights.get(key);
 	if (flying) return flying;
 	const flight = (async () => {
-		const document = await ctx.issuerApi.discover();
+		// Read first: an outage here fails before the refresh token is spent.
+		const prepared = await ctx.issuerApi.prepare();
 		const answer = await tokenRequest(
 			ctx.fetcher,
-			document.token_endpoint,
+			prepared.document.token_endpoint,
 			ctx.client,
 			{
 				...ctx.extraTokenParams,
@@ -30,7 +31,28 @@ export function refreshing(
 			'refresh-failed',
 			ctx.signing(stored.dpop),
 		);
-		return (await toStored(ctx, answer, undefined, stored, stored.dpop)).stored;
+		let unchecked = false;
+		try {
+			const checked = await toStored(
+				ctx,
+				answer,
+				undefined,
+				stored,
+				stored.dpop,
+				{
+					...prepared,
+					refetchFailed: () => {
+						unchecked = true;
+					},
+				},
+			);
+			return checked.stored;
+		} catch (cause) {
+			const rotated =
+				answer.refresh_token !== undefined && answer.refresh_token !== key;
+			// The session's refresh token is spent and its successor cannot be kept.
+			throw unchecked && rotated ? sessionLost(cause) : cause;
+		}
 	})();
 	flights.set(key, flight);
 	// Rotation: parallel requests still carry the spent refresh token for a moment.
@@ -39,9 +61,29 @@ export function refreshing(
 		// A pending forget never keeps the process alive.
 		if (typeof timer === 'object') timer.unref();
 	};
-	flight.then(forget, () => flights.delete(key));
+	// A lost session stays in flight too: the spent token is not presented again.
+	flight.then(forget, (error: unknown) =>
+		endsSession(error) ? forget() : flights.delete(key),
+	);
 	return flight;
 }
+
+const lost = new WeakSet<object>();
+
+function sessionLost(cause: unknown): OidcError {
+	const error = new OidcError(
+		'refresh-failed',
+		'The issuer rotated the refresh token, then its keys could not be fetched to verify the id token: the session has ended.',
+		undefined,
+		{ cause },
+	);
+	lost.add(error);
+	return error;
+}
+
+/** Whether a failed refresh ended the session, though its access token may still be valid. */
+export const endsSession = (error: unknown): boolean =>
+	error instanceof OidcError && lost.has(error);
 
 /** Options of `OidcClient.refresh`. */
 export interface RefreshOptions {
@@ -83,7 +125,7 @@ export async function refresh(
 						cause,
 					});
 		// A failure keeps a still-valid access token going.
-		if (stored.expiresAt > ctx.now()) {
+		if (!endsSession(error) && stored.expiresAt > ctx.now()) {
 			refreshOptions.onFailure?.(error);
 			return user;
 		}

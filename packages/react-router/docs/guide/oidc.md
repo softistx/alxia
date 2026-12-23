@@ -158,15 +158,23 @@ export async function loader({ request }: { request: Request }) {
 ```
 
 While the access token is still valid, a failed refresh of either kind keeps it.
-The kept cookie holds the refresh token it had. If the issuer rotated it before
-the answer was lost (an aborted call, or keys that could not be fetched after the
-token endpoint answered), the next refresh is refused and the visitor signs in
-again.
+The kept cookie holds the refresh token it had. Discovery and the keys are read
+before the token call, so an outage there spends nothing. If the issuer rotated
+the token before its answer was lost (an aborted call), the next refresh is
+refused and the visitor signs in again. A provider that detects reuse of a
+refresh token may also end the user's other sessions.
+
+One case ends the session at once, access token valid or not: the issuer rotated
+the refresh token, signed the id token with a key that was not yet known, and the
+keys could not be fetched again. `requireOidcUser` redirects and clears the
+cookie, `oidcUser` answers `null`, and `refresh` throws an `OidcError` that is not
+transient.
 
 No timeout is set on the calls to the issuer: an issuer that accepts a connection
 and never answers holds the request. Pass a `fetch` that aborts, on the issuer's
 address only, since `dpopFetch` sends the app's API calls through the same
-`fetch`:
+`fetch`. Give the token endpoint longer than the others: a call aborted after the
+issuer rotated the refresh token loses the new one.
 
 ```ts
 const issuer = 'https://id.example.com';
@@ -177,7 +185,11 @@ export const oidc = oidcClient({
 	fetch: (url, init) =>
 		fetch(url, {
 			...init,
-			signal: init?.signal ?? (url.startsWith(issuer) ? AbortSignal.timeout(5000) : null),
+			signal:
+				init?.signal ??
+				(url.startsWith(issuer)
+					? AbortSignal.timeout(url.endsWith('/token') ? 15_000 : 5000)
+					: null),
 		}),
 });
 ```

@@ -23,7 +23,9 @@ export interface OidcClient {
 	 * token it returns `user` while its access token is valid. A refresh that fails
 	 * throws `OidcError` (`refresh-failed`) when the access token has ended, else
 	 * returns `user` (and calls `onFailure`). The error's `transient` tells an issuer
-	 * that could not answer from one that refused. Only a user this client returned can
+	 * that could not answer from one that refused. It also throws, not transient,
+	 * when the issuer rotated the refresh token and its keys could then not be
+	 * fetched for an unknown `kid`: the session has ended. Only a user this client returned can
 	 * be refreshed (else `TypeError`).
 	 */
 	refresh(user: OidcUser, options?: RefreshOptions): Promise<OidcUser>;

@@ -2,7 +2,7 @@ import { redirect } from 'react-router';
 import { safeNext } from '../session/model/safe-next';
 import type { OidcContext } from './context';
 import { OidcError } from './errors';
-import { refreshing } from './refresh';
+import { endsSession, refreshing } from './refresh';
 import { isStored, type Stored } from './stored';
 import { commit } from './tokens';
 import type { OidcUser } from './types';
@@ -28,7 +28,8 @@ async function sessionOf(
 			stored = await refreshing(ctx, stored, stored.refreshToken);
 			await commit(ctx, headers, stored);
 		} catch (error) {
-			// A failure keeps a still-valid access token going.
+			if (endsSession(error)) return { user: null };
+			// Any other failure keeps a still-valid access token going.
 			if (stored.expiresAt <= ctx.now()) {
 				return error instanceof OidcError && error.transient
 					? { user: null, unreachable: error }

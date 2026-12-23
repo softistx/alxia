@@ -212,3 +212,80 @@ describe('revocation and pushed requests', () => {
 		});
 	}
 });
+
+/** A signed-in client that has read no keys yet, with the key endpoint switchable. */
+async function withKeys(extra: Record<string, unknown> = {}) {
+	const { issuer, cookie } = await signedIn({ expiresIn: 120, ...extra });
+	const keys = { down: false, served: 0, empty: false };
+	const oidc = viaFetch(issuer, async (url, init) => {
+		if (new URL(url).pathname !== '/jwks') return issuer.fetcher(url, init);
+		if (keys.down) return new Response('down', { status: 503 });
+		// No key in the first set: the id token's `kid` is unknown to it.
+		if (keys.empty && keys.served++ === 0) return Response.json({ keys: [] });
+		if (keys.empty) return new Response('down', { status: 503 });
+		return issuer.fetcher(url, init);
+	});
+	const request = () => new Request(`${APP}/`, { headers: { cookie } });
+	const refreshes = () =>
+		issuer.state.tokenGrants.filter((grant) => grant === 'refresh_token')
+			.length;
+	return { issuer, oidc, keys, request, refreshes };
+}
+
+describe('the keys and a rotating refresh token', () => {
+	test('keys down: no token request is sent and the cookie is kept', async () => {
+		const { issuer, oidc, keys, request, refreshes } = await withKeys();
+		keys.down = true;
+		issuer.state.clock += 200_000;
+		const error = await thrown(oidc.requireOidcUser(request()));
+		expect((error as OidcError).transient).toBe(true);
+		expect((error as OidcError).headers.getSetCookie()).toEqual([]);
+		expect(refreshes()).toBe(0);
+		keys.down = false;
+		expect((await oidc.requireOidcUser(request())).accessToken).toBe(
+			'access-2',
+		);
+	});
+
+	// 20 seconds left of 120: due for a refresh, the access token still valid.
+	for (const [title, wait] of [
+		['ended access token', 200_000],
+		['still valid access token', 100_000],
+	] as const) {
+		test(`unknown kid and a failed refetch end the session (${title})`, async () => {
+			const { issuer, oidc, keys, request, refreshes } = await withKeys();
+			keys.empty = true;
+			issuer.state.clock += wait;
+			for (let attempt = 0; attempt < 2; attempt++) {
+				const response = (await thrown(
+					oidc.requireOidcUser(request()),
+				)) as Response;
+				expect(response.status).toBe(302);
+				expect(response.headers.getSetCookie()[0]).toContain('Max-Age=0');
+			}
+			// The spent token is not presented a second time.
+			expect(refreshes()).toBe(1);
+		});
+	}
+
+	test('refresh() throws, not transient, though the access token is valid', async () => {
+		const { issuer, oidc, keys, request } = await withKeys();
+		const user = await oidc.requireOidcUser(request());
+		keys.empty = true;
+		issuer.state.clock += 100_000;
+		const error = await thrown(oidc.refresh(user));
+		expect((error as OidcError).code).toBe('refresh-failed');
+		expect((error as OidcError).transient).toBe(false);
+	});
+
+	test('the same refetch failure keeps a token that was not rotated', async () => {
+		const { issuer, oidc, keys, request } = await withKeys({
+			refreshRotates: false,
+		});
+		keys.empty = true;
+		issuer.state.clock += 200_000;
+		const error = await thrown(oidc.requireOidcUser(request()));
+		expect((error as OidcError).transient).toBe(true);
+		expect((error as OidcError).headers.getSetCookie()).toEqual([]);
+	});
+});

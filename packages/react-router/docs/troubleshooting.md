@@ -2436,6 +2436,9 @@ refused.
   cookie is kept and `requireOidcUser` throws the error instead of redirecting;
   answer 503
   ([When the issuer is down](guide/oidc.md#when-the-issuer-is-down)).
+  "The issuer rotated the refresh token, then its keys could not be fetched …"
+  is not transient and ends the session even with a valid access token: the
+  cookie's refresh token is spent. Check the issuer's `jwks_uri`.
 - `discovery-failed` / `issuer-mismatch`: the issuer's
   `/.well-known/openid-configuration` is unreachable, or names another
   `issuer` than the one configured (`issuer-mismatch` also when the callback's

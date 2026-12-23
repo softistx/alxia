@@ -32,7 +32,10 @@ export interface SubscriptionProxyOptions<Context = unknown> {
 	 * writes reaches the API. A name that is not a key is a 403.
 	 */
 	readonly allow: Readonly<Record<string, string>>;
-	/** The session's token, from the request: `(request) => cookies.token(request)`. Empty is a 401. */
+	/**
+	 * The session's token, from the request: `(request) => cookies.token(request)`.
+	 * Empty is a 401; a transient `OidcError` it throws is a 503 `UNAVAILABLE`.
+	 */
 	readonly getToken: (
 		request: Request,
 	) => string | null | undefined | Promise<string | null | undefined>;

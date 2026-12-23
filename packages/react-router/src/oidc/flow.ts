@@ -37,6 +37,18 @@ export interface TokenResponse {
 
 export type Fetcher = (input: string, init?: RequestInit) => Promise<Response>;
 
+/** Discovery and the keys, read before a call that spends a token, and used to verify its answer. */
+export interface PreparedIssuer {
+	readonly document: DiscoveryDocument;
+	readonly keys: JSONWebKeySet;
+}
+
+/** How `verifyIdToken` uses what was read ahead. */
+export interface PreparedCheck extends PreparedIssuer {
+	/** The keys could not be fetched again for an unknown `kid`: the token was never checked. */
+	readonly refetchFailed: () => void;
+}
+
 const DISCOVERY_TTL = 60 * 60 * 1000;
 const JWKS_TTL = 10 * 60 * 1000;
 
@@ -167,19 +179,26 @@ export function issuerClient(config: {
 		return keys.value;
 	}
 
+	const prepare = async (): Promise<PreparedIssuer> => ({
+		document: await discover(),
+		keys: await jwks(false),
+	});
+
 	/**
 	 * Verify an id token: signature against the issuer's keys (refetched once
 	 * when the `kid` is unknown), `iss`, `aud` (and `azp` when several), `exp`.
-	 * `nonce` is checked when given (the code exchange, not a refresh).
+	 * `nonce` is checked when given (the code exchange, not a refresh). With
+	 * `prepared`, nothing is fetched unless the `kid` is unknown.
 	 */
 	async function verifyIdToken(
 		idToken: string,
 		clientId: string,
 		nonce?: string,
+		prepared?: PreparedCheck,
 	): Promise<JWTPayload> {
-		const document = await discover();
-		const check = async (force: boolean) =>
-			jwtVerify(idToken, createLocalJWKSet(await jwks(force)), {
+		const document = prepared?.document ?? (await discover());
+		const check = (keySet: JSONWebKeySet) =>
+			jwtVerify(idToken, createLocalJWKSet(keySet), {
 				issuer: document.issuer,
 				audience: clientId,
 				algorithms: config.algorithms,
@@ -190,10 +209,14 @@ export function issuerClient(config: {
 		let payload: JWTPayload;
 		try {
 			try {
-				({ payload } = await check(false));
+				({ payload } = await check(prepared?.keys ?? (await jwks(false))));
 			} catch (error) {
 				if (!(error instanceof joseErrors.JWKSNoMatchingKey)) throw error;
-				({ payload } = await check(true));
+				const fresh = await jwks(true).catch((failure: unknown) => {
+					prepared?.refetchFailed();
+					throw failure;
+				});
+				({ payload } = await check(fresh));
 			}
 		} catch (cause) {
 			if (cause instanceof OidcError) throw cause;
@@ -223,7 +246,7 @@ export function issuerClient(config: {
 		return payload;
 	}
 
-	return { discover, verifyIdToken };
+	return { discover, prepare, verifyIdToken };
 }
 
 /** What a request to the issuer needs to carry a DPoP proof: the session's key and the nonces seen. */
