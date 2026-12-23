@@ -2,6 +2,12 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.97.1
+
+### Patch Changes
+
+- [#1174](https://github.com/softistx/alxia/pull/1174) [`38e7d33`](https://github.com/softistx/alxia/commit/38e7d336bbaba9c91b63ba30548e657bb9dde2c7) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `ManagedIdentityCard` puts the avatar above the name and e-mail in a narrow card, so the e-mail no longer breaks mid-word on a phone. It sits beside them once the card is 24rem wide (a container query).
+
 ## 0.97.0
 
 ### Minor Changes
