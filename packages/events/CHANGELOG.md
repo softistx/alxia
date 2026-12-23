@@ -2,6 +2,14 @@
 
 > Released as `@alxia/events` up to 0.2.5; `@softistx/alxia-events` from 0.3.0.
 
+## 0.3.2
+
+### Patch Changes
+
+- [#1184](https://github.com/softistx/alxia/pull/1184) [`1b236f2`](https://github.com/softistx/alxia/commit/1b236f255df5f4fbdecb5c1e121c7ae7383f6475) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The `mongodb` peer accepts driver 8: `>=7.7.0 <9`. Driver 8 needs `@softistx/mongo` 0.36.0 or later, and Node 22.24 or later where the app runs on Node.
+- Updated dependencies [[`1b236f2`](https://github.com/softistx/alxia/commit/1b236f255df5f4fbdecb5c1e121c7ae7383f6475)]:
+  - @softistx/alxia-tenancy@0.8.2
+
 ## 0.3.1
 
 ### Patch Changes

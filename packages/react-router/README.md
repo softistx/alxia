@@ -653,9 +653,10 @@ build, it adds:
 - `build.target: 'esnext'`, where Vite's default targets browsers;
 - in the build only, `resolve.noExternal: true`: every package is bundled
   into `build/server/index.js`, so `build/` runs with no `node_modules`.
-- `/entry` and `/document` inlined, in dev by an alias and in the build, so
-  they share the app's `react-router`, even when the package is listed in
-  `ssr.external`.
+- `/entry`, `/document` and `/clavix/react` inlined, in dev by an alias and
+  in the build, so they share the app's `react-router` and
+  `@softistx/material`, and the contexts its providers fill, even when the
+  package is external.
 
 ```ts
 // app/server.ts: Bun's modules, bundled as they are
@@ -1870,7 +1871,7 @@ export const clavix = clavixRoutes({
 // `clavix.landing(request)` in the sign-in loader, `clavix.viewer(request, viewerOf)` for the user
 ```
 
-Step-up: ask Clavix for a stronger sign-in with `?step-up=1`, and link a refusal to `clavixStepUpUrl(next)`.
+Step-up: ask Clavix for a stronger sign-in with `?step-up=1`, and link a refusal to `clavixStepUpUrl(next)`. In a component, import it from `@softistx/alxia-react-router/session/model`, which pulls in no server code (`/clavix` is a server entry).
 
 ```ts
 clavixRoutes({ /* … */ stepUp: { acrValues: ['urn:clavix:acr:mfa', 'phr'] } });
@@ -1878,7 +1879,7 @@ clavixRoutes({ /* … */ stepUp: { acrValues: ['urn:clavix:acr:mfa', 'phr'] } })
 
 See [the step-up section of the guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/clavix.md#asking-for-a-stronger-sign-in-step-up).
 
-The React side is `@softistx/alxia-react-router/clavix/react`, on `@softistx/material` (3.357.0 or later, an optional peer): `ClavixNoticeAlert` draws the sign-in page's notice from `landing`'s data, and `ManagedIdentityCard` the account page's read-only identity with a « Manage in Clavix » action (`clavixAccountUrl(issuer)` is `<issuer>/account`, or `null` for an invalid or non-http(s) issuer; the optional `href` prop replaces it when given: `undefined` keeps the default, `null`, an empty string or a non-http(s) value leaves out the action). The notice's reference copy button is named from `messages.copyReference` (en/fr); pass `clavixNoticeReferenceOf(notice)` to `AuthCard` only when you do not render `ClavixNoticeAlert`.
+The React side is `@softistx/alxia-react-router/clavix/react`, on `@softistx/material` (3.357.0 or later, an optional peer): `ClavixNoticeAlert` draws the sign-in page's notice from `landing`'s data, and `ManagedIdentityCard` the account page's read-only identity with a « Manage in Clavix » action (`clavixAccountUrl(issuer)` is `<issuer>/account`, or `null` for an invalid or non-http(s) issuer; the optional `href` prop replaces it when given: `undefined` keeps the default, `null`, an empty string or a non-http(s) value leaves out the action; `emailVerified={false}` badges an unconfirmed e-mail and `rows={['password', 'deletion']}` adds read-only « managed in Clavix » rows). The notice's reference copy button is named from `messages.copyReference` (en/fr); pass `clavixNoticeReferenceOf(notice)` to `AuthCard` only when you do not render `ClavixNoticeAlert`.
 
 ```tsx
 // file: app/routes/sign-in.tsx
@@ -2112,6 +2113,7 @@ From `@softistx/alxia-react-router/session/model` (it pulls in no other module):
 | export | |
 | --- | --- |
 | `safeNext(value)`, `HOME` | `value` when it is a path of this site (search and hash kept), else `/` (`HOME`): a `//`, a scheme, a backslash, a control character, more than 2000 characters or a dot segment that leaves the site |
+| `clavixStepUpUrl(next?, { start?, prompt? })`, `ClavixStepUpUrlOptions` | the start URL of a Clavix step-up (`/auth/clavix?step-up=1&next=…`, a safe `next`), for a link built in the browser; also exported by `/clavix` |
 | `signInPath(next, { query?, path? }?)` (`path` must be a path of this site with no query or fragment, a `TypeError` otherwise), `secondFactorPath(next)`, `SIGN_IN_PATHS`, `SignInPaths` | the sign-in page's URL coming back to `next`, the second-factor page's, and the default paths `/sign-in` and `/sign-in/second-factor` |
 | `TOTP_CODE` | the regular expression of an authenticator app's code: six digits |
 | `SecondFactorKind`, `SignInStatus`, `StepUpVia` | `'code' \| 'recovery'`, `'signedIn' \| 'secondFactor'` and `'email' \| 'secondFactor'` |
@@ -2199,7 +2201,7 @@ From `@softistx/alxia-react-router/clavix/react` (`react` and `@softistx/materia
 | --- | --- |
 | `ClavixNoticeAlert`, `ClavixNoticeAlertProps` | the sign-in notice as one material `Alert`, tone from `clavixToneOf`, the copyable reference and the « also sign out of Clavix » link; `null` renders nothing |
 | `clavixNoticeReferenceOf(notice)` | `{ value }` for `AuthCard`'s `noticeReference`, or `undefined` |
-| `ManagedIdentityCard`, `ManagedIdentityCardProps` | the account page's read-only identity with a tonal « Manage in Clavix » link in a new tab (`href` overrides `<issuer>/account`) |
+| `ManagedIdentityCard`, `ManagedIdentityCardProps`, `ClavixAccountRow` | the account page's read-only identity with a tonal « Manage in Clavix » link in a new tab (`href` overrides `<issuer>/account`; `emailVerified={false}` badges the e-mail; `rows` adds `'password'` and `'deletion'` rows) |
 | `clavixAccountUrl(issuer)`, `clavixAccountMessages`, `ClavixAccountMessages` | `<issuer>/account` or `null`; the English and French words (also exported by `/clavix`) |
 
 From `@softistx/alxia-react-router/oidc` (`react-router`, `/session`'s cookies and `jose`, an optional peer):

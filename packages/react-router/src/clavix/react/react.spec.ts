@@ -88,6 +88,22 @@ describe('ClavixNoticeAlert', () => {
 		expect(out.querySelector('button')).not.toBeNull();
 	});
 
+	test('a refusal says why before the reference to quote', () => {
+		const text =
+			alert({ kind: 'provider', reference: 'AB12-CD34' }, null).textContent ??
+			'';
+		const why = text.indexOf(clavixMessages.en.provider);
+		expect(why).toBeGreaterThanOrEqual(0);
+		expect(text.indexOf('AB12-CD34')).toBeGreaterThan(why);
+	});
+
+	test('the sign-out link has an icon, hidden from its name', () => {
+		const icon = alert({ kind: 'signed-out' }, 'https://c.test/out')
+			.querySelector('a')
+			?.querySelector('svg');
+		expect(icon?.getAttribute('aria-hidden')).toBe('true');
+	});
+
 	test('the reference copy button is named from the messages, in English and French', () => {
 		for (const lang of ['en', 'fr'] as const) {
 			const out = alert({ kind: 'provider', reference: 'AB12-CD34' }, null, {
@@ -183,11 +199,21 @@ describe('ManagedIdentityCard', () => {
 	});
 
 	test('the details take the rest of the row, so the name does not wrap per character', () => {
-		const row = card().querySelector('.items-center.gap-4');
+		const row = card().querySelector('.gap-4 > .gap-4');
 		const details = row?.lastElementChild;
 		expect(details?.classList.contains('min-w-0')).toBe(true);
 		expect(details?.classList.contains('flex-1')).toBe(true);
 		expect(details?.textContent).toContain('Ada Lovelace');
+	});
+
+	test('the avatar is above the details in a narrow card, beside them in a wide one', () => {
+		const row = card().querySelector('.gap-4 > .gap-4');
+		const classes = row?.getAttribute('class')?.split(' ');
+		expect(classes).toContain('flex-col');
+		expect(classes).toContain('@sm:flex-row');
+		expect(classes).toContain('@sm:items-center');
+		expect(classes).not.toContain('items-center');
+		expect(row?.parentElement?.classList.contains('@container')).toBe(true);
 	});
 
 	test('the account link opens a new tab, safely, with an accessible name', () => {
@@ -250,5 +276,94 @@ describe('ManagedIdentityCard', () => {
 		expect(out.querySelector('a')?.textContent).toContain(
 			clavixAccountMessages.fr.manage,
 		);
+	});
+
+	const labels = (out: ReturnType<typeof card>) =>
+		[...out.querySelectorAll('dt')].map((dt) => dt.textContent);
+
+	test('by default: name and email alone, no badge, no added row', () => {
+		const out = card();
+		const { en } = clavixAccountMessages;
+		expect(labels(out)).toEqual([en.name, en.email]);
+		expect(out.textContent).not.toContain(en.emailUnverified);
+		expect(out.textContent).not.toContain(en.managedInClavix);
+		expect(card({ emailVerified: true, rows: [] }).innerHTML).toBe(
+			out.innerHTML,
+		);
+	});
+
+	test('an unconfirmed email has a badge that wraps under it', () => {
+		const out = card({ emailVerified: false });
+		const row = out.querySelector('dd .flex-wrap');
+		expect(row?.firstElementChild?.textContent).toBe('ada@example.com');
+		expect(row?.lastElementChild?.textContent).toBe(
+			clavixAccountMessages.en.emailUnverified,
+		);
+	});
+
+	test('no badge without an email', () => {
+		const out = card({ email: null, emailVerified: false });
+		expect(out.textContent).not.toContain(
+			clavixAccountMessages.en.emailUnverified,
+		);
+	});
+
+	test.each(['password', 'deletion'] as const)(
+		'the %s row says it is managed in Clavix',
+		(row) => {
+			const out = card({ rows: [row] });
+			const { en } = clavixAccountMessages;
+			expect(labels(out)).toEqual([en.name, en.email, en[row]]);
+			expect(out.textContent).toContain(en.managedInClavix);
+			expect(out.querySelector('input, textarea, form, button')).toBeNull();
+		},
+	);
+
+	test('the rows keep the order given, each once', () => {
+		const out = card({ rows: ['deletion', 'password', 'deletion'] });
+		const { en } = clavixAccountMessages;
+		expect(labels(out)).toEqual([en.name, en.email, en.deletion, en.password]);
+	});
+
+	test('the badge and the rows speak French', () => {
+		const { fr } = clavixAccountMessages;
+		const out = card({
+			messages: fr,
+			emailVerified: false,
+			rows: ['password', 'deletion'],
+		});
+		for (const word of [
+			fr.emailUnverified,
+			fr.password,
+			fr.deletion,
+			fr.managedInClavix,
+		])
+			expect(out.textContent).toContain(word);
+	});
+
+	test('words an app left out show in English', () => {
+		const { en } = clavixAccountMessages;
+		const { title, name, email, empty, managed, manage, opensInNewTab } =
+			clavixAccountMessages.fr;
+		const out = card({
+			messages: {
+				title,
+				name,
+				email,
+				empty,
+				managed,
+				manage,
+				opensInNewTab,
+			},
+			emailVerified: false,
+			rows: ['password', 'deletion'],
+		});
+		for (const word of [
+			en.emailUnverified,
+			en.password,
+			en.deletion,
+			en.managedInClavix,
+		])
+			expect(out.textContent).toContain(word);
 	});
 });

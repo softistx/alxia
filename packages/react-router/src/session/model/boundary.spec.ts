@@ -11,4 +11,13 @@ describe('/session/model', () => {
 		const dts = await Bun.file(join(DIST, 'session/model/index.d.ts')).text();
 		expect(dts).not.toMatch(/from ['"][^.]/);
 	});
+
+	test('gives the page Clavix’s step-up URL, the one /clavix exports', async () => {
+		const model = await import(join(DIST, 'session/model/index.js'));
+		const clavix = await import(join(DIST, 'clavix/index.js'));
+		expect(model.clavixStepUpUrl('/billing')).toBe(
+			'/auth/clavix?step-up=1&next=%2Fbilling',
+		);
+		expect(clavix.clavixStepUpUrl).toBe(model.clavixStepUpUrl);
+	});
 });

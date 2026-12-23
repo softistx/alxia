@@ -9,7 +9,7 @@ profile, so the UI side of an app is a few lines of wiring.
 | subpath | holds | imports |
 | --- | --- | --- |
 | `@softistx/alxia-react-router/clavix` | `clavixRoutes`, `SessionExpired`, `isExpiredAnswer` (recognises the `answer` of a `SessionExpired`, not the error), `ClavixOriginError`, `appendSetCookies`, `rewritingFetch`, `clavixRefusalOf`, `needsReference`, `supportReference`, `isSupportReference`, `clavixNoticeOf`, `clavixToneOf`, `clavixNoticeText`, `clavixMessages`, `CLAVIX_PARAMS`, `CLAVIX_REFUSALS`, and the types `ClavixRoutesOptions`, `ClavixRoutes`, `ClavixPaths`, `ClavixLanding`, `LandingOptions`, `ClavixNotice`, `ClavixTone`, `ClavixRefusal`, `ClavixMessages`, `ClavixRelay`, `ApiUrls`, `Send` | `react-router`, `/session`'s cookie helpers, `jose` (optional peer) |
-| `@softistx/alxia-react-router/clavix/react` | `ClavixNoticeAlert`, `ManagedIdentityCard`, `clavixNoticeReferenceOf`, and the re-exports `clavixAccountUrl`, `clavixAccountMessages`, `ClavixAccountMessages` (the last three also from `/clavix`, which stays React-free) | `react`, `@softistx/material/components` (optional peers) |
+| `@softistx/alxia-react-router/clavix/react` | `ClavixNoticeAlert`, `ManagedIdentityCard` (and its `ClavixAccountRow`), `clavixNoticeReferenceOf`, and the re-exports `clavixAccountUrl`, `clavixAccountMessages`, `ClavixAccountMessages` (the last three also from `/clavix`, which stays React-free) | `react`, `@softistx/material/components` (optional peers) |
 
 Install the peer: `bun add jose`. The subpath sits on [`/oidc`](oidc.md) and
 shares its `OidcError`; it does not need `@softistx/alxia-clavix`, which is the
@@ -160,6 +160,16 @@ export const clavix = clavixRoutes({
   (`subject-mismatch`) and the live session stays.
 - `clavix.stepUpUrl(next, { prompt })` (or the standalone `clavixStepUpUrl(next, { start, prompt })`)
   builds the start URL with a `next` checked by `safeNext`, so a refusal can link to it.
+  A component imports `clavixStepUpUrl` from `@softistx/alxia-react-router/session/model`
+  (it is the same function): `/clavix` is a server entry, `/session/model` pulls in no other module.
+
+  ```tsx
+  import { clavixStepUpUrl } from '@softistx/alxia-react-router/session/model';
+
+  export function ConfirmIdentity({ next }: { next: string }) {
+  	return <a href={clavixStepUpUrl(next)}>Confirm your identity</a>;
+  }
+  ```
 - `safeNext` is exported from `@softistx/alxia-react-router/clavix` as well (it is the same
   function as in `/session/model`), for an app's mock identity or its own redirects.
 - On `/oidc`, `oidcClient().signIn(request, { acrValues, prompt })` does the same.
@@ -313,7 +323,20 @@ When the identity lives in Clavix, the account page shows it read-only and
 sends the user to Clavix to change it. `ManagedIdentityCard` (`/clavix/react`)
 is that card: the avatar, the name and e-mail, a `tonal` « Manage in Clavix »
 action that opens the hosted account page in a new tab, and a muted line saying
-the name, e-mail and picture are changed there. It has no Edit button.
+the name, e-mail and picture are changed there. It has no Edit button. In a card narrower than 24rem the avatar sits
+above the name and e-mail, beside them otherwise.
+
+Two optional props say the rest of what an account page says, both read-only:
+
+| prop | what it shows |
+| --- | --- |
+| `emailVerified` | `false` puts a warning badge (« Not confirmed ») beside the e-mail, on its own line when there is no room. `true` or left out: nothing. No badge without an e-mail. |
+| `rows` | `'password'` and `'deletion'` (« Account deletion »), one row each, saying it is managed in Clavix, in the order given. None by default. |
+
+Pass the `email_verified` claim of the signed-in user as `emailVerified`. The
+badge and the rows' words are `emailUnverified`, `password`, `deletion` and
+`managedInClavix` of `ClavixAccountMessages`. They are optional, so a language
+of your own written without them still type-checks and shows the English ones.
 
 The action goes to `clavixAccountUrl(issuer)` by default. An app that links
 another account page (a security-settings address its API returns) passes
@@ -341,6 +364,8 @@ export default function Account({ loaderData }: Route.ComponentProps) {
 		<ManagedIdentityCard
 			name={user.name}
 			email={user.email}
+			emailVerified={user.emailVerified}
+			rows={['password', 'deletion']}
 			picture={user.picture}
 			issuer={issuer}
 			href={securityUrl ?? undefined}

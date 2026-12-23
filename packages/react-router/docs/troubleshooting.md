@@ -189,6 +189,25 @@ a loader, a message React Router or the browser prints, or an error from
 
 ## Thrown or printed
 
+### `A tree hydrated but some attributes of the server rendered HTML didn't match the client properties.`
+
+**When:** under `react-router dev` only, on a page that renders
+`ClavixNoticeAlert` or `ManagedIdentityCard` from
+`@softistx/alxia-react-router/clavix/react`. The server markup has
+`@softistx/material`'s defaults where the client has what the app's providers
+set: an icon's `href="/assets/icons/sprites/…"` against the `base` of your
+`IconSpritesProvider`, say. The production build is not affected.
+
+**Why:** the app inlines `@softistx/material` in the `ssr` environment
+(`ssr.noExternal`), and the subpath stayed external, so it imported a second
+copy of material whose contexts no provider filled. Versions before this fix
+inline `/entry` and `/document` alone.
+
+**Fix:** update `@softistx/alxia-react-router`: `alxia()` inlines
+`/clavix/react` in dev too. An `ssr.noExternal` entry for
+`@softistx/alxia-react-router`, added to work around it, can be removed.
+
+
 ### `503 unavailable` from the `health` probe
 
 `createServer({ health: { check } })` answers `503` `unavailable` when
@@ -1150,9 +1169,9 @@ answers "Unexpected Server Error" with this message, once
 **Why:** the server holds two copies of `react-router`: the one that
 renders `ServerRouter` in the entry, and the one `<Links>` and `<Scripts>`
 in the root read. They share no context. `alxia()` from
-`@softistx/alxia-react-router/vite` keeps them to one (it inlines `/entry` and
-`/document`, by an alias in dev and in the build, so they import the app's
-`react-router`). The message means `@softistx/alxia-react-router` is listed in
+`@softistx/alxia-react-router/vite` keeps them to one (it inlines `/entry`,
+`/document` and `/clavix/react`, by an alias in dev and in the build, so they
+import the app's `react-router`). The message means `@softistx/alxia-react-router` is listed in
 `ssr.external` and `alxia()` is not in use.
 
 **Fix:** add `alxia()` to `vite.config.ts` beside `reactRouter()`, or list

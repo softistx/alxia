@@ -224,7 +224,7 @@ The boot errors (`tenancy.module-wiring`, `tenancy.unknown-migration`) are a dif
 kind: a developer's, never shown to a user, so they use the kernel's boot shape
 (`tenancy.<reason>` and a message).
 
-Peers: `@softistx/alxia-modules`, `@softistx/mongo`, `mongodb`, `typescript`.
+Peers: `@softistx/alxia-modules`, `@softistx/mongo`, `mongodb` (`>=7.7.0 <9`), `typescript`. Driver 8 needs `@softistx/mongo` 0.36.0 or later.
 
 ## Documentation
 

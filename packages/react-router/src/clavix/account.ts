@@ -12,6 +12,17 @@ export interface ClavixAccountMessages {
 	readonly manage: string;
 	/** Said after `manage` to a screen reader: the link opens a new tab. */
 	readonly opensInNewTab: string;
+	/**
+	 * The badge beside an e-mail that is not confirmed. This word and the three
+	 * below are optional: the English ones show when a language leaves them out.
+	 */
+	readonly emailUnverified?: string;
+	/** The label of the password row. */
+	readonly password?: string;
+	/** The label of the account-deletion row. */
+	readonly deletion?: string;
+	/** The value of the password and account-deletion rows. */
+	readonly managedInClavix?: string;
 }
 
 /** English and French. */
@@ -25,6 +36,10 @@ export const clavixAccountMessages = {
 			'Your name, email and picture are managed in Clavix. Change them there.',
 		manage: 'Manage in Clavix',
 		opensInNewTab: 'opens in a new tab',
+		emailUnverified: 'Not confirmed',
+		password: 'Password',
+		deletion: 'Account deletion',
+		managedInClavix: 'Managed in Clavix',
 	},
 	fr: {
 		title: 'Identité',
@@ -35,6 +50,10 @@ export const clavixAccountMessages = {
 			'Votre nom, votre e-mail et votre photo sont gérés dans Clavix. Modifiez-les là-bas.',
 		manage: 'Gérer dans Clavix',
 		opensInNewTab: 's’ouvre dans un nouvel onglet',
+		emailUnverified: 'Non confirmé',
+		password: 'Mot de passe',
+		deletion: 'Suppression du compte',
+		managedInClavix: 'Géré dans Clavix',
 	},
 } as const satisfies Record<'en' | 'fr', ClavixAccountMessages>;
 

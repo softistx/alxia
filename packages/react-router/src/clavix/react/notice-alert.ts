@@ -1,5 +1,5 @@
 import { Alert, Button, CopyValue } from '@softistx/material/components';
-import { createElement, Fragment, type ReactNode } from 'react';
+import { createElement, type ReactNode } from 'react';
 import {
 	type ClavixMessages,
 	clavixMessages,
@@ -29,6 +29,27 @@ export function clavixNoticeReferenceOf(
 	return notice && 'reference' in notice && notice.reference
 		? { value: notice.reference }
 		: undefined;
+}
+
+function SignOutIcon(): ReactNode {
+	return createElement(
+		'svg',
+		{
+			'aria-hidden': true,
+			focusable: false,
+			viewBox: '0 0 16 16',
+			width: 14,
+			height: 14,
+			fill: 'none',
+			stroke: 'currentColor',
+			strokeWidth: 1.5,
+			strokeLinecap: 'round',
+			strokeLinejoin: 'round',
+		},
+		createElement('path', {
+			d: 'M6 2H3a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3M10.5 11 13.5 8l-3-3M13.5 8H6',
+		}),
+	);
 }
 
 function referenceLine(
@@ -71,6 +92,7 @@ export function ClavixNoticeAlert({
 					createElement(
 						'a',
 						{ href: endSessionUrl },
+						createElement(SignOutIcon),
 						messages.signOutOfProvider,
 					),
 				)
@@ -81,16 +103,12 @@ export function ClavixNoticeAlert({
 			variant: clavixToneOf(notice),
 			...(className ? { className } : {}),
 			...(signOut ? { actions: signOut } : {}),
-			...(ref
-				? {
-						description: referenceLine(
-							messages.reference,
-							ref.value,
-							messages.copyReference,
-						),
-					}
-				: {}),
+			description: messages[notice.kind],
 		},
-		createElement(Fragment, null, messages[notice.kind]),
+		// Alert draws its children under its description: why first, then the
+		// reference to quote.
+		ref
+			? referenceLine(messages.reference, ref.value, messages.copyReference)
+			: undefined,
 	);
 }
