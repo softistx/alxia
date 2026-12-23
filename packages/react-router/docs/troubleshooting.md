@@ -190,12 +190,13 @@ a loader, a message React Router or the browser prints, or an error from
 
 ## `A prefetch never refreshes the session: the request that follows does.` (`/oidc`)
 
-A server log, on a `.data` request with `Sec-Purpose: prefetch`: the pointer
-rested on a link after the access token ended. Nothing is lost: the cookie is
-kept, the prefetch fails and the click refreshes and loads. A rotated refresh
-token sent to a prefetch the browser drops would end the session, so none is
-asked for. `handleError` of `entry.server.tsx` may leave these out with
-`isPrefetch(request)`. [More](guide/link.md#prefetch-on-intent)
+A server log, on a `.data` request with `Sec-Purpose: prefetch` (or the legacy
+`Purpose: prefetch` of an older browser): the pointer rested on a link after the
+access token ended. Nothing is lost: the cookie is kept, the prefetch fails and
+the click refreshes and loads. A rotated refresh token sent to a prefetch the
+browser drops would end the session, so none is asked for. `handleError` of
+`entry.server.tsx` may leave these out with `isPrefetch(request)`.
+[More](guide/link.md#prefetch-on-intent)
 
 ## Thrown or printed
 

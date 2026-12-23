@@ -12,18 +12,14 @@ describe('isPrefetch', () => {
 			{ 'sec-purpose': 'prefetched' },
 			{ 'sec-purpose': 'other', purpose: 'prefetch' },
 		];
-		const read = all.map((headers) => {
-			const request = new Request('http://ui.test/x', { headers });
-			return [isPrefetch(request), main(request)];
-		});
-		expect(read.map(([own]) => own)).toEqual(read.map(([, other]) => other));
-		expect(read.map(([own]) => own)).toEqual([
-			false,
-			true,
-			true,
-			true,
-			false,
-			false,
-		]);
+		const read = (path: string) =>
+			all.map((headers) => {
+				const request = new Request(`http://ui.test${path}`, { headers });
+				const own = isPrefetch(request);
+				expect(own).toBe(main(request));
+				return own;
+			});
+		expect(read('/x.data')).toEqual([false, true, true, true, false, false]);
+		expect(read('/x')).toEqual([false, true, true, false, false, false]);
 	});
 });

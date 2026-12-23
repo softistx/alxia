@@ -41,8 +41,8 @@ page's code and data, before the click. A link that leaves the router
 `"none"`.
 
 The data is a real `GET` of each matched loader, sent with
-`Sec-Purpose: prefetch`. Give `prefetch="none"` to a link whose `GET` does
-something:
+`Sec-Purpose: prefetch`, or the legacy `Purpose: prefetch` by an older
+browser. Give `prefetch="none"` to a link whose `GET` does something:
 
 ```tsx
 <RouterLink href="/sign-out" prefetch="none">Sign out</RouterLink>
@@ -52,6 +52,10 @@ something:
   sign-in route of `oidcRoutes` answer a prefetch `503` and start nothing. A
   route of your own that acts on a `GET` checks `isPrefetch(request)`, and its
   links say `prefetch="none"`.
+- **A document.** `isPrefetch` reads `Sec-Purpose` on every request, and the
+  legacy `Purpose` only on a `.data` request. Safari sends `Purpose: prefetch`
+  on a document it preloads and then shows, so that one refreshes the session
+  and starts a sign-in as a click does.
 - **The session.** `oidcClient` never refreshes on a prefetch: a browser drops
   a prefetch the pointer leaves, its `Set-Cookie` with it, and a rotated
   refresh token would be lost. With a token that has ended, the prefetch fails

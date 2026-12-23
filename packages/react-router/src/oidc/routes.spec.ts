@@ -30,6 +30,18 @@ describe('signInRoute', () => {
 		expect(response.headers.getSetCookie()).toEqual([]);
 	});
 
+	test('starts the sign-in on a document with the legacy Purpose', async () => {
+		const { client } = fakeIssuer();
+		const { loader } = signInRoute(client());
+		const response = await loader({
+			request: get('/sign-in', { headers: { purpose: 'prefetch' } }),
+		});
+		expect(response.status).toBe(302);
+		expect(response.headers.getSetCookie().join(';')).toContain(
+			'app_oidc_flow',
+		);
+	});
+
 	test('the guard runs first and can refuse', async () => {
 		const { client } = fakeIssuer();
 		const { loader } = signInRoute(client(), {
