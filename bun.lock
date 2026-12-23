@@ -200,7 +200,7 @@
     },
     "packages/events": {
       "name": "@softistx/alxia-events",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "devDependencies": {
         "@softistx/alxia-modules": "workspace:^",
         "@softistx/alxia-tenancy": "workspace:^",
@@ -557,7 +557,7 @@
     },
     "packages/tenancy": {
       "name": "@softistx/alxia-tenancy",
-      "version": "0.8.1",
+      "version": "0.8.2",
       "devDependencies": {
         "@softistx/alxia-modules": "workspace:^",
         "@softistx/mongo": "^0.36.0",
