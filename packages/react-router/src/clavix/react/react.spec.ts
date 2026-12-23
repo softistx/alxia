@@ -183,11 +183,21 @@ describe('ManagedIdentityCard', () => {
 	});
 
 	test('the details take the rest of the row, so the name does not wrap per character', () => {
-		const row = card().querySelector('.items-center.gap-4');
+		const row = card().querySelector('.gap-4 > .gap-4');
 		const details = row?.lastElementChild;
 		expect(details?.classList.contains('min-w-0')).toBe(true);
 		expect(details?.classList.contains('flex-1')).toBe(true);
 		expect(details?.textContent).toContain('Ada Lovelace');
+	});
+
+	test('the avatar is above the details in a narrow card, beside them in a wide one', () => {
+		const row = card().querySelector('.gap-4 > .gap-4');
+		const classes = row?.getAttribute('class')?.split(' ');
+		expect(classes).toContain('flex-col');
+		expect(classes).toContain('@sm:flex-row');
+		expect(classes).toContain('@sm:items-center');
+		expect(classes).not.toContain('items-center');
+		expect(row?.parentElement?.classList.contains('@container')).toBe(true);
 	});
 
 	test('the account link opens a new tab, safely, with an accessible name', () => {
