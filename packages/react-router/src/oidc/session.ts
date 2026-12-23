@@ -1,7 +1,6 @@
 import { redirect } from 'react-router';
-import { isPrefetch } from '../prefetch';
-import { dontReuse } from '../prefetch-cache';
 import { safeNext } from '../session/model/safe-next';
+import { dontReuse, isPrefetch } from './ahead';
 import type { OidcContext } from './context';
 import { OidcError } from './errors';
 import { endsSession, held, keep, notOnPrefetch, refreshing } from './refresh';

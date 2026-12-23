@@ -1,6 +1,5 @@
 import { dpopFetch, type OidcClient, OidcError, type OidcUser } from '../oidc';
-import { isPrefetch } from '../prefetch';
-import { dontReuse } from '../prefetch-cache';
+import { dontReuse, isPrefetch } from '../oidc/ahead';
 import { assertApiUrl, type Send } from './api-url';
 import type { RequestState } from './state';
 

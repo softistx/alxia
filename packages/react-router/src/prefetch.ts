@@ -18,11 +18,3 @@ export function isPrefetch(request: Request): boolean {
 		request.headers.get('sec-purpose') ?? request.headers.get('purpose');
 	return purpose !== null && /^prefetch\b/i.test(purpose.trim());
 }
-
-/** The answer to a prefetch of a sign-in: nothing done, nothing kept. */
-export function refusedPrefetch(): Response {
-	return new Response(null, {
-		status: 503,
-		headers: { 'cache-control': 'no-store' },
-	});
-}

@@ -1,6 +1,6 @@
 import { redirect } from 'react-router';
 import { callbackRoute, type OidcError, signOutRoute } from '../oidc';
-import { isPrefetch, refusedPrefetch } from '../prefetch';
+import { isPrefetch, refusedPrefetch } from '../oidc/ahead';
 import { safeNext } from '../session/model/safe-next';
 import { serializeCookie } from '../session/serialize';
 import type { ClavixCore } from './core';

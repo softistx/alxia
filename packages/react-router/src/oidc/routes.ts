@@ -1,7 +1,7 @@
 import { redirect } from 'react-router';
 import { siteCheck } from '../errors/same-site';
-import { isPrefetch, refusedPrefetch } from '../prefetch';
 import { sitePath } from '../session/model/site-path';
+import { isPrefetch, refusedPrefetch } from './ahead';
 import type { OidcClient } from './client';
 import { OidcError } from './errors';
 

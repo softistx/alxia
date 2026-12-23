@@ -36,6 +36,14 @@ export function dontReuse(): void {
 	if (answer) answer.reusable = false;
 }
 
+// `/oidc` and `/clavix` reach it by this symbol, never by an import
+// (`oidc/ahead.ts`): a page's code loads them, and this module is the server's.
+Reflect.set(
+	globalThis,
+	Symbol.for('@softistx/alxia-react-router:dont-reuse'),
+	dontReuse,
+);
+
 /**
  * The middleware that lets a `<Link prefetch>` save its click a request.
  * `createServer()` mounts it; an app that calls `reactRouter()` itself mounts

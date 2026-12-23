@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { isPrefetch, refusedPrefetch } from './prefetch';
+import { refusedPrefetch } from './oidc/ahead';
+import { isPrefetch } from './prefetch';
 
 const request = (headers: Record<string, string>) =>
 	new Request('https://app.test/x', { headers });

@@ -1,4 +1,4 @@
-import { dontReuse } from '../prefetch-cache';
+import { dontReuse } from './ahead';
 import type { OidcContext } from './context';
 import { OidcError } from './errors';
 import { tokenRequest } from './flow';
