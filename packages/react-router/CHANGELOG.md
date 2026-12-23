@@ -2,6 +2,17 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.103.0
+
+### Minor Changes
+
+- [#1196](https://github.com/softistx/alxia/pull/1196) [`2227dbe`](https://github.com/softistx/alxia/commit/2227dbe6fe8e80d11529fd4618f5800fdf7dbb47) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `/media`: `MediaProxyOptions` has `anonymous`. With `anonymous: true`,
+  `proxyMediaWrite` relays a `PUT` or `DELETE` whose `getToken` gives no token,
+  with no Bearer, for a write the API authorizes by something else, such as a
+  grant in a header copied by `headers`. The same-site check, `requireHeaders`,
+  `kinds`, `maxBytes` and `timeout` apply as before. Off by default: such a write
+  is still a 401.
+
 ## 0.102.0
 
 ### Minor Changes
