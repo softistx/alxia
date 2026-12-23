@@ -1,4 +1,8 @@
 export {
+	type ClavixStepUpUrlOptions,
+	clavixStepUpUrl,
+} from './clavix-step-up-url';
+export {
 	LINK_JSON_HEADER,
 	type LinkPostOptions,
 	type LinkPostRefusal,
