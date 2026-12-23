@@ -4,8 +4,10 @@
 
 Faster navigation: `RouterLink` prefetches on intent by default
 (`prefetch="none"` opts out), and `createServer()` lets the browser reuse that
-data for the click (`private, max-age=5`, `Vary: Cookie, Referer` (so a page whose `Referrer-Policy` is `no-referrer` reuses nothing), ended by any write
-the browser sends; `prefetchCache: false` turns it off). New `prefetchCache()`
+data for the click instead of running the loaders twice. The answer to a
+prefetch is sent `private, max-age=5` with `Vary: Cookie, Referer`, and any
+write the browser sends ends it; `prefetchCache: false` turns it off. A page
+whose `Referrer-Policy` is `no-referrer` reuses nothing. New `prefetchCache()`
 and `isPrefetch()`.
 
 To check when you upgrade:
