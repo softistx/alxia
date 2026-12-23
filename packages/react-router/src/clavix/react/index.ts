@@ -11,6 +11,7 @@ export {
 	clavixAccountUrl,
 } from '../account';
 export {
+	type ClavixAccountRow,
 	ManagedIdentityCard,
 	type ManagedIdentityCardProps,
 } from './managed-identity-card';
