@@ -1,5 +1,9 @@
 import { isCrossSite } from '../errors/cross-site';
-import { extraHeaders, type HeaderValues } from '../errors/upstream-headers';
+import {
+	extraHeaders,
+	type HeaderValues,
+	isOutage,
+} from '../errors/upstream-headers';
 import { answerHeaders } from './headers';
 import type { MediaArgs } from './options';
 import { notFound, refuse } from './refusal';
@@ -192,6 +196,7 @@ async function answer(
 		upstream = await send(sent, request);
 	} catch (thrown) {
 		if (thrown instanceof Response) throw thrown;
+		if (isOutage(thrown)) return refuse(503, 'unavailable');
 		return refuse(abort.signal.aborted ? 504 : 502, 'unavailable');
 	} finally {
 		clearTimeout(timer);

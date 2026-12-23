@@ -47,6 +47,8 @@ export interface LandingContext {
 	readonly session: (request: Request) => Promise<{
 		readonly has: boolean;
 		readonly live: boolean;
+		/** The cookie is good but the issuer could not refresh it. */
+		readonly unreachable?: boolean | undefined;
 		readonly cookies: readonly string[];
 	}>;
 	readonly clearCookie: () => Promise<string>;
@@ -59,6 +61,8 @@ export interface LandingContext {
  * - a signed-in visitor goes to `next`;
  * - a dead session cookie (its refresh token is gone) is cleared, so `/` stops
  *   sending the visitor back;
+ * - a session the issuer could not refresh just now is kept, and the page gets
+ *   the `down` notice;
  * - the signed-out cookie (set by sign-out, since the end-session redirect
  *   cannot carry a query) turns into `?signed-out=1`, so a reload keeps the page
  *   instead of sending the visitor to the issuer, whose single sign-on would sign
@@ -88,6 +92,19 @@ export async function landingOf(
 		return {
 			headers: target,
 			notice: refused,
+			startHref: startHrefOf(
+				context.paths.start,
+				params.has('next') ? next : null,
+			),
+			next,
+			endSessionUrl: null,
+		};
+	}
+	// The issuer is down: the cookie is kept, and a new sign-in would fail too.
+	if (state.unreachable) {
+		return {
+			headers,
+			notice: { kind: 'down', reference: null },
 			startHref: startHrefOf(
 				context.paths.start,
 				params.has('next') ? next : null,

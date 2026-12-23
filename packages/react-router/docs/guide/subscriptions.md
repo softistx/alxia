@@ -93,6 +93,7 @@ work, each through the matching export.
 | End | The upstream's `complete`, or the end of its stream, closes the client's stream. A stream that breaks sends a `next` with an `UPSTREAM_ERROR` and a `complete`. |
 | Abort | When the browser closes the request, the upstream request is aborted: no subscription is left running. A request that is already aborted never starts one. |
 | Rate limit | An upstream **429** is passed through with `Retry-After` and `retryAfter` in the body (`{ "retryAfter": 12, "errors": [{ "extensions": { "code": "RATE_LIMITED", "retryAfter": 12 } }] }`), read from the upstream's header or body. The proxy never retries. |
+| Issuer down | `getToken` that throws a transient `OidcError` (the session's token cannot be refreshed for now) is a **503** (`UNAVAILABLE`), so the browser retries and nobody is signed out. |
 | Other failures | An upstream 5xx, an unreachable API or an answer that is not an event stream is a **502** (`UPSTREAM_ERROR`); an upstream 4xx such as a 401 passes through. |
 
 The stream is answered with `Content-Type: text/event-stream`,

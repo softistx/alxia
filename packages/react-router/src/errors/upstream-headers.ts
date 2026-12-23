@@ -20,6 +20,17 @@ export function usableToken(
 }
 
 /**
+ * Whether `getToken` or a signer threw because the issuer could not answer (a
+ * transient `OidcError`), read by shape since the relays import nothing. The
+ * relay answers 503 for it, never that nobody is signed in.
+ */
+export function isOutage(error: unknown): boolean {
+	if (typeof error !== 'object' || error === null) return false;
+	const { name, transient } = error as { name?: unknown; transient?: unknown };
+	return name === 'OidcError' && transient === true;
+}
+
+/**
  * The app's `headers` option as a `Headers`: a function is called with the
  * request and the route's arguments. It throws when a name or a value is not
  * valid or when the function throws; the caller answers that.

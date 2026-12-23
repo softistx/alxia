@@ -56,8 +56,10 @@ export interface MediaProxyOptions<Context = unknown> {
 	readonly kinds: Readonly<Record<string, MediaKindLimit>>;
 	/**
 	 * The session's token, from the request: `(request) => cookies.token(request)`.
-	 * Empty is a 401 for a write; a read goes on without it. A function that
-	 * throws is a 500 `proxy_misconfigured`.
+	 * Empty is a 401 for a write; a read goes on without it. A transient
+	 * `OidcError` it throws (the issuer cannot answer) is a 503 `unavailable`,
+	 * reads included, public images too; anything else it throws is a 500
+	 * `proxy_misconfigured`.
 	 */
 	readonly getToken: (
 		request: Request,

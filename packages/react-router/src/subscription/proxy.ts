@@ -2,6 +2,7 @@ import { isCrossSite } from '../errors/cross-site';
 import {
 	extraHeaders,
 	type HeaderValues,
+	isOutage,
 	usableToken,
 } from '../errors/upstream-headers';
 import { checkDocuments } from './documents';
@@ -31,7 +32,10 @@ export interface SubscriptionProxyOptions<Context = unknown> {
 	 * writes reaches the API. A name that is not a key is a 403.
 	 */
 	readonly allow: Readonly<Record<string, string>>;
-	/** The session's token, from the request: `(request) => cookies.token(request)`. Empty is a 401. */
+	/**
+	 * The session's token, from the request: `(request) => cookies.token(request)`.
+	 * Empty is a 401; a transient `OidcError` it throws is a 503 `UNAVAILABLE`.
+	 */
 	readonly getToken: (
 		request: Request,
 	) => string | null | undefined | Promise<string | null | undefined>;
@@ -98,7 +102,13 @@ async function handle(
 	const { request } = args;
 	if (isCrossSite(request, config.origin()))
 		return problem(403, 'Cross-site request refused.', 'FORBIDDEN');
-	const token = usableToken(await config.options.getToken(request));
+	let token: string | undefined;
+	try {
+		token = usableToken(await config.options.getToken(request));
+	} catch (error) {
+		if (!isOutage(error)) throw error;
+		return problem(503, 'Sign-in is unavailable.', 'UNAVAILABLE');
+	}
 	if (token === undefined)
 		return problem(401, 'Sign in to continue.', 'UNAUTHENTICATED');
 

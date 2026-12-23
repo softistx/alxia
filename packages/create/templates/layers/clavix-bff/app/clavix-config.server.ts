@@ -4,6 +4,7 @@ import {
   SessionExpired,
 } from "@softistx/alxia-react-router/clavix";
 import { accountPictureRelay } from "@softistx/alxia-react-router/media";
+import { OidcError } from "@softistx/alxia-react-router/oidc";
 
 type Source = Readonly<Record<string, string | undefined>>;
 
@@ -41,6 +42,15 @@ export function createClavix(options: {
 }
 
 /**
+ * A 503 for a call Clavix could not answer (an outage: the session is kept),
+ * `undefined` for any other error.
+ */
+export function outageAnswer(error: unknown): Response | undefined {
+  if (!(error instanceof OidcError && error.transient)) return undefined;
+  return new Response(null, { status: 503 });
+}
+
+/**
  * The loader of `GET /media/accounts/:accountId/picture`: the account's
  * picture, relayed from the API with the signed-in user's DPoP-bound token, so
  * the browser stays on this app's origin.
@@ -68,6 +78,8 @@ export function accountPictureLoader(
         if (error instanceof SessionExpired) {
           return new Response(null, { status: 401 });
         }
+        const down = outageAnswer(error);
+        if (down) return down;
         throw error;
       }
     },

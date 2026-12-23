@@ -52,7 +52,7 @@ export function clavixRoutes(options: ClavixRoutesOptions): ClavixRoutes {
 	const relay = relays(
 		{
 			hasSession: c.hasSession,
-			latestOf: async (request) => (await states.of(request)).latest,
+			stateOf: states.of,
 		},
 		c.urls,
 	);
@@ -77,10 +77,12 @@ export function clavixRoutes(options: ClavixRoutesOptions): ClavixRoutes {
 					endSessionUrl: async () => endSessionUrlOf(settings),
 					session: async (req) => {
 						const has = await c.hasSession(req);
-						const user = has ? (await states.of(req)).user : null;
+						const state = has ? await states.of(req) : null;
+						const user = state?.user ?? null;
 						return {
 							has,
 							live: user !== null,
+							unreachable: state?.unreachable !== undefined,
 							cookies: user ? await states.refreshed(req) : [],
 						};
 					},

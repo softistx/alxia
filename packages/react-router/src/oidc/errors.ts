@@ -29,12 +29,23 @@ export class OidcError extends Error {
 	 * so the visitor who is still signed in lands where they were. Unset for any other sign-in.
 	 */
 	next: string | undefined;
+	/**
+	 * The issuer could not answer: it was not reached (a network error, an aborted call), or it answered
+	 * 408, 429, a 5xx or an unreadable success, or a 404 from discovery, JWKS or (with no OAuth
+	 * `error`) the token endpoint. Nothing was refused, so the same call may succeed later: keep
+	 * the session and answer 503. `false` for every refusal, such as `invalid_grant`.
+	 */
+	readonly transient: boolean;
 	constructor(
 		readonly code: OidcErrorCode,
 		message: string,
 		readonly headers: Headers = new Headers(),
-		options?: { readonly cause?: unknown },
+		options?: {
+			readonly cause?: unknown;
+			readonly transient?: boolean | undefined;
+		},
 	) {
 		super(message, options);
+		this.transient = options?.transient ?? false;
 	}
 }

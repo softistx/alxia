@@ -1,10 +1,10 @@
-import type { OidcUser } from '../oidc';
 import { assertApiUrl, publicUrlOf } from './api-url';
+import type { RequestState } from './state';
 
 /** What a relay (`/media`, `/live`) needs of the session. */
 interface Session {
 	hasSession(request: Request): Promise<boolean>;
-	latestOf(request: Request): Promise<OidcUser | null>;
+	stateOf(request: Request): Promise<RequestState>;
 }
 
 /** The requests a relay built once for every call (`/live`) took a token for, under a SHA-256 of the token. */
@@ -28,11 +28,18 @@ export function relays(
 
 	async function tokenOf(request: Request): Promise<string | null> {
 		if (!(await session.hasSession(request))) return null;
-		return (await session.latestOf(request))?.accessToken ?? null;
+		const { latest, unreachable } = await session.stateOf(request);
+		// Not "nobody": the relay answers 503 and the session is kept.
+		if (!latest && unreachable) throw unreachable;
+		return latest?.accessToken ?? null;
 	}
 
 	return {
-		/** The access token a relay sends upstream, `null` without a session. */
+		/**
+		 * The access token a relay sends upstream, `null` without a session. Throws
+		 * the transient `OidcError` when the issuer could not refresh it, which the
+		 * media and subscription proxies answer 503.
+		 */
 		tokenOf,
 		/**
 		 * `tokenOf` for a relay built once for every call (`/live`): its `fetch` is
@@ -63,7 +70,8 @@ export function relays(
 		 * DPoP` with a proof for the API's public URL. `source` is the incoming
 		 * request (the media relays build their options per request); without it
 		 * the user is found through `liveTokenOf`. A call whose user is not found
-		 * is answered 401, never forwarded with a bare bearer token. A
+		 * is answered 401, never forwarded with a bare bearer token; one whose
+		 * user the issuer could not refresh is answered 503. A
 		 * `use_dpop_nonce` answer is signed again and sent once more when the call
 		 * has no body to replay; one with a body (an upload) is not retried, since a
 		 * stream cannot be sent twice.
@@ -77,7 +85,11 @@ export function relays(
 					(token
 						? live.get(tokenKey(token))?.values().next().value
 						: undefined);
-				const dpop = from ? (await session.latestOf(from))?.dpop : undefined;
+				const state = from ? await session.stateOf(from) : undefined;
+				if (state && !state.latest && state.unreachable) {
+					return new Response(null, { status: 503 });
+				}
+				const dpop = state?.latest?.dpop;
 				if (!token || !dpop) return new Response(null, { status: 401 });
 				const url = publicUrlOf(
 					request.url,

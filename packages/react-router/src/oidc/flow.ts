@@ -37,6 +37,12 @@ export interface TokenResponse {
 
 export type Fetcher = (input: string, init?: RequestInit) => Promise<Response>;
 
+/** Discovery and the keys, read before a call that spends a token, and used to verify its answer. */
+export interface PreparedIssuer {
+	readonly document: DiscoveryDocument;
+	readonly keys: JSONWebKeySet;
+}
+
 const DISCOVERY_TTL = 60 * 60 * 1000;
 const JWKS_TTL = 10 * 60 * 1000;
 
@@ -45,6 +51,13 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const text = (value: unknown): value is string =>
 	typeof value === 'string' && value !== '';
+
+/** A status that says "not now", not "no". */
+const isTransient = (status: number): boolean =>
+	status >= 500 || status === 408 || status === 429;
+
+// A proxy answers 404 while the issuer restarts behind it.
+const NOT_FOUND = 404;
 
 /** Discovery and the issuer's keys, cached; one per relying party. */
 export function issuerClient(config: {
@@ -67,13 +80,24 @@ export function issuerClient(config: {
 		} catch (cause) {
 			throw new OidcError(code, `Could not reach ${url}.`, undefined, {
 				cause,
+				transient: true,
 			});
 		}
 		if (!response.ok) {
-			throw new OidcError(code, `${url} answered ${response.status}.`);
+			throw new OidcError(
+				code,
+				`${url} answered ${response.status}.`,
+				undefined,
+				{
+					transient:
+						isTransient(response.status) || response.status === NOT_FOUND,
+				},
+			);
 		}
 		return response.json().catch(() => {
-			throw new OidcError(code, `${url} did not answer JSON.`);
+			throw new OidcError(code, `${url} did not answer JSON.`, undefined, {
+				transient: true,
+			});
 		});
 	}
 
@@ -131,15 +155,26 @@ export function issuerClient(config: {
 		return discovery.value;
 	};
 
+	async function loadKeys(url: string): Promise<JSONWebKeySet> {
+		const body = await getJson(url, 'invalid-id-token');
+		if (
+			!isRecord(body) ||
+			!Array.isArray(body['keys']) ||
+			!body['keys'].every(isRecord)
+		) {
+			throw new OidcError(
+				'invalid-id-token',
+				`${url} did not answer a key set.`,
+				undefined,
+				{ transient: true },
+			);
+		}
+		return body as unknown as JSONWebKeySet;
+	}
+
 	async function jwks(force: boolean): Promise<JSONWebKeySet> {
 		if (force || !keys || now() - keys.at > JWKS_TTL) {
-			const value = discover().then(
-				async (document) =>
-					(await getJson(
-						document.jwks_uri,
-						'invalid-id-token',
-					)) as JSONWebKeySet,
-			);
+			const value = discover().then(({ jwks_uri }) => loadKeys(jwks_uri));
 			const entry = { at: now(), value };
 			keys = entry;
 			value.catch(() => {
@@ -149,19 +184,26 @@ export function issuerClient(config: {
 		return keys.value;
 	}
 
+	const prepare = async (): Promise<PreparedIssuer> => ({
+		document: await discover(),
+		keys: await jwks(false),
+	});
+
 	/**
 	 * Verify an id token: signature against the issuer's keys (refetched once
 	 * when the `kid` is unknown), `iss`, `aud` (and `azp` when several), `exp`.
-	 * `nonce` is checked when given (the code exchange, not a refresh).
+	 * `nonce` is checked when given (the code exchange, not a refresh). With
+	 * `prepared`, nothing is fetched unless the `kid` is unknown.
 	 */
 	async function verifyIdToken(
 		idToken: string,
 		clientId: string,
 		nonce?: string,
+		prepared?: PreparedIssuer,
 	): Promise<JWTPayload> {
-		const document = await discover();
-		const check = async (force: boolean) =>
-			jwtVerify(idToken, createLocalJWKSet(await jwks(force)), {
+		const document = prepared?.document ?? (await discover());
+		const check = (keySet: JSONWebKeySet) =>
+			jwtVerify(idToken, createLocalJWKSet(keySet), {
 				issuer: document.issuer,
 				audience: clientId,
 				algorithms: config.algorithms,
@@ -172,10 +214,10 @@ export function issuerClient(config: {
 		let payload: JWTPayload;
 		try {
 			try {
-				({ payload } = await check(false));
+				({ payload } = await check(prepared?.keys ?? (await jwks(false))));
 			} catch (error) {
 				if (!(error instanceof joseErrors.JWKSNoMatchingKey)) throw error;
-				({ payload } = await check(true));
+				({ payload } = await check(await jwks(true)));
 			}
 		} catch (cause) {
 			if (cause instanceof OidcError) throw cause;
@@ -205,7 +247,7 @@ export function issuerClient(config: {
 		return payload;
 	}
 
-	return { discover, verifyIdToken };
+	return { discover, prepare, verifyIdToken };
 }
 
 /** What a request to the issuer needs to carry a DPoP proof: the session's key and the nonces seen. */
@@ -272,7 +314,7 @@ async function postForm(
 				code,
 				`The ${what} could not be reached.`,
 				undefined,
-				{ cause },
+				{ cause, transient: true },
 			);
 		}
 	};
@@ -310,9 +352,20 @@ export async function tokenRequest(
 	);
 	if (!response.ok || !isRecord(answer) || !text(answer['access_token'])) {
 		const detail = detailOf(answer);
+		// An OAuth `error` field is the issuer speaking: a refusal, even as a 404.
+		const absent =
+			response.status === NOT_FOUND &&
+			!(isRecord(answer) && text(answer['error']));
 		throw new OidcError(
 			code,
 			`The token endpoint answered ${response.status}${detail ? ` (${detail})` : ''}.`,
+			undefined,
+			{
+				transient:
+					absent ||
+					isTransient(response.status) ||
+					(response.ok && answer === null),
+			},
 		);
 	}
 	const type = String(answer['token_type'] ?? 'bearer').toLowerCase();
@@ -353,6 +406,8 @@ export async function revokeRequest(
 		throw new OidcError(
 			'revoke-failed',
 			`The revocation endpoint answered ${response.status}${detail ? ` (${detail})` : ''}.`,
+			undefined,
+			{ transient: isTransient(response.status) },
 		);
 	}
 }
@@ -379,6 +434,8 @@ export async function pushRequest(
 		throw new OidcError(
 			'par-failed',
 			`The pushed authorization request endpoint answered ${response.status}${detail ? ` (${detail})` : ''}.`,
+			undefined,
+			{ transient: isTransient(response.status) },
 		);
 	}
 	return answer['request_uri'];

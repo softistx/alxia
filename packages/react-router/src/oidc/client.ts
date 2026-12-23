@@ -1,7 +1,7 @@
 import { callback } from './callback';
 import { createContext } from './context';
 import { logout } from './logout';
-import { refresh } from './refresh';
+import { type RefreshOptions, refresh } from './refresh';
 import { oidcUser, requireOidcUser } from './session';
 import { signIn } from './signin';
 import type { OidcOptions, OidcSignInOptions, OidcUser } from './types';
@@ -22,14 +22,19 @@ export interface OidcClient {
 	 * flight window of `refreshFlightMs` shares that flight's tokens; with no refresh
 	 * token it returns `user` while its access token is valid. A refresh that fails
 	 * throws `OidcError` (`refresh-failed`) when the access token has ended, else
-	 * returns `user`. Only a user this client returned can be refreshed (else
-	 * `TypeError`).
+	 * returns `user` (and calls `onFailure`). The error's `transient` tells an issuer
+	 * that could not answer from one that refused. It also throws, not transient,
+	 * when the issuer rotated the refresh token and the new tokens could not be
+	 * kept (an id token that does not verify, a cookie too large): the session has
+	 * ended, and `cause` says why. Only a user this client returned can be
+	 * refreshed (else `TypeError`).
 	 */
-	refresh(
-		user: OidcUser,
-		options?: { readonly force?: boolean | undefined },
-	): Promise<OidcUser>;
-	/** Like `oidcUser`, but throws a redirect to the sign-in route (with a safe `next`) when there is none. */
+	refresh(user: OidcUser, options?: RefreshOptions): Promise<OidcUser>;
+	/**
+	 * Like `oidcUser`, but throws a redirect to the sign-in route (with a safe `next`) when there
+	 * is none, clearing the cookie. When the access token has ended and the refresh failed for a
+	 * transient reason, it throws that `OidcError` instead and keeps the cookie.
+	 */
 	requireOidcUser(request: Request): Promise<OidcUser>;
 	/** Clears the token cookie (after revoking the tokens with `revokeOnLogout`) and redirects to the issuer's `end_session_endpoint` (with `id_token_hint`), else to `postLogoutRedirectUri` or `/`. Call it from an action. */
 	logout(request: Request): Promise<Response>;

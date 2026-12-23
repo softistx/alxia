@@ -110,7 +110,7 @@ describe('the react-router template with --auth clavix', () => {
 	// Its own specs: start (PAR), callback, sign-out, the landing and the picture.
 	test(
 		'its specs pass with a fake environment and a fake issuer',
-		() => expectSpecPasses(dir, 10),
+		() => expectSpecPasses(dir, 12),
 		60_000,
 	);
 });

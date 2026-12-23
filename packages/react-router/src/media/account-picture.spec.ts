@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { OidcError } from '../oidc';
 import { accountPictureUrl } from './client';
 import { accountPictureRelay } from './index';
 
@@ -233,6 +234,22 @@ describe('accountPictureRelay with send', () => {
 			params: { accountId: 'u1' },
 		}).catch((e: unknown) => e);
 		expect(thrown).toBeInstanceOf(Response);
+	});
+
+	test('a sender that meets an issuer outage is a 503', async () => {
+		const loader = accountPictureRelay({
+			...base,
+			send: async () => {
+				throw new OidcError('refresh-failed', 'down', undefined, {
+					transient: true,
+				});
+			},
+		});
+		const response = await loader({
+			request: request(),
+			params: { accountId: 'u1' },
+		});
+		expect(response.status).toBe(503);
 	});
 
 	test('a sender that throws is a 502', async () => {

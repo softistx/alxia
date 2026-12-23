@@ -16,10 +16,11 @@ export function refreshing(
 	const flying = flights.get(key);
 	if (flying) return flying;
 	const flight = (async () => {
-		const document = await ctx.issuerApi.discover();
+		// Read first: an outage here fails before the refresh token is spent.
+		const prepared = await ctx.issuerApi.prepare();
 		const answer = await tokenRequest(
 			ctx.fetcher,
-			document.token_endpoint,
+			prepared.document.token_endpoint,
 			ctx.client,
 			{
 				...ctx.extraTokenParams,
@@ -30,7 +31,21 @@ export function refreshing(
 			'refresh-failed',
 			ctx.signing(stored.dpop),
 		);
-		return (await toStored(ctx, answer, undefined, stored, stored.dpop)).stored;
+		try {
+			const checked = await toStored(
+				ctx,
+				answer,
+				undefined,
+				stored,
+				stored.dpop,
+				prepared,
+			);
+			return checked.stored;
+		} catch (cause) {
+			// `null` keeps the old token, as `toStored` does.
+			const rotated = (answer.refresh_token ?? key) !== key;
+			throw rotated ? sessionLost(cause) : cause;
+		}
 	})();
 	flights.set(key, flight);
 	// Rotation: parallel requests still carry the spent refresh token for a moment.
@@ -39,15 +54,60 @@ export function refreshing(
 		// A pending forget never keeps the process alive.
 		if (typeof timer === 'object') timer.unref();
 	};
-	flight.then(forget, () => flights.delete(key));
+	// A lost session stays in flight too: the spent token is not presented again.
+	flight.then(forget, (error: unknown) =>
+		endsSession(error) ? forget() : flights.delete(key),
+	);
 	return flight;
+}
+
+const lost = new WeakSet<object>();
+
+function sessionLost(cause: unknown): OidcError {
+	const error = new OidcError(
+		'refresh-failed',
+		'The issuer rotated the refresh token and the new tokens could not be kept: the session has ended.',
+		undefined,
+		{ cause },
+	);
+	lost.add(error);
+	return error;
+}
+
+/**
+ * Seals the tokens of a refresh that presented `key` into `headers`. After a
+ * rotation, tokens that cannot be sealed are lost, and the session with them.
+ */
+export async function keep(
+	ctx: OidcContext,
+	headers: Headers,
+	next: Stored,
+	key: string,
+): Promise<void> {
+	try {
+		await commit(ctx, headers, next);
+	} catch (cause) {
+		throw next.refreshToken === key ? cause : sessionLost(cause);
+	}
+}
+
+/** Whether a failed refresh ended the session, though its access token may still be valid. */
+export const endsSession = (error: unknown): boolean =>
+	error instanceof OidcError && lost.has(error);
+
+/** Options of `OidcClient.refresh`. */
+export interface RefreshOptions {
+	/** Refresh even when nothing is due. */
+	readonly force?: boolean | undefined;
+	/** Called when the refresh failed and `user` is returned because its access token is still valid. */
+	readonly onFailure?: ((error: OidcError) => void) | undefined;
 }
 
 /** `OidcClient.refresh`: a new user from the tokens of `user`, when due or forced. */
 export async function refresh(
 	ctx: OidcContext,
 	user: OidcUser,
-	refreshOptions: { readonly force?: boolean | undefined } = {},
+	refreshOptions: RefreshOptions = {},
 ): Promise<OidcUser> {
 	const stored = ctx.stores.get(user);
 	if (!stored) {
@@ -65,15 +125,20 @@ export async function refresh(
 	try {
 		if (!stored.refreshToken) throw new Error('no refresh token');
 		const next = await refreshing(ctx, stored, stored.refreshToken);
-		await commit(ctx, headers, next);
+		await keep(ctx, headers, next, stored.refreshToken);
 		return toUser(ctx, next, headers);
 	} catch (cause) {
-		// A transient failure keeps a still-valid access token going.
-		if (stored.expiresAt > ctx.now()) return user;
-		throw cause instanceof OidcError
-			? cause
-			: new OidcError('refresh-failed', 'The refresh failed.', undefined, {
-					cause,
-				});
+		const error =
+			cause instanceof OidcError
+				? cause
+				: new OidcError('refresh-failed', 'The refresh failed.', undefined, {
+						cause,
+					});
+		// A failure keeps a still-valid access token going.
+		if (!endsSession(error) && stored.expiresAt > ctx.now()) {
+			refreshOptions.onFailure?.(error);
+			return user;
+		}
+		throw error;
 	}
 }

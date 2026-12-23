@@ -124,6 +124,83 @@ import { oidc } from '~/oidc.server';
 export const action = ({ request }: { request: Request }) => oidc.logout(request);
 ```
 
+### When the issuer is down
+
+A refresh the issuer refuses (`invalid_grant`) ends the session. One it could not
+answer (a network error, an aborted call, 408, 429, a 5xx or an unreadable success,
+on discovery, the keys or the token endpoint) refuses nothing:
+`OidcError.transient` is `true`. A 404 counts too, since a proxy answers it while
+the issuer restarts, unless the token endpoint's body is an OAuth error (an
+`error` field), which is a refusal. Once the access token has ended:
+
+- `requireOidcUser` throws that `OidcError` instead of redirecting, and leaves the
+  cookie, so the next request tries again;
+- `oidcUser` answers `null` and leaves the cookie too: use `requireOidcUser` where
+  an outage must not look like a signed-out visitor.
+
+Answer 503:
+
+```ts
+import { OidcError } from '@softistx/alxia-react-router/oidc';
+import { data } from 'react-router';
+
+export async function loader({ request }: { request: Request }) {
+	try {
+		const { claims, headers } = await oidc.requireOidcUser(request);
+		return data({ name: claims.name }, { headers });
+	} catch (error) {
+		if (error instanceof OidcError && error.transient) {
+			throw data(null, { status: 503 });
+		}
+		throw error;
+	}
+}
+```
+
+While the access token is still valid, a failed refresh of either kind keeps it.
+The kept cookie holds the refresh token it had. Discovery and the keys are read
+before the token call, so an outage there spends nothing. If the issuer rotated
+the token before its answer was lost (an aborted call), the next refresh is
+refused and the visitor signs in again. A provider that detects reuse of a
+refresh token may also end the user's other sessions.
+
+One case ends the session at once, access token valid or not: the issuer rotated
+the refresh token and the new tokens could not be kept. The id token did not
+verify (an unknown key, keys that could not be fetched again, another `sub`), or
+the new cookie is over 4096 bytes. `requireOidcUser` redirects and clears the
+cookie, `oidcUser` answers `null`, and `refresh` throws an `OidcError`
+(`refresh-failed`) that is not transient, with the reason as its `cause`.
+
+`oidcUser` and `refresh` leave that cookie in place: once `refreshFlightMs` has
+passed, a request that still carries it presents the spent refresh token again.
+`requireOidcUser` clears it.
+
+No timeout is set on the calls to the issuer: an issuer that accepts a connection
+and never answers holds the request. Pass a `fetch` that aborts, on the issuer's
+address only, since `dpopFetch` sends the app's API calls through the same
+`fetch`. Give the token endpoint longer than the others: a call aborted after the
+issuer rotated the refresh token loses the new one.
+
+```ts
+const issuer = 'https://id.example.com';
+
+export const oidc = oidcClient({
+	// …
+	issuer,
+	fetch: (url, init) =>
+		fetch(url, {
+			...init,
+			signal:
+				init?.signal ??
+				(url.startsWith(issuer)
+					? AbortSignal.timeout(url.endsWith('/token') ? 15_000 : 5000)
+					: null),
+		}),
+});
+```
+
+An aborted call is an outage like any other.
+
 ### Revoking the tokens at logout
 
 By default `logout` clears the cookie and ends the issuer's session, but the
@@ -312,11 +389,14 @@ export async function loader({ request }: LoaderFunctionArgs) {
 }
 ```
 
-`oidc.refresh(user, { force? })` is there for code that holds a user for long:
-it returns `user` itself while nothing is due (or when a transient failure
-leaves a still-valid token), else a new user whose `headers` hold the
-`Set-Cookie`, and throws `OidcError` (`refresh-failed`) once the token has
-ended and the refresh fails. With `{ force: true }` it refreshes even when nothing
+`oidc.refresh(user, { force?, onFailure? })` is there for code that holds a user for long:
+it returns `user` itself while nothing is due (or when the refresh fails and
+leaves a still-valid token, after calling `onFailure` with the `OidcError`), else a new user whose `headers` hold the
+`Set-Cookie`, and throws `OidcError` once the token has ended and the refresh
+fails: `refresh-failed`, or `discovery-failed` or `invalid-id-token` when those
+steps failed; `transient` tells an outage from a refusal. It also throws, even with a
+valid access token, when the issuer rotated the refresh token and the new tokens could
+not be kept ([When the issuer is down](#when-the-issuer-is-down)). With `{ force: true }` it refreshes even when nothing
 is due; with no refresh token it returns `user` unchanged while the access token
 is valid, and a forced refresh inside the `refreshFlightMs` window (10 s) shares
 the tokens of the flight already under way. Only a user this client returned can be
@@ -428,12 +508,14 @@ fake issuer also answers `pushed_authorization_request_endpoint` (a `201` with a
 
 - The three tokens live in one cookie, which browsers cap at about 4 KB. A
   large access token or a long id token (many claims or groups) can pass it: the package then throws an `OidcError` with the code
-  `token-cookie-too-large` instead of letting the browser drop the cookie. A
+  `token-cookie-too-large` instead of letting the browser drop the cookie (after a refresh that
+  rotated the refresh token, the code is `refresh-failed` and this error is its `cause`). A
   typical set (a JWT access token, a 300-character refresh token and an id
   token with a dozen groups) is about 3 KB. Ask the issuer for fewer claims or a shorter access token.
-- A refresh that fails (revoked, expired refresh token) with an access token
-  already ended signs the user out; with one still valid, the request goes on
-  and the next one tries again.
+- A refresh the issuer refuses (revoked, expired refresh token) with an access
+  token already ended signs the user out; with one still valid, the request goes
+  on and the next one tries again. An issuer that cannot answer signs nobody out
+  ([When the issuer is down](#when-the-issuer-is-down)).
 - The package refuses a discovery document whose endpoints are not `https:` (loopback `http:` is accepted for development).
 - With `dpop`, the key is stored in the cookies, so a leaked cookie leaks the key
   too; DPoP still protects tokens that leak by another path (logs, a proxy).
