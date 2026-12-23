@@ -3,6 +3,7 @@ import { SessionExpired } from "@softistx/alxia-react-router/clavix";
 import { print } from "graphql";
 import { authMock, MOCK_USER } from "./auth-mock.server";
 import { clavix } from "./clavix.server";
+import { outageAnswer } from "./clavix-config.server";
 
 type Send = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -33,7 +34,8 @@ function sendOf(request: Request): Send {
 /**
  * Runs one operation against the API as the request's user. Call it in a
  * loader or an action; an ended session is answered here (a redirect to
- * sign-in), the API's refusals throw `GraphQLRefused`.
+ * sign-in), a Clavix outage is a 503, and the API's refusals throw
+ * `GraphQLRefused`.
  */
 export async function execute<Data, Variables extends Record<string, unknown>>(
   request: Request,
@@ -63,6 +65,6 @@ export async function execute<Data, Variables extends Record<string, unknown>>(
     return body.data;
   } catch (error) {
     if (error instanceof SessionExpired) throw error.answer;
-    throw error;
+    throw outageAnswer(error) ?? error;
   }
 }

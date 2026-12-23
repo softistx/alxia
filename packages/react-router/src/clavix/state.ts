@@ -29,7 +29,11 @@ const readState = async (
 export function requestStates(oidc: () => Promise<OidcClient>) {
 	const states = new WeakMap<Request, Promise<RequestState>>();
 	return {
-		/** The signed-in user of the request, read once per request. `null` without a cookie, or when a refresh failed on an ended access token. */
+		/**
+		 * The signed-in user of the request, read once per request. `null` without a
+		 * cookie, or when a refresh failed on an ended access token; `unreachable`
+		 * then says whether the issuer could not answer (the cookie is kept).
+		 */
 		of(request: Request): Promise<RequestState> {
 			let state = states.get(request);
 			if (!state) {

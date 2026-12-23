@@ -104,6 +104,7 @@ export const action = (args: ActionFunctionArgs) => proxyMediaWrite(args, option
   | 411 | `length_required` | a `PUT` without `Content-Length` |
   | 500 | `proxy_misconfigured` | `headers`, `getToken`, `onRefusal` or `onSuccess` threw, a header is invalid, or `timeout` is not `Infinity` or a number from 1 to 2147483647 |
   | 502 | `unavailable` | the API is unreachable, the request was aborted, or the API redirected |
+  | 503 | `unavailable` | `getToken` threw a transient `OidcError`: the issuer cannot refresh the session's token, which is kept |
   | 504 | `unavailable` | the API sent no headers within `timeout` |
 
 ## Wording the answers

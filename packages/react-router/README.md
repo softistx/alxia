@@ -1783,7 +1783,9 @@ export const action = ({ request }: { request: Request }) => oidc.logout(request
 ```
 
 `requireOidcUser` redirects to `/sign-in?next=…` (a path of this site only) when there is no session; pass its `headers`
-with your answer, they carry the refreshed cookie. See the
+with your answer, they carry the refreshed cookie. When the issuer cannot answer a refresh and the access token has
+ended, it throws an `OidcError` with `transient: true` and keeps the cookie: answer 503. No timeout is set on the calls
+to the issuer; pass a `fetch` that aborts. See the
 [OIDC guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/oidc.md).
 
 ### Less glue: `oidcFromEnv`, the route helpers and `dpopFetch`

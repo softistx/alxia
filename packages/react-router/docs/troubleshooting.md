@@ -2432,8 +2432,9 @@ refused.
 - `refresh-failed`: the token endpoint refused the refresh token, or could not
   answer. A refusal (`error.transient` is `false`): `oidcUser` treats it as
   signed out once the access token has ended. An outage (`transient` is `true`:
-  network, timeout, 408, 429, 5xx): the cookie is kept and `requireOidcUser`
-  throws the error instead of redirecting; answer 503
+  network, aborted call, 408, 429, 5xx, or a 404 that is not an OAuth error): the
+  cookie is kept and `requireOidcUser` throws the error instead of redirecting;
+  answer 503
   ([When the issuer is down](guide/oidc.md#when-the-issuer-is-down)).
 - `discovery-failed` / `issuer-mismatch`: the issuer's
   `/.well-known/openid-configuration` is unreachable, or names another
@@ -4208,6 +4209,11 @@ whose `answer` is a redirect to sign-in for a GET and a 401 `{ "code":
 into a 503 hides it: read the viewer with `clavix.viewer(request, load)`, which
 throws the answer whatever the client did, or return `error.answer` from the
 loader. See [the guide](guide/clavix.md#the-viewer-without-the-plumbing).
+
+A 503 while Clavix is down is not this: the session is kept, `sendOf` and
+`viewer` throw an `OidcError` whose `transient` is `true`, and the media and
+subscription relays answer 503 `unavailable`. Nothing to fix in the app; the
+next request after Clavix answers again refreshes the token.
 
 ### A step-up is refused with `acr-mismatch` or `subject-mismatch` (clavixRoutes)
 

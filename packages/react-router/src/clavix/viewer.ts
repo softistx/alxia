@@ -1,5 +1,5 @@
 import type { Send } from './api-url';
-import { endedOf, SessionExpired } from './send';
+import { endedOf, outageOf, SessionExpired } from './send';
 
 /**
  * `viewer(request, load)`: the app's own `load(send)` (its GraphQL query for
@@ -7,8 +7,10 @@ import { endedOf, SessionExpired } from './send';
  * the app's. No session cookie gives `null` without calling `load`. A session
  * that ended throws the request's answer (what a router turns into the
  * redirect to sign-in): both when `load` throws the `SessionExpired`, and when
- * a GraphQL client swallowed it into an error of its own or a `null`. The
- * answer is kept per request and per `load` function.
+ * a GraphQL client swallowed it into an error of its own or a `null`. An issuer
+ * that could not answer throws the transient `OidcError` the same way, so an
+ * outage is never read as a signed-out visitor. The answer is kept per request
+ * and per `load` function.
  */
 export function viewers(
 	hasSession: (request: Request) => Promise<boolean>,
@@ -33,10 +35,12 @@ export function viewers(
 				const ended =
 					error instanceof SessionExpired ? error : endedOf(request);
 				if (ended) throw ended.answer;
-				throw error;
+				throw outageOf(request) ?? error;
 			}
 			const ended = endedOf(request);
 			if (ended) throw ended.answer;
+			const outage = outageOf(request);
+			if (outage) throw outage;
 			return viewer;
 		})();
 		loads.set(load, run);

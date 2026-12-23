@@ -118,12 +118,20 @@ error's `next` is the step-up's `next` (set once the challenge has opened; a mis
 always pass it with the answer. `oidcUser(request)` is the same without the
 redirect: it answers `null` for a signed-out visitor.
 
+```ts
+// app/routes/sign-out.ts: an action (a same-site POST), never a loader, so a link or an image cannot sign the user out
+import { oidc } from '~/oidc.server';
+export const action = ({ request }: { request: Request }) => oidc.logout(request);
+```
+
 ### When the issuer is down
 
 A refresh the issuer refuses (`invalid_grant`) ends the session. One it could not
-answer (a network error, a timeout, 408, 429, a 5xx or an unreadable success,
+answer (a network error, an aborted call, 408, 429, a 5xx or an unreadable success,
 on discovery, the keys or the token endpoint) refuses nothing:
-`OidcError.transient` is `true`. Once the access token has ended:
+`OidcError.transient` is `true`. A 404 counts too, since a proxy answers it while
+the issuer restarts, unless the token endpoint's body is an OAuth error (an
+`error` field), which is a refusal. Once the access token has ended:
 
 - `requireOidcUser` throws that `OidcError` instead of redirecting, and leaves the
   cookie, so the next request tries again;
@@ -151,14 +159,30 @@ export async function loader({ request }: { request: Request }) {
 
 While the access token is still valid, a failed refresh of either kind keeps it.
 The kept cookie holds the refresh token it had. If the issuer rotated it before
-the answer was lost (a timeout, or keys that could not be fetched after the token
-endpoint answered), the next refresh is refused and the visitor signs in again.
+the answer was lost (an aborted call, or keys that could not be fetched after the
+token endpoint answered), the next refresh is refused and the visitor signs in
+again.
+
+No timeout is set on the calls to the issuer: an issuer that accepts a connection
+and never answers holds the request. Pass a `fetch` that aborts, on the issuer's
+address only, since `dpopFetch` sends the app's API calls through the same
+`fetch`:
 
 ```ts
-// app/routes/sign-out.ts: an action (a same-site POST), never a loader, so a link or an image cannot sign the user out
-import { oidc } from '~/oidc.server';
-export const action = ({ request }: { request: Request }) => oidc.logout(request);
+const issuer = 'https://id.example.com';
+
+export const oidc = oidcClient({
+	// …
+	issuer,
+	fetch: (url, init) =>
+		fetch(url, {
+			...init,
+			signal: init?.signal ?? (url.startsWith(issuer) ? AbortSignal.timeout(5000) : null),
+		}),
+});
 ```
+
+An aborted call is an outage like any other.
 
 ### Revoking the tokens at logout
 
@@ -468,9 +492,10 @@ fake issuer also answers `pushed_authorization_request_endpoint` (a `201` with a
   `token-cookie-too-large` instead of letting the browser drop the cookie. A
   typical set (a JWT access token, a 300-character refresh token and an id
   token with a dozen groups) is about 3 KB. Ask the issuer for fewer claims or a shorter access token.
-- A refresh that fails (revoked, expired refresh token) with an access token
-  already ended signs the user out; with one still valid, the request goes on
-  and the next one tries again.
+- A refresh the issuer refuses (revoked, expired refresh token) with an access
+  token already ended signs the user out; with one still valid, the request goes
+  on and the next one tries again. An issuer that cannot answer signs nobody out
+  ([When the issuer is down](#when-the-issuer-is-down)).
 - The package refuses a discovery document whose endpoints are not `https:` (loopback `http:` is accepted for development).
 - With `dpop`, the key is stored in the cookies, so a leaked cookie leaks the key
   too; DPoP still protects tokens that leak by another path (logs, a proxy).

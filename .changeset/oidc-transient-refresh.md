@@ -3,4 +3,18 @@
 '@softistx/alxia-create': patch
 ---
 
-An issuer that cannot answer no longer ends the session. `OidcError.transient` is `true` for a network error, a timeout, 408, 429, a 5xx or an unreadable success; once the access token has ended, `requireOidcUser` and `sendOf` then throw that error and keep the cookie (answer 503), and `landing` shows the `down` notice. A refusal such as `invalid_grant` behaves as before. `refresh` takes `onFailure`, and `clavixRoutes` takes `refreshFlightMs`.
+An issuer that cannot answer no longer ends the session. `OidcError.transient` is `true` for a network error, an aborted call, 408, 429, a 5xx, a 404 that is not an OAuth error or an unreadable success. Once the access token has ended, `requireOidcUser`, `sendOf`, `viewer`, `relay.tokenOf` and `relay.liveTokenOf` then throw that error and keep the cookie, the media, account picture and subscription relays answer 503, and `landing` shows the `down` notice. A refusal such as `invalid_grant` behaves as before. `refresh` takes `onFailure`, and `clavixRoutes` takes `refreshFlightMs`. The `clavix-bff` and `product-ui` templates answer 503 in an outage.
+
+To adapt: where `requireOidcUser`, `sendOf`, `viewer`, `relay.tokenOf` or `relay.liveTokenOf` is called, answer 503 on an outage (`oidcUser` and `userOf` answer `null`):
+
+```ts
+import { OidcError } from '@softistx/alxia-react-router/oidc';
+import { data } from 'react-router';
+
+try {
+	return await clavix.viewer(request, viewerOf);
+} catch (error) {
+	if (error instanceof OidcError && error.transient) throw data(null, { status: 503 });
+	throw error;
+}
+```

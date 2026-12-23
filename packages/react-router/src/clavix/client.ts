@@ -52,7 +52,7 @@ export function clavixRoutes(options: ClavixRoutesOptions): ClavixRoutes {
 	const relay = relays(
 		{
 			hasSession: c.hasSession,
-			latestOf: async (request) => (await states.of(request)).latest,
+			stateOf: states.of,
 		},
 		c.urls,
 	);

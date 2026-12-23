@@ -1,6 +1,12 @@
 /// <reference types="bun" />
+
 import { describe, expect, test } from "bun:test";
-import { accountPictureLoader, createClavix } from "./clavix-config.server";
+import { OidcError } from "@softistx/alxia-react-router/oidc";
+import {
+  accountPictureLoader,
+  createClavix,
+  outageAnswer,
+} from "./clavix-config.server";
 import {
   API,
   APP,
@@ -168,6 +174,31 @@ describe("the account picture", () => {
       url: `${API}/media/accounts/u1/picture?v=1`,
       authorization: "DPoP access-1",
     });
+  });
+});
+
+describe("a Clavix outage", () => {
+  const failure = (transient: boolean) =>
+    new OidcError("refresh-failed", "no answer", undefined, { transient });
+
+  test("is a 503, and a refusal or another error is left alone", () => {
+    expect(outageAnswer(failure(true))?.status).toBe(503);
+    expect(outageAnswer(failure(false))).toBeUndefined();
+    expect(outageAnswer(new Error("no"))).toBeUndefined();
+  });
+
+  test("answers the account picture 503, not 401", async () => {
+    const s = setup();
+    const { cookie } = await signIn(s);
+    const loader = accountPictureLoader({
+      ...s.clavix,
+      sendOf: () => () => Promise.reject(failure(true)),
+    });
+    const response = await loader({
+      request: get("/media/accounts/u1/picture?v=1", { headers: { cookie } }),
+      params: { accountId: "u1" },
+    });
+    expect(response.status).toBe(503);
   });
 });
 

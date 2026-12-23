@@ -92,9 +92,17 @@ export interface ClavixRoutes {
 	landing(request: Request, options?: LandingOptions): Promise<ClavixLanding>;
 	/** Whether the request carries the sealed token cookie, read from its `Cookie` header alone. */
 	hasSession(request: Request): Promise<boolean>;
-	/** The signed-in user (refreshed when due), `null` without a session; read once per request. */
+	/**
+	 * The signed-in user (refreshed when due), read once per request. `null`
+	 * without a session, and also while the issuer cannot refresh an ended token:
+	 * the cookie is kept, and `sendOf` or `viewer` throw the transient `OidcError`.
+	 */
 	userOf(request: Request): Promise<OidcUser | null>;
-	/** A `fetch` for the request's calls to the API as the user. Throws `SessionExpired` when the session ended. */
+	/**
+	 * A `fetch` for the request's calls to the API as the user. Throws
+	 * `SessionExpired` when the session ended, and the transient `OidcError` when
+	 * the issuer cannot refresh it: answer 503.
+	 */
 	sendOf(
 		request: Request,
 		options?: { readonly expired?: (() => Response) | undefined },
@@ -112,6 +120,7 @@ export interface ClavixRoutes {
 	 * function: `load(send)` runs the app's GraphQL query with `send` (the request's `sendOf`).
 	 * `null` without a session. A session that ended throws the answer (a redirect to sign-in
 	 * for a GET, a 401 otherwise), even when the GraphQL client swallowed the `SessionExpired`.
+	 * An issuer that cannot answer throws the transient `OidcError`, swallowed or not.
 	 * Put `withRefreshedCookies` on the response as usual.
 	 */
 	viewer<T>(
@@ -123,6 +132,6 @@ export interface ClavixRoutes {
 		next?: string | null,
 		options?: Omit<ClavixStepUpUrlOptions, 'start'>,
 	): string;
-	/** The relays' side: `/media` and `/live` through DPoP. */
+	/** The relays' side: `/media` and `/live` through DPoP; 503 while the issuer cannot refresh. */
 	readonly relay: ClavixRelay;
 }

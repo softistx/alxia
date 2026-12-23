@@ -378,6 +378,8 @@ later; it is an optional peer) and load its stylesheet as for any screen.
 ```ts
 // app/routes/orders.tsx
 import { SessionExpired } from '@softistx/alxia-react-router/clavix';
+import { OidcError } from '@softistx/alxia-react-router/oidc';
+import { data } from 'react-router';
 import { clavix } from '../clavix.server';
 import type { Route } from './+types/orders';
 
@@ -393,6 +395,10 @@ export async function loader({ request }: Route.LoaderArgs) {
 	} catch (error) {
 		// A GET goes to /sign-in?next=…&expired=1, any other method gets a 401 `session-expired`.
 		if (error instanceof SessionExpired) return error.answer;
+		// Clavix could not answer: the visitor stays signed in.
+		if (error instanceof OidcError && error.transient) {
+			throw data(null, { status: 503 });
+		}
 		throw error;
 	}
 }
@@ -405,16 +411,17 @@ export async function loader({ request }: Route.LoaderArgs) {
   the `htu` the API checks.
 - It refreshes the token before it ends, signs again on `use_dpop_nonce`, and
   on a 401 that remains forces one refresh and retries once.
-- A refresh that fails, or no session, throws `SessionExpired`, whose `answer`
+- A refresh the issuer refuses, or no session, throws `SessionExpired`, whose `answer`
   is a redirect to the sign-in page (a GET) or a 401 JSON (anything else);
   `sendOf(request, { expired })` gives another answer. Any other answer, a 503
   included, is returned as it is: an unreachable API is never a sign-out.
-- A refresh Clavix could not answer (a network error, a timeout, 408, 429, a
-  5xx) is not a sign-out either: the call throws the `OidcError`, whose
-  `transient` is `true`, and the cookie is kept. Answer 503:
-  `if (error instanceof OidcError && error.transient) throw data(null, { status: 503 });`
-  (`OidcError` from `@softistx/alxia-react-router/oidc`). `viewer` rethrows it,
-  and `userOf` answers `null`.
+- A refresh Clavix could not answer (a network error, an aborted call, 408, 429,
+  a 5xx, or a 404 that is not an OAuth error) is not a sign-out either: once the
+  token has ended, the call throws the `OidcError`, whose `transient` is `true`,
+  and the cookie is kept. Answer 503, as above. No timeout is set on the calls to
+  Clavix: pass `clavixRoutes` a `fetch` that aborts
+  ([When the issuer is down](oidc.md#when-the-issuer-is-down)); the same `fetch`
+  carries the API calls, so abort the issuer's address only.
 - The refreshed cookie rides on the response: `withRefreshedCookies(request,
   response)`, or `refreshedCookies(request)` for the raw `Set-Cookie` lines.
 
@@ -440,12 +447,15 @@ export const viewer = (request: Request) => clavix.viewer(request, viewerOf);
 It returns `null` without a session (`load` does not run), runs `load` once per
 request (a second call with the same `load` gets the same answer; another `load` runs), and, when the session ended,
 throws the request's answer, a redirect to sign-in for a GET, **even when your
-client swallowed the `SessionExpired`** into an error of its own. Any other
-error is rethrown and not kept. Put `withRefreshedCookies` on the response as
-usual.
+client swallowed the `SessionExpired`** into an error of its own. In an outage it
+throws the transient `OidcError` the same way, whether your client swallowed it,
+wrapped it or answered `null`: answer 503. Any other error is rethrown and not
+kept. Put `withRefreshedCookies` on the response as usual.
 
 `userOf(request)` gives the signed-in user (`claims`, `accessToken`, …) or
-`null`, read once per request. `hasSession(request)` only looks at the cookie
+`null`, read once per request. It also answers `null` while Clavix cannot refresh
+an ended token, with the cookie kept: protect a page with `viewer` or `sendOf`
+where an outage must not look like a signed-out visitor. `hasSession(request)` only looks at the cookie
 header. `clearCookie()` is the `Set-Cookie` that ends a cookie that no longer
 opens.
 
@@ -456,6 +466,12 @@ The relay libraries put the session's access token in `Authorization: Bearer`;
 public URL, and signs again once on `use_dpop_nonce` when the call has no body
 to replay. A call whose user is not found is answered 401, never forwarded with
 a bare bearer token.
+
+While Clavix cannot refresh an ended token, the session is not over: `tokenOf`
+and `liveTokenOf` throw the transient `OidcError`, `fetch` answers 503, and the
+media, account picture and subscription relays of this package answer 503
+(never 401), with the cookie kept. A relay of your own that calls `tokenOf`
+catches that error and answers 503.
 
 ```ts
 // app/routes/media.ts

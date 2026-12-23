@@ -50,6 +50,9 @@ const text = (value: unknown): value is string =>
 const isTransient = (status: number): boolean =>
 	status >= 500 || status === 408 || status === 429;
 
+// A proxy answers 404 while the issuer restarts behind it.
+const NOT_FOUND = 404;
+
 /** Discovery and the issuer's keys, cached; one per relying party. */
 export function issuerClient(config: {
 	readonly issuer: string;
@@ -79,7 +82,10 @@ export function issuerClient(config: {
 				code,
 				`${url} answered ${response.status}.`,
 				undefined,
-				{ transient: isTransient(response.status) },
+				{
+					transient:
+						isTransient(response.status) || response.status === NOT_FOUND,
+				},
 			);
 		}
 		return response.json().catch(() => {
@@ -322,13 +328,19 @@ export async function tokenRequest(
 	);
 	if (!response.ok || !isRecord(answer) || !text(answer['access_token'])) {
 		const detail = detailOf(answer);
+		// An OAuth `error` field is the issuer speaking: a refusal, even as a 404.
+		const absent =
+			response.status === NOT_FOUND &&
+			!(isRecord(answer) && text(answer['error']));
 		throw new OidcError(
 			code,
 			`The token endpoint answered ${response.status}${detail ? ` (${detail})` : ''}.`,
 			undefined,
 			{
 				transient:
-					isTransient(response.status) || (response.ok && answer === null),
+					absent ||
+					isTransient(response.status) ||
+					(response.ok && answer === null),
 			},
 		);
 	}
@@ -370,6 +382,8 @@ export async function revokeRequest(
 		throw new OidcError(
 			'revoke-failed',
 			`The revocation endpoint answered ${response.status}${detail ? ` (${detail})` : ''}.`,
+			undefined,
+			{ transient: isTransient(response.status) },
 		);
 	}
 }
@@ -396,6 +410,8 @@ export async function pushRequest(
 		throw new OidcError(
 			'par-failed',
 			`The pushed authorization request endpoint answered ${response.status}${detail ? ` (${detail})` : ''}.`,
+			undefined,
+			{ transient: isTransient(response.status) },
 		);
 	}
 	return answer['request_uri'];

@@ -1,4 +1,8 @@
-import { extraHeaders, usableToken } from '../errors/upstream-headers';
+import {
+	extraHeaders,
+	isOutage,
+	usableToken,
+} from '../errors/upstream-headers';
 import type { MediaArgs, MediaProxyOptions } from './options';
 import { refuse } from './refusal';
 
@@ -71,14 +75,18 @@ export async function build(
 	}
 }
 
-/** The session's token: `undefined` for none, or the 500 for a `getToken` that throws. */
+/**
+ * The session's token: `undefined` for none, or the answer for a `getToken` that
+ * throws: 503 for a transient `OidcError`, 500 otherwise.
+ */
 export async function tokenOf(
 	options: MediaProxyOptions<never>,
 	request: Request,
 ): Promise<string | undefined | Response> {
 	try {
 		return usableToken(await options.getToken(request));
-	} catch {
+	} catch (error) {
+		if (isOutage(error)) return refuse(503, 'unavailable');
 		return misconfigured("The proxy's getToken threw.");
 	}
 }

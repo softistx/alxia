@@ -30,9 +30,10 @@ export class OidcError extends Error {
 	 */
 	next: string | undefined;
 	/**
-	 * The issuer could not answer: it was not reached (a network error, a timeout), or it answered
-	 * 408, 429, a 5xx or an unreadable success. Nothing was refused, so the same call may succeed
-	 * later: keep the session and answer 503. `false` for every refusal, such as `invalid_grant`.
+	 * The issuer could not answer: it was not reached (a network error, an aborted call), or it answered
+	 * 408, 429, a 5xx or an unreadable success, or a 404 from discovery, JWKS or (with no OAuth
+	 * `error`) the token endpoint. Nothing was refused, so the same call may succeed later: keep
+	 * the session and answer 503. `false` for every refusal, such as `invalid_grant`.
 	 */
 	readonly transient: boolean;
 	constructor(

@@ -28,6 +28,13 @@ const endings = new WeakMap<Request, SessionExpired>();
 export const endedOf = (request: Request): SessionExpired | undefined =>
 	endings.get(request);
 
+/** The outage a request met, kept like an ending: a client may swallow or wrap it. */
+const outages = new WeakMap<Request, OidcError>();
+
+/** The transient `OidcError` the calls of `request` met, if any. */
+export const outageOf = (request: Request): OidcError | undefined =>
+	outages.get(request);
+
 /** Whether a thrown value is the answer of an ended session (what a route may rethrow for a `SessionExpired`). */
 export const isExpiredAnswer = (value: unknown): value is Response =>
 	typeof value === 'object' && value !== null && expiredAnswers.has(value);
@@ -54,16 +61,20 @@ export function sender(
 		endings.set(request, error);
 		return error;
 	};
-	// A refusal ends the session; an issuer that cannot answer does not.
-	const asEnding = (error: unknown) =>
-		error instanceof OidcError && !error.transient ? ended(error.code) : error;
+	// A refusal ends the session; an issuer that cannot answer does not, and is remembered.
+	const asEnding = (error: unknown) => {
+		if (!(error instanceof OidcError)) return error;
+		if (!error.transient) return ended(error.code);
+		outages.set(request, error);
+		return error;
+	};
 	return async (input, init) => {
 		// A DPoP-bound token is only ever signed for the API's own addresses.
 		assertApiUrl(input, urls);
 		const client = await oidc();
 		const state = await stateOf(request);
 		if (!state.latest) {
-			if (state.unreachable) throw state.unreachable;
+			if (state.unreachable) throw asEnding(state.unreachable);
 			throw ended('no session');
 		}
 		const attempt = (user: OidcUser) =>

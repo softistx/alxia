@@ -2,6 +2,7 @@ import { isCrossSite } from '../errors/cross-site';
 import {
 	extraHeaders,
 	type HeaderValues,
+	isOutage,
 	usableToken,
 } from '../errors/upstream-headers';
 import { checkDocuments } from './documents';
@@ -98,7 +99,13 @@ async function handle(
 	const { request } = args;
 	if (isCrossSite(request, config.origin()))
 		return problem(403, 'Cross-site request refused.', 'FORBIDDEN');
-	const token = usableToken(await config.options.getToken(request));
+	let token: string | undefined;
+	try {
+		token = usableToken(await config.options.getToken(request));
+	} catch (error) {
+		if (!isOutage(error)) throw error;
+		return problem(503, 'Sign-in is unavailable.', 'UNAVAILABLE');
+	}
 	if (token === undefined)
 		return problem(401, 'Sign in to continue.', 'UNAUTHENTICATED');
 
