@@ -56,7 +56,8 @@ export interface MediaProxyOptions<Context = unknown> {
 	readonly kinds: Readonly<Record<string, MediaKindLimit>>;
 	/**
 	 * The session's token, from the request: `(request) => cookies.token(request)`.
-	 * Empty is a 401 for a write; a read goes on without it. A transient
+	 * Empty is a 401 for a write (unless
+	 * `anonymous`); a read goes on without it. A transient
 	 * `OidcError` it throws (the issuer cannot answer) is a 503 `unavailable`,
 	 * reads included, public images too; anything else it throws is a 500
 	 * `proxy_misconfigured`.
@@ -132,4 +133,12 @@ export interface MediaProxyOptions<Context = unknown> {
 	 * called. `PUT` and `DELETE` only.
 	 */
 	readonly requireHeaders?: Readonly<Record<string, string>>;
+	/**
+	 * Relay a `PUT` or `DELETE` whose `getToken` gives no token, with no
+	 * Bearer, for a write the API authorizes by something else (a grant in a
+	 * header that `headers` copies). Off by default: such a write is a 401.
+	 * The same-site check, `requireHeaders`, `kinds`, `maxBytes` and
+	 * `timeout` apply as before, and a token there is still sent.
+	 */
+	readonly anonymous?: boolean;
 }

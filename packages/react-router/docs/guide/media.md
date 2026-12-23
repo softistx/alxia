@@ -44,7 +44,7 @@ export const action = (args: ActionFunctionArgs) => proxyMediaWrite(args, option
 | --- | --- |
 | `api` | the API's origin (a path in it is ignored: use `apiPrefix`) |
 | `kinds` | each kind the browser may reach, with its `maxBytes`. Another kind is a 404 |
-| `getToken` | the session's token, from the request. Required for a write (401 without); a read goes on without it, since a public kind needs none |
+| `getToken` | the session's token, from the request. Required for a write (401 without, unless `anonymous`); a read goes on without it, since a public kind needs none |
 | `headers` | extra headers for the API (client name, proxy secret, `X-Forwarded-For`), fixed or built from the request and the route's `context` and `params`. They reach the API only, as written; `Authorization` is replaced by the session's Bearer when there is one |
 | `origin` | the app's own origin for the cross-site check; the request's by default |
 | `prefix` | where the route is mounted on the app, `/media` by default |
@@ -56,6 +56,7 @@ export const action = (args: ActionFunctionArgs) => proxyMediaWrite(args, option
 | `onSuccess` | shapes the API's 2xx JSON answer to a `PUT` or `DELETE` |
 | `forwardQuery` | the query parameters that go to the API: a list of names, or `true`. None by default: see [The query string](#the-query-string) |
 | `requireHeaders` | headers a write must carry, name to exact value; a missing one is a 403 `header_required`: see [Requiring a header](#requiring-a-header) |
+| `anonymous` | `false` by default. `true` relays a `PUT` or `DELETE` that has no token, with no Bearer: see [Writing without a session](#writing-without-a-session) |
 
 ## What it does
 
@@ -97,7 +98,7 @@ export const action = (args: ActionFunctionArgs) => proxyMediaWrite(args, option
 
   | status | code | when |
   | --- | --- | --- |
-  | 401 | `unauthenticated` | a write without a session |
+  | 401 | `unauthenticated` | a write without a session, when `anonymous` is not set |
   | 403 | `forbidden` | a cross-site request |
   | 403 | `header_required` | a write lacking a header of `requireHeaders`, or carrying another value |
   | 405 | `method_not_allowed` | the wrong method for the function (`Allow` says which) |
@@ -177,6 +178,37 @@ On `PUT` and `DELETE`, a missing header or a different value (names compared
 without case, values exactly) is a 403 `header_required` before the API is
 called. Reads are not checked. It is a guard against stray writes, not a secret:
 the page sends the value.
+
+## Writing without a session
+
+A public page may accept an upload that something other than a session
+authorizes, such as a short-lived grant sent in a header. A read already goes on
+without a token; a write is a 401 unless the route says `anonymous: true`:
+
+```ts
+import type { MediaProxyOptions } from '@softistx/alxia-react-router/media';
+
+export const options: MediaProxyOptions = {
+	api: 'https://api.internal:3000',
+	kinds: { attachments: { maxBytes: 5 * 1024 * 1024 } },
+	getToken: () => null,
+	anonymous: true,
+	// the browser's header reaches the API only if `headers` copies it
+	headers: (request) => ({ 'x-upload-grant': request.headers.get('x-upload-grant') }),
+};
+```
+
+- **The API must authorize the write.** The proxy no longer asks for anyone, on
+  `PUT` and `DELETE` alike, for every kind in `kinds`. Give such a route its own
+  `prefix` and only the kinds it serves.
+- A request that does have a token still sends it as the Bearer.
+- With no token the proxy adds no `Authorization`, and the browser's never goes;
+  one your `headers` sets goes as written.
+- The same-site check, `requireHeaders`, `kinds` and their `maxBytes`,
+  `allowUnsized` and `timeout` apply as before. A `getToken` that throws is
+  still a 500, or a 503 for a transient `OidcError`.
+
+The page sends the grant with `uploadMedia(kind, file, { headers })`.
 
 ## From the page
 

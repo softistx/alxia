@@ -8,7 +8,7 @@ import { respond } from './respond';
 /**
  * A resource route's `action`: `PUT <prefix>/<kind>` with the raw file as the
  * body, and `DELETE <prefix>/<kind>/<key>` for a kind that allows it. A
- * session is required (401). An upload with no `Content-Length` is a 411
+ * session is required (401) unless `anonymous` is `true`. An upload with no `Content-Length` is a 411
  * (unless `allowUnsized`), a malformed one a 400 `size_mismatch`, and one
  * over the kind's `maxBytes` a 413 `too_large` before the API is called; the
  * body is streamed to the API, never held. The API's answer (`{ key,
@@ -48,7 +48,9 @@ async function relay<Context>(
 	}
 	const token = await tokenOf(opts, request);
 	if (token instanceof Response) return token;
-	if (token === undefined) return refuse(401, 'unauthenticated');
+	if (token === undefined && opts.anonymous !== true) {
+		return refuse(401, 'unauthenticated');
+	}
 	if (isPut) {
 		const declared = request.headers.get('content-length');
 		if (declared === null) {

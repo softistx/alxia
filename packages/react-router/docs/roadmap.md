@@ -146,6 +146,11 @@ number on it. Every release, with each change it made, is in
 
 ### Unreleased
 
+- **`/media`: writes without a session.** `anonymous: true` relays a `PUT` or
+  `DELETE` that has no token, for an upload the API authorizes by something
+  else. Off by default. See the
+  [media guide](guide/media.md#writing-without-a-session).
+
 - **A push subscription made with an older VAPID key is visible on mount.**
   `usePushSubscription()` exposes its `applicationServerKey`, and
   `compareVapidKeys()` says whether it is the server's (`/pwa/react`).
