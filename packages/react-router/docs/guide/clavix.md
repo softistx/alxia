@@ -459,6 +459,13 @@ where an outage must not look like a signed-out visitor. `hasSession(request)` o
 header. `clearCookie()` is the `Set-Cookie` that ends a cookie that no longer
 opens.
 
+A session also ends when Clavix rotated the refresh token and the new tokens
+could not be kept ([When the issuer is down](oidc.md#when-the-issuer-is-down)).
+`userOf`, `viewer`, `sendOf` and the relays leave that cookie in place, so once
+`refreshFlightMs` has passed a request presents the spent token again: put
+`clearCookie()` on the response of your sign-in page to remove it (`landing`
+already does).
+
 ## Relays for `/media` and `/live`
 
 The relay libraries put the session's access token in `Authorization: Bearer`;

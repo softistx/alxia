@@ -165,10 +165,15 @@ refused and the visitor signs in again. A provider that detects reuse of a
 refresh token may also end the user's other sessions.
 
 One case ends the session at once, access token valid or not: the issuer rotated
-the refresh token, signed the id token with a key that was not yet known, and the
-keys could not be fetched again. `requireOidcUser` redirects and clears the
-cookie, `oidcUser` answers `null`, and `refresh` throws an `OidcError` that is not
-transient.
+the refresh token and the new tokens could not be kept. The id token did not
+verify (an unknown key, keys that could not be fetched again, another `sub`), or
+the new cookie is over 4096 bytes. `requireOidcUser` redirects and clears the
+cookie, `oidcUser` answers `null`, and `refresh` throws an `OidcError`
+(`refresh-failed`) that is not transient, with the reason as its `cause`.
+
+`oidcUser` and `refresh` leave that cookie in place: once `refreshFlightMs` has
+passed, a request that still carries it presents the spent refresh token again.
+`requireOidcUser` clears it.
 
 No timeout is set on the calls to the issuer: an issuer that accepts a connection
 and never answers holds the request. Pass a `fetch` that aborts, on the issuer's

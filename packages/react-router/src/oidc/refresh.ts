@@ -31,7 +31,6 @@ export function refreshing(
 			'refresh-failed',
 			ctx.signing(stored.dpop),
 		);
-		let unchecked = false;
 		try {
 			const checked = await toStored(
 				ctx,
@@ -39,19 +38,13 @@ export function refreshing(
 				undefined,
 				stored,
 				stored.dpop,
-				{
-					...prepared,
-					refetchFailed: () => {
-						unchecked = true;
-					},
-				},
+				prepared,
 			);
 			return checked.stored;
 		} catch (cause) {
 			const rotated =
 				answer.refresh_token !== undefined && answer.refresh_token !== key;
-			// The session's refresh token is spent and its successor cannot be kept.
-			throw unchecked && rotated ? sessionLost(cause) : cause;
+			throw rotated ? sessionLost(cause) : cause;
 		}
 	})();
 	flights.set(key, flight);
@@ -73,12 +66,29 @@ const lost = new WeakSet<object>();
 function sessionLost(cause: unknown): OidcError {
 	const error = new OidcError(
 		'refresh-failed',
-		'The issuer rotated the refresh token, then its keys could not be fetched to verify the id token: the session has ended.',
+		'The issuer rotated the refresh token and the new tokens could not be kept: the session has ended.',
 		undefined,
 		{ cause },
 	);
 	lost.add(error);
 	return error;
+}
+
+/**
+ * Seals the tokens of a refresh that presented `key` into `headers`. After a
+ * rotation, tokens that cannot be sealed are lost, and the session with them.
+ */
+export async function keep(
+	ctx: OidcContext,
+	headers: Headers,
+	next: Stored,
+	key: string,
+): Promise<void> {
+	try {
+		await commit(ctx, headers, next);
+	} catch (cause) {
+		throw next.refreshToken === key ? cause : sessionLost(cause);
+	}
 }
 
 /** Whether a failed refresh ended the session, though its access token may still be valid. */
@@ -115,7 +125,7 @@ export async function refresh(
 	try {
 		if (!stored.refreshToken) throw new Error('no refresh token');
 		const next = await refreshing(ctx, stored, stored.refreshToken);
-		await commit(ctx, headers, next);
+		await keep(ctx, headers, next, stored.refreshToken);
 		return toUser(ctx, next, headers);
 	} catch (cause) {
 		const error =

@@ -2,7 +2,7 @@ import type { JWTPayload } from 'jose';
 import type { OidcContext } from './context';
 import type { DpopKey } from './dpop';
 import { OidcError } from './errors';
-import { decodeJwt, type PreparedCheck, type TokenResponse } from './flow';
+import { decodeJwt, type PreparedIssuer, type TokenResponse } from './flow';
 import type { Stored } from './stored';
 
 /** The tokens of a token endpoint answer, as the session keeps them, with the id token's claims. */
@@ -12,7 +12,7 @@ export async function toStored(
 	nonce: string | undefined,
 	previous?: Stored,
 	key?: DpopKey,
-	prepared?: PreparedCheck,
+	prepared?: PreparedIssuer,
 ): Promise<{ stored: Stored; claims: JWTPayload }> {
 	const { now } = ctx;
 	// Only a token the issuer says is DPoP-bound keeps the key.

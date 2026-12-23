@@ -43,12 +43,6 @@ export interface PreparedIssuer {
 	readonly keys: JSONWebKeySet;
 }
 
-/** How `verifyIdToken` uses what was read ahead. */
-export interface PreparedCheck extends PreparedIssuer {
-	/** The keys could not be fetched again for an unknown `kid`: the token was never checked. */
-	readonly refetchFailed: () => void;
-}
-
 const DISCOVERY_TTL = 60 * 60 * 1000;
 const JWKS_TTL = 10 * 60 * 1000;
 
@@ -161,15 +155,26 @@ export function issuerClient(config: {
 		return discovery.value;
 	};
 
+	async function loadKeys(url: string): Promise<JSONWebKeySet> {
+		const body = await getJson(url, 'invalid-id-token');
+		if (
+			!isRecord(body) ||
+			!Array.isArray(body['keys']) ||
+			!body['keys'].every(isRecord)
+		) {
+			throw new OidcError(
+				'invalid-id-token',
+				`${url} did not answer a key set.`,
+				undefined,
+				{ transient: true },
+			);
+		}
+		return body as unknown as JSONWebKeySet;
+	}
+
 	async function jwks(force: boolean): Promise<JSONWebKeySet> {
 		if (force || !keys || now() - keys.at > JWKS_TTL) {
-			const value = discover().then(
-				async (document) =>
-					(await getJson(
-						document.jwks_uri,
-						'invalid-id-token',
-					)) as JSONWebKeySet,
-			);
+			const value = discover().then(({ jwks_uri }) => loadKeys(jwks_uri));
 			const entry = { at: now(), value };
 			keys = entry;
 			value.catch(() => {
@@ -194,7 +199,7 @@ export function issuerClient(config: {
 		idToken: string,
 		clientId: string,
 		nonce?: string,
-		prepared?: PreparedCheck,
+		prepared?: PreparedIssuer,
 	): Promise<JWTPayload> {
 		const document = prepared?.document ?? (await discover());
 		const check = (keySet: JSONWebKeySet) =>
@@ -212,11 +217,7 @@ export function issuerClient(config: {
 				({ payload } = await check(prepared?.keys ?? (await jwks(false))));
 			} catch (error) {
 				if (!(error instanceof joseErrors.JWKSNoMatchingKey)) throw error;
-				const fresh = await jwks(true).catch((failure: unknown) => {
-					prepared?.refetchFailed();
-					throw failure;
-				});
-				({ payload } = await check(fresh));
+				({ payload } = await check(await jwks(true)));
 			}
 		} catch (cause) {
 			if (cause instanceof OidcError) throw cause;

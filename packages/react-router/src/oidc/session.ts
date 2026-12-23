@@ -2,9 +2,8 @@ import { redirect } from 'react-router';
 import { safeNext } from '../session/model/safe-next';
 import type { OidcContext } from './context';
 import { OidcError } from './errors';
-import { endsSession, refreshing } from './refresh';
+import { endsSession, keep, refreshing } from './refresh';
 import { isStored, type Stored } from './stored';
-import { commit } from './tokens';
 import type { OidcUser } from './types';
 import { toUser } from './user';
 
@@ -25,8 +24,9 @@ async function sessionOf(
 	if (stored.expiresAt - ctx.refreshSkewSeconds * 1000 <= ctx.now()) {
 		try {
 			if (!stored.refreshToken) throw new Error('no refresh token');
-			stored = await refreshing(ctx, stored, stored.refreshToken);
-			await commit(ctx, headers, stored);
+			const key = stored.refreshToken;
+			stored = await refreshing(ctx, stored, key);
+			await keep(ctx, headers, stored, key);
 		} catch (error) {
 			if (endsSession(error)) return { user: null };
 			// Any other failure keeps a still-valid access token going.
