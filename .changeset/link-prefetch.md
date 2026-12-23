@@ -14,6 +14,9 @@ To check when you upgrade:
 
 - give `prefetch="none"` to a link whose `GET` does something, and check
   `isPrefetch(request)` in its loader;
+- a route whose `headers` sets its own `Cache-Control` is still prefetched, but
+  its click asks the server again: drop a `no-store` your server already adds,
+  or give its links `prefetch="none"`;
 - `oidcClient` no longer refreshes a session on a prefetch, and the sign-in
   routes of `oidcRoutes` and `clavixRoutes` answer a prefetch `503`;
 - a `POST`, `PUT`, `PATCH` or `DELETE` from a browser is answered with a
