@@ -63,6 +63,25 @@ describe('submitForm', () => {
 		expect(data.formError).toContain('Inconnu');
 	});
 
+	test('an unplaced field error worded as the refusal is said once', async () => {
+		const error = refused(
+			{
+				code: 'x.errors.unavailable',
+				http: { status: 409 },
+				fields: [
+					{
+						path: 'itemId',
+						code: 'x.errors.unavailable',
+						message: 'Indisponible.',
+					},
+				],
+			},
+			'Indisponible.',
+		);
+		const { data } = answer(await submit(error));
+		expect(data).toEqual({ fieldErrors: {}, formError: 'Indisponible.' });
+	});
+
 	test('a code with params is worded with them, under the field of its path', async () => {
 		const rows = (path: string) =>
 			path.startsWith('rows.') ? path : undefined;

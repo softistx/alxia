@@ -1,7 +1,7 @@
 import { isApiErrorLike } from './api-error';
 import type { ApiErrors } from './api-errors';
 import { fetcherRefusal } from './fetcher-result';
-import { placeFieldErrors } from './field-placement';
+import { formMessage, placeFieldErrors } from './field-placement';
 import type { RouteErrorOptions } from './route-error';
 
 /** What `apiErrors.formRefusal` answers: a form's refusal, for a fetcher's action. */
@@ -9,7 +9,8 @@ export interface FormRefusal {
 	/**
 	 * The message for the form as a whole: empty when every field issue found
 	 * its form field, else the refusal's message followed by the messages of
-	 * the issues that found none (as `submitForm`'s `formError`).
+	 * the issues that found none, each sentence once (as `submitForm`'s
+	 * `formError`).
 	 */
 	error: string;
 	/** Messages by form field, already translated. */
@@ -46,7 +47,7 @@ export function formRefusal<L extends string>(
 		error:
 			Object.keys(byField).length && !unplaced.length
 				? ''
-				: [message, ...unplaced].join(' '),
+				: formMessage(message, unplaced),
 		fieldErrors: byField,
 		status,
 	};

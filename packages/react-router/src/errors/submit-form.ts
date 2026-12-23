@@ -1,7 +1,7 @@
 import { data } from 'react-router';
 import { isApiErrorLike } from './api-error';
 import type { ApiErrors } from './api-errors';
-import { placeFieldErrors } from './field-placement';
+import { formMessage, placeFieldErrors } from './field-placement';
 import type { FormErrors } from './form-errors';
 import { type RouteErrorOptions, routeError } from './route-error';
 
@@ -38,7 +38,7 @@ export async function submitForm<L extends string, T>(
 		const formError =
 			Object.keys(byField).length && !unplaced.length
 				? undefined
-				: [errors.apiErrorMessage(error, language), ...unplaced].join(' ');
+				: formMessage(errors.apiErrorMessage(error, language), unplaced);
 		return data({ fieldErrors: byField, formError }, { status: error.status });
 	}
 }
