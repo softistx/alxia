@@ -463,3 +463,145 @@ describe('hooks: the upstream stream', () => {
 		expect(cancelled).toBe(true);
 	});
 });
+
+describe('anonymous writes', () => {
+	const grant = {
+		anonymous: true,
+		headers: (request: Request) => ({
+			'x-upload-grant': request.headers.get('x-upload-grant'),
+		}),
+	} satisfies Partial<MediaProxyOptions>;
+	const noToken = () => null;
+
+	test('no token: a PUT is relayed without Authorization, the app headers kept', async () => {
+		const up = upstream(() => Response.json({ key: KEY }));
+		const response = await proxyMediaWrite(
+			{
+				request: put('/media/avatar', {
+					authorization: 'Bearer from-browser',
+					cookie: 'sid=1',
+					'x-upload-grant': 'grant',
+				}),
+			},
+			options(up.url, { ...grant, getToken: noToken }),
+		);
+		expect(response.status).toBe(200);
+		expect(up.seen).toHaveLength(1);
+		const headers = up.seen[0]?.headers;
+		expect(headers?.get('authorization')).toBeNull();
+		expect(headers?.get('cookie')).toBeNull();
+		expect(headers?.get('x-upload-grant')).toBe('grant');
+		expect(headers?.get('content-length')).toBe('5');
+	});
+
+	test('no token: a DELETE is relayed without Authorization', async () => {
+		const up = upstream(() => new Response(null, { status: 204 }));
+		const response = await proxyMediaWrite(
+			{
+				request: new Request(`http://app.example/media/avatar/${KEY}`, {
+					method: 'DELETE',
+				}),
+			},
+			options(up.url, { anonymous: true, getToken: noToken }),
+		);
+		expect(response.status).toBe(204);
+		expect(up.seen[0]?.headers.get('authorization')).toBeNull();
+	});
+
+	test('a token is still sent', async () => {
+		const up = upstream(() => Response.json({ key: KEY }));
+		await proxyMediaWrite(
+			{ request: put('/media/avatar') },
+			options(up.url, { anonymous: true }),
+		);
+		expect(up.seen[0]?.headers.get('authorization')).toBe(
+			'Bearer session-token',
+		);
+	});
+
+	test('anonymous: false refuses a write with no token', async () => {
+		const up = upstream();
+		const response = await proxyMediaWrite(
+			{ request: put('/media/avatar') },
+			options(up.url, { anonymous: false, getToken: noToken }),
+		);
+		expect(response.status).toBe(401);
+		expect(up.seen).toHaveLength(0);
+	});
+
+	const refused: Array<[string, Record<string, string>, number, string]> = [
+		[
+			'a cross-origin request',
+			{ origin: 'http://evil.example' },
+			403,
+			'forbidden',
+		],
+		['a missing required header', {}, 403, 'header_required'],
+		[
+			'an upload over maxBytes',
+			{ 'x-example-client': 'ui', 'content-length': '101' },
+			413,
+			'too_large',
+		],
+	];
+	test.each(refused)(
+		'%s is still refused',
+		async (_, headers, status, code) => {
+			const up = upstream();
+			const response = await proxyMediaWrite(
+				{ request: put('/media/avatar', headers) },
+				options(up.url, {
+					anonymous: true,
+					getToken: noToken,
+					requireHeaders: { 'x-example-client': 'ui' },
+				}),
+			);
+			expect(response.status).toBe(status);
+			expect(await response.json()).toMatchObject({ error: code });
+			expect(up.seen).toHaveLength(0);
+		},
+	);
+
+	test('a kind not listed is still a 404', async () => {
+		const up = upstream();
+		const response = await proxyMediaWrite(
+			{ request: put('/media/other') },
+			options(up.url, { anonymous: true, getToken: noToken }),
+		);
+		expect(response.status).toBe(404);
+		expect(up.seen).toHaveLength(0);
+	});
+
+	test('the timeout still applies', async () => {
+		const response = await proxyMediaWrite(
+			{ request: put('/media/avatar') },
+			options('http://unused.example', {
+				anonymous: true,
+				getToken: noToken,
+				timeout: 10,
+				fetch: (request) =>
+					new Promise<Response>((_, reject) => {
+						request.signal.addEventListener('abort', () =>
+							reject(new Error('aborted')),
+						);
+					}),
+			}),
+		);
+		expect(response.status).toBe(504);
+	});
+
+	test('a getToken that throws is not anonymous', async () => {
+		const up = upstream();
+		const response = await proxyMediaWrite(
+			{ request: put('/media/avatar') },
+			options(up.url, {
+				anonymous: true,
+				getToken: () => {
+					throw new Error('broken');
+				},
+			}),
+		);
+		expect(response.status).toBe(500);
+		expect(up.seen).toHaveLength(0);
+	});
+});

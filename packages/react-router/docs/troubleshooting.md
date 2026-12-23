@@ -3999,7 +3999,10 @@ request or a proxy that rewrites headers may not.
 `getToken` returned nothing for a `PUT` or `DELETE`. A read goes on without a
 session; a write does not. The API was not called.
 
-**Fix:** sign in; check `getToken` reads the cookie the session sets.
+**Fix:** sign in; check `getToken` reads the cookie the session sets. If the API
+authorizes the write by something else (a grant in a header), set
+[`anonymous: true`](guide/media.md#writing-without-a-session) instead of
+returning a placeholder token.
 
 ### `403 forbidden` from the media proxy
 

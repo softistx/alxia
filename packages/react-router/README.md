@@ -1298,7 +1298,7 @@ same-site, sends the session's Bearer (never the browser's cookie, Authorization
 or API key), answers a `413` for an upload that declares more than the kind's
 `maxBytes` before calling the API, streams both bodies, forwards `Range`,
 `If-None-Match` and `If-Range`, and passes the API's status and headers through.
-A write needs a session (`getToken`, else 401). Opt-in: `onRefusal` / `onSuccess` to word the answers, `forwardQuery` to pass query parameters to the API, `requireHeaders` to demand a header on writes (403 `header_required`). It imports nothing. The page uploads with `uploadMedia` from `@softistx/alxia-react-router/media/client` (progress, abort, typed refusals). Do not apply a `Cache-Control: no-store` middleware to `/media`.
+A write needs a session (`getToken`, else 401), unless `anonymous: true` lets one go on with no token, for an upload the API authorizes by something else. Opt-in: `onRefusal` / `onSuccess` to word the answers, `forwardQuery` to pass query parameters to the API, `requireHeaders` to demand a header on writes (403 `header_required`). It imports nothing. The page uploads with `uploadMedia` from `@softistx/alxia-react-router/media/client` (progress, abort, typed refusals). Do not apply a `Cache-Control: no-store` middleware to `/media`.
 
 ```ts
 // app/routes.ts: route('media/*', 'routes/media.ts')
@@ -2287,8 +2287,8 @@ From `@softistx/alxia-react-router/media` (no import, no peer):
 | --- | --- |
 | `proxyMediaRead(args, options)` | a resource route's `loader`: `GET` and `HEAD` of a file or a rendition, relayed with the session's Bearer |
 | `accountPictureRelay({ upstream, hasSession, signedOut, signRequest \| send, headers?, apiPath?, origin?, fetch?, timeout? })`, `AccountPictureRelayOptions` | a resource route's `loader` for `GET /media/accounts/:accountId/picture?v=`: same-site only, id and version checked first, `signedOut` without a session or on a 401, `signRequest` signs the upstream request (or `send` signs, sends and retries, returning the `Response`), the answer streamed |
-| `proxyMediaWrite(args, options)` | a resource route's `action`: `PUT <kind>` (the raw file, streamed; 413 before the API when the declared length is over `maxBytes`) and `DELETE <kind>/<key>`; 401 without a session |
-| `MediaProxyOptions` (`api`, `kinds`, `getToken`, `headers?`, `origin?`, `prefix?`, `apiPrefix?`, `fetch?`, `onRefusal?`, `onSuccess?`, `forwardQuery?`, `requireHeaders?`), `MediaArgs`, `MediaKindLimit`, `MediaRefusal`, `MediaSuccess`, `MediaHookResult` | the options and the route's arguments |
+| `proxyMediaWrite(args, options)` | a resource route's `action`: `PUT <kind>` (the raw file, streamed; 413 before the API when the declared length is over `maxBytes`) and `DELETE <kind>/<key>`; 401 without a session, unless `anonymous` |
+| `MediaProxyOptions` (`api`, `kinds`, `getToken`, `headers?`, `origin?`, `prefix?`, `apiPrefix?`, `fetch?`, `onRefusal?`, `onSuccess?`, `forwardQuery?`, `requireHeaders?`, `anonymous?`), `MediaArgs`, `MediaKindLimit`, `MediaRefusal`, `MediaSuccess`, `MediaHookResult` | the options and the route's arguments |
 
 From `@softistx/alxia-react-router/media/client` (no import, no peer; browser only, safe in the client bundle):
 
