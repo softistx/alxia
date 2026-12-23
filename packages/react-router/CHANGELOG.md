@@ -2,6 +2,12 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.97.0
+
+### Minor Changes
+
+- [#1165](https://github.com/softistx/alxia/pull/1165) [`0657452`](https://github.com/softistx/alxia/commit/06574525423a3ed81d0f14fa15c7dfdd0549121b) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Accept `@softistx/material` 5 as a peer, beside 3.357 and 4. Material 5 only removes `StatStrip`, which alxia never used, so nothing has to change in an app.
+
 ## 0.96.3
 
 ### Patch Changes
