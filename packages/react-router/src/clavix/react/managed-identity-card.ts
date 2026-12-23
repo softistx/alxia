@@ -1,5 +1,6 @@
 import {
 	Avatar,
+	Badge,
 	Button,
 	Description,
 	DescriptionList,
@@ -13,9 +14,23 @@ import {
 	httpUrlOf,
 } from '../account';
 
+/** A read-only row of `ManagedIdentityCard` for something done in Clavix. */
+export type ClavixAccountRow = 'password' | 'deletion';
+
 export interface ManagedIdentityCardProps {
 	readonly name: string | null | undefined;
 	readonly email: string | null | undefined;
+	/**
+	 * The `email_verified` claim. `false` shows a warning badge beside the
+	 * e-mail, on its own line when there is no room; no badge without an e-mail,
+	 * nor when left out.
+	 */
+	readonly emailVerified?: boolean | undefined;
+	/**
+	 * Read-only rows saying what is managed in Clavix, in the order given, each
+	 * once. None by default.
+	 */
+	readonly rows?: readonly ClavixAccountRow[] | undefined;
 	/** The picture's address; the initials of `name` show without it. */
 	readonly picture?: string | null;
 	/** The issuer (`CLAVIX_ISSUER`); the « Manage in Clavix » action is left out when `clavixAccountUrl` gives `null`. */
@@ -52,6 +67,15 @@ function ExternalIcon(): ReactNode {
 	);
 }
 
+function emailValue(email: string, badge: string): ReactNode {
+	return createElement(
+		'span',
+		{ className: 'flex flex-wrap items-center gap-x-2 gap-y-1' },
+		createElement('span', { className: 'min-w-0 break-words' }, email),
+		createElement(Badge, { variant: 'soft', tone: 'warning' }, badge),
+	);
+}
+
 /**
  * The account page's card for an app whose identity lives in Clavix: name,
  * e-mail and picture read-only (no Edit), one tonal action to the hosted
@@ -63,6 +87,8 @@ function ExternalIcon(): ReactNode {
 export function ManagedIdentityCard({
 	name,
 	email,
+	emailVerified,
+	rows = [],
 	picture,
 	issuer,
 	messages = clavixAccountMessages.en,
@@ -72,6 +98,7 @@ export function ManagedIdentityCard({
 	const href =
 		given === undefined ? clavixAccountUrl(issuer) : httpUrlOf(given);
 	const who = name || email || undefined;
+	const fallback = clavixAccountMessages.en;
 	const action = href
 		? createElement(
 				Button,
@@ -120,8 +147,21 @@ export function ManagedIdentityCard({
 						}),
 						createElement(Description, {
 							label: messages.email,
-							value: email || messages.empty,
+							value:
+								email && emailVerified === false
+									? emailValue(
+											email,
+											messages.emailUnverified ?? fallback.emailUnverified,
+										)
+									: email || messages.empty,
 						}),
+						...[...new Set(rows)].map((row) =>
+							createElement(Description, {
+								key: row,
+								label: messages[row] ?? fallback[row],
+								value: messages.managedInClavix ?? fallback.managedInClavix,
+							}),
+						),
 					),
 				),
 			),
