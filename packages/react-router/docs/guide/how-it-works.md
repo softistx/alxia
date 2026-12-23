@@ -243,7 +243,13 @@ one object for the server and the routes. React Router's prerendering and
 `vite preview` load the same file.
 
 `react-router dev` is left as it was: Vite's SSR runner loads the
-packages from `node_modules`.
+packages from `node_modules`. Three subpaths of this package are the
+exception, inlined in dev by an alias, so that their imports resolve as the
+app's own do: `/entry` and `/document` share the app's `react-router` and
+nonce, and `/clavix/react` the app's `@softistx/material`. An app that
+inlines material (`ssr.noExternal`) therefore gets one copy of it, and its
+providers reach `ClavixNoticeAlert` and `ManagedIdentityCard`
+([troubleshooting](../troubleshooting.md#a-tree-hydrated-but-some-attributes-of-the-server-rendered-html-didnt-match-the-client-properties)).
 
 What the app sets wins. Vite reads `external` before `noExternal`:
 
