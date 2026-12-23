@@ -90,8 +90,10 @@ export function sender(
 			// back; the API just refused it, so that is an ended session, unless the issuer
 			// could not answer.
 			if (refreshed === state.latest) {
-				throw failures.find((failure) => failure.transient) ??
-					ended('refresh-failed');
+				throw (
+					failures.find((failure) => failure.transient) ??
+					ended('refresh-failed')
+				);
 			}
 			state.latest = refreshed;
 		} catch (error) {
