@@ -2,6 +2,18 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.99.0
+
+### Minor Changes
+
+- [#1181](https://github.com/softistx/alxia/pull/1181) [`217f3b4`](https://github.com/softistx/alxia/commit/217f3b481525bef6a8a3325779b10ef9e17d9d24) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `ManagedIdentityCard` (`/clavix/react`) says more about an account that lives in
+  Clavix. `emailVerified={false}` shows a warning badge beside the e-mail, on its
+  own line when there is no room. `rows={['password', 'deletion']}` adds read-only
+  rows saying each is managed in Clavix. `ClavixAccountMessages` gains
+  `emailUnverified`, `password`, `deletion` and `managedInClavix`, in English and
+  French; they are optional, with the English words as the fallback. Nothing
+  changes when the new props are left out.
+
 ## 0.98.0
 
 ### Minor Changes
