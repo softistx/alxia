@@ -2,6 +2,12 @@
 
 > Released as `@alxia/create` up to 0.8.5; `@softistx/alxia-create` from 0.9.0.
 
+## 0.11.3
+
+### Patch Changes
+
+- New projects start from `@softistx/alxia-react-router` 0.98.
+
 ## 0.11.2
 
 ### Patch Changes
