@@ -147,7 +147,7 @@ await events.drain(scope.tenant.id); // omit the tenant to drain every tenant
 | `EventEnvelope`, `EventInput`, `EmitOptions`, `EventWorkers`, `EmitSource`, `EventsMongo`, `Subscriber`, `SubscriberContext`, `DeadLetter`, `Relay`, `RelayOptions`, `Events`, `EventsOptions` | the types |
 
 Peers: `@softistx/alxia-modules`, `@softistx/alxia-tenancy`, `@softistx/mongo`, `@softistx/redis`,
-`mongodb`, `zod`, `typescript`.
+`mongodb` (`>=7.7.0 <9`), `zod`, `typescript`. Driver 8 needs `@softistx/mongo` 0.36.0 or later.
 
 ## Documentation
 

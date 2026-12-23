@@ -168,7 +168,7 @@ Environment variables, validated and typed with any Standard Schema, secrets red
 An event bus for an application on @softistx/mongo and @softistx/redis: events written to a transactional outbox with the domain change, relayed to queues, delivered at least once and applied once through an inbox
 
 - Entry points: `@softistx/alxia-events`
-- Peers: `@softistx/alxia-modules` `^`, `@softistx/alxia-tenancy` `^`, `@softistx/mongo` `>=0.27.0 <1`, `@softistx/redis` `^0.14.0 || ^0.15.0 || ^0.16.0 || ^0.17.0 || ^0.18.0 || ^0.19.0 || ^0.20.0 || ^0.21.0 || ^0.22.0 || ^0.23.0 || ^0.24.0`, `mongodb` `^7.7.0`, `typescript` `^6.0.3 || ^7.0.0`, `zod` `^4.6.5`
+- Peers: `@softistx/alxia-modules` `^`, `@softistx/alxia-tenancy` `^`, `@softistx/mongo` `>=0.27.0 <1`, `@softistx/redis` `^0.14.0 || ^0.15.0 || ^0.16.0 || ^0.17.0 || ^0.18.0 || ^0.19.0 || ^0.20.0 || ^0.21.0 || ^0.22.0 || ^0.23.0 || ^0.24.0`, `mongodb` `>=7.7.0 <9`, `typescript` `^6.0.3 || ^7.0.0`, `zod` `^4.6.5`
 - Read first: `node_modules/@softistx/alxia-events/README.md` (its API section)
 - Shipped docs:
   - `node_modules/@softistx/alxia-events/docs/README.md`: @softistx/alxia-events documentation
@@ -470,7 +470,7 @@ Traces and logs for alxia on @softistx/telemetry: one server span per request ar
 Tenancy for an application on @softistx/mongo: one contract, two stores (a database per organisation next to a core database, or a single database), a request scope resolved from a header, provisioning and a loop over every tenant
 
 - Entry points: `@softistx/alxia-tenancy`
-- Peers: `@softistx/alxia-modules` `^`, `@softistx/mongo` `>=0.27.0 <1`, `mongodb` `^7.7.0`, `typescript` `^6.0.3 || ^7.0.0`
+- Peers: `@softistx/alxia-modules` `^`, `@softistx/mongo` `>=0.27.0 <1`, `mongodb` `>=7.7.0 <9`, `typescript` `^6.0.3 || ^7.0.0`
 - Read first: `node_modules/@softistx/alxia-tenancy/README.md` (its API section)
 - Shipped docs:
   - `node_modules/@softistx/alxia-tenancy/docs/README.md`: @softistx/alxia-tenancy documentation
