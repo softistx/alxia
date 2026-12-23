@@ -36,8 +36,9 @@ export const isExpiredAnswer = (value: unknown): value is Response =>
  * A `fetch` for the calls of one request to the API, as the signed-in user:
  * `Authorization: DPoP` and a proof for the URL given (the public one), the
  * nonce retry, a refresh before the token ends, and, on a 401 that remains,
- * one forced refresh and one retry. A refresh that fails throws
- * `SessionExpired` carrying `expired()`. Any other answer (a 503 included) is
+ * one forced refresh and one retry. A refresh the issuer refuses throws
+ * `SessionExpired` carrying `expired()`; one it could not answer throws the
+ * transient `OidcError`, and the session is kept. Any other answer (a 503 included) is
  * returned as it is: an unreachable API is never a sign-out. A URL outside
  * the API's two addresses throws `ClavixOriginError` before anything is signed.
  */
@@ -53,12 +54,18 @@ export function sender(
 		endings.set(request, error);
 		return error;
 	};
+	// A refusal ends the session; an issuer that cannot answer does not.
+	const asEnding = (error: unknown) =>
+		error instanceof OidcError && !error.transient ? ended(error.code) : error;
 	return async (input, init) => {
 		// A DPoP-bound token is only ever signed for the API's own addresses.
 		assertApiUrl(input, urls);
 		const client = await oidc();
 		const state = await stateOf(request);
-		if (!state.latest) throw ended('no session');
+		if (!state.latest) {
+			if (state.unreachable) throw state.unreachable;
+			throw ended('no session');
+		}
 		const attempt = (user: OidcUser) =>
 			dpopFetch(client, user, {
 				onUser: (next) => {
@@ -70,19 +77,25 @@ export function sender(
 		try {
 			response = await attempt(state.latest);
 		} catch (error) {
-			if (error instanceof OidcError) throw ended(error.code);
-			throw error;
+			throw asEnding(error);
 		}
 		if (response.status !== 401) return response;
 		try {
-			const refreshed = await client.refresh(state.latest, { force: true });
+			const failures: OidcError[] = [];
+			const refreshed = await client.refresh(state.latest, {
+				force: true,
+				onFailure: (failure) => failures.push(failure),
+			});
 			// A refresh that failed while the access token still looks valid gives the same user
-			// back; the API just refused it, so that is an ended session too.
-			if (refreshed === state.latest) throw ended('refresh-failed');
+			// back; the API just refused it, so that is an ended session, unless the issuer
+			// could not answer.
+			if (refreshed === state.latest) {
+				throw failures.find((failure) => failure.transient) ??
+					ended('refresh-failed');
+			}
 			state.latest = refreshed;
 		} catch (error) {
-			if (error instanceof OidcError) throw ended(error.code);
-			throw error;
+			throw asEnding(error);
 		}
 		return attempt(state.latest);
 	};

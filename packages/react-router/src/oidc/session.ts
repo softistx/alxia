@@ -1,24 +1,25 @@
 import { redirect } from 'react-router';
 import { safeNext } from '../session/model/safe-next';
 import type { OidcContext } from './context';
+import { OidcError } from './errors';
 import { refreshing } from './refresh';
 import { isStored, type Stored } from './stored';
 import { commit } from './tokens';
 import type { OidcUser } from './types';
 import { toUser } from './user';
 
-/** `OidcClient.oidcUser`: the signed-in user (refreshed if due), or `null`. */
-export async function oidcUser(
+/** The request's user and, without one, the transient failure that kept it from being refreshed. */
+async function sessionOf(
 	ctx: OidcContext,
 	request: Request,
-): Promise<OidcUser | null> {
+): Promise<{ user: OidcUser | null; unreachable?: OidcError }> {
 	const headers = new Headers();
 	const sealed = ctx.cookies.token(request);
-	if (!sealed) return null;
+	if (!sealed) return { user: null };
 	const opened = await ctx.tokenSeal.open(sealed);
 	if (!isStored(opened)) {
 		headers.append('Set-Cookie', ctx.cookies.destroy());
-		return null;
+		return { user: null };
 	}
 	let stored: Stored = opened;
 	if (stored.expiresAt - ctx.refreshSkewSeconds * 1000 <= ctx.now()) {
@@ -26,12 +27,24 @@ export async function oidcUser(
 			if (!stored.refreshToken) throw new Error('no refresh token');
 			stored = await refreshing(ctx, stored, stored.refreshToken);
 			await commit(ctx, headers, stored);
-		} catch {
-			// A transient failure keeps a still-valid access token going.
-			if (stored.expiresAt <= ctx.now()) return null;
+		} catch (error) {
+			// A failure keeps a still-valid access token going.
+			if (stored.expiresAt <= ctx.now()) {
+				return error instanceof OidcError && error.transient
+					? { user: null, unreachable: error }
+					: { user: null };
+			}
 		}
 	}
-	return toUser(ctx, stored, headers);
+	return { user: await toUser(ctx, stored, headers) };
+}
+
+/** `OidcClient.oidcUser`: the signed-in user (refreshed if due), or `null`. */
+export async function oidcUser(
+	ctx: OidcContext,
+	request: Request,
+): Promise<OidcUser | null> {
+	return (await sessionOf(ctx, request)).user;
 }
 
 const toSignIn = (
@@ -46,13 +59,17 @@ const toSignIn = (
 	throw redirect(`${target.pathname}${target.search}`, { headers });
 };
 
-/** `OidcClient.requireOidcUser`: the user, else a thrown redirect to the sign-in route. */
+/**
+ * `OidcClient.requireOidcUser`: the user, else a thrown redirect to the sign-in route; a transient
+ * `OidcError`, with the cookie kept, when the issuer could not refresh it.
+ */
 export async function requireOidcUser(
 	ctx: OidcContext,
 	request: Request,
 ): Promise<OidcUser> {
-	const user = await oidcUser(ctx, request);
+	const { user, unreachable } = await sessionOf(ctx, request);
 	if (user) return user;
+	if (unreachable) throw unreachable;
 	const headers = new Headers();
 	if (ctx.cookies.token(request)) {
 		headers.append('Set-Cookie', ctx.cookies.destroy());

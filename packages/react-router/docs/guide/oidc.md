@@ -118,6 +118,42 @@ error's `next` is the step-up's `next` (set once the challenge has opened; a mis
 always pass it with the answer. `oidcUser(request)` is the same without the
 redirect: it answers `null` for a signed-out visitor.
 
+### When the issuer is down
+
+A refresh the issuer refuses (`invalid_grant`) ends the session. One it could not
+answer (a network error, a timeout, 408, 429, a 5xx or an unreadable success,
+on discovery, the keys or the token endpoint) refuses nothing:
+`OidcError.transient` is `true`. Once the access token has ended:
+
+- `requireOidcUser` throws that `OidcError` instead of redirecting, and leaves the
+  cookie, so the next request tries again;
+- `oidcUser` answers `null` and leaves the cookie too: use `requireOidcUser` where
+  an outage must not look like a signed-out visitor.
+
+Answer 503:
+
+```ts
+import { OidcError } from '@softistx/alxia-react-router/oidc';
+import { data } from 'react-router';
+
+export async function loader({ request }: { request: Request }) {
+	try {
+		const { claims, headers } = await oidc.requireOidcUser(request);
+		return data({ name: claims.name }, { headers });
+	} catch (error) {
+		if (error instanceof OidcError && error.transient) {
+			throw data(null, { status: 503 });
+		}
+		throw error;
+	}
+}
+```
+
+While the access token is still valid, a failed refresh of either kind keeps it.
+The kept cookie holds the refresh token it had. If the issuer rotated it before
+the answer was lost (a timeout, or keys that could not be fetched after the token
+endpoint answered), the next refresh is refused and the visitor signs in again.
+
 ```ts
 // app/routes/sign-out.ts: an action (a same-site POST), never a loader, so a link or an image cannot sign the user out
 import { oidc } from '~/oidc.server';
@@ -312,11 +348,12 @@ export async function loader({ request }: LoaderFunctionArgs) {
 }
 ```
 
-`oidc.refresh(user, { force? })` is there for code that holds a user for long:
-it returns `user` itself while nothing is due (or when a transient failure
-leaves a still-valid token), else a new user whose `headers` hold the
-`Set-Cookie`, and throws `OidcError` (`refresh-failed`) once the token has
-ended and the refresh fails. With `{ force: true }` it refreshes even when nothing
+`oidc.refresh(user, { force?, onFailure? })` is there for code that holds a user for long:
+it returns `user` itself while nothing is due (or when the refresh fails and
+leaves a still-valid token, after calling `onFailure` with the `OidcError`), else a new user whose `headers` hold the
+`Set-Cookie`, and throws `OidcError` once the token has ended and the refresh
+fails: `refresh-failed`, or `discovery-failed` or `invalid-id-token` when those
+steps failed; `transient` tells an outage from a refusal. With `{ force: true }` it refreshes even when nothing
 is due; with no refresh token it returns `user` unchanged while the access token
 is valid, and a forced refresh inside the `refreshFlightMs` window (10 s) shares
 the tokens of the flight already under way. Only a user this client returned can be

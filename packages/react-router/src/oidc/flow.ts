@@ -46,6 +46,10 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const text = (value: unknown): value is string =>
 	typeof value === 'string' && value !== '';
 
+/** A status that says "not now", not "no". */
+const isTransient = (status: number): boolean =>
+	status >= 500 || status === 408 || status === 429;
+
 /** Discovery and the issuer's keys, cached; one per relying party. */
 export function issuerClient(config: {
 	readonly issuer: string;
@@ -67,13 +71,21 @@ export function issuerClient(config: {
 		} catch (cause) {
 			throw new OidcError(code, `Could not reach ${url}.`, undefined, {
 				cause,
+				transient: true,
 			});
 		}
 		if (!response.ok) {
-			throw new OidcError(code, `${url} answered ${response.status}.`);
+			throw new OidcError(
+				code,
+				`${url} answered ${response.status}.`,
+				undefined,
+				{ transient: isTransient(response.status) },
+			);
 		}
 		return response.json().catch(() => {
-			throw new OidcError(code, `${url} did not answer JSON.`);
+			throw new OidcError(code, `${url} did not answer JSON.`, undefined, {
+				transient: true,
+			});
 		});
 	}
 
@@ -272,7 +284,7 @@ async function postForm(
 				code,
 				`The ${what} could not be reached.`,
 				undefined,
-				{ cause },
+				{ cause, transient: true },
 			);
 		}
 	};
@@ -313,6 +325,11 @@ export async function tokenRequest(
 		throw new OidcError(
 			code,
 			`The token endpoint answered ${response.status}${detail ? ` (${detail})` : ''}.`,
+			undefined,
+			{
+				transient:
+					isTransient(response.status) || (response.ok && answer === null),
+			},
 		);
 	}
 	const type = String(answer['token_type'] ?? 'bearer').toLowerCase();

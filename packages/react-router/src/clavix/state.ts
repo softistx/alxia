@@ -1,10 +1,29 @@
-import type { OidcClient, OidcUser } from '../oidc';
+import { type OidcClient, OidcError, type OidcUser } from '../oidc';
 
 /** What a request holds while it runs: the user read from its cookie, and the newest one after a refresh. */
 export interface RequestState {
 	user: OidcUser | null;
 	latest: OidcUser | null;
+	/** Why there is no user though the cookie is good: the issuer could not refresh it. */
+	readonly unreachable?: OidcError;
 }
+
+/** `requireOidcUser` tells an ended session (a redirect) from an issuer that cannot answer. */
+const readState = async (
+	client: OidcClient,
+	request: Request,
+): Promise<RequestState> => {
+	try {
+		const user = await client.requireOidcUser(request);
+		return { user, latest: user };
+	} catch (error) {
+		if (error instanceof Response) return { user: null, latest: null };
+		if (error instanceof OidcError && error.transient) {
+			return { user: null, latest: null, unreachable: error };
+		}
+		throw error;
+	}
+};
 
 /** The request-scoped reads of the session, over one relying party. */
 export function requestStates(oidc: () => Promise<OidcClient>) {
@@ -14,9 +33,7 @@ export function requestStates(oidc: () => Promise<OidcClient>) {
 		of(request: Request): Promise<RequestState> {
 			let state = states.get(request);
 			if (!state) {
-				state = oidc()
-					.then((client) => client.oidcUser(request))
-					.then((user) => ({ user, latest: user }));
+				state = oidc().then((client) => readState(client, request));
 				states.set(request, state);
 			}
 			return state;

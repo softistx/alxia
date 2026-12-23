@@ -117,6 +117,7 @@ A `_FILE` variable names a file only its owner can read (`chmod 600`); see
 | `fetch` | every call to Clavix and the API; the global `fetch` by default |
 | `log` | `console` by default; a refusal is logged there under its reference |
 | `onRevokeError` | a failed revocation at sign-out; the sign-out goes on |
+| `refreshFlightMs` | how long, in ms, a finished refresh is shared with calls that still carry the spent refresh token; 10000 by default ([`oidcClient`'s option](oidc.md#options)) |
 
 The client is fixed to `par: 'always'`, `dpop: {}` and `revokeOnLogout: true`.
 
@@ -213,6 +214,8 @@ export async function loader({ request }: Route.LoaderArgs) {
    `/`).
 2. A session cookie that no longer opens (its refresh token is gone) is
    cleared, so `/` stops sending the visitor back.
+   A session Clavix could not refresh just now (an outage, not a refusal) is
+   kept: the page shows the `down` notice and does not redirect.
 3. The signed-out cookie that sign-out sets (the end-session redirect cannot
    carry a query) becomes `?signed-out=1`: a reload keeps the page instead of
    sending the visitor to Clavix, whose single sign-on would sign them straight
@@ -406,6 +409,12 @@ export async function loader({ request }: Route.LoaderArgs) {
   is a redirect to the sign-in page (a GET) or a 401 JSON (anything else);
   `sendOf(request, { expired })` gives another answer. Any other answer, a 503
   included, is returned as it is: an unreachable API is never a sign-out.
+- A refresh Clavix could not answer (a network error, a timeout, 408, 429, a
+  5xx) is not a sign-out either: the call throws the `OidcError`, whose
+  `transient` is `true`, and the cookie is kept. Answer 503:
+  `if (error instanceof OidcError && error.transient) throw data(null, { status: 503 });`
+  (`OidcError` from `@softistx/alxia-react-router/oidc`). `viewer` rethrows it,
+  and `userOf` answers `null`.
 - The refreshed cookie rides on the response: `withRefreshedCookies(request,
   response)`, or `refreshedCookies(request)` for the raw `Set-Cookie` lines.
 

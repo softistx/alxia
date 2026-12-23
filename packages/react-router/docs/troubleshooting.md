@@ -2429,8 +2429,12 @@ refused.
 - `provider-error`: the issuer sent the user back with `?error=` (access
   denied, login required); the message holds its `error` and description.
 - `missing-code`: the callback carries neither a code nor an error.
-- `refresh-failed`: the token endpoint refused the refresh token; `oidcUser`
-  treats it as signed out once the access token has ended.
+- `refresh-failed`: the token endpoint refused the refresh token, or could not
+  answer. A refusal (`error.transient` is `false`): `oidcUser` treats it as
+  signed out once the access token has ended. An outage (`transient` is `true`:
+  network, timeout, 408, 429, 5xx): the cookie is kept and `requireOidcUser`
+  throws the error instead of redirecting; answer 503
+  ([When the issuer is down](guide/oidc.md#when-the-issuer-is-down)).
 - `discovery-failed` / `issuer-mismatch`: the issuer's
   `/.well-known/openid-configuration` is unreachable, or names another
   `issuer` than the one configured (`issuer-mismatch` also when the callback's

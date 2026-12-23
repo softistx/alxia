@@ -43,11 +43,19 @@ export function refreshing(
 	return flight;
 }
 
+/** Options of `OidcClient.refresh`. */
+export interface RefreshOptions {
+	/** Refresh even when nothing is due. */
+	readonly force?: boolean | undefined;
+	/** Called when the refresh failed and `user` is returned because its access token is still valid. */
+	readonly onFailure?: ((error: OidcError) => void) | undefined;
+}
+
 /** `OidcClient.refresh`: a new user from the tokens of `user`, when due or forced. */
 export async function refresh(
 	ctx: OidcContext,
 	user: OidcUser,
-	refreshOptions: { readonly force?: boolean | undefined } = {},
+	refreshOptions: RefreshOptions = {},
 ): Promise<OidcUser> {
 	const stored = ctx.stores.get(user);
 	if (!stored) {
@@ -68,12 +76,17 @@ export async function refresh(
 		await commit(ctx, headers, next);
 		return toUser(ctx, next, headers);
 	} catch (cause) {
-		// A transient failure keeps a still-valid access token going.
-		if (stored.expiresAt > ctx.now()) return user;
-		throw cause instanceof OidcError
-			? cause
-			: new OidcError('refresh-failed', 'The refresh failed.', undefined, {
-					cause,
-				});
+		const error =
+			cause instanceof OidcError
+				? cause
+				: new OidcError('refresh-failed', 'The refresh failed.', undefined, {
+						cause,
+					});
+		// A failure keeps a still-valid access token going.
+		if (stored.expiresAt > ctx.now()) {
+			refreshOptions.onFailure?.(error);
+			return user;
+		}
+		throw error;
 	}
 }

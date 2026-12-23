@@ -62,6 +62,8 @@ export interface ClavixRoutesOptions {
 	readonly log?: Pick<Console, 'warn'> | undefined;
 	/** Called when a token revocation at sign-out fails (the sign-out goes on). Logs a warning by default. */
 	readonly onRevokeError?: ((error: OidcError) => void) | undefined;
+	/** `oidcClient`'s `refreshFlightMs`: how long, in ms, a finished refresh is shared with calls that still carry the spent refresh token. 10000 by default. */
+	readonly refreshFlightMs?: number | undefined;
 }
 
 export type Args = { readonly request: Request };
