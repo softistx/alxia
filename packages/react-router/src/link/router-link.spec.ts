@@ -60,6 +60,36 @@ describe('RouterLink', () => {
 		expect(html).not.toContain('reloaddocument');
 	});
 
+	test('prefetches on intent by default, and takes what the caller says', () => {
+		expect(RouterLink({ href: '/x' }).props).toMatchObject({
+			prefetch: 'intent',
+		});
+		for (const prefetch of ['none', 'render', 'viewport'] as const) {
+			expect(RouterLink({ href: '/x', prefetch }).props).toMatchObject({
+				prefetch,
+			});
+		}
+	});
+
+	test('does not prefetch a link that leaves the router, unless told to', () => {
+		for (const leaving of [
+			{ reloadDocument: true },
+			{ download: '' },
+			{ target: '_blank' },
+		]) {
+			expect(RouterLink({ href: '/x', ...leaving }).props).toMatchObject({
+				prefetch: 'none',
+			});
+		}
+		expect(RouterLink({ href: '/x', target: '_self' }).props).toMatchObject({
+			prefetch: 'intent',
+		});
+		expect(
+			RouterLink({ href: '/x', reloadDocument: true, prefetch: 'intent' })
+				.props,
+		).toMatchObject({ prefetch: 'intent' });
+	});
+
 	test('gives a ref the anchor', async () => {
 		const ref = createRef<HTMLAnchorElement>();
 		const win = new Window({ url: 'https://app.test/' });

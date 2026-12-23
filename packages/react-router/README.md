@@ -578,6 +578,10 @@ export default createServer({
 });
 ```
 
+`prefetchCache` is on by default: the browser reuses for the click the data a
+prefetched link brought, for five seconds and never across a write. `false`
+turns it off. [More](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/link.md#the-answer-the-click-reuses)
+
 `proxy` is `alxia({ proxy })`'s option: behind the proxies it names,
 `ctx.ip` is the client's and React Router's `request.url` the URL the
 client asked for, `https://` and the public host, so a loader can build an
@@ -1382,6 +1386,8 @@ import { RouterLink } from '@softistx/alxia-react-router/link';
 </LinkComponentProvider>
 ```
 
+A link prefetches on intent; `prefetch="none"` opts a link out. [More](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/link.md#prefetch-on-intent)
+
 ## A fetcher's fresh answer
 
 A keyed fetcher outlives its page, so a `useEffect` on its data replays an
@@ -1942,6 +1948,8 @@ See the [Clavix guide](https://github.com/softistx/alxia/blob/develop/packages/r
 | `nonceOf(context)` | the request's CSP nonce, for `entry.server.tsx`: the context's `nonce` when a middleware set one, such as `pageHeaders` or `secureHeaders({ nonce: true })`, else `undefined` |
 | `reactRouter(app, options)` | the catch-all and the client's files, for a server of your own. `build`, `mode`, `getLoadContext`, `client`, `precompressed` |
 | `ReactRouterOptions<Ctx>` | its options |
+| `isPrefetch(request)` | whether the browser asked ahead of a click (`Sec-Purpose`, `Purpose`): for a loader whose `GET` has a side effect |
+| `prefetchCache()` | the middleware that lets the click reuse a prefetched `.data` answer (`private, max-age=5`, `Vary: Cookie, Referer`), mounted by `createServer()`; [More](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/link.md#the-answer-the-click-reuses) |
 | `isReactRouterRoute(route)` | whether this package declared a route, for `matchesSpec`'s `exclude` |
 
 From `@softistx/alxia-react-router/vite`:
@@ -2233,7 +2241,7 @@ From `@softistx/alxia-react-router/link` (`react` and `react-router` are its onl
 
 | export | |
 | --- | --- |
-| `RouterLink`, `RouterLinkProps` | React Router's `Link` as a UI library's link component: takes `href` (or `to`), spreads `className`, `children`, `ref` and every anchor prop onto the `<a>`, keeps `Link`'s own props (`replace`, `prefetch`, `reloadDocument`, ...) |
+| `RouterLink`, `RouterLinkProps` | React Router's `Link` as a UI library's link component: takes `href` (or `to`), spreads `className`, `children`, `ref` and every anchor prop onto the `<a>`, keeps `Link`'s own props (`replace`, `prefetch`, `reloadDocument`, ...); `prefetch` is `"intent"` unless given |
 
 From `@softistx/alxia-react-router/fetcher` (`react` and `react-router` are its imports; it renders on the server):
 

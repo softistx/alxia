@@ -1,8 +1,10 @@
 import { redirect } from 'react-router';
+import { isPrefetch } from '../prefetch';
+import { dontReuse } from '../prefetch-cache';
 import { safeNext } from '../session/model/safe-next';
 import type { OidcContext } from './context';
 import { OidcError } from './errors';
-import { endsSession, keep, refreshing } from './refresh';
+import { endsSession, held, keep, notOnPrefetch, refreshing } from './refresh';
 import { isStored, type Stored } from './stored';
 import type { OidcUser } from './types';
 import { toUser } from './user';
@@ -21,7 +23,14 @@ async function sessionOf(
 		return { user: null };
 	}
 	let stored: Stored = opened;
-	if (stored.expiresAt - ctx.refreshSkewSeconds * 1000 <= ctx.now()) {
+	// A browser drops a prefetch the pointer leaves, its `Set-Cookie` with it:
+	// a refresh token rotated here would be lost, so the click refreshes.
+	const ahead = isPrefetch(request);
+	if (ahead && stored.expiresAt <= ctx.now()) {
+		dontReuse();
+		return { user: null, unreachable: notOnPrefetch() };
+	}
+	if (!ahead && stored.expiresAt - ctx.refreshSkewSeconds * 1000 <= ctx.now()) {
 		try {
 			if (!stored.refreshToken) throw new Error('no refresh token');
 			const key = stored.refreshToken;
@@ -37,7 +46,9 @@ async function sessionOf(
 			}
 		}
 	}
-	return { user: await toUser(ctx, stored, headers) };
+	const user = await toUser(ctx, stored, headers);
+	if (ahead) held.add(user);
+	return { user };
 }
 
 /** `OidcClient.oidcUser`: the signed-in user (refreshed if due), or `null`. */

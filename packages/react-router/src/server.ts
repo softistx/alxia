@@ -17,6 +17,7 @@ import {
 } from '@softistx/alxia';
 import type { RouterContextProvider, ServerBuild } from 'react-router';
 import { declareHealth, type ServerHealth } from './health';
+import { prefetchCache } from './prefetch-cache';
 import { declareClient, reactRouter } from './react-router';
 
 /** An app as `alxia()` makes it: what `beforeAll`, or `configure`, receives. */
@@ -48,6 +49,12 @@ export interface ServerOptions<Before extends AnyAlxia, App extends AnyAlxia> {
 	 * `cache-control: no-store`. A path, or `{ path, check }`.
 	 */
 	readonly health?: `/${string}` | ServerHealth;
+	/**
+	 * Lets the browser reuse, for the click that follows, the data a
+	 * `<Link prefetch>` brought: `prefetchCache()`, mounted before everything
+	 * but the health probe. On by default; `false` leaves every answer as it is.
+	 */
+	readonly prefetchCache?: boolean;
 	/**
 	 * Runs first, on a new app: what is declared here runs before the
 	 * client's files too — a guard, a rate limit, a logger that should see
@@ -160,6 +167,8 @@ export function createServer<
 				...(options.proxy === undefined ? {} : { proxy: options.proxy }),
 			});
 			if (options.health !== undefined) declareHealth(fresh, options.health);
+			// Before beforeAll, so it sees the cookies every middleware adds.
+			if (options.prefetchCache !== false) fresh.use(prefetchCache());
 			// Without beforeAll or configure, Before and App are their defaults,
 			// the app passed through: a type argument given by hand is believed.
 			const before = (options.beforeAll?.(fresh) ?? fresh) as Before;

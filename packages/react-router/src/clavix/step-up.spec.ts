@@ -30,6 +30,16 @@ const callback = (
 	});
 
 describe('the step-up on the start route', () => {
+	test('refuses a prefetch: nothing pushed, no cookie', async () => {
+		const s = setup({}, { stepUp: STEP_UP });
+		const response = await s.clavix.routes.start.loader({
+			request: get('/auth/clavix', { headers: { 'sec-purpose': 'prefetch' } }),
+		});
+		expect(response.status).toBe(503);
+		expect(response.headers.getSetCookie()).toEqual([]);
+		expect(s.issuer.state.pushed).toEqual([]);
+	});
+
 	test('forwards acr_values and prompt=login in the pushed request', async () => {
 		const s = setup({}, { stepUp: { ...STEP_UP, prompt: 'login' } });
 		const { pushed } = await start(s, '/auth/clavix?step-up=1&next=/billing');

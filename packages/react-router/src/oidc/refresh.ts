@@ -1,3 +1,4 @@
+import { dontReuse } from '../prefetch-cache';
 import type { OidcContext } from './context';
 import { OidcError } from './errors';
 import { tokenRequest } from './flow';
@@ -5,6 +6,18 @@ import type { Stored } from './stored';
 import { commit, toStored } from './tokens';
 import type { OidcUser } from './types';
 import { toUser } from './user';
+
+/** The users read for a prefetch, whose tokens are never refreshed. */
+export const held = new WeakSet<OidcUser>();
+
+/** Why a prefetch gets no refresh: the cookie is kept, and the click asks again. */
+export const notOnPrefetch = (): OidcError =>
+	new OidcError(
+		'refresh-failed',
+		'A prefetch never refreshes the session: the request that follows does.',
+		undefined,
+		{ transient: true },
+	);
 
 /** One refresh per refresh token: parallel callers share the flight. */
 export function refreshing(
@@ -115,11 +128,15 @@ export async function refresh(
 			'oidc.refresh(): the user was not returned by this client.',
 		);
 	}
-	if (
-		!refreshOptions.force &&
-		stored.expiresAt - ctx.refreshSkewSeconds * 1000 > ctx.now()
-	) {
-		return user;
+	const due =
+		refreshOptions.force ||
+		stored.expiresAt - ctx.refreshSkewSeconds * 1000 <= ctx.now();
+	if (!due) return user;
+	if (held.has(user)) {
+		// Refused by the API, a forced refresh: the answer is not one to keep.
+		if (refreshOptions.force) dontReuse();
+		if (stored.expiresAt > ctx.now()) return user;
+		throw notOnPrefetch();
 	}
 	const headers = new Headers();
 	try {

@@ -1,4 +1,6 @@
 import { dpopFetch, type OidcClient, OidcError, type OidcUser } from '../oidc';
+import { isPrefetch } from '../prefetch';
+import { dontReuse } from '../prefetch-cache';
 import { assertApiUrl, type Send } from './api-url';
 import type { RequestState } from './state';
 
@@ -91,6 +93,11 @@ export function sender(
 			throw asEnding(error);
 		}
 		if (response.status !== 401) return response;
+		// A prefetch never refreshes: the 401 stands, and the click asks again.
+		if (isPrefetch(request)) {
+			dontReuse();
+			return response;
+		}
 		try {
 			const failures: OidcError[] = [];
 			const refreshed = await client.refresh(state.latest, {

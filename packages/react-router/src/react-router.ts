@@ -16,6 +16,7 @@ import {
 } from 'react-router';
 import { serveClient } from './assets';
 import { alxiaContext } from './context';
+import { reusably } from './prefetch-cache';
 
 export interface ReactRouterOptions<Ctx> {
 	/**
@@ -99,7 +100,9 @@ export function reactRouter<Ctx extends object, Prefix extends string>(
 		const context = new RouterContextProvider();
 		context.set(alxiaContext, ctx);
 		await getLoadContext?.(ctx, context);
-		const response = await handle(routerRequest(ctx), context);
+		const response = await reusably(ctx, () =>
+			handle(routerRequest(ctx), context),
+		);
 		return ctx.reply(
 			response.status as StatusCode,
 			response.body ?? undefined,

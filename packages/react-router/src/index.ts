@@ -11,6 +11,8 @@ export {
 } from './context';
 export type { ServerHealth } from './health';
 export { nonceOf } from './nonce';
+export { isPrefetch } from './prefetch';
+export { prefetchCache } from './prefetch-cache';
 export {
 	isReactRouterRoute,
 	type ReactRouterOptions,
