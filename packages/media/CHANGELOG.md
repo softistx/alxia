@@ -2,6 +2,12 @@
 
 > Released as `@alxia/media` up to 0.11.4; `@softistx/alxia-media` from 0.12.0.
 
+## 0.12.4
+
+### Patch Changes
+
+- [#1202](https://github.com/softistx/alxia/pull/1202) [`93d80ef`](https://github.com/softistx/alxia/commit/93d80ef289ddf3e81fe131c4a73b357c4bb2d984) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `@softistx/image` 0.8 is accepted as a peer, next to 0.5, 0.6 and 0.7.
+
 ## 0.12.3
 
 ### Patch Changes
