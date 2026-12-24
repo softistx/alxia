@@ -286,7 +286,7 @@ Request logging for alxia: a request id, structured log lines, Server-Timing, an
 Media through the API for alxia: kinds with their authorization, content types, size limit and throttle, and the routes that stream a private bucket's files with Range, ETag and 304; @softistx/alxia-media/image makes the PNG or WebP sizes of a picture at upload
 
 - Entry points: `@softistx/alxia-media`, `@softistx/alxia-media/image`
-- Peers: `@softistx/alxia` `^`, `@softistx/image` `^0.5.0 || ^0.6.0 || ^0.7.0` (optional), `@softistx/s3` `^0.13.1`, `typescript` `^6.0.3 || ^7.0.0`
+- Peers: `@softistx/alxia` `^`, `@softistx/image` `^0.5.0 || ^0.6.0 || ^0.7.0 || ^0.8.0` (optional), `@softistx/s3` `^0.13.1`, `typescript` `^6.0.3 || ^7.0.0`
 - Read first: `node_modules/@softistx/alxia-media/README.md` (its API section)
 - Shipped docs:
   - `node_modules/@softistx/alxia-media/docs/README.md`: @softistx/alxia-media documentation
