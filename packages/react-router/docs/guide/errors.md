@@ -968,7 +968,7 @@ throw, and logs it:
 
 | the call failed with | `apiCallFailure` returns | log |
 | --- | --- | --- |
-| an `ApiError` (the API refused) | the same error, with `requestId` set when you pass one | a warning for a 4xx, an error for a 5xx, with the status and the API's code |
+| an `ApiError` (the API refused) | the same error, with `requestId` set when you pass one | a warning for a 4xx, an error for a 5xx, with the status and the API's code, or [where a refusal without one comes from](#a-refusal-without-a-code) |
 | an `ApiStatusError` of 401, 403 or 404 (no GraphQL body) | a `Response` of that status and reason phrase, with an `x-request-id` header | a warning |
 | an `ApiStatusError` of another status | a 503 `Response` with no body | an error |
 | an `ApiUnavailableError` (`unreachable`, `timeout`, `invalid-response`) | a 503 `Response` with no body | an error with the reason |
@@ -987,6 +987,24 @@ with the `api` name you pass (`<api>: <operation> …`), not
 diagnostic. Nothing logged holds a header, a variable or a token. A `log` that
 throws never replaces the outcome: the error or `Response` is returned as if
 the line had been written.
+
+### A refusal without a code
+
+A refusal with no `extensions.code` is usually a fault of the schema or of a
+resolver, and the status alone does not say where. The line then also names the
+first error's path, list positions written `[]`, and its message only when it
+is GraphQL's own schema wording, which names types and fields:
+
+```text
+my-api https://api.example.com/graphql: People answered 400 at people.nodes[].scale: Cannot return null for non-nullable field Person.scale.
+my-api https://api.example.com/graphql: People answered 400: Cannot query field "scales" on type "Person".
+my-api https://api.example.com/graphql: Person answered 200 at person
+```
+
+Those two messages are the only ones logged. Any other can quote what a user
+typed, so the path is logged alone. A path holding anything but field names and
+list positions is left out too. A refusal with a code keeps its line, and the
+returned error is the same in both cases.
 
 An app writes one `execute` that sends the call and ends in `apiCallFailure`.
 The example uses `@softistx/graphql-client`; `operationName` reads a document

@@ -1994,6 +1994,16 @@ why it is a warning. The `(request …)` part is there only if the API sent an
 `x-request-id` and your code passed it as `requestId`; without it the line
 carries no id and an error page can show none.
 
+A refusal without a `<code>` can end with `at <path>`, the field of the first
+error (list positions as `[]`), and with
+`: Cannot return null for non-nullable field <Type>.<field>.` or
+`: Cannot query field "<field>" on type "<Type>".`. The first means the API had
+nothing for a field its schema promises: fix its resolver, or the data it
+reads. The second means the app's operation and the API's schema differ:
+regenerate the operations against the deployed schema, or deploy the API that
+has the field. No other message is logged, since it can quote user input: find
+it in the API's own log, by the request id.
+
 **Fix:** nothing to fix in the package. To find the API's own log line, search
 for the id. To get the id in the line, pass `requestId: requestIdOf(response)`
 from the `fetch` the client calls:
