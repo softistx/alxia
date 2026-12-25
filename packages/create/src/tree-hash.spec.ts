@@ -15,11 +15,11 @@ import { write } from './write';
  * copy code alone must leave all four as they are.
  */
 const BASELINE: Record<string, string> = {
-	minimal: '7e73e8ce565fde6d06d5d23e18171511cabf7eb0de5ff0e5f2cb4ae79317c818',
-	api: 'edc065543512467cc9b6398c1e5920c931eb65245ed02c1f1207506b18206861',
-	graphql: '8747f1da5010b53688a1ee0dfff9e5d16bbfce345aa58c81af8e944748a37af1',
+	minimal: 'f5255809be1d2fec692b9953a887c98e3b0911b14a703a5c9d02cb9b7a3a84e7',
+	api: '17b8c58613396ff235ea380a6ef3c9e446347d615308de5dec8db9013112d037',
+	graphql: '7c441070cdd312444048af8d9ee9bebee80f31b72b446b4c063fcf55f81675ee',
 	'react-router':
-		'066c781a2848340dadd877f79d09cd069bd7f3b7cf2dfd59dea75d2da6454c6d',
+		'f63056732f5a8720ffc911e3e421c1956804813c7ac88d48368ffa282b792191',
 };
 
 /** An io whose registry answers nothing: every version stays as the template ships it. */

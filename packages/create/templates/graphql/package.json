@@ -20,13 +20,13 @@
     "@softistx/alxia-env": "workspace:^",
     "@softistx/alxia-graphql": "workspace:^",
     "@softistx/graxia": "^0.20.2",
-    "@softistx/graxia-graphiql": "^0.5.2",
+    "@softistx/graxia-graphiql": "^0.5.3",
     "dataloader": "^2.2.3",
     "graphql": "^17.1.0",
     "zod": "^4.5.4"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.11",
+    "@biomejs/biome": "2.6.12",
     "@graphql-codegen/cli": "7.4.3",
     "@graphql-codegen/typescript": "6.1.0",
     "@graphql-codegen/typescript-resolvers": "6.1.0",

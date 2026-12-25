@@ -22,7 +22,7 @@
     "zod": "^4.5.4"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.11",
+    "@biomejs/biome": "2.6.12",
     "@nxgt/httpyz": "^0.5.0",
     "@softistx/openapi-codegen": "0.13.1",
     "@nxgt/openapi-httpyz": "^0.3.3",

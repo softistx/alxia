@@ -60,7 +60,7 @@ describe('create-alxia: the minimal and graphql projects written', () => {
 			'@softistx/alxia-env': ALXIA['@softistx/alxia-env'],
 			'@softistx/alxia-graphql': ALXIA['@softistx/alxia-graphql'],
 			'@softistx/graxia': '^0.20.2',
-			'@softistx/graxia-graphiql': '^0.5.2',
+			'@softistx/graxia-graphiql': '^0.5.3',
 			dataloader: '^2.2.3',
 			graphql: '^17.1.0',
 			zod: '^4.6.5',

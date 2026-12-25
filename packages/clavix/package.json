@@ -67,7 +67,7 @@
 	"devDependencies": {
 		"@softistx/alxia": "workspace:^",
 		"@softistx/alxia-jwt": "workspace:^",
-		"@softistx/janus-webhooks": "^0.19.5",
+		"@softistx/janus-webhooks": "^0.19.9",
 		"@types/bun": "^1.5.0",
 		"zod": "^4.2.0"
 	},

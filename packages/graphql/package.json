@@ -54,7 +54,7 @@
 		"@envelop/depth-limit": "^7.2.1",
 		"@softistx/graxia": "^0.20.2",
 		"@softistx/graxia-envelop": "^0.2.6",
-		"@softistx/graxia-graphiql": "^0.5.2",
+		"@softistx/graxia-graphiql": "^0.5.3",
 		"@softistx/telemetry": "^0.5.1",
 		"@types/bun": "^1.5.0",
 		"dataloader": "^2.2.3",
