@@ -2,6 +2,17 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.103.2
+
+### Patch Changes
+
+- [#1206](https://github.com/softistx/alxia/pull/1206) [`23417e4`](https://github.com/softistx/alxia/commit/23417e409c32dda1fdc62775973d5d482dc2c59c) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `apiCallFailure` says where a refusal without a code comes from: its log line
+  also names the first error's path (list positions as `[]`), and the message
+  when it is GraphQL's own schema wording, such as `Cannot return null for
+  non-nullable field Person.scale.`. No other message is logged, since it can
+  quote user input. A refusal with a code keeps its line, and what is returned
+  does not change. `ApiErrorEntryLike` gains the optional `path`.
+
 ## 0.103.1
 
 ### Patch Changes
