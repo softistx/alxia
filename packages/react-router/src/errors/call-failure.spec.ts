@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import {
-	type ApiError,
+	ApiError,
 	ApiStatusError,
 	ApiUnavailableError,
 } from '@softistx/graphql-client';
-import { parse } from 'graphql';
+import { buildSchema, graphqlSync, parse } from 'graphql';
 import { refusal } from '../../test/errors/refusal';
 import { apiCallFailure, operationName } from './call-failure';
 
@@ -191,6 +191,90 @@ describe('apiCallFailure', () => {
 			console.warn = warn;
 		}
 		expect(seen).toEqual([`${api}: operation answered 401`]);
+	});
+});
+
+describe('the line of a refusal without a code', () => {
+	const schema = buildSchema(`
+		type Person { name: String, scale: Int! }
+		type People { nodes: [Person!]! }
+		type Query { people: People!, person(age: Int): Person }
+	`);
+	const line = (error: ApiError) => {
+		const { lines, log } = logger();
+		expect(apiCallFailure(error, { api, log })).toBe(error);
+		return lines[0]?.text.slice(`${api}: operation answered `.length);
+	};
+	// Real errors, so the wording is held to the installed `graphql`'s.
+	const executed = (source: string, variableValues?: Record<string, unknown>) =>
+		new ApiError(
+			(
+				graphqlSync({
+					schema,
+					source,
+					variableValues,
+					rootValue: { people: { nodes: [{ scale: null }] } },
+				}).errors ?? []
+			).map((entry) => entry.toJSON()),
+			null,
+			200,
+		);
+	const refused = (entry: ConstructorParameters<typeof ApiError>[0][number]) =>
+		new ApiError([entry], null, 200);
+
+	test("names the path, list positions collapsed, and GraphQL's schema message", () => {
+		expect(line(executed('{ people { nodes { scale } } }'))).toBe(
+			'400 at people.nodes[].scale: Cannot return null for non-nullable field Person.scale.',
+		);
+	});
+
+	test('a field the schema lacks has no path, and its suggestion is left out', () => {
+		expect(line(executed('{ people { node } }'))).toBe(
+			'400: Cannot query field "node" on type "People".',
+		);
+	});
+
+	test('a message that may quote input is never logged, only its path', () => {
+		const quoting = executed(
+			'query Q($age: Int) { person(age: $age) { name } }',
+			{
+				age: 'Awa Diop',
+			},
+		);
+		expect(quoting.message).toContain('Awa Diop');
+		expect(line(quoting)).toBe('400');
+		expect(
+			line(refused({ message: 'No record for Awa Diop', path: ['person'] })),
+		).toBe('400 at person');
+		expect(
+			line(
+				refused({
+					message:
+						'Cannot return null for non-nullable field Person.scale. Awa Diop',
+					path: ['person', 'scale'],
+				}),
+			),
+		).toBe('400 at person.scale');
+	});
+
+	test('a path that is not one of GraphQL names and positions is not logged', () => {
+		expect(
+			line(refused({ message: 'No', path: ['person', 'Awa Diop\n'] })),
+		).toBe('400');
+	});
+
+	test('a refusal with a code, or with nothing safe to add, keeps its line', () => {
+		expect(
+			line(
+				refused({
+					message: 'Cannot return null for non-nullable field Person.scale.',
+					path: ['person', 'scale'],
+					extensions: { code: 'todos.errors.forbidden' },
+				}),
+			),
+		).toBe('400 todos.errors.forbidden');
+		expect(line(refused({ message: 'No' }))).toBe('400');
+		expect(line(new ApiError([], null, 200))).toBe('400');
 	});
 });
 

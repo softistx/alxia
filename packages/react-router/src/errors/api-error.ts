@@ -47,6 +47,8 @@ export interface ApiErrorExtensionsLike {
 export interface ApiErrorEntryLike {
 	readonly message: string;
 	readonly extensions?: ApiErrorExtensionsLike;
+	/** Where in the response it happened: response keys and list positions. */
+	readonly path?: readonly (string | number)[];
 }
 
 /** A refusal read from a GraphQL API: what `ApiError` has, and the request id. */
