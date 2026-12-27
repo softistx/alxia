@@ -124,7 +124,7 @@ const { items, nextCursor } = await platformLog.page({ tenantId: tenant.id });
 | `Operator`, `Invitation`, `InviteInput`, `GrantInput` | What goes in and comes out |
 | `Account`, `AccountKey`, `actorOf(account)` | An account, its key and its log string |
 | `ROLES`, `Role`, `Permission`, `roleAllows(role, permission)` | The roles |
-| `OperatorError`, `OPERATOR_ERRORS`, `OperatorErrorCode`, `OperatorErrorStatus` | The refusals: `code`, `status`, `retryAfter` |
+| `OperatorError`, `OPERATOR_ERRORS`, `OperatorErrorCode`, `OperatorErrorStatus`, `ForbiddenReason` | The refusals: `code`, `status`, `retryAfter`, and `reason` on `FORBIDDEN` |
 | `createPlatformLog({ db, clock })` | The append-only log: `record`, `page`, `prepare` |
 | `PlatformLog`, `LogEvent`, `LogEntry`, `LogQuery`, `LogPage`, `ACTION_PATTERN` | The log's types and the shape of an action |
 | `requireTenantAccess(status, access)`, `TENANT_STATUSES`, `TenantStatus` | The suspension guard |

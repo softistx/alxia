@@ -5,9 +5,18 @@ Every refusal is an `OperatorError`: its message is its `code`, with the HTTP
 
 ## `FORBIDDEN`
 
-403. The account is not an operator, or its role lacks the permission. Every
-mutation but `accept` takes an `owner` whose account `accounts.active` accepts. Check the `issuer` and `subject` you
-pass are the identity provider's, not your own user id.
+403. Read the error's `reason`:
+
+- `not-operator`: the account is no operator. Check the `issuer` and `subject`
+  you pass are the identity provider's, not your own user id. The first owner
+  comes from the server command (`operatorsGrant`).
+- `role`: the operator's role lacks the permission. Every mutation but `accept`
+  takes an `owner`.
+- `inactive`: the owner's account can no longer sign in: `accounts.active`
+  answered `false`.
+
+The `reason` is for your server: see
+[Why a `FORBIDDEN`](guide.md#why-a-forbidden).
 
 ## `NOT_FOUND`
 

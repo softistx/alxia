@@ -22,21 +22,31 @@ export type OperatorErrorCode = keyof typeof OPERATOR_ERRORS;
 export type OperatorErrorStatus = (typeof OPERATOR_ERRORS)[OperatorErrorCode];
 
 /**
- * A refusal: a stable `code` to translate, the HTTP `status` to answer with
- * and, for the cooldown, `retryAfter` in whole seconds. The message is the
- * code: it holds no address and no token.
+ * Why a `FORBIDDEN` was thrown: the account is no operator, the operator's
+ * role lacks the permission, or the owner's account can no longer sign in.
+ * For the application's own mapping: do not send it to the client.
+ */
+export type ForbiddenReason = 'not-operator' | 'role' | 'inactive';
+
+/**
+ * A refusal: a stable `code` to translate, the HTTP `status` to answer with,
+ * for the cooldown `retryAfter` in whole seconds, and for `FORBIDDEN` the
+ * `reason`. The message is the code: it holds no address and no token.
  */
 export class OperatorError extends Error {
 	readonly status: OperatorErrorStatus;
 	readonly retryAfter: number | undefined;
+	readonly reason: ForbiddenReason | undefined;
 
 	constructor(
 		readonly code: OperatorErrorCode,
 		retryAfter?: number,
+		reason?: ForbiddenReason,
 	) {
 		super(code);
 		this.name = 'OperatorError';
 		this.status = OPERATOR_ERRORS[code];
 		this.retryAfter = retryAfter;
+		this.reason = reason;
 	}
 }

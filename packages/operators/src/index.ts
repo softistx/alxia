@@ -6,6 +6,7 @@ export {
 } from './account';
 export { createOperators, type Operators } from './create-operators';
 export {
+	type ForbiddenReason,
 	OPERATOR_ERRORS,
 	OperatorError,
 	type OperatorErrorCode,

@@ -13,4 +13,11 @@ describe('OperatorError', () => {
 		});
 		expect(new OperatorError('LAST_OWNER').status).toBe(409);
 	});
+
+	it('carries why it forbids, and only then', () => {
+		const error = new OperatorError('FORBIDDEN', undefined, 'role');
+		expect(error.reason).toBe('role');
+		expect(error.message).toBe('FORBIDDEN');
+		expect(new OperatorError('LAST_OWNER').reason).toBeUndefined();
+	});
 });

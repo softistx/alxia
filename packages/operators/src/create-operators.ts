@@ -20,7 +20,7 @@ export interface Operators {
 	prepare(): Promise<void>;
 	roleOf(account: AccountKey): Promise<Role | null>;
 	list(): Promise<Operator[]>;
-	/** The operator, when their role holds `permission`; else `FORBIDDEN`. */
+	/** The operator, when their role holds `permission`; else `FORBIDDEN`, with its `reason`. */
 	require(account: AccountKey, permission: Permission): Promise<Operator>;
 	changeRole(actor: AccountKey, id: string, role: Role): Promise<Operator>;
 	revoke(actor: AccountKey, id: string): Promise<boolean>;

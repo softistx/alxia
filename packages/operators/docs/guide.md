@@ -66,6 +66,32 @@ A call that takes more than `accountsTimeoutMs` refuses the operation with
   `require` first.
 - `grant` checks no actor. Call it from a server command, never from a request.
 
+## Why a `FORBIDDEN`
+
+A `FORBIDDEN` thrown by the service carries a `reason`:
+
+| `reason` | When |
+| --- | --- |
+| `not-operator` | The account is no operator. |
+| `role` | The operator's role lacks the permission. |
+| `inactive` | A `manage` mutation by an owner `accounts.active` answers `false` for. `require` does not ask `accounts`, so it never throws this one. |
+
+An application that hides its console from everybody else answers "not found" to
+`not-operator` and "forbidden" to the others, from the one call:
+
+```ts
+import { OperatorError } from '@softistx/alxia-operators';
+
+export const statusOf = (error: OperatorError): number =>
+	error.reason === 'not-operator' ? 404 : error.status;
+```
+
+The `reason` is for your mapping only. `message`, `code` and `status` are the
+same for all three, and GraphQL or HTTP answers built by alxia do not send
+`reason`. Do not copy it into your own answer, nor serialise the error whole:
+it would tell a stranger that the console exists. Where you answer 404, give
+the body your other 404s give, not the `FORBIDDEN` code.
+
 ## One lock
 
 Every role and invitation write runs in a transaction that first updates one
