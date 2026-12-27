@@ -15,7 +15,7 @@ export function revokeOperator(
 	actor: AccountKey,
 	id: string,
 ): Promise<boolean> {
-	return context.locked(async (session) => {
+	return context.locked(async (session, turn) => {
 		await requireManager(context, actor, session);
 		const operators = context.store.operators.withSession(session);
 		const found = await operators.findById(id);
@@ -34,7 +34,7 @@ export function revokeOperator(
 			},
 		});
 		await revokePending(context, sent, actorOf(actor), session);
-		await recordRevocation(context, target, session);
+		await recordRevocation(context, target, turn, session);
 		await operators.deleteMany({ _id: found._id });
 		await context.audit.record(
 			{

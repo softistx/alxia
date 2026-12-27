@@ -4,21 +4,19 @@ import { createContext } from '../context';
 import { recordRevocation, revokedSince } from './revocation';
 
 describe('revocations', () => {
-	it('voids what was sent up to the last one', async () => {
-		const { options, advance } = setup();
+	it('voids what was sent up to the last one, by lock turn', async () => {
+		const { options } = setup();
 		const context = createContext(options);
 		await context.ready();
 		const bob = { issuer: 'https://id.example', subject: 'bob' };
-		const first = options.clock();
 		await client.withSession(async (session) => {
-			expect(await revokedSince(context, bob, first, session)).toBe(false);
-			await recordRevocation(context, bob, session);
-			expect(await revokedSince(context, bob, first, session)).toBe(true);
-			advance(1000);
-			const later = options.clock();
-			expect(await revokedSince(context, bob, later, session)).toBe(false);
-			await recordRevocation(context, bob, session);
-			expect(await revokedSince(context, bob, later, session)).toBe(true);
+			expect(await revokedSince(context, bob, 1, session)).toBe(false);
+			await recordRevocation(context, bob, 2, session);
+			expect(await revokedSince(context, bob, 1, session)).toBe(true);
+			expect(await revokedSince(context, bob, 2, session)).toBe(true);
+			expect(await revokedSince(context, bob, 3, session)).toBe(false);
+			await recordRevocation(context, bob, 4, session);
+			expect(await revokedSince(context, bob, 3, session)).toBe(true);
 		});
 	});
 });

@@ -1,7 +1,7 @@
 import { type AccountKey, actorOf } from '../account';
 import type { Context } from '../context';
 import { OperatorError } from '../errors';
-import { revokePending } from '../invitations/end';
+import { revokeSentBy } from '../invitations/end';
 import { isRole, type Role } from '../roles';
 import { refuseLastOwner } from './last-owner';
 import { type Operator, requireManager, toOperator } from './operator';
@@ -30,16 +30,7 @@ export function changeRole(
 			updatedAt: context.clock(),
 		});
 		if (target.role === 'owner') {
-			const sent = await context.store.invitations
-				.withSession(session)
-				.findMany({
-					filter: {
-						status: 'pending',
-						'invitedBy.issuer': target.issuer,
-						'invitedBy.subject': target.subject,
-					},
-				});
-			await revokePending(context, sent, actorOf(actor), session);
+			await revokeSentBy(context, target, actorOf(actor), session);
 		}
 		await context.audit.record(
 			{

@@ -31,7 +31,7 @@ export const operatorsCollection = defineCollection({
 	],
 });
 
-/** When each account last stopped being an operator: older invitations are void for it. */
+/** When each account last stopped being an operator: earlier invitations are void for it. */
 export const revocationsCollection = defineCollection({
 	name: '_operatorRevocations',
 	schema: z.strictObject({
@@ -39,6 +39,8 @@ export const revocationsCollection = defineCollection({
 		issuer: z.string().min(1),
 		subject: z.string().min(1),
 		revokedAt: z.date(),
+		/** The lock turn of that revocation: what orders it against `sentTurn`. */
+		revokedTurn: z.number().int(),
 	}),
 	indexes: [
 		{
@@ -65,6 +67,8 @@ export const invitationsCollection = defineCollection({
 		invitedBy: account,
 		status: z.enum(INVITATION_STATUSES),
 		sentAt: z.date(),
+		/** The lock turn of the last send. */
+		sentTurn: z.number().int(),
 		expiresAt: z.date(),
 		createdAt: z.date(),
 		/** When it was accepted or revoked; MongoDB deletes it 30 days later. */

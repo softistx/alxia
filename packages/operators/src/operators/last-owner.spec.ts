@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { setup } from '../../test/harness';
+import { account, setup } from '../../test/harness';
 
 describe('the last owner', () => {
 	it('cannot be demoted or revoked', async () => {
@@ -64,5 +64,35 @@ describe('the last owner', () => {
 				one.status === 'rejected' ? [one.reason.code] : [],
 			),
 		).toEqual(['LAST_OWNER']);
+	});
+
+	/** Ada demotes herself; bob and cy are the other owners. */
+	async function demotion(bob: 'hang' | 'no', cy: 'hang' | 'yes') {
+		const answers = new Map<string, string>();
+		const context = setup({
+			accountsTimeoutMs: 100,
+			accounts: {
+				active: ({ subject }) => {
+					const answer = answers.get(subject) ?? 'yes';
+					return answer === 'hang'
+						? new Promise<never>(() => {})
+						: Promise.resolve(answer === 'yes');
+				},
+				findByEmail: async (email) => account(email.split('@')[0] as string),
+			},
+		});
+		const ada = await context.owner();
+		await context.owner('bob');
+		await context.owner('cy');
+		answers.set('bob', bob).set('cy', cy);
+		return context.operators.changeRole(ada.account, ada.operator.id, 'admin');
+	}
+
+	it('is replaced when one owner answers yes and another not at all', async () => {
+		expect(await demotion('hang', 'yes')).toMatchObject({ role: 'admin' });
+	});
+
+	it('is not decided when no owner answers yes and one not at all', async () => {
+		await expect(demotion('no', 'hang')).rejects.toThrow('ACCOUNTS_TIMEOUT');
 	});
 });

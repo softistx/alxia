@@ -9,7 +9,7 @@ import { LOCK_ID, type Store } from './store';
  * than once, so it only reads, and writes through `session`.
  */
 export type Locked = <T>(
-	work: (session: ClientSession) => Promise<T>,
+	work: (session: ClientSession, turn: number) => Promise<T>,
 ) => Promise<T>;
 
 export function createLocked(
@@ -22,16 +22,16 @@ export function createLocked(
 		return withTransaction(
 			client,
 			async (session) => {
-				const taken = await lock.updateOne(
+				const taken = await lock.findOneAndUpdate(
 					{ _id: LOCK_ID },
 					{ $inc: { turn: 1 } },
-					{ session },
+					{ session, returnDocument: 'after' },
 				);
-				// Without the document nothing serialises the writes: refuse to run.
-				if (taken.matchedCount !== 1) {
+				if (taken === null) {
 					throw new Error('alxia-operators: the lock document is missing');
 				}
-				return work(session);
+				// The turn orders the committed writes, whatever each server's clock says.
+				return work(session, taken.turn);
 			},
 			{
 				readConcern: { level: 'snapshot' },

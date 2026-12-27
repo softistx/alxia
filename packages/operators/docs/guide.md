@@ -18,7 +18,7 @@ satisfy one.
 | `accounts.findByEmail(email)` | The account holding a lower-case address, for `grant` only. |
 | `mail.invitation(message)` | Sends the e-mail holding the link with `message.token`. |
 | `mail.failed(failure)` | Told of a send that threw: the invitation id and the error's name. |
-| `background(task)` | Runs `task` after the answer. The task never rejects. |
+| `background(task)` | Runs `task` after the answer. The task never rejects. A rejection of `background` itself goes to `mail.failed`, which may be async too. |
 | `clock` | `() => new Date()`. |
 
 `invitationTtlMs` (7 days), `cooldownMs` (60 s), `maxPending` (500) and
@@ -41,9 +41,14 @@ A call that takes more than `accountsTimeoutMs` refuses the operation with
   through `changeRole` only.
 - The last owner who can sign in cannot be demoted or revoked, by `changeRole`,
   `revoke` or `grant`.
-- Revoking an operator voids every invitation sent to that account before the
-  revocation, whatever address it went to: `accept` answers
-  `INVITATION_INVALID`. An invitation sent or resent afterwards works.
+- Revoking an operator voids, for that account (issuer and subject) only, the
+  invitations sent before the revocation, whatever address they went to:
+  `accept` answers `INVITATION_INVALID`. An invitation sent or resent
+  afterwards works. "Before" is the order of the writes, not of the servers'
+  clocks.
+- That does not stop the person: with a second account on an invited address,
+  they can still accept a pending invitation. After revoking someone, read
+  `pending()` and `revokeInvitation` the invitations to their other addresses.
 - Revoking an operator also revokes the pending invitation of their stored
   address.
 - When an operator is revoked, or an owner is demoted (by `changeRole` or
@@ -54,7 +59,8 @@ A call that takes more than `accountsTimeoutMs` refuses the operation with
   ended.
 - `resend` sends a new token, voids the old one, restarts the lifetime and makes
   the caller the inviter. It refuses an address that now belongs to an operator,
-  and reviving an expired invitation counts against `maxPending`.
+  and reviving an expired invitation, by `resend` or `invite`, counts against
+  `maxPending`.
 - Every mutation takes the `actor` and checks, in the same transaction, that the
   actor is an owner. The reads (`roleOf`, `list`, `pending`) take none: call
   `require` first.

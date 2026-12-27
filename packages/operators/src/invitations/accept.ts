@@ -32,7 +32,7 @@ export async function accept(
 		if (!(await context.accounts.active(account))) {
 			throw new OperatorError('ACCOUNT_DISABLED');
 		}
-		if (await revokedSince(context, account, found.sentAt, session)) {
+		if (await revokedSince(context, account, found.sentTurn, session)) {
 			throw new OperatorError('INVITATION_INVALID');
 		}
 		if (found.role === 'owner') {

@@ -94,7 +94,7 @@ MongoDB runs alone. Start it as a replica set (`--replSet rs0`, then
 ## `alxia-operators: the lock document is missing`
 
 The document of `_operatorLock` was deleted while the process ran. Restart the
-process: it is written again.
+process: it is written again, above every turn already stored.
 
 ## The invitation e-mail never arrived
 

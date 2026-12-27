@@ -13,4 +13,31 @@ describe('createStore', () => {
 			{ _id: LOCK_ID, turn: 1 },
 		]);
 	});
+
+	it('writes a deleted lock document again above the stored turns', async () => {
+		const { db } = setup();
+		const store = createStore(db);
+		await store.prepare();
+		const bob = { issuer: 'https://id.example', subject: 'bob' };
+		const at = new Date();
+		await store.revocations.create({ ...bob, revokedAt: at, revokedTurn: 7 });
+		await store.invitations.create({
+			email: 'bob@example.com',
+			role: 'viewer',
+			tokenHash: 'hash',
+			invitedBy: bob,
+			status: 'pending',
+			sentAt: at,
+			sentTurn: 9,
+			expiresAt: at,
+			createdAt: at,
+			endedAt: null,
+		});
+		await store.lock.deleteMany({});
+		await store.prepare();
+		expect(await store.lock.findOne({ _id: LOCK_ID })).toEqual({
+			_id: LOCK_ID,
+			turn: 9,
+		});
+	});
 });

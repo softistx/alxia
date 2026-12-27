@@ -1,7 +1,7 @@
 import { actorOf, normalizeEmail } from '../account';
 import type { Context } from '../context';
 import { OperatorError } from '../errors';
-import { revokePending } from '../invitations/end';
+import { revokeSentBy } from '../invitations/end';
 import { isRole, type Role } from '../roles';
 import { refuseLastOwner } from './last-owner';
 import { findOperator, type Operator, toOperator } from './operator';
@@ -42,16 +42,7 @@ export async function grantOperator(
 			await refuseLastOwner(context, current, session);
 		}
 		if (current?.role === 'owner' && role !== 'owner') {
-			const sent = await context.store.invitations
-				.withSession(session)
-				.findMany({
-					filter: {
-						status: 'pending',
-						'invitedBy.issuer': current.issuer,
-						'invitedBy.subject': current.subject,
-					},
-				});
-			await revokePending(context, sent, GRANT_ACTOR, session);
+			await revokeSentBy(context, current, GRANT_ACTOR, session);
 		}
 		const now = context.clock();
 		const copies = { email: wanted, name: account.name ?? null, role };

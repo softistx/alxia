@@ -17,8 +17,10 @@ bun add @softistx/alxia-operators @softistx/mongo mongodb zod
 MongoDB must be a **replica set** (a single node is enough): role writes run in
 a transaction.
 
-Revoking an operator voids the invitations sent to their account before it, and
-a revoked or demoted owner's pending invitations. Each `accounts` call is given
+Revoking an operator voids the invitations sent to that account (issuer and
+subject) before it, and a revoked or demoted owner's pending invitations. It
+does not cover the person's other accounts: check `pending()` and revoke the
+invitations to their other addresses. Each `accounts` call is given
 `accountsTimeoutMs` (5000) to answer.
 
 ## Set it up

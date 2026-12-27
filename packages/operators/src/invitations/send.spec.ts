@@ -72,4 +72,42 @@ describe('sending', () => {
 		await refused.operators.invite(ada.account, input);
 		expect(await refused.operators.pending()).toHaveLength(1);
 	});
+
+	const bounce = async () => {
+		throw new RangeError('bounced');
+	};
+	const input = { email: 'bob@example.com', role: 'admin' as const };
+
+	it('catches a report that rejects', async () => {
+		const context = setup({
+			mail: {
+				invitation: bounce,
+				failed: async () => {
+					throw new Error('no logger');
+				},
+			},
+		});
+		const { account } = await context.owner();
+		await context.operators.invite(account, input);
+		await expect(context.settled()).resolves.toBeDefined();
+	});
+
+	it('catches a background that rejects, and reports it', async () => {
+		const failures: string[] = [];
+		const context = setup({
+			mail: {
+				invitation: async () => {},
+				failed: ({ error }) => {
+					failures.push(error);
+				},
+			},
+			background: async () => {
+				throw new TypeError('queue is down');
+			},
+		});
+		const { account } = await context.owner();
+		await context.operators.invite(account, input);
+		await Bun.sleep(0);
+		expect(failures).toEqual(['TypeError']);
+	});
 });

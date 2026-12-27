@@ -36,4 +36,14 @@ describe('createLocked', () => {
 			'lock document is missing',
 		);
 	});
+
+	it('gives each committed work a higher turn', async () => {
+		const { db } = setup();
+		const store = createStore(db);
+		await store.prepare();
+		const locked = createLocked(client, store.lock, async () => {});
+		const take = () => locked(async (_session, turn) => turn);
+		const turns = await Promise.all([take(), take(), take()]);
+		expect(turns.sort((a, b) => a - b)).toEqual([1, 2, 3]);
+	});
 });

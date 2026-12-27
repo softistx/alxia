@@ -1,5 +1,6 @@
 import type { ReadDocumentOf } from '@softistx/mongo';
 import type { ClientSession } from 'mongodb';
+import type { AccountKey } from '../account';
 import type { invitationsCollection } from '../collections';
 import type { Context } from '../context';
 
@@ -36,4 +37,21 @@ export async function revokePending(
 		});
 		await recordRevoked(context, invitation.id, actor, session);
 	}
+}
+
+/** Revokes the pending invitations `inviter` sent. Call it under the lock. */
+export async function revokeSentBy(
+	context: Context,
+	inviter: AccountKey,
+	actor: string,
+	session: ClientSession,
+): Promise<void> {
+	const sent = await context.store.invitations.withSession(session).findMany({
+		filter: {
+			status: 'pending',
+			'invitedBy.issuer': inviter.issuer,
+			'invitedBy.subject': inviter.subject,
+		},
+	});
+	await revokePending(context, sent, actor, session);
 }

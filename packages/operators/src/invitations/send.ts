@@ -10,9 +10,9 @@ export function sendInvitation(
 	context: Context,
 	message: InvitationMessage,
 ): void {
-	const report = (error: unknown) => {
+	const report = async (error: unknown) => {
 		try {
-			context.mail.failed({
+			await context.mail.failed({
 				invitationId: message.invitationId,
 				error: error instanceof Error ? error.name : 'unknown',
 			});
@@ -20,15 +20,14 @@ export function sendInvitation(
 			// The report itself failed: there is no one left to tell.
 		}
 	};
-	try {
+	// An async function turns a throw of `background`, or its rejection, into one.
+	const run = async () =>
 		context.background(async () => {
 			try {
 				await context.mail.invitation(message);
 			} catch (error) {
-				report(error);
+				await report(error);
 			}
 		});
-	} catch (error) {
-		report(error);
-	}
+	void run().catch(report);
 }

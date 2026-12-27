@@ -17,7 +17,10 @@ export interface OperatorMail {
 	/** Sends one invitation e-mail. */
 	invitation(message: InvitationMessage): Promise<void>;
 	/** Told of a send that threw, by the error's name only. */
-	failed(failure: { invitationId: string; error: string }): void;
+	failed(failure: {
+		invitationId: string;
+		error: string;
+	}): void | Promise<void>;
 }
 
 /** What `createOperators` is built on. No port has a default. */
@@ -30,7 +33,7 @@ export interface OperatorsOptions {
 	mail: OperatorMail;
 	accounts: OperatorAccounts;
 	/** Runs the task after the request answered. The task never rejects. */
-	background: (task: () => Promise<void>) => void;
+	background: (task: () => Promise<void>) => void | Promise<void>;
 	clock: () => Date;
 	/** How long an invitation can be accepted: 7 days. */
 	invitationTtlMs?: number;

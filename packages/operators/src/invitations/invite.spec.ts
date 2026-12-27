@@ -84,4 +84,16 @@ describe('invite', () => {
 		advance(8 * 24 * 60 * 60 * 1000);
 		await invite('b@example.com');
 	});
+
+	it('counts a re-invite of an expired address against the cap', async () => {
+		const { operators, owner, advance } = setup({ maxPending: 1 });
+		const { account: ada } = await owner();
+		const bob = { email: 'bob@example.com', role: 'viewer' as const };
+		await operators.invite(ada, bob);
+		advance(8 * 24 * 60 * 60 * 1000);
+		await operators.invite(ada, { email: 'cy@example.com', role: 'viewer' });
+		await expect(operators.invite(ada, bob)).rejects.toThrow(
+			'PENDING_INVITATIONS_LIMIT',
+		);
+	});
 });
