@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'bun:test';
+import { setup } from '../../test/harness';
+
+describe('revoke', () => {
+	it('removes the operator, once', async () => {
+		const { operators, owner, join } = setup();
+		const { account: ada } = await owner();
+		const bob = await join(ada, 'bob', 'admin');
+		expect(await operators.revoke(ada, bob.operator.id)).toBe(true);
+		expect(await operators.revoke(ada, bob.operator.id)).toBe(false);
+		expect(await operators.roleOf(bob.account)).toBeNull();
+	});
+
+	it('takes an owner to do it', async () => {
+		const { operators, owner, join } = setup();
+		const ada = await owner();
+		const bob = await join(ada.account, 'bob', 'admin');
+		await expect(
+			operators.revoke(bob.account, ada.operator.id),
+		).rejects.toThrow('FORBIDDEN');
+	});
+
+	it('revokes the pending invitation of their address', async () => {
+		const { operators, sent, owner, register } = setup();
+		const { account: ada } = await owner();
+		const bob = register('bob');
+		await operators.invite(ada, { email: bob.email, role: 'admin' });
+		const granted = await operators.grant({ email: bob.email, role: 'viewer' });
+		await operators.revoke(ada, granted.id);
+		expect(await operators.pending()).toEqual([]);
+		await expect(
+			operators.accept(sent[0]?.token as string, bob),
+		).rejects.toThrow('INVITATION_INVALID');
+	});
+});

@@ -381,6 +381,23 @@
         "typescript": "^6.0.3 || ^7.0.0",
       },
     },
+    "packages/operators": {
+      "name": "@softistx/alxia-operators",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@softistx/mongo": "^0.36.3",
+        "@types/bun": "^1.5.0",
+        "mongodb": "^8.0.0",
+        "mongodb-memory-server-core": "^11.4.0",
+        "zod": "^4.6.5",
+      },
+      "peerDependencies": {
+        "@softistx/mongo": ">=0.27.0 <1",
+        "mongodb": ">=7.7.0 <9",
+        "typescript": "^6.0.3 || ^7.0.0",
+        "zod": "^4.6.5",
+      },
+    },
     "packages/payix": {
       "name": "@softistx/alxia-payix",
       "version": "0.1.0",
@@ -1236,6 +1253,8 @@
     "@softistx/alxia-modules": ["@softistx/alxia-modules@workspace:packages/modules"],
 
     "@softistx/alxia-openapi": ["@softistx/alxia-openapi@workspace:packages/openapi"],
+
+    "@softistx/alxia-operators": ["@softistx/alxia-operators@workspace:packages/operators"],
 
     "@softistx/alxia-payix": ["@softistx/alxia-payix@workspace:packages/payix"],
 
