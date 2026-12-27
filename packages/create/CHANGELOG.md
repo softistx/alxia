@@ -2,6 +2,12 @@
 
 > Released as `@alxia/create` up to 0.8.5; `@softistx/alxia-create` from 0.9.0.
 
+## 0.11.6
+
+### Patch Changes
+
+- [#1210](https://github.com/softistx/alxia/pull/1210) [`2926246`](https://github.com/softistx/alxia/commit/29262462b657278e1fcf87baefe2999469e151c7) Thanks [@SteveGT96](https://github.com/SteveGT96)! - New projects install newer versions: `@biomejs/biome` 2.6.12, `vite` `^8.4.6`, `isbot` `^5.2.7`, `@softistx/graxia-graphiql` `^0.5.3` and `@softistx/redis` `^0.24.4`.
+
 ## 0.11.5
 
 ### Patch Changes
