@@ -324,6 +324,19 @@ OpenAPI spec first for @softistx/alxia: the routes of an app bound to the operat
   - `node_modules/@softistx/alxia-openapi/docs/roadmap.md`: Roadmap
   - `node_modules/@softistx/alxia-openapi/docs/troubleshooting.md`: Troubleshooting
 
+## @softistx/alxia-operators
+
+Platform operators of a multi-tenant application, above its tenants: owner, admin and viewer roles, invitations accepted by a verified address, an append-only platform log, tenant suspension and a first-operator command, on @softistx/mongo
+
+- Entry points: `@softistx/alxia-operators`
+- Peers: `@softistx/mongo` `>=0.27.0 <1`, `mongodb` `>=7.7.0 <9`, `typescript` `^6.0.3 || ^7.0.0`, `zod` `^4.6.5`
+- Read first: `node_modules/@softistx/alxia-operators/README.md` (its API section)
+- Shipped docs:
+  - `node_modules/@softistx/alxia-operators/docs/README.md`: @softistx/alxia-operators documentation
+  - `node_modules/@softistx/alxia-operators/docs/guide.md`: Guide
+  - `node_modules/@softistx/alxia-operators/docs/roadmap.md`: Roadmap
+  - `node_modules/@softistx/alxia-operators/docs/troubleshooting.md`: Troubleshooting
+
 ## @softistx/alxia-payix
 
 A typed client of the Payix payments API (payment intents, refunds) and a verifier of its signed webhooks, on fetch and WebCrypto only

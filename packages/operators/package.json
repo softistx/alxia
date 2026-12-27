@@ -1,0 +1,56 @@
+{
+	"name": "@softistx/alxia-operators",
+	"version": "0.0.0",
+	"description": "Platform operators of a multi-tenant application, above its tenants: owner, admin and viewer roles, invitations accepted by a verified address, an append-only platform log, tenant suspension and a first-operator command, on @softistx/mongo",
+	"license": "MIT",
+	"type": "module",
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"files": [
+		"dist",
+		"docs",
+		"README.md",
+		"package.json",
+		"LICENSE"
+	],
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js",
+			"default": "./dist/index.js"
+		},
+		"./package.json": "./package.json"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/softistx/alxia.git",
+		"directory": "packages/operators"
+	},
+	"publishConfig": {
+		"registry": "https://registry.npmjs.org",
+		"access": "public"
+	},
+	"scripts": {
+		"build": "bun run ../../build.ts",
+		"test": "bun test src",
+		"typecheck": "tsc --noEmit"
+	},
+	"alxia": {
+		"entrypoints": [
+			"src/index.ts"
+		]
+	},
+	"devDependencies": {
+		"@softistx/mongo": "^0.36.3",
+		"@types/bun": "^1.5.0",
+		"mongodb": "^8.0.0",
+		"mongodb-memory-server-core": "^11.4.0",
+		"zod": "^4.6.5"
+	},
+	"peerDependencies": {
+		"@softistx/mongo": ">=0.27.0 <1",
+		"mongodb": ">=7.7.0 <9",
+		"typescript": "^6.0.3 || ^7.0.0",
+		"zod": "^4.6.5"
+	}
+}

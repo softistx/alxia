@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'bun:test';
+import { account, setup } from '../../test/harness';
+
+describe('require', () => {
+	it('answers the operator whose role holds the permission', async () => {
+		const { operators, owner } = setup();
+		const { account: ada, operator } = await owner();
+		expect(await operators.require(ada, 'manage')).toEqual(operator);
+	});
+
+	it('refuses a stranger, and the same subject from another issuer', async () => {
+		const { operators, owner } = setup();
+		await owner();
+		await expect(operators.require(account('eve'), 'view')).rejects.toThrow(
+			'FORBIDDEN',
+		);
+		await expect(
+			operators.require(
+				account('ada', { issuer: 'https://other.example' }),
+				'view',
+			),
+		).rejects.toThrow('FORBIDDEN');
+	});
+
+	it('refuses every mutation of an owner who cannot sign in any more', async () => {
+		const { operators, owner, join, disabled } = setup();
+		const ada = await owner();
+		const bob = await join(ada.account, 'bob', 'owner');
+		const made = await operators.invite(ada.account, {
+			email: 'cy@example.com',
+			role: 'viewer',
+		});
+		disabled.add('bob');
+		const by = bob.account;
+		for (const mutation of [
+			() => operators.changeRole(by, ada.operator.id, 'viewer'),
+			() => operators.revoke(by, ada.operator.id),
+			() => operators.invite(by, { email: 'd@example.com', role: 'viewer' }),
+			() => operators.resend(by, made.id),
+			() => operators.revokeInvitation(by, made.id),
+		]) {
+			await expect(mutation()).rejects.toThrow('FORBIDDEN');
+		}
+	});
+});
