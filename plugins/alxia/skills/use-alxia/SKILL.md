@@ -4,7 +4,8 @@ description: >-
   Build an HTTP API on @softistx/alxia and its sibling packages: pick the package
   by need (validation and OpenAPI spec first, GraphQL, React Router, CORS,
   secure headers, compression, rate limiting, caching, JWT and OpenID Connect access tokens,
-  janus sessions, i18n, telemetry, media, proxy, DI, modules, tenancy, events),
+  janus sessions, i18n, telemetry, media, proxy, DI, modules, tenancy, events,
+  platform operators),
   install the right peers, and respect the contract (a typed context, order is
   meaning, the spec is the source, one copy of @softistx/alxia). This is the index:
   the packages ship the detail. Use when an app depends on any @softistx/alxia*
@@ -61,6 +62,7 @@ Start with `@softistx/alxia`; every other package peers it.
 | Access tokens issued by an OpenID Connect identity provider, multi-tenant issuers, DPoP-bound tokens (replay store: `@softistx/alxia-redis`), Clavix user webhooks and the machine users client | `@softistx/alxia-clavix` |
 | Payments through Payix: payment intents, refunds, signed webhook verification (WebCrypto only; machine token from `@softistx/alxia-clavix/machine`) | `@softistx/alxia-payix` |
 | Public demo-request and contact forms: zod validation, honeypot, proof-of-work captcha, per-address rate limit, mail to the operator and an acknowledgment, nothing stored | `@softistx/alxia-inquiry` |
+| Platform operators of a multi-tenant app, above its tenants: owner/admin/viewer roles, invitations, last-owner protection, append-only platform log, tenant suspension, first-operator command (MongoDB replica set) | `@softistx/alxia-operators` |
 | Identities and sessions on `@softistx/janus` | `@softistx/alxia-janus` |
 | Permissions, roles and guards | `@softistx/alxia-access` |
 | The request's language, translations | `@softistx/alxia-language`, `@softistx/alxia-i18n` |
