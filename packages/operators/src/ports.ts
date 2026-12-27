@@ -38,4 +38,6 @@ export interface OperatorsOptions {
 	cooldownMs?: number;
 	/** The most pending, unexpired invitations: 500. */
 	maxPending?: number;
+	/** How long one `accounts` call may take: 5000 ms. */
+	accountsTimeoutMs?: number;
 }

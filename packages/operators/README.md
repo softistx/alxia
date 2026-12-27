@@ -17,6 +17,10 @@ bun add @softistx/alxia-operators @softistx/mongo mongodb zod
 MongoDB must be a **replica set** (a single node is enough): role writes run in
 a transaction.
 
+Revoking an operator voids the invitations sent to their account before it, and
+a revoked or demoted owner's pending invitations. Each `accounts` call is given
+`accountsTimeoutMs` (5000) to answer.
+
 ## Set it up
 
 Every port is yours and none has a default.
@@ -38,7 +42,7 @@ export const operators = createOperators({
 	clock,
 	audit: platformLog,
 	accounts: {
-		active: async ({ issuer, subject }) => Boolean(issuer && subject),
+		active: async (_key) => false, // ask your identity provider
 		findByEmail: async (_email) => null, // ask your identity provider
 	},
 	mail: {

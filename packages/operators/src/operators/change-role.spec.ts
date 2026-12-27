@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { setup } from '../../test/harness';
+import { actorOf } from '../account';
 
 describe('changeRole', () => {
 	it('changes a role and logs it once', async () => {
@@ -35,5 +36,33 @@ describe('changeRole', () => {
 		await expect(
 			operators.changeRole(ada, '0'.repeat(24), 'admin'),
 		).rejects.toThrow('NOT_FOUND');
+	});
+
+	it('logs the account as the target, with the role given', async () => {
+		const { operators, owner, join, log } = setup();
+		const { account: ada } = await owner();
+		const bob = await join(ada, 'bob', 'viewer');
+		await operators.changeRole(ada, bob.operator.id, 'admin');
+		const about = async (action: string) =>
+			(await log.page({ action })).items[0];
+		const target = { type: 'operator', id: actorOf(bob.account) };
+		expect(await about('operator.changeRole')).toMatchObject({
+			target,
+			role: 'admin',
+		});
+		expect(await about('operator.accept')).toMatchObject({
+			target,
+			role: 'viewer',
+		});
+		expect(await about('operator.invite')).toMatchObject({ role: 'viewer' });
+		expect(await about('operator.grant')).toMatchObject({
+			target: { id: actorOf(ada) },
+			role: 'owner',
+		});
+		await operators.revoke(ada, bob.operator.id);
+		expect(await about('operator.revoke')).toMatchObject({
+			target,
+			role: null,
+		});
 	});
 });

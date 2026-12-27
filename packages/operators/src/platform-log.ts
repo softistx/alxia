@@ -7,6 +7,7 @@ import {
 import type { ClientSession, Db } from 'mongodb';
 import { z } from 'zod';
 import { once } from './once';
+import { ROLES, type Role } from './roles';
 
 /** An action is `<noun>.<verb>`, camelCase segments: `tenant.create`, `operator.changeRole`. */
 export const ACTION_PATTERN = /^[a-z][A-Za-z]*(\.[a-z][A-Za-z]*)+$/;
@@ -20,6 +21,8 @@ export interface LogEvent {
 	action: `${string}.${string}`;
 	target: { type: string; id: string };
 	tenantId?: string;
+	/** The role given, when the action gives one. */
+	role?: Role;
 }
 
 export interface LogEntry {
@@ -28,6 +31,7 @@ export interface LogEntry {
 	action: string;
 	target: { type: string; id: string };
 	tenantId: string | null;
+	role: Role | null;
 	at: Date;
 }
 
@@ -67,6 +71,7 @@ const logCollection = defineCollection({
 			id: z.string().min(1).max(ACTOR_MAX),
 		}),
 		tenantId: z.string().min(1).max(200).nullable(),
+		role: z.enum(ROLES).nullable(),
 		at: z.date(),
 	}),
 	indexes: [
@@ -96,6 +101,7 @@ export function createPlatformLog(options: {
 				action: event.action,
 				target: { type: event.target.type, id: event.target.id },
 				tenantId: event.tenantId ?? null,
+				role: event.role ?? null,
 				at: clock(),
 			});
 		},
@@ -121,6 +127,7 @@ export function createPlatformLog(options: {
 					action: entry.action,
 					target: { type: entry.target.type, id: entry.target.id },
 					tenantId: entry.tenantId,
+					role: entry.role,
 					at: entry.at,
 				})),
 				nextCursor: found.nextCursor,

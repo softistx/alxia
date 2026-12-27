@@ -16,9 +16,14 @@ export async function refuseLastOwner(
 	const owners = await context.store.operators
 		.withSession(session)
 		.findMany({ filter: { role: 'owner' } });
-	for (const owner of owners) {
-		if (owner.id === target.id) continue;
-		if (await context.accounts.active(owner)) return;
-	}
+	const answers = await Promise.allSettled(
+		owners
+			.filter((owner) => owner.id !== target.id)
+			.map((owner) => context.accounts.active(owner)),
+	);
+	if (answers.some((one) => one.status === 'fulfilled' && one.value)) return;
+	// No owner is known to be able to sign in: say why when a call failed.
+	const failed = answers.find((one) => one.status === 'rejected');
+	if (failed !== undefined) throw failed.reason;
 	throw new OperatorError('LAST_OWNER');
 }

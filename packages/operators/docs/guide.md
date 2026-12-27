@@ -14,17 +14,19 @@ satisfy one.
 | --- | --- |
 | `client`, `db` | The `MongoClient` and the global database, never a tenant's. A replica set. |
 | `audit` | `createPlatformLog({ db, clock })`. It joins the transaction of the write it records, so it must be on the same client. |
-| `accounts.active(key)` | Whether the account can sign in. A disabled owner does not count as an owner. |
+| `accounts.active(key)` | Whether the account can sign in. A disabled owner does not count as an owner, and can do no `manage` mutation. |
 | `accounts.findByEmail(email)` | The account holding a lower-case address, for `grant` only. |
 | `mail.invitation(message)` | Sends the e-mail holding the link with `message.token`. |
 | `mail.failed(failure)` | Told of a send that threw: the invitation id and the error's name. |
 | `background(task)` | Runs `task` after the answer. The task never rejects. |
 | `clock` | `() => new Date()`. |
 
-`invitationTtlMs` (7 days), `cooldownMs` (60 s) and `maxPending` (500) are the
-only options with a default.
+`invitationTtlMs` (7 days), `cooldownMs` (60 s), `maxPending` (500) and
+`accountsTimeoutMs` (5000) are the only options with a default.
 
-The `accounts` port is called while a transaction is open: keep it quick.
+The `accounts` port is mostly called while a transaction is open: keep it quick.
+A call that takes more than `accountsTimeoutMs` refuses the operation with
+`ACCOUNTS_TIMEOUT`, and nothing is written.
 
 ## Rules
 
@@ -39,9 +41,20 @@ The `accounts` port is called while a transaction is open: keep it quick.
   through `changeRole` only.
 - The last owner who can sign in cannot be demoted or revoked, by `changeRole`,
   `revoke` or `grant`.
-- Revoking an operator also revokes the pending invitation of their address.
+- Revoking an operator voids every invitation sent to that account before the
+  revocation, whatever address it went to: `accept` answers
+  `INVITATION_INVALID`. An invitation sent or resent afterwards works.
+- Revoking an operator also revokes the pending invitation of their stored
+  address.
+- When an operator is revoked, or an owner is demoted (by `changeRole` or
+  `grant`), the pending invitations they sent are revoked.
+- Every `manage` mutation is refused (`FORBIDDEN`) when the actor's account can
+  no longer sign in.
+- An accepted or revoked invitation is deleted by a TTL index 30 days after it
+  ended.
 - `resend` sends a new token, voids the old one, restarts the lifetime and makes
-  the caller the inviter.
+  the caller the inviter. It refuses an address that now belongs to an operator,
+  and reviving an expired invitation counts against `maxPending`.
 - Every mutation takes the `actor` and checks, in the same transaction, that the
   actor is an owner. The reads (`roleOf`, `list`, `pending`) take none: call
   `require` first.
@@ -56,18 +69,25 @@ each other at once leave one owner.
 
 ## Collections
 
-`_operators`, `_operatorInvitations`, `_operatorLock` and `_platformLog`, in the
-database you pass. They are created, with their indexes, by the first call, or
+`_operators`, `_operatorInvitations`, `_operatorRevocations`, `_operatorLock`
+and `_platformLog`, in the database you pass. They are created, with their indexes, by the first call, or
 by `await operators.prepare()` at start-up.
 
 ## The platform log
 
-An entry is `{ actor, action, target: { type, id }, tenantId, at }`:
-identifiers only. Never put a name, an address or a value in one of them. An
-`action` is `noun.verb` in camelCase. The package writes `operator.invite`,
-`operator.resendInvitation`, `operator.revokeInvitation`, `operator.accept`,
-`operator.changeRole`, `operator.revoke` and `operator.grant`, in the same
-transaction as the change: a failed write fails the change.
+An entry is `{ actor, action, target: { type, id }, tenantId, role, at }`:
+identifiers and a role only. Never put a name, an address or a value in one of
+them. An `action` is `noun.verb` in camelCase. The package writes
+`operator.invite`, `operator.resendInvitation`, `operator.revokeInvitation`,
+`operator.accept`, `operator.changeRole`, `operator.revoke` and
+`operator.grant`, in the same transaction as the change: a failed write fails
+the change.
+
+The target of an entry about an operator is `actorOf(operator)`
+(`issuer#subject`), so it still names them once they are revoked. `role` is the
+role given, on `invite`, `accept`, `changeRole` and `grant`, else `null`. Every
+invitation that is revoked, by hand, by a cascade or by a new invite to the same
+address, has its own `operator.revokeInvitation` entry.
 
 Record your own actions with `record`, awaited, so that a failed write fails the
 request. To make your write and its entry atomic, pass your transaction's
@@ -147,6 +167,7 @@ type PlatformLogEntry {
 	action: String!
 	target: PlatformLogTarget!
 	tenantId: ID
+	role: OperatorRole
 	at: DateTime!
 }
 
@@ -185,6 +206,8 @@ type Mutation {
 	changeOperatorRole(id: ID!, role: OperatorRole!): Operator!
 	"manage"
 	revokeOperator(id: ID!): Boolean!
+	"tenants"
+	suspendTenant(id: ID!): Boolean!
 }
 ```
 
@@ -196,41 +219,84 @@ client's address before calling `accept`.
 
 ```ts
 import {
+	type Account,
+	actorOf,
 	OperatorError,
 	type Operators,
 	type PlatformLog,
-	type Account,
 	type Role,
 } from '@softistx/alxia-operators';
+import { withTransaction } from '@softistx/mongo';
+import type { ClientSession, MongoClient } from 'mongodb';
 
-export const platformResolvers = (
-	operators: Operators,
-	log: PlatformLog,
-	viewer: () => Account,
-) => ({
-	operators: async () => {
-		await operators.require(viewer(), 'view');
-		return operators.list();
-	},
-	operatorInvitations: async () => {
-		await operators.require(viewer(), 'manage');
-		return operators.pending();
-	},
-	platformLog: async (query: { tenantId?: string; after?: string }) => {
-		await operators.require(viewer(), 'view');
-		return log.page(query);
-	},
-	inviteOperator: (email: string, role: Role) =>
-		operators.invite(viewer(), { email, role }),
-	acceptOperatorInvitation: (token: string) =>
-		operators.accept(token, viewer()),
-	changeOperatorRole: (id: string, role: Role) =>
-		operators.changeRole(viewer(), id, role),
-	revokeOperator: (id: string) => operators.revoke(viewer(), id),
-});
+export const platformResolvers = (deps: {
+	client: MongoClient;
+	operators: Operators;
+	log: PlatformLog;
+	viewer: () => Account;
+	/** Your write to your tenants. */
+	setTenantStatus: (
+		id: string,
+		status: 'active' | 'suspended',
+		session: ClientSession,
+	) => Promise<void>;
+}) => {
+	const { client, operators, log, viewer, setTenantStatus } = deps;
+	return {
+		operatorRole: () => operators.roleOf(viewer()),
+		operators: async () => {
+			await operators.require(viewer(), 'view');
+			return operators.list();
+		},
+		operatorInvitations: async () => {
+			await operators.require(viewer(), 'manage');
+			return operators.pending();
+		},
+		platformLog: async (query: { tenantId?: string; after?: string }) => {
+			await operators.require(viewer(), 'view');
+			return log.page(query);
+		},
+		inviteOperator: (email: string, role: Role) =>
+			operators.invite(viewer(), { email, role }),
+		resendOperatorInvitation: (id: string) => operators.resend(viewer(), id),
+		revokeOperatorInvitation: (id: string) =>
+			operators.revokeInvitation(viewer(), id),
+		acceptOperatorInvitation: (token: string) =>
+			operators.accept(token, viewer()),
+		changeOperatorRole: (id: string, role: Role) =>
+			operators.changeRole(viewer(), id, role),
+		revokeOperator: (id: string) => operators.revoke(viewer(), id),
+		async suspendTenant(id: string) {
+			const actor = viewer();
+			await operators.require(actor, 'tenants');
+			await withTransaction(client, async (session) => {
+				await setTenantStatus(id, 'suspended', session);
+				await log.record(
+					{
+						actor: actorOf(actor),
+						action: 'tenant.suspend',
+						target: { type: 'tenant', id },
+						tenantId: id,
+					},
+					{ session },
+				);
+			});
+			return true;
+		},
+	};
+};
 
 export const answer = (error: unknown) =>
 	error instanceof OperatorError
 		? { code: error.code, status: error.status, retryAfter: error.retryAfter }
 		: null;
 ```
+
+The first owner comes from the server command, before anyone can invite:
+
+```sh
+bun scripts/operators-grant.ts --email ada@example.com
+```
+
+That script is `operatorsGrant(Bun.argv.slice(2), { operators, print:
+console.log })`, shown in the package's README.

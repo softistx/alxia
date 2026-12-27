@@ -25,6 +25,7 @@ describe('createPlatformLog', () => {
 			'actor',
 			'at',
 			'id',
+			'role',
 			'target',
 			'tenantId',
 		]);

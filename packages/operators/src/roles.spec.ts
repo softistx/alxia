@@ -16,4 +16,11 @@ describe('roles', () => {
 		expect(isRole('root')).toBe(false);
 		expect(roleAllows('root' as Role, 'view')).toBe(false);
 	});
+
+	it('types only the three roles and the three permissions', () => {
+		// @ts-expect-error not a role
+		expect(roleAllows('root', 'view')).toBe(false);
+		// @ts-expect-error not a permission
+		expect(roleAllows('owner', 'sample')).toBe(false);
+	});
 });

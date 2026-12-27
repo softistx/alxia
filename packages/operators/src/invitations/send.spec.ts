@@ -40,4 +40,36 @@ describe('sending', () => {
 		expect(failures).toEqual([{ invitationId: made.id, error: 'RangeError' }]);
 		expect(await operators.pending()).toHaveLength(1);
 	});
+
+	it('never fails when the report or the background throws', async () => {
+		const queued: (() => Promise<void>)[] = [];
+		const failing = {
+			invitation: async () => {
+				throw new RangeError('bounced');
+			},
+			failed: () => {
+				throw new Error('no logger');
+			},
+		};
+		const later = setup({
+			mail: failing,
+			background: (task) => {
+				queued.push(task);
+			},
+		});
+		const { account } = await later.owner();
+		const input = { email: 'bob@example.com', role: 'admin' as const };
+		await later.operators.invite(account, input);
+		await expect(queued[0]?.()).resolves.toBeUndefined();
+
+		const refused = setup({
+			mail: failing,
+			background: () => {
+				throw new Error('queue is full');
+			},
+		});
+		const ada = await refused.owner();
+		await refused.operators.invite(ada.account, input);
+		expect(await refused.operators.pending()).toHaveLength(1);
+	});
 });

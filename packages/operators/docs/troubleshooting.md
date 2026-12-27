@@ -6,7 +6,7 @@ Every refusal is an `OperatorError`: its message is its `code`, with the HTTP
 ## `FORBIDDEN`
 
 403. The account is not an operator, or its role lacks the permission. Every
-mutation but `accept` takes an `owner`. Check the `issuer` and `subject` you
+mutation but `accept` takes an `owner` whose account `accounts.active` accepts. Check the `issuer` and `subject` you
 pass are the identity provider's, not your own user id.
 
 ## `NOT_FOUND`
@@ -16,7 +16,7 @@ invitation. `revoke` and `revokeInvitation` answer `false` instead.
 
 ## `ALREADY_OPERATOR`
 
-409. `invite` to the address of an operator, or `accept` by an account that
+409. `invite` or `resend` to the address of an operator, or `accept` by an account that
 already is one. Change the role with `changeRole`; an invitation never does.
 
 ## `LAST_OWNER`
@@ -56,7 +56,9 @@ invited address; the invitation is not used up.
 ## `INVITATION_INVALID`
 
 404. The token is wrong, expired, already used, revoked or replaced by a later
-e-mail, or it invites an `owner` and the inviter no longer is one. One answer on
+e-mail, or it invites an `owner` and the inviter no longer is one, or the account
+was revoked as an operator after the e-mail was sent. The invitations an operator
+sent are revoked when they are revoked, or demoted from `owner`. One answer on
 purpose. Ask an owner to invite again.
 
 ## `INVITATION_NOT_PENDING`
@@ -71,6 +73,13 @@ purpose. Ask an owner to invite again.
 ## `PENDING_INVITATIONS_LIMIT`
 
 409. `maxPending` (500) invitations are pending and not expired. Revoke some.
+`resend` of an expired invitation answers it too.
+
+## `ACCOUNTS_TIMEOUT`
+
+503. `accounts.active` or `accounts.findByEmail` did not answer within
+`accountsTimeoutMs` (5000). Nothing was written: check the identity provider and
+try again.
 
 ## `TENANT_SUSPENDED`
 

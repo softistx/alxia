@@ -32,4 +32,26 @@ describe('revoke', () => {
 			operators.accept(sent[0]?.token as string, bob),
 		).rejects.toThrow('INVITATION_INVALID');
 	});
+
+	it('is not undone by an invitation sent before it, to another address', async () => {
+		const { operators, sent, owner, register, advance } = setup();
+		const { account: ada } = await owner();
+		const bob = register('bob', { email: 'bob@old.example' });
+		const granted = await operators.grant({ email: bob.email, role: 'admin' });
+		const moved = { ...bob, email: 'bob@new.example' };
+		await operators.invite(ada, { email: moved.email, role: 'admin' });
+		const token = sent[0]?.token as string;
+		await expect(operators.accept(token, moved)).rejects.toThrow(
+			'ALREADY_OPERATOR',
+		);
+		await operators.revoke(ada, granted.id);
+		await expect(operators.accept(token, moved)).rejects.toThrow(
+			'INVITATION_INVALID',
+		);
+		expect(await operators.roleOf(bob)).toBeNull();
+		advance(61_000);
+		await operators.invite(ada, { email: moved.email, role: 'viewer' });
+		await operators.accept(sent[1]?.token as string, moved);
+		expect(await operators.roleOf(bob)).toBe('viewer');
+	});
 });

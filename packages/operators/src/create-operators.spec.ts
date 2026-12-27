@@ -77,4 +77,19 @@ describe('createOperators', () => {
 			operators.changeRole(ada, operator.id, 'root' as 'owner'),
 		).rejects.toThrow('ROLE_INVALID');
 	});
+
+	it('refuses when the accounts port does not answer in time', async () => {
+		const { operators, register } = setup({
+			accountsTimeoutMs: 20,
+			accounts: {
+				active: () => new Promise<never>(() => {}),
+				findByEmail: async (email) => account(email.split('@')[0] as string),
+			},
+		});
+		register('ada');
+		await expect(
+			operators.grant({ email: 'ada@example.com', role: 'owner' }),
+		).rejects.toThrow('ACCOUNTS_TIMEOUT');
+		expect(await operators.list()).toEqual([]);
+	});
 });

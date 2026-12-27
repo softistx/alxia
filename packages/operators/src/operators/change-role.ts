@@ -1,9 +1,10 @@
 import { type AccountKey, actorOf } from '../account';
 import type { Context } from '../context';
 import { OperatorError } from '../errors';
+import { revokePending } from '../invitations/end';
 import { isRole, type Role } from '../roles';
 import { refuseLastOwner } from './last-owner';
-import { type Operator, requireOperator, toOperator } from './operator';
+import { type Operator, requireManager, toOperator } from './operator';
 
 /** Gives the operator `id` another role; `actor` must be an owner. */
 export function changeRole(
@@ -14,7 +15,7 @@ export function changeRole(
 ): Promise<Operator> {
 	if (!isRole(role)) throw new OperatorError('ROLE_INVALID');
 	return context.locked(async (session) => {
-		await requireOperator(context, actor, 'manage', session);
+		await requireManager(context, actor, session);
 		const operators = context.store.operators.withSession(session);
 		const found = await operators.findById(id);
 		if (found === undefined) throw new OperatorError('NOT_FOUND');
@@ -28,11 +29,24 @@ export function changeRole(
 			role,
 			updatedAt: context.clock(),
 		});
+		if (target.role === 'owner') {
+			const sent = await context.store.invitations
+				.withSession(session)
+				.findMany({
+					filter: {
+						status: 'pending',
+						'invitedBy.issuer': target.issuer,
+						'invitedBy.subject': target.subject,
+					},
+				});
+			await revokePending(context, sent, actorOf(actor), session);
+		}
 		await context.audit.record(
 			{
 				actor: actorOf(actor),
 				action: 'operator.changeRole',
-				target: { type: 'operator', id: target.id },
+				target: { type: 'operator', id: actorOf(target) },
+				role,
 			},
 			{ session },
 		);

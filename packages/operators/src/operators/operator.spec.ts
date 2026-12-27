@@ -21,4 +21,25 @@ describe('require', () => {
 			),
 		).rejects.toThrow('FORBIDDEN');
 	});
+
+	it('refuses every mutation of an owner who cannot sign in any more', async () => {
+		const { operators, owner, join, disabled } = setup();
+		const ada = await owner();
+		const bob = await join(ada.account, 'bob', 'owner');
+		const made = await operators.invite(ada.account, {
+			email: 'cy@example.com',
+			role: 'viewer',
+		});
+		disabled.add('bob');
+		const by = bob.account;
+		for (const mutation of [
+			() => operators.changeRole(by, ada.operator.id, 'viewer'),
+			() => operators.revoke(by, ada.operator.id),
+			() => operators.invite(by, { email: 'd@example.com', role: 'viewer' }),
+			() => operators.resend(by, made.id),
+			() => operators.revokeInvitation(by, made.id),
+		]) {
+			await expect(mutation()).rejects.toThrow('FORBIDDEN');
+		}
+	});
 });

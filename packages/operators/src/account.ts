@@ -19,7 +19,10 @@ export interface OperatorAccounts {
 	findByEmail(email: string): Promise<Account | null>;
 }
 
-/** The actor and target string of an account in the platform log: identifiers only. */
+/**
+ * The platform log's string for an account, as actor and as the target of an
+ * `operator.*` entry: `issuer#subject` (an OIDC issuer holds no `#`).
+ */
 export const actorOf = ({ issuer, subject }: AccountKey): string =>
 	`${issuer}#${subject}`;
 

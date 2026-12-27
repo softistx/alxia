@@ -31,6 +31,27 @@ export const operatorsCollection = defineCollection({
 	],
 });
 
+/** When each account last stopped being an operator: older invitations are void for it. */
+export const revocationsCollection = defineCollection({
+	name: '_operatorRevocations',
+	schema: z.strictObject({
+		_id: id(),
+		issuer: z.string().min(1),
+		subject: z.string().min(1),
+		revokedAt: z.date(),
+	}),
+	indexes: [
+		{
+			key: { issuer: 1, subject: 1 },
+			unique: true,
+			name: '_operatorRevocations_account',
+		},
+	],
+});
+
+/** How long an accepted or revoked invitation is kept: 30 days. */
+export const ENDED_INVITATION_SECONDS = 30 * 24 * 60 * 60;
+
 export const INVITATION_STATUSES = ['pending', 'accepted', 'revoked'] as const;
 
 /** The invitations: one per address, the token kept as its hash only. */
@@ -46,12 +67,19 @@ export const invitationsCollection = defineCollection({
 		sentAt: z.date(),
 		expiresAt: z.date(),
 		createdAt: z.date(),
+		/** When it was accepted or revoked; MongoDB deletes it 30 days later. */
+		endedAt: z.date().nullable(),
 	}),
 	indexes: [
 		{ key: { email: 1 }, unique: true, name: '_operatorInvitations_email' },
 		{
 			key: { status: 1, createdAt: 1 },
 			name: '_operatorInvitations_status',
+		},
+		{
+			key: { endedAt: 1 },
+			expireAfterSeconds: ENDED_INVITATION_SECONDS,
+			name: '_operatorInvitations_ended',
 		},
 	],
 });

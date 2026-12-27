@@ -1,8 +1,9 @@
 import { type AccountKey, actorOf } from '../account';
 import type { Context } from '../context';
 import { OperatorError } from '../errors';
-import { requireOperator } from '../operators/operator';
+import { requireManager } from '../operators/operator';
 import { type Invitation, retryAfterSeconds, toInvitation } from './invitation';
+import { invitationMessage } from './message';
 import { sendInvitation } from './send';
 import { newToken } from './token';
 
@@ -17,7 +18,7 @@ export async function resend(
 	invitationId: string,
 ): Promise<Invitation> {
 	const { invitation, message } = await context.locked(async (session) => {
-		const inviter = await requireOperator(context, actor, 'manage', session);
+		const inviter = await requireManager(context, actor, session);
 		const invitations = context.store.invitations.withSession(session);
 		const found = await invitations.findById(invitationId);
 		if (found === undefined) throw new OperatorError('NOT_FOUND');
@@ -27,6 +28,20 @@ export async function resend(
 		const now = context.clock();
 		const wait = retryAfterSeconds(found.sentAt, context.cooldownMs, now);
 		if (wait > 0) throw new OperatorError('INVITE_TOO_SOON', wait);
+		const holder = await context.store.operators
+			.withSession(session)
+			.findFirst({ email: found.email });
+		if (holder !== undefined) throw new OperatorError('ALREADY_OPERATOR');
+		// Reviving an expired one adds to the pending ones.
+		if (found.expiresAt.getTime() <= now.getTime()) {
+			const pending = await invitations.count({
+				status: 'pending',
+				expiresAt: { $gt: now },
+			});
+			if (pending >= context.maxPending) {
+				throw new OperatorError('PENDING_INVITATIONS_LIMIT');
+			}
+		}
 		const { token, tokenHash } = newToken(found.id);
 		const sent = await invitations.update(found._id, {
 			tokenHash,
@@ -42,21 +57,10 @@ export async function resend(
 			},
 			{ session },
 		);
+		const invitation = toInvitation(sent);
 		return {
-			invitation: toInvitation(sent),
-			message: {
-				invitationId: sent.id,
-				email: sent.email,
-				role: sent.role,
-				token,
-				expiresAt: sent.expiresAt,
-				inviter: {
-					issuer: inviter.issuer,
-					subject: inviter.subject,
-					email: inviter.email,
-					name: inviter.name,
-				},
-			},
+			invitation,
+			message: invitationMessage(invitation, token, inviter),
 		};
 	});
 	sendInvitation(context, message);

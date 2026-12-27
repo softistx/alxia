@@ -29,4 +29,13 @@ describe('collections', () => {
 			indexes.find((index) => index.name === '_operatorInvitations_email'),
 		).toMatchObject({ unique: true });
 	});
+
+	it('expires ended invitations after 30 days', async () => {
+		const { db, operators } = setup();
+		await operators.prepare();
+		const indexes = await db.collection('_operatorInvitations').indexes();
+		expect(indexes.find((index) => index.key['endedAt'] === 1)).toMatchObject({
+			expireAfterSeconds: 30 * 24 * 60 * 60,
+		});
+	});
 });

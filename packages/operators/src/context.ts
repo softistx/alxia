@@ -2,6 +2,7 @@ import { once } from './once';
 import type { OperatorsOptions } from './ports';
 import { createLocked, type Locked } from './store/locked';
 import { createStore, type Store } from './store/store';
+import { limitAccounts } from './time-limit';
 
 /** What every operation is given: the ports, the limits, the store and the lock. */
 export interface Context extends OperatorsOptions {
@@ -23,6 +24,10 @@ export function createContext(options: OperatorsOptions): Context {
 	});
 	return {
 		...options,
+		accounts: limitAccounts(
+			options.accounts,
+			options.accountsTimeoutMs ?? 5000,
+		),
 		invitationTtlMs: options.invitationTtlMs ?? 7 * DAY_MS,
 		cooldownMs: options.cooldownMs ?? 60_000,
 		maxPending: options.maxPending ?? 500,

@@ -1,6 +1,7 @@
 import { type AccountKey, actorOf } from '../account';
 import type { Context } from '../context';
-import { requireOperator } from '../operators/operator';
+import { requireManager } from '../operators/operator';
+import { revokePending } from './end';
 
 /** Revokes a pending invitation; `false` when there is none to revoke. `actor` must be an owner. */
 export function revokeInvitation(
@@ -9,19 +10,11 @@ export function revokeInvitation(
 	invitationId: string,
 ): Promise<boolean> {
 	return context.locked(async (session) => {
-		await requireOperator(context, actor, 'manage', session);
+		await requireManager(context, actor, session);
 		const invitations = context.store.invitations.withSession(session);
 		const found = await invitations.findById(invitationId);
 		if (found === undefined || found.status !== 'pending') return false;
-		await invitations.update(found._id, { status: 'revoked' });
-		await context.audit.record(
-			{
-				actor: actorOf(actor),
-				action: 'operator.revokeInvitation',
-				target: { type: 'operatorInvitation', id: found.id },
-			},
-			{ session },
-		);
+		await revokePending(context, [found], actorOf(actor), session);
 		return true;
 	});
 }

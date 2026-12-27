@@ -1,11 +1,14 @@
 import { type AccountKey, actorOf } from '../account';
 import type { Context } from '../context';
+import { revokePending } from '../invitations/end';
 import { refuseLastOwner } from './last-owner';
-import { requireOperator, toOperator } from './operator';
+import { requireManager, toOperator } from './operator';
+import { recordRevocation } from './revocation';
 
 /**
- * Removes the operator `id` and revokes the pending invitation of their
- * address; `actor` must be an owner. `false` when there is no such operator.
+ * Removes the operator `id`, voids every invitation sent to that account
+ * before now, and revokes the pending ones to their address or by them;
+ * `actor` must be an owner. `false` when there is no such operator.
  */
 export function revokeOperator(
 	context: Context,
@@ -13,26 +16,31 @@ export function revokeOperator(
 	id: string,
 ): Promise<boolean> {
 	return context.locked(async (session) => {
-		await requireOperator(context, actor, 'manage', session);
+		await requireManager(context, actor, session);
 		const operators = context.store.operators.withSession(session);
 		const found = await operators.findById(id);
 		if (found === undefined) return false;
 		const target = toOperator(found);
 		await refuseLastOwner(context, target, session);
-		const invitations = context.store.invitations.withSession(session);
-		const pending = await invitations.findFirst({
-			email: target.email,
-			status: 'pending',
+		const { issuer, subject } = target;
+		// Sent to their stored address, or by them.
+		const sent = await context.store.invitations.withSession(session).findMany({
+			filter: {
+				status: 'pending',
+				$or: [
+					{ email: target.email },
+					{ 'invitedBy.issuer': issuer, 'invitedBy.subject': subject },
+				],
+			},
 		});
-		if (pending !== undefined) {
-			await invitations.update(pending._id, { status: 'revoked' });
-		}
+		await revokePending(context, sent, actorOf(actor), session);
+		await recordRevocation(context, target, session);
 		await operators.deleteMany({ _id: found._id });
 		await context.audit.record(
 			{
 				actor: actorOf(actor),
 				action: 'operator.revoke',
-				target: { type: 'operator', id: target.id },
+				target: { type: 'operator', id: actorOf(target) },
 			},
 			{ session },
 		);

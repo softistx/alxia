@@ -53,3 +53,16 @@ export async function requireOperator(
 	}
 	return operator;
 }
+
+/** The owner behind a mutation: `FORBIDDEN` also when the account can no longer sign in. */
+export async function requireManager(
+	context: Context,
+	actor: AccountKey,
+	session: ClientSession,
+): Promise<Operator> {
+	const operator = await requireOperator(context, actor, 'manage', session);
+	if (!(await context.accounts.active(operator))) {
+		throw new OperatorError('FORBIDDEN');
+	}
+	return operator;
+}

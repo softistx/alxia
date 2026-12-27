@@ -26,6 +26,52 @@ describe('resend', () => {
 		);
 	});
 
+	it('makes the caller the inviter', async () => {
+		const { operators, sent, owner, join, advance } = setup();
+		const { account: ada } = await owner();
+		const cy = await join(ada, 'cy', 'owner');
+		const made = await operators.invite(ada, {
+			email: 'bob@example.com',
+			role: 'viewer',
+		});
+		advance(61_000);
+		const again = await operators.resend(cy.account, made.id);
+		expect(again.invitedBy).toEqual({
+			issuer: cy.account.issuer,
+			subject: 'cy',
+		});
+		expect(sent.at(-1)?.inviter.subject).toBe('cy');
+	});
+
+	it('refuses an address that now belongs to an operator', async () => {
+		const { operators, owner, register, advance } = setup();
+		const { account: ada } = await owner();
+		const bob = register('bob');
+		const made = await operators.invite(ada, {
+			email: bob.email,
+			role: 'viewer',
+		});
+		await operators.grant({ email: bob.email, role: 'viewer' });
+		advance(61_000);
+		await expect(operators.resend(ada, made.id)).rejects.toThrow(
+			'ALREADY_OPERATOR',
+		);
+	});
+
+	it('counts an expired invitation it revives against the cap', async () => {
+		const { operators, owner, advance } = setup({ maxPending: 1 });
+		const { account: ada } = await owner();
+		const old = await operators.invite(ada, {
+			email: 'bob@example.com',
+			role: 'viewer',
+		});
+		advance(8 * 24 * 60 * 60 * 1000);
+		await operators.invite(ada, { email: 'cy@example.com', role: 'viewer' });
+		await expect(operators.resend(ada, old.id)).rejects.toThrow(
+			'PENDING_INVITATIONS_LIMIT',
+		);
+	});
+
 	it('refuses an unknown invitation and a non-owner', async () => {
 		const { operators, owner, join } = setup();
 		const { account: ada } = await owner();

@@ -64,7 +64,7 @@ describe('accept', () => {
 		await expect(
 			operators.accept(`${made.id}.${'a'.repeat(43)}`, bob),
 		).rejects.toThrow('INVITATION_INVALID');
-		expect(async () => operators.accept('nope', bob)).toThrow(
+		await expect(operators.accept('nope', bob)).rejects.toThrow(
 			'INVITATION_INVALID',
 		);
 		advance(7 * 24 * 60 * 60 * 1000);

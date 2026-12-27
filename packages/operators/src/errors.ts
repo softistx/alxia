@@ -15,6 +15,7 @@ export const OPERATOR_ERRORS = {
 	INVITE_TOO_SOON: 429,
 	PENDING_INVITATIONS_LIMIT: 409,
 	TENANT_SUSPENDED: 403,
+	ACCOUNTS_TIMEOUT: 503,
 } as const;
 
 export type OperatorErrorCode = keyof typeof OPERATOR_ERRORS;

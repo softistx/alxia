@@ -3,9 +3,11 @@ import { z } from 'zod';
 import { type AccountKey, actorOf, normalizeEmail } from '../account';
 import type { Context } from '../context';
 import { OperatorError } from '../errors';
-import { requireOperator } from '../operators/operator';
+import { requireManager } from '../operators/operator';
 import { isRole, type Role } from '../roles';
+import { recordRevoked } from './end';
 import { type Invitation, retryAfterSeconds, toInvitation } from './invitation';
+import { invitationMessage } from './message';
 import { sendInvitation } from './send';
 import { newToken } from './token';
 
@@ -32,7 +34,7 @@ export async function invite(
 		throw new OperatorError('EMAIL_INVALID');
 	}
 	const { invitation, message } = await context.locked(async (session) => {
-		const inviter = await requireOperator(context, actor, 'manage', session);
+		const inviter = await requireManager(context, actor, session);
 		const holder = await context.store.operators
 			.withSession(session)
 			.findFirst({ email });
@@ -53,6 +55,9 @@ export async function invite(
 				throw new OperatorError('PENDING_INVITATIONS_LIMIT');
 			}
 		}
+		if (previous?.status === 'pending') {
+			await recordRevoked(context, previous.id, actorOf(actor), session);
+		}
 		if (previous !== undefined) {
 			await invitations.deleteMany({ _id: previous._id });
 		}
@@ -68,30 +73,21 @@ export async function invite(
 			sentAt: now,
 			expiresAt: new Date(now.getTime() + context.invitationTtlMs),
 			createdAt: now,
+			endedAt: null,
 		});
 		await context.audit.record(
 			{
 				actor: actorOf(actor),
 				action: 'operator.invite',
 				target: { type: 'operatorInvitation', id: created.id },
+				role: input.role,
 			},
 			{ session },
 		);
+		const invitation = toInvitation(created);
 		return {
-			invitation: toInvitation(created),
-			message: {
-				invitationId: created.id,
-				email,
-				role: input.role,
-				token,
-				expiresAt: created.expiresAt,
-				inviter: {
-					issuer: inviter.issuer,
-					subject: inviter.subject,
-					email: inviter.email,
-					name: inviter.name,
-				},
-			},
+			invitation,
+			message: invitationMessage(invitation, token, inviter),
 		};
 	});
 	sendInvitation(context, message);
