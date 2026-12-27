@@ -22,6 +22,52 @@ describe('require', () => {
 		).rejects.toThrow('FORBIDDEN');
 	});
 
+	it('says a stranger is not an operator', async () => {
+		const { operators, owner } = setup();
+		await owner();
+		await expect(
+			operators.require(account('eve'), 'view'),
+		).rejects.toMatchObject({
+			code: 'FORBIDDEN',
+			status: 403,
+			message: 'FORBIDDEN',
+			reason: 'not-operator',
+		});
+	});
+
+	it('says an operator whose role is too low is refused for the role', async () => {
+		const { operators, owner, join } = setup();
+		const ada = await owner();
+		const bob = await join(ada.account, 'bob', 'viewer');
+		const refused = {
+			code: 'FORBIDDEN',
+			status: 403,
+			message: 'FORBIDDEN',
+			reason: 'role',
+		};
+		await expect(
+			operators.require(bob.account, 'manage'),
+		).rejects.toMatchObject(refused);
+		await expect(
+			operators.revoke(bob.account, ada.operator.id),
+		).rejects.toMatchObject(refused);
+	});
+
+	it('says an owner who cannot sign in any more is inactive', async () => {
+		const { operators, owner, join, disabled } = setup();
+		const ada = await owner();
+		const bob = await join(ada.account, 'bob', 'owner');
+		disabled.add('bob');
+		await expect(
+			operators.revoke(bob.account, ada.operator.id),
+		).rejects.toMatchObject({
+			code: 'FORBIDDEN',
+			status: 403,
+			message: 'FORBIDDEN',
+			reason: 'inactive',
+		});
+	});
+
 	it('refuses every mutation of an owner who cannot sign in any more', async () => {
 		const { operators, owner, join, disabled } = setup();
 		const ada = await owner();

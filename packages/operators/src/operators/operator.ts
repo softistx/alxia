@@ -3,7 +3,7 @@ import type { ClientSession } from 'mongodb';
 import type { AccountKey } from '../account';
 import type { operatorsCollection } from '../collections';
 import type { Context } from '../context';
-import { OperatorError } from '../errors';
+import { type ForbiddenReason, OperatorError } from '../errors';
 import { type Permission, type Role, roleAllows } from '../roles';
 
 /** An operator. `email` and `name` are display copies of the account's. */
@@ -40,6 +40,9 @@ export async function findOperator(
 	return found === undefined ? null : toOperator(found);
 }
 
+const forbidden = (reason: ForbiddenReason): OperatorError =>
+	new OperatorError('FORBIDDEN', undefined, reason);
+
 /** The operator behind `account`, when its role holds `permission`; else `FORBIDDEN`. */
 export async function requireOperator(
 	context: Context,
@@ -48,9 +51,8 @@ export async function requireOperator(
 	session?: ClientSession,
 ): Promise<Operator> {
 	const operator = await findOperator(context, account, session);
-	if (operator === null || !roleAllows(operator.role, permission)) {
-		throw new OperatorError('FORBIDDEN');
-	}
+	if (operator === null) throw forbidden('not-operator');
+	if (!roleAllows(operator.role, permission)) throw forbidden('role');
 	return operator;
 }
 
@@ -62,7 +64,7 @@ export async function requireManager(
 ): Promise<Operator> {
 	const operator = await requireOperator(context, actor, 'manage', session);
 	if (!(await context.accounts.active(operator))) {
-		throw new OperatorError('FORBIDDEN');
+		throw forbidden('inactive');
 	}
 	return operator;
 }
