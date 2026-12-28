@@ -1,5 +1,11 @@
 # @softistx/alxia-operators
 
+## 0.3.0
+
+### Minor Changes
+
+- [#1223](https://github.com/softistx/alxia/pull/1223) [`a26f7a4`](https://github.com/softistx/alxia/commit/a26f7a447e440409b6bf63042f1406bd8b8ae8c9) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Store the operators on PostgreSQL: `@softistx/alxia-operators/sql` gives the same service and platform log over `@softistx/sql`, with the five tables to export from your schema. `@softistx/mongo`, `mongodb` and `@softistx/sql` are now optional peers: install those of the entry you import.
+
 ## 0.2.0
 
 ### Minor Changes
