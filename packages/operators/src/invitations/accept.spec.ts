@@ -73,6 +73,18 @@ describe.each(stores)('accept on $name', ({ setup }) => {
 		);
 	});
 
+	it('refuses a token whose id is of the other store', async () => {
+		const { operators, bob } = await invited();
+		for (const id of [
+			'0123456789abcdef01234567',
+			'0198c0de-7a1b-7c2d-9e3f-0a1b2c3d4e5f',
+		]) {
+			await expect(
+				operators.accept(`${id}.${'a'.repeat(43)}`, bob),
+			).rejects.toThrow('INVITATION_INVALID');
+		}
+	});
+
 	it('does not change the role of one who is already an operator', async () => {
 		const { operators, bob, token } = await invited('owner');
 		await operators.grant({ email: bob.email, role: 'viewer' });
