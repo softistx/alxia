@@ -1,4 +1,4 @@
-import { afterAll } from 'bun:test';
+import { afterAll, afterEach } from 'bun:test';
 import { MongoMemoryReplSet } from 'mongodb-memory-server-core';
 
 // Preloaded by `bun test` (bunfig.toml): one in-memory MongoDB, a one-node
@@ -19,3 +19,10 @@ afterAll(async () => {
 	await closeTestClient();
 	await replSet.stop();
 }, SHUTDOWN_TIMEOUT_MS);
+
+// Each PostgreSQL setup opens its own database and pool: left open, they would
+// pass the server's connection limit.
+afterEach(async () => {
+	const { closeSql } = await import('./sql');
+	await closeSql();
+});

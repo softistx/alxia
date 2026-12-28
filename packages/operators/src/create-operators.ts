@@ -15,7 +15,7 @@ import type { Permission, Role } from './roles';
 
 /** The platform's operators: who they are, what they may do and how they join. */
 export interface Operators {
-	/** Creates the collections, indexes and lock document; every call does it first. */
+	/** Makes the storage ready, indexes and lock document; every call does it first. */
 	prepare(): Promise<void>;
 	roleOf(account: AccountKey): Promise<Role | null>;
 	list(): Promise<Operator[]>;

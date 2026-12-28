@@ -6,7 +6,8 @@ number on it.
 
 ## Now
 
-Nothing in progress.
+- **PostgreSQL**: the same service over `@softistx/sql`, from
+  `@softistx/alxia-operators/sql`.
 
 ## Next
 

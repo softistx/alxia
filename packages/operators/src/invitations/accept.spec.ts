@@ -1,25 +1,25 @@
 import { describe, expect, it } from 'bun:test';
-import { account, setup } from '../../test/harness';
+import { account, stores } from '../../test/harness';
 import type { Role } from '../roles';
 
-async function invited(role: Role = 'admin') {
-	const context = setup();
-	const ada = await context.owner();
-	const bob = context.register('bob');
-	const made = await context.operators.invite(ada.account, {
-		email: bob.email,
-		role,
-	});
-	return {
-		...context,
-		ada,
-		bob,
-		made,
-		token: context.sent[0]?.token as string,
-	};
-}
+describe.each(stores)('accept on $name', ({ setup }) => {
+	async function invited(role: Role = 'admin') {
+		const context = await setup();
+		const ada = await context.owner();
+		const bob = context.register('bob');
+		const made = await context.operators.invite(ada.account, {
+			email: bob.email,
+			role,
+		});
+		return {
+			...context,
+			ada,
+			bob,
+			made,
+			token: context.sent[0]?.token as string,
+		};
+	}
 
-describe('accept', () => {
 	it('makes an operator with the invited role, once', async () => {
 		const { operators, bob, token } = await invited();
 		const operator = await operators.accept(token, bob);
@@ -71,6 +71,18 @@ describe('accept', () => {
 		await expect(operators.accept(token, bob)).rejects.toThrow(
 			'INVITATION_INVALID',
 		);
+	});
+
+	it('refuses a token whose id is of the other store', async () => {
+		const { operators, bob } = await invited();
+		for (const id of [
+			'0123456789abcdef01234567',
+			'0198c0de-7a1b-7c2d-9e3f-0a1b2c3d4e5f',
+		]) {
+			await expect(
+				operators.accept(`${id}.${'a'.repeat(43)}`, bob),
+			).rejects.toThrow('INVITATION_INVALID');
+		}
 	});
 
 	it('does not change the role of one who is already an operator', async () => {

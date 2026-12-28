@@ -326,10 +326,10 @@ OpenAPI spec first for @softistx/alxia: the routes of an app bound to the operat
 
 ## @softistx/alxia-operators
 
-Platform operators of a multi-tenant application, above its tenants: owner, admin and viewer roles, invitations accepted by a verified address, an append-only platform log, tenant suspension and a first-operator command, on @softistx/mongo
+Platform operators of a multi-tenant application, above its tenants: owner, admin and viewer roles, invitations accepted by a verified address, an append-only platform log, tenant suspension and a first-operator command, on MongoDB or PostgreSQL
 
-- Entry points: `@softistx/alxia-operators`
-- Peers: `@softistx/mongo` `>=0.27.0 <1`, `mongodb` `>=7.7.0 <9`, `typescript` `^6.0.3 || ^7.0.0`, `zod` `^4.6.5`
+- Entry points: `@softistx/alxia-operators`, `@softistx/alxia-operators/sql`
+- Peers: `@softistx/mongo` `>=0.27.0 <1` (optional), `@softistx/sql` `^1.0.1` (optional), `mongodb` `>=7.7.0 <9` (optional), `typescript` `^6.0.3 || ^7.0.0`, `zod` `^4.6.5`
 - Read first: `node_modules/@softistx/alxia-operators/README.md` (its API section)
 - Shipped docs:
   - `node_modules/@softistx/alxia-operators/docs/README.md`: @softistx/alxia-operators documentation

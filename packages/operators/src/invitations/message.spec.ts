@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'bun:test';
-import { setup } from '../../test/harness';
+import { stores } from '../../test/harness';
 import { invitationMessage } from './message';
 
-describe('invitationMessage', () => {
+describe.each(stores)('invitationMessage on $name', ({ setup }) => {
 	it('carries the token and the inviter, and no operator id', async () => {
-		const { operators, owner } = setup();
+		const { operators, owner } = await setup();
 		const ada = await owner();
 		const made = await operators.invite(ada.account, {
 			email: 'bob@example.com',

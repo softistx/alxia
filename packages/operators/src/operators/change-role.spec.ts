@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'bun:test';
-import { setup } from '../../test/harness';
+import { stores } from '../../test/harness';
 import { actorOf } from '../account';
 
-describe('changeRole', () => {
+describe.each(stores)('changeRole on $name', ({ setup }) => {
 	it('changes a role and logs it once', async () => {
-		const { operators, log, owner, join, advance } = setup();
+		const { operators, log, owner, join, advance } = await setup();
 		const { account: ada } = await owner();
 		const bob = await join(ada, 'bob', 'viewer');
 		advance(1000);
@@ -17,7 +17,7 @@ describe('changeRole', () => {
 	});
 
 	it('takes an owner to do it', async () => {
-		const { operators, owner, join } = setup();
+		const { operators, owner, join } = await setup();
 		const ada = await owner();
 		const bob = await join(ada.account, 'bob', 'admin');
 		await expect(
@@ -26,7 +26,7 @@ describe('changeRole', () => {
 	});
 
 	it('refuses an unknown operator and a disabled new owner', async () => {
-		const { operators, owner, join, disabled } = setup();
+		const { operators, owner, join, disabled } = await setup();
 		const { account: ada } = await owner();
 		const bob = await join(ada, 'bob', 'admin');
 		disabled.add('bob');
@@ -39,7 +39,7 @@ describe('changeRole', () => {
 	});
 
 	it('logs the account as the target, with the role given', async () => {
-		const { operators, owner, join, log } = setup();
+		const { operators, owner, join, log } = await setup();
 		const { account: ada } = await owner();
 		const bob = await join(ada, 'bob', 'viewer');
 		await operators.changeRole(ada, bob.operator.id, 'admin');
