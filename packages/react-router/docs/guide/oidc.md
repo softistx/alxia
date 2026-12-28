@@ -231,8 +231,11 @@ session cookie, nothing is called. A refresh token is revoked only when the sess
 (`offline_access`).
 
 `requireOidcUser` throws a redirect to `signInPath` (`/sign-in` by default)
-with `?next=` set to the current path, through `safeNext`: a path of this site
-only, never an absolute URL.
+with `?next=` set to the current page's path and search, through `safeNext`: a
+path of this site only, never an absolute URL. On a client navigation the loader
+runs on React Router's data request (`/reports.data?…&_routes=…`); `next` names
+the page (`/reports?…`), as [`nextOf`](errors.md#the-page-a-request-is-for)
+gives it.
 
 ## Less glue
 

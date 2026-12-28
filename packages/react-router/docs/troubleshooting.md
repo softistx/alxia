@@ -3531,13 +3531,14 @@ a full URL (`https://…`), a value that resolves to another site once its
 `next` built from the full URL (`request.url`, `location.href`), or one
 that was percent-decoded twice.
 
-**Fix:** pass the path and search alone:
+**Fix:** pass the path and search alone. In a loader or an action, take them
+with `nextOf`, which also drops React Router's `.data` and `_routes`:
 
 ```ts
+import { nextOf } from '@softistx/alxia-react-router/errors';
 import { signInPath } from '@softistx/alxia-react-router/session/model';
 
-const url = new URL(request.url);
-throw redirect(signInPath(`${url.pathname}${url.search}`));
+throw redirect(signInPath(nextOf(request.url)));
 ```
 
 [Redirects that stay on the site](guide/session.md#redirects-that-stay-on-the-site)
