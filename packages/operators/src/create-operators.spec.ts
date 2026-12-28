@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'bun:test';
-import { account, setup } from '../test/harness';
+import { account, stores } from '../test/harness';
 import { operatorsGrant } from './grant-command';
 import { requireTenantAccess } from './tenant-status';
 
-describe('createOperators', () => {
+describe.each(stores)('createOperators on $name', ({ setup }) => {
 	it('grants, invites, accepts, changes a role, revokes, suspends and logs', async () => {
-		const { operators, log, sent, register, advance, settled } = setup();
+		const { operators, log, sent, register, advance, settled } = await setup();
 		const ada = register('ada');
 		const lines: string[] = [];
 		const code = await operatorsGrant(['--email', ada.email], {
@@ -54,7 +54,7 @@ describe('createOperators', () => {
 	});
 
 	it('fails the mutation and changes nothing when the log write fails', async () => {
-		const { options, another, register, operators } = setup();
+		const { options, another, register, operators } = await setup();
 		const ada = register('ada');
 		await operators.grant({ email: ada.email, role: 'owner' });
 		options.audit = {
@@ -71,7 +71,7 @@ describe('createOperators', () => {
 	});
 
 	it('refuses a role that does not exist', async () => {
-		const { operators, owner } = setup();
+		const { operators, owner } = await setup();
 		const { account: ada, operator } = await owner();
 		await expect(
 			operators.changeRole(ada, operator.id, 'root' as 'owner'),
@@ -79,7 +79,7 @@ describe('createOperators', () => {
 	});
 
 	it('refuses when the accounts port does not answer in time', async () => {
-		const { operators, register } = setup({
+		const { operators, register } = await setup({
 			accountsTimeoutMs: 20,
 			accounts: {
 				active: () => new Promise<never>(() => {}),

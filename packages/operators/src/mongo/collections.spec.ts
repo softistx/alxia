@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'bun:test';
-import { account, setup } from '../../test/harness';
+import { setupMongo } from '../../test/mongo';
+import { account } from '../../test/ports';
 
 describe('collections', () => {
 	it('allows one operator per account', async () => {
-		const { operators, db } = setup();
+		const { operators, db } = setupMongo();
 		await operators.prepare();
 		const { issuer, subject } = account('ada');
 		const row = () => ({
@@ -22,7 +23,7 @@ describe('collections', () => {
 	});
 
 	it('allows one invitation per address', async () => {
-		const { operators, db } = setup();
+		const { operators, db } = setupMongo();
 		await operators.prepare();
 		const indexes = await db.collection('_operatorInvitations').indexes();
 		expect(
@@ -31,7 +32,7 @@ describe('collections', () => {
 	});
 
 	it('expires ended invitations after 30 days', async () => {
-		const { db, operators } = setup();
+		const { db, operators } = setupMongo();
 		await operators.prepare();
 		const indexes = await db.collection('_operatorInvitations').indexes();
 		expect(indexes.find((index) => index.key['endedAt'] === 1)).toMatchObject({

@@ -1,25 +1,25 @@
 import { describe, expect, it } from 'bun:test';
-import { account, setup } from '../../test/harness';
+import { account, stores } from '../../test/harness';
 import type { Role } from '../roles';
 
-async function invited(role: Role = 'admin') {
-	const context = setup();
-	const ada = await context.owner();
-	const bob = context.register('bob');
-	const made = await context.operators.invite(ada.account, {
-		email: bob.email,
-		role,
-	});
-	return {
-		...context,
-		ada,
-		bob,
-		made,
-		token: context.sent[0]?.token as string,
-	};
-}
+describe.each(stores)('accept on $name', ({ setup }) => {
+	async function invited(role: Role = 'admin') {
+		const context = await setup();
+		const ada = await context.owner();
+		const bob = context.register('bob');
+		const made = await context.operators.invite(ada.account, {
+			email: bob.email,
+			role,
+		});
+		return {
+			...context,
+			ada,
+			bob,
+			made,
+			token: context.sent[0]?.token as string,
+		};
+	}
 
-describe('accept', () => {
 	it('makes an operator with the invited role, once', async () => {
 		const { operators, bob, token } = await invited();
 		const operator = await operators.accept(token, bob);

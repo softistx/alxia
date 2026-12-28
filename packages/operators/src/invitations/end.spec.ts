@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'bun:test';
-import { setup } from '../../test/harness';
+import { stores } from '../../test/harness';
 import { actorOf } from '../account';
 
-describe('ending invitations', () => {
+describe.each(stores)('ending invitations on $name', ({ setup }) => {
 	async function invitedByBob() {
-		const context = setup();
+		const context = await setup();
 		const { account: ada } = await context.owner();
 		const bob = await context.join(ada, 'bob', 'owner');
 		const made = await context.operators.invite(bob.account, {
@@ -47,12 +47,11 @@ describe('ending invitations', () => {
 	});
 
 	it('dates the end, for the TTL index', async () => {
-		const { operators, ada, made, db } = await invitedByBob();
+		const { operators, ada, made, storedInvitations } = await invitedByBob();
 		await operators.revokeInvitation(ada, made.id);
-		const ended = await db
-			.collection('_operatorInvitations')
-			.find({ endedAt: { $type: 'date' } })
-			.toArray();
+		const ended = (await storedInvitations()).filter(
+			(stored) => stored.endedAt instanceof Date,
+		);
 		// The accepted one of bob, and this one.
 		expect(ended).toHaveLength(2);
 	});

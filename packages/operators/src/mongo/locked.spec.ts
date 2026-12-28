@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'bun:test';
-import { client, setup } from '../../test/harness';
+import { client, setupMongo } from '../../test/mongo';
 import { createHandles } from './handles';
 import { createLocked } from './locked';
 
 describe('createLocked', () => {
 	it('runs concurrent work one at a time, across two instances', async () => {
-		const { db } = setup();
+		const { db } = setupMongo();
 		const store = createHandles(db);
 		await store.prepare();
 		const counter = db.collection<{ _id: string; n: number }>('counter');
@@ -29,7 +29,7 @@ describe('createLocked', () => {
 	});
 
 	it('refuses to run without the lock document', async () => {
-		const { db } = setup();
+		const { db } = setupMongo();
 		const locked = createLocked(client, createHandles(db).lock);
 		await expect(locked(async () => 1)).rejects.toThrow(
 			'lock document is missing',
@@ -37,7 +37,7 @@ describe('createLocked', () => {
 	});
 
 	it('gives each committed work a higher turn', async () => {
-		const { db } = setup();
+		const { db } = setupMongo();
 		const store = createHandles(db);
 		await store.prepare();
 		const locked = createLocked(client, store.lock);

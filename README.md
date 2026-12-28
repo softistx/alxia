@@ -85,7 +85,7 @@ The packages moved from the `@alxia` scope to `@softistx` (`@alxia/core` is now 
 | [`@softistx/alxia-clavix`](packages/clavix) | Verify the access tokens an OpenID Connect identity provider issues: a multi-tenant issuer allow-list, the principal and `requireScope` |
 | [`@softistx/alxia-payix`](packages/payix) | A typed client of the Payix payments API and a verifier of its signed webhooks |
 | [`@softistx/alxia-inquiry`](packages/inquiry) | Public demo-request and contact forms: validation, honeypot, proof-of-work captcha, rate limit, mail to the operator and an acknowledgment, nothing stored |
-| [`@softistx/alxia-operators`](packages/operators) | The platform operators of a multi-tenant application: roles, invitations, an append-only platform log, tenant suspension and a first-operator command, on MongoDB |
+| [`@softistx/alxia-operators`](packages/operators) | The platform operators of a multi-tenant application: roles, invitations, an append-only platform log, tenant suspension and a first-operator command, on MongoDB or PostgreSQL |
 | [`@softistx/alxia-logger`](packages/logger) | a request id, structured logs, `Server-Timing` |
 | [`@softistx/alxia-env`](packages/env) | environment variables, validated and typed at startup |
 | [`@softistx/alxia-records`](packages/records) | referential integrity and hard delete: a registry of what points at what, and a one-transaction purge that refuses while a referrer holds the record, over ports for the database and the audit log |

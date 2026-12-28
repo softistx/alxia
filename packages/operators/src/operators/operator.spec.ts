@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'bun:test';
-import { account, setup } from '../../test/harness';
+import { account, stores } from '../../test/harness';
 
-describe('require', () => {
+describe.each(stores)('require on $name', ({ setup }) => {
 	it('answers the operator whose role holds the permission', async () => {
-		const { operators, owner } = setup();
+		const { operators, owner } = await setup();
 		const { account: ada, operator } = await owner();
 		expect(await operators.require(ada, 'manage')).toEqual(operator);
 	});
 
 	it('refuses a stranger, and the same subject from another issuer', async () => {
-		const { operators, owner } = setup();
+		const { operators, owner } = await setup();
 		await owner();
 		await expect(operators.require(account('eve'), 'view')).rejects.toThrow(
 			'FORBIDDEN',
@@ -23,7 +23,7 @@ describe('require', () => {
 	});
 
 	it('says a stranger is not an operator', async () => {
-		const { operators, owner } = setup();
+		const { operators, owner } = await setup();
 		await owner();
 		await expect(
 			operators.require(account('eve'), 'view'),
@@ -36,7 +36,7 @@ describe('require', () => {
 	});
 
 	it('says an operator whose role is too low is refused for the role', async () => {
-		const { operators, owner, join } = setup();
+		const { operators, owner, join } = await setup();
 		const ada = await owner();
 		const bob = await join(ada.account, 'bob', 'viewer');
 		const refused = {
@@ -54,7 +54,7 @@ describe('require', () => {
 	});
 
 	it('says an owner who cannot sign in any more is inactive', async () => {
-		const { operators, owner, join, disabled } = setup();
+		const { operators, owner, join, disabled } = await setup();
 		const ada = await owner();
 		const bob = await join(ada.account, 'bob', 'owner');
 		disabled.add('bob');
@@ -69,7 +69,7 @@ describe('require', () => {
 	});
 
 	it('refuses every mutation of an owner who cannot sign in any more', async () => {
-		const { operators, owner, join, disabled } = setup();
+		const { operators, owner, join, disabled } = await setup();
 		const ada = await owner();
 		const bob = await join(ada.account, 'bob', 'owner');
 		const made = await operators.invite(ada.account, {

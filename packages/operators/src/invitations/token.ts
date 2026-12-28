@@ -9,9 +9,13 @@ export function newToken(invitationId: string) {
 const hashOf = (secret: string) =>
 	createHash('sha256').update(secret).digest('hex');
 
+/** An id as either store makes it: 24 hex characters, or a lowercase uuid. */
+const TOKEN =
+	/^([0-9a-f]{24}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.([A-Za-z0-9_-]{43})$/;
+
 /** The two halves of a token, or `null` when it is not one of ours. */
 export function parseToken(token: string) {
-	const found = /^([0-9a-f]{24})\.([A-Za-z0-9_-]{43})$/.exec(token);
+	const found = TOKEN.exec(token);
 	const [, invitationId, secret] = found ?? [];
 	if (invitationId === undefined || secret === undefined) return null;
 	return { invitationId, secret };

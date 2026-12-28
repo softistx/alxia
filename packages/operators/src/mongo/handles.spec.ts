@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'bun:test';
-import { setup } from '../../test/harness';
+import { setupMongo } from '../../test/mongo';
 import { createHandles, LOCK_ID } from './handles';
 
 describe('createHandles', () => {
 	it('keeps one lock document however often it is prepared', async () => {
-		const { db } = setup();
+		const { db } = setupMongo();
 		const store = createHandles(db);
 		await store.prepare();
 		await store.lock.updateOne({ _id: LOCK_ID }, { $inc: { turn: 1 } });
@@ -15,7 +15,7 @@ describe('createHandles', () => {
 	});
 
 	it('writes a deleted lock document again above the stored turns', async () => {
-		const { db } = setup();
+		const { db } = setupMongo();
 		const store = createHandles(db);
 		await store.prepare();
 		const bob = { issuer: 'https://id.example', subject: 'bob' };

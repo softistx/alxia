@@ -10,6 +10,10 @@ satisfy one.
 
 ## Ports
 
+The table and the examples are the MongoDB ones. On
+[PostgreSQL](#on-postgresql), `db` replaces `client` and `db`; every other port
+is the same.
+
 | Option | What you give |
 | --- | --- |
 | `client`, `db` | The `MongoClient` and the global database, never a tenant's. A replica set. |
@@ -94,16 +98,84 @@ the body your other 404s give, not the `FORBIDDEN` code.
 
 ## One lock
 
-Every role and invitation write runs in a transaction that first updates one
+On MongoDB, every role and invitation write runs in a transaction that first updates one
 document of `_operatorLock`. Two such writes, in any processes, conflict, and
 MongoDB's driver runs the second again after the first. So two owners demoting
 each other at once leave one owner.
 
 ## Collections
 
-`_operators`, `_operatorInvitations`, `_operatorRevocations`, `_operatorLock`
+On MongoDB: `_operators`, `_operatorInvitations`, `_operatorRevocations`, `_operatorLock`
 and `_platformLog`, in the database you pass. They are created, with their indexes, by the first call, or
 by `await operators.prepare()` at start-up.
+
+## On PostgreSQL
+
+Import from `@softistx/alxia-operators/sql`; the
+[README](https://github.com/softistx/alxia/blob/develop/packages/operators/README.md#on-postgresql)
+shows the wiring. It differs from MongoDB in this:
+
+- **No table is created.** Export `platformOperators`,
+  `platformOperatorInvitations`, `platformOperatorRevocations`,
+  `platformOperatorLock` and `platformLog` from your schema and generate a
+  migration. `prepare` checks that they are in the schema of `db` and writes the
+  lock row.
+- **The lock** is the one row of `platform_operator_lock`, updated first in a
+  `read committed` transaction. One process also queues its writes, so that
+  waiting ones hold no connection of the pool. A write that calls
+  `accounts.active` against the same database needs a second connection: give
+  the pool `max` of 2 or more.
+- **Ids** are uuids. Another kind of id is answered as one that does not exist.
+- **Ended invitations** have no expiry index: those ended more than 30 days ago
+  are deleted when the next invitation is made.
+- **Your own log entry** joins your transaction with `tx`, where MongoDB takes a
+  `session`:
+
+```ts
+import { actorOf, type AccountKey } from '@softistx/alxia-operators';
+import type { PlatformLog, SqlDb, SqlTx } from '@softistx/alxia-operators/sql';
+
+export const suspendTenant = (
+	db: SqlDb,
+	log: PlatformLog,
+	/** Your write to your tenants. */
+	suspend: (tx: SqlTx, id: string) => Promise<void>,
+	account: AccountKey,
+	id: string,
+) =>
+	db.transaction(async (tx) => {
+		await suspend(tx, id);
+		await log.record(
+			{
+				actor: actorOf(account),
+				action: 'tenant.suspend',
+				target: { type: 'tenant', id },
+				tenantId: id,
+			},
+			{ tx },
+		);
+	});
+```
+
+### Keeping the log append-only
+
+The package offers no way to change an entry. To have PostgreSQL refuse it too,
+add a trigger to the migration that creates `platform_log`:
+
+```sql
+CREATE FUNCTION refuse_platform_log_change() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+	RAISE EXCEPTION 'platform_log is append-only';
+END $$;
+
+CREATE TRIGGER platform_log_append_only
+	BEFORE UPDATE OR DELETE ON platform_log
+	FOR EACH ROW EXECUTE FUNCTION refuse_platform_log_change();
+
+CREATE TRIGGER platform_log_no_truncate
+	BEFORE TRUNCATE ON platform_log
+	FOR EACH STATEMENT EXECUTE FUNCTION refuse_platform_log_change();
+```
 
 ## The platform log
 

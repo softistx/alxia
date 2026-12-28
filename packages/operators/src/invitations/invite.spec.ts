@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'bun:test';
-import { setup } from '../../test/harness';
+import { stores } from '../../test/harness';
 
-describe('invite', () => {
+describe.each(stores)('invite on $name', ({ setup }) => {
 	it('grants nothing, even to an address that has an account', async () => {
-		const { operators, db, sent, owner, register } = setup();
+		const { operators, sent, owner, register, storedInvitations } =
+			await setup();
 		const { account: ada } = await owner();
 		const bob = register('bob');
 		const made = await operators.invite(ada, {
@@ -13,7 +14,8 @@ describe('invite', () => {
 		expect(made).toMatchObject({ email: bob.email, status: 'pending' });
 		expect(Object.keys(made)).not.toContain('tokenHash');
 		expect(await operators.roleOf(bob)).toBeNull();
-		const stored = await db.collection('_operatorInvitations').findOne();
+		const [stored] = await storedInvitations();
+		expect(stored).toBeDefined();
 		const secret = sent[0]?.token.split('.')[1] as string;
 		expect(JSON.stringify(stored)).not.toContain(secret);
 		expect(sent[0]).toMatchObject({
@@ -23,7 +25,7 @@ describe('invite', () => {
 	});
 
 	it('refuses an operator, a bad address and a non-owner', async () => {
-		const { operators, owner, join } = setup();
+		const { operators, owner, join } = await setup();
 		const { account: ada } = await owner();
 		const bob = await join(ada, 'bob', 'admin');
 		const invite = (by: typeof ada, email: string) =>
@@ -38,7 +40,7 @@ describe('invite', () => {
 	});
 
 	it('waits out the cooldown, then replaces the invitation', async () => {
-		const { operators, sent, owner, register, advance } = setup();
+		const { operators, sent, owner, register, advance } = await setup();
 		const { account: ada } = await owner();
 		const bob = register('bob');
 		const input = { email: bob.email, role: 'viewer' as const };
@@ -61,7 +63,7 @@ describe('invite', () => {
 	});
 
 	it('sends once when the same address is invited twice at once', async () => {
-		const { operators, another, sent, owner } = setup();
+		const { operators, another, sent, owner } = await setup();
 		const { account: ada } = await owner();
 		const input = { email: 'bob@example.com', role: 'viewer' as const };
 		const results = await Promise.allSettled([
@@ -73,7 +75,7 @@ describe('invite', () => {
 	});
 
 	it('caps the pending invitations that have not expired', async () => {
-		const { operators, owner, advance } = setup({ maxPending: 1 });
+		const { operators, owner, advance } = await setup({ maxPending: 1 });
 		const { account: ada } = await owner();
 		const invite = (email: string) =>
 			operators.invite(ada, { email, role: 'viewer' });
@@ -86,7 +88,7 @@ describe('invite', () => {
 	});
 
 	it('counts a re-invite of an expired address against the cap', async () => {
-		const { operators, owner, advance } = setup({ maxPending: 1 });
+		const { operators, owner, advance } = await setup({ maxPending: 1 });
 		const { account: ada } = await owner();
 		const bob = { email: 'bob@example.com', role: 'viewer' as const };
 		await operators.invite(ada, bob);
