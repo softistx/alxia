@@ -1,4 +1,5 @@
 import { redirect } from 'react-router';
+import { nextOf } from '../errors/page-path';
 import { safeNext } from '../session/model/safe-next';
 import { dontReuse, isPrefetch } from './ahead';
 import type { OidcContext } from './context';
@@ -63,9 +64,8 @@ const toSignIn = (
 	request: Request,
 	headers: Headers,
 ): never => {
-	const url = new URL(request.url);
-	const next = safeNext(`${url.pathname}${url.search}`);
-	const target = new URL(ctx.signInPath, url);
+	const next = safeNext(nextOf(request.url));
+	const target = new URL(ctx.signInPath, request.url);
 	target.searchParams.set('next', next);
 	throw redirect(`${target.pathname}${target.search}`, { headers });
 };
