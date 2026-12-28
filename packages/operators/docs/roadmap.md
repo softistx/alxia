@@ -6,8 +6,7 @@ number on it.
 
 ## Now
 
-- **PostgreSQL**: the same service over `@softistx/sql`, from
-  `@softistx/alxia-operators/sql`.
+Nothing in progress.
 
 ## Next
 
@@ -27,6 +26,8 @@ Nothing scheduled yet.
 
 ## Shipped
 
+- **0.3.0**, PostgreSQL: the same service over `@softistx/sql`, from
+  `@softistx/alxia-operators/sql`.
 - **0.1.0**: the `owner`, `admin` and `viewer` roles; invitations accepted by a
   verified address; a last owner that cannot be removed; the platform log; the
   tenant suspension guard; the first-operator command.
