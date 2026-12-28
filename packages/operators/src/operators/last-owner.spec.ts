@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'bun:test';
-import { account, setup } from '../../test/harness';
+import { account, stores } from '../../test/harness';
 
-describe('the last owner', () => {
+describe.each(stores)('the last owner on $name', ({ setup }) => {
 	it('cannot be demoted or revoked', async () => {
-		const { operators, owner } = setup();
+		const { operators, owner } = await setup();
 		const { account: ada, operator } = await owner();
 		await expect(
 			operators.changeRole(ada, operator.id, 'admin'),
@@ -15,7 +15,7 @@ describe('the last owner', () => {
 	});
 
 	it('is not replaced by an owner who cannot sign in', async () => {
-		const { operators, owner, join, disabled } = setup();
+		const { operators, owner, join, disabled } = await setup();
 		const { account: ada, operator } = await owner();
 		await join(ada, 'bob', 'owner');
 		disabled.add('bob');
@@ -28,7 +28,7 @@ describe('the last owner', () => {
 	for (const change of ['changeRole', 'revoke'] as const) {
 		it(`stays when two ${change} calls run at once`, async () => {
 			for (let round = 0; round < 5; round += 1) {
-				const { operators, another, owner, join } = setup();
+				const { operators, another, owner, join } = await setup();
 				const ada = await owner();
 				const bob = await join(ada.account, 'bob', 'owner');
 				const other = another();
@@ -52,7 +52,7 @@ describe('the last owner', () => {
 	}
 
 	it('stays when each of the last two owners demotes themself at once', async () => {
-		const { operators, another, owner, join } = setup();
+		const { operators, another, owner, join } = await setup();
 		const ada = await owner();
 		const bob = await join(ada.account, 'bob', 'owner');
 		const results = await Promise.allSettled([
@@ -69,7 +69,7 @@ describe('the last owner', () => {
 	/** Ada demotes herself; bob and cy are the other owners. */
 	async function demotion(bob: 'hang' | 'no', cy: 'hang' | 'yes') {
 		const answers = new Map<string, string>();
-		const context = setup({
+		const context = await setup({
 			accountsTimeoutMs: 100,
 			accounts: {
 				active: ({ subject }) => {

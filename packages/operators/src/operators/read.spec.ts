@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'bun:test';
-import { account, setup } from '../../test/harness';
+import { account, stores } from '../../test/harness';
 
-describe('roleOf and list', () => {
+describe.each(stores)('roleOf and list on $name', ({ setup }) => {
 	it('answers null and an empty list before anyone is an operator', async () => {
-		const { operators } = setup();
+		const { operators } = await setup();
 		expect(await operators.roleOf(account('ada'))).toBeNull();
 		expect(await operators.list()).toEqual([]);
 	});
 
 	it('lists oldest first', async () => {
-		const { operators, owner, join, advance } = setup();
+		const { operators, owner, join, advance } = await setup();
 		const { account: ada } = await owner();
 		advance(1000);
 		await join(ada, 'bob', 'viewer');

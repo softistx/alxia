@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { client, setup } from '../test/harness';
+import { stores } from '../test/harness';
 
 const event = (
 	action: `${string}.${string}`,
@@ -11,9 +11,9 @@ const event = (
 	target: { type: 'tenant', id },
 });
 
-describe('createPlatformLog', () => {
+describe.each(stores)('createPlatformLog on $name', ({ setup }) => {
 	it('records identifiers and reads them newest first, page by page', async () => {
-		const { log, advance } = setup();
+		const { log, advance } = await setup();
 		for (const id of ['t1', 't2', 't3']) {
 			await log.record({ ...event('tenant.create', id), tenantId: id });
 			advance(1000);
@@ -35,7 +35,7 @@ describe('createPlatformLog', () => {
 	});
 
 	it('filters by actor, action and tenant', async () => {
-		const { log } = setup();
+		const { log } = await setup();
 		await log.record({ ...event('tenant.create', 't1'), tenantId: 't1' });
 		await log.record({ ...event('tenant.suspend', 't2'), tenantId: 't2' });
 		await log.record(event('tenant.create', 't3', 'iss#bob'));
@@ -48,14 +48,14 @@ describe('createPlatformLog', () => {
 	});
 
 	it('refuses an entry that is not an action on a target', async () => {
-		const { log } = setup();
+		const { log } = await setup();
 		await expect(log.record(event('Tenant Created.x', 't1'))).rejects.toThrow();
 		await expect(log.record(event('tenant.create', ''))).rejects.toThrow();
 		expect((await log.page()).items).toEqual([]);
 	});
 
 	it('gives 100 entries at most', async () => {
-		const { log } = setup();
+		const { log } = await setup();
 		await Promise.all(
 			Array.from({ length: 101 }, (_, i) =>
 				log.record(event('tenant.create', `t${i}`)),
@@ -65,18 +65,19 @@ describe('createPlatformLog', () => {
 	});
 
 	it('leaves nothing when its transaction is aborted', async () => {
-		const { log } = setup();
+		const { log, transaction } = await setup();
 		await log.prepare();
-		const session = client.startSession();
-		session.startTransaction();
-		await log.record(event('tenant.create', 't1'), { session });
-		await session.abortTransaction();
-		await session.endSession();
+		await expect(
+			transaction(async (context, tx) => {
+				await context.record(event('tenant.create', 't1'), tx);
+				throw new Error('aborted');
+			}),
+		).rejects.toThrow('aborted');
 		expect((await log.page()).items).toEqual([]);
 	});
 
-	it('offers no way to change an entry', () => {
-		expect(Object.keys(setup().log).sort()).toEqual([
+	it('offers no way to change an entry', async () => {
+		expect(Object.keys((await setup()).log).sort()).toEqual([
 			'page',
 			'prepare',
 			'record',

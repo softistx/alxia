@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'bun:test';
-import { setup } from '../../test/harness';
-import { createOperators } from '../create-operators';
+import { stores } from '../../test/harness';
 
-describe('revoke', () => {
+describe.each(stores)('revoke on $name', ({ setup }) => {
 	it('removes the operator, once', async () => {
-		const { operators, owner, join } = setup();
+		const { operators, owner, join } = await setup();
 		const { account: ada } = await owner();
 		const bob = await join(ada, 'bob', 'admin');
 		expect(await operators.revoke(ada, bob.operator.id)).toBe(true);
@@ -13,7 +12,7 @@ describe('revoke', () => {
 	});
 
 	it('takes an owner to do it', async () => {
-		const { operators, owner, join } = setup();
+		const { operators, owner, join } = await setup();
 		const ada = await owner();
 		const bob = await join(ada.account, 'bob', 'admin');
 		await expect(
@@ -22,7 +21,7 @@ describe('revoke', () => {
 	});
 
 	it('revokes the pending invitation of their address', async () => {
-		const { operators, sent, owner, register } = setup();
+		const { operators, sent, owner, register } = await setup();
 		const { account: ada } = await owner();
 		const bob = register('bob');
 		await operators.invite(ada, { email: bob.email, role: 'admin' });
@@ -35,7 +34,7 @@ describe('revoke', () => {
 	});
 
 	it('is not undone by an invitation sent before it, to another address', async () => {
-		const { operators, sent, owner, register, advance } = setup();
+		const { operators, sent, owner, register, advance } = await setup();
 		const { account: ada } = await owner();
 		const bob = register('bob', { email: 'bob@old.example' });
 		const granted = await operators.grant({ email: bob.email, role: 'admin' });
@@ -57,10 +56,10 @@ describe('revoke', () => {
 	});
 
 	it('is not undone when the servers disagree on the time', async () => {
-		const { options, operators, sent, owner, register, advance } = setup();
+		const { options, operators, sent, owner, register, advance, create } =
+			await setup();
 		// The server that invites is two seconds ahead of the one that revokes.
-		const ahead = createOperators({
-			...options,
+		const ahead = create({
 			clock: () => new Date(options.clock().getTime() + 2000),
 		});
 		const { account: ada } = await owner();

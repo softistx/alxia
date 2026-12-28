@@ -1,7 +1,7 @@
 {
 	"name": "@softistx/alxia-operators",
 	"version": "0.2.0",
-	"description": "Platform operators of a multi-tenant application, above its tenants: owner, admin and viewer roles, invitations accepted by a verified address, an append-only platform log, tenant suspension and a first-operator command, on @softistx/mongo",
+	"description": "Platform operators of a multi-tenant application, above its tenants: owner, admin and viewer roles, invitations accepted by a verified address, an append-only platform log, tenant suspension and a first-operator command, on MongoDB or PostgreSQL",
 	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -18,6 +18,11 @@
 			"types": "./dist/index.d.ts",
 			"import": "./dist/index.js",
 			"default": "./dist/index.js"
+		},
+		"./sql": {
+			"types": "./dist/sql/index.d.ts",
+			"import": "./dist/sql/index.js",
+			"default": "./dist/sql/index.js"
 		},
 		"./package.json": "./package.json"
 	},
@@ -37,11 +42,13 @@
 	},
 	"alxia": {
 		"entrypoints": [
-			"src/index.ts"
+			"src/index.ts",
+			"src/sql/index.ts"
 		]
 	},
 	"devDependencies": {
 		"@softistx/mongo": "^0.36.3",
+		"@softistx/sql": "^1.0.1",
 		"@types/bun": "^1.5.0",
 		"mongodb": "^8.0.0",
 		"mongodb-memory-server-core": "^11.4.0",
@@ -49,8 +56,20 @@
 	},
 	"peerDependencies": {
 		"@softistx/mongo": ">=0.27.0 <1",
+		"@softistx/sql": "^1.0.1",
 		"mongodb": ">=7.7.0 <9",
 		"typescript": "^6.0.3 || ^7.0.0",
 		"zod": "^4.6.5"
+	},
+	"peerDependenciesMeta": {
+		"@softistx/mongo": {
+			"optional": true
+		},
+		"@softistx/sql": {
+			"optional": true
+		},
+		"mongodb": {
+			"optional": true
+		}
 	}
 }

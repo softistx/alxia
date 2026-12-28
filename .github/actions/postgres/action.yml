@@ -1,0 +1,27 @@
+name: 'Start PostgreSQL'
+description: 'Starts a PostgreSQL container on a free loopback port and exports SQL_TEST_URL and POSTGRES_CONTAINER'
+
+runs:
+  using: 'composite'
+  steps:
+    # As .github/actions/redis: a free loopback port, a name unique to the run,
+    # attempt and job, and the URL exported as SQL_TEST_URL, which
+    # @softistx/alxia-operators's specs read. Its role creates databases.
+    - name: Start PostgreSQL
+      shell: bash
+      run: |
+        set -eo pipefail
+        docker info >/dev/null 2>&1 || { echo "::error::Docker is not usable on this runner"; exit 1; }
+        name="alxia-postgres-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$GITHUB_JOB"
+        docker run -d --name "$name" -p 127.0.0.1::5432 -e POSTGRES_PASSWORD=specs postgres:17-alpine
+        echo "POSTGRES_CONTAINER=$name" >> "$GITHUB_ENV"
+        ready=0
+        for _ in $(seq 60); do
+          # Over TCP: the server that runs the init scripts listens on the socket only.
+          if docker exec "$name" pg_isready -h 127.0.0.1 -q; then ready=1; break; fi
+          sleep 1
+        done
+        [ "$ready" = 1 ] || { docker logs "$name"; exit 1; }
+        port=$(docker port "$name" 5432/tcp | head -n 1 | sed 's/.*://')
+        [[ "$port" =~ ^[0-9]+$ ]] || { echo "::error::no host port for $name"; exit 1; }
+        echo "SQL_TEST_URL=postgres://postgres:specs@127.0.0.1:$port/postgres" >> "$GITHUB_ENV"

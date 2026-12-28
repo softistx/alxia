@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'bun:test';
-import { setup } from '../../test/harness';
+import { stores } from '../../test/harness';
 
-describe('grant', () => {
+describe.each(stores)('grant on $name', ({ setup }) => {
 	it('makes and then changes an operator, the address in any case', async () => {
-		const { operators, log, register } = setup();
+		const { operators, log, register } = await setup();
 		register('ada');
 		const first = await operators.grant({
 			email: 'ADA@example.com',
@@ -21,7 +21,7 @@ describe('grant', () => {
 	});
 
 	it('refuses an account that is missing, unverified or disabled', async () => {
-		const { operators, register, disabled } = setup();
+		const { operators, register, disabled } = await setup();
 		register('bob', { emailVerified: false });
 		register('cy');
 		disabled.add('cy');
@@ -34,7 +34,7 @@ describe('grant', () => {
 	});
 
 	it('does not demote the last owner', async () => {
-		const { operators, owner } = setup();
+		const { operators, owner } = await setup();
 		const { account } = await owner();
 		await expect(
 			operators.grant({ email: account.email, role: 'viewer' }),

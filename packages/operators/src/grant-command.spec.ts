@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { setup } from '../test/harness';
+import { type Harness, stores } from '../test/harness';
 import { GRANT_USAGE, operatorsGrant, parseGrantArgs } from './grant-command';
 
 describe('parseGrantArgs', () => {
@@ -26,11 +26,8 @@ describe('parseGrantArgs', () => {
 	});
 });
 
-describe('operatorsGrant', () => {
-	const run = async (
-		argv: string[],
-		operators: ReturnType<typeof setup>['operators'],
-	) => {
+describe.each(stores)('operatorsGrant on $name', ({ setup }) => {
+	const run = async (argv: string[], operators: Harness['operators']) => {
 		const lines: string[] = [];
 		const code = await operatorsGrant(argv, {
 			operators,
@@ -40,7 +37,7 @@ describe('operatorsGrant', () => {
 	};
 
 	it('grants, and grants again without a second operator', async () => {
-		const { operators, register, log } = setup();
+		const { operators, register, log } = await setup();
 		const { email } = register('ada');
 		expect((await run(['--email', email], operators)).code).toBe(0);
 		expect((await run(['--email', email], operators)).code).toBe(0);
@@ -49,7 +46,7 @@ describe('operatorsGrant', () => {
 	});
 
 	it('answers 1 with the refusal, 2 with the usage and 0 for help', async () => {
-		const { operators } = setup();
+		const { operators } = await setup();
 		expect(await run(['--email', 'no@example.com'], operators)).toEqual({
 			code: 1,
 			lines: ['Refused: ACCOUNT_NOT_FOUND'],

@@ -62,7 +62,7 @@ Start with `@softistx/alxia`; every other package peers it.
 | Access tokens issued by an OpenID Connect identity provider, multi-tenant issuers, DPoP-bound tokens (replay store: `@softistx/alxia-redis`), Clavix user webhooks and the machine users client | `@softistx/alxia-clavix` |
 | Payments through Payix: payment intents, refunds, signed webhook verification (WebCrypto only; machine token from `@softistx/alxia-clavix/machine`) | `@softistx/alxia-payix` |
 | Public demo-request and contact forms: zod validation, honeypot, proof-of-work captcha, per-address rate limit, mail to the operator and an acknowledgment, nothing stored | `@softistx/alxia-inquiry` |
-| Platform operators of a multi-tenant app, above its tenants: owner/admin/viewer roles, invitations, last-owner protection, append-only platform log, tenant suspension, first-operator command (MongoDB replica set) | `@softistx/alxia-operators` |
+| Platform operators of a multi-tenant app, above its tenants: owner/admin/viewer roles, invitations, last-owner protection, append-only platform log, tenant suspension, first-operator command (MongoDB replica set, or PostgreSQL from `@softistx/alxia-operators/sql`) | `@softistx/alxia-operators` |
 | Identities and sessions on `@softistx/janus` | `@softistx/alxia-janus` |
 | Permissions, roles and guards | `@softistx/alxia-access` |
 | The request's language, translations | `@softistx/alxia-language`, `@softistx/alxia-i18n` |

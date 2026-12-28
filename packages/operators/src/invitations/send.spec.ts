@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'bun:test';
-import { setup } from '../../test/harness';
+import { stores } from '../../test/harness';
 
-describe('sending', () => {
+describe.each(stores)('sending on $name', ({ setup }) => {
 	it('answers before the e-mail is sent', async () => {
 		const queued: (() => Promise<void>)[] = [];
-		const { operators, owner, sent } = setup({
+		const { operators, owner, sent } = await setup({
 			background: (task) => {
 				queued.push(task);
 			},
@@ -21,7 +21,7 @@ describe('sending', () => {
 
 	it('reports a failed send by the error name, and keeps the invitation', async () => {
 		const failures: unknown[] = [];
-		const { operators, owner, settled } = setup({
+		const { operators, owner, settled } = await setup({
 			mail: {
 				invitation: async () => {
 					throw new RangeError('bob@example.com bounced');
@@ -51,7 +51,7 @@ describe('sending', () => {
 				throw new Error('no logger');
 			},
 		};
-		const later = setup({
+		const later = await setup({
 			mail: failing,
 			background: (task) => {
 				queued.push(task);
@@ -62,7 +62,7 @@ describe('sending', () => {
 		await later.operators.invite(account, input);
 		await expect(queued[0]?.()).resolves.toBeUndefined();
 
-		const refused = setup({
+		const refused = await setup({
 			mail: failing,
 			background: () => {
 				throw new Error('queue is full');
@@ -79,7 +79,7 @@ describe('sending', () => {
 	const input = { email: 'bob@example.com', role: 'admin' as const };
 
 	it('catches a report that rejects', async () => {
-		const context = setup({
+		const context = await setup({
 			mail: {
 				invitation: bounce,
 				failed: async () => {
@@ -94,7 +94,7 @@ describe('sending', () => {
 
 	it('catches a background that rejects, and reports it', async () => {
 		const failures: string[] = [];
-		const context = setup({
+		const context = await setup({
 			mail: {
 				invitation: async () => {},
 				failed: ({ error }) => {

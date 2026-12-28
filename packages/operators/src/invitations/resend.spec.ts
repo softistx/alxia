@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'bun:test';
-import { setup } from '../../test/harness';
+import { stores } from '../../test/harness';
 
-describe('resend', () => {
+describe.each(stores)('resend on $name', ({ setup }) => {
 	it('sends a new token and lifetime, and voids the old one', async () => {
-		const { operators, sent, owner, register, advance } = setup();
+		const { operators, sent, owner, register, advance } = await setup();
 		const { account: ada } = await owner();
 		const bob = register('bob');
 		const made = await operators.invite(ada, {
@@ -27,7 +27,7 @@ describe('resend', () => {
 	});
 
 	it('makes the caller the inviter', async () => {
-		const { operators, sent, owner, join, advance } = setup();
+		const { operators, sent, owner, join, advance } = await setup();
 		const { account: ada } = await owner();
 		const cy = await join(ada, 'cy', 'owner');
 		const made = await operators.invite(ada, {
@@ -44,7 +44,7 @@ describe('resend', () => {
 	});
 
 	it('refuses an address that now belongs to an operator', async () => {
-		const { operators, owner, register, advance } = setup();
+		const { operators, owner, register, advance } = await setup();
 		const { account: ada } = await owner();
 		const bob = register('bob');
 		const made = await operators.invite(ada, {
@@ -59,7 +59,7 @@ describe('resend', () => {
 	});
 
 	it('counts an expired invitation it revives against the cap', async () => {
-		const { operators, owner, advance } = setup({ maxPending: 1 });
+		const { operators, owner, advance } = await setup({ maxPending: 1 });
 		const { account: ada } = await owner();
 		const old = await operators.invite(ada, {
 			email: 'bob@example.com',
@@ -73,7 +73,7 @@ describe('resend', () => {
 	});
 
 	it('refuses an unknown invitation and a non-owner', async () => {
-		const { operators, owner, join } = setup();
+		const { operators, owner, join } = await setup();
 		const { account: ada } = await owner();
 		const bob = await join(ada, 'bob', 'admin');
 		await expect(operators.resend(ada, '0'.repeat(24))).rejects.toThrow(

@@ -102,8 +102,20 @@ MongoDB runs alone. Start it as a replica set (`--replSet rs0`, then
 
 ## `alxia-operators: the lock document is missing`
 
-The document of `_operatorLock` was deleted while the process ran. Restart the
-process: it is written again, above every turn already stored.
+The document of `_operatorLock` (the row of `platform_operator_lock` on
+PostgreSQL) was deleted while the process ran. Restart the process: it is
+written again, above every turn already stored.
+
+## `alxia-operators: the table … is not in the schema of the db: export it from your schema`
+
+PostgreSQL only. The `db` you passed was built from a schema without one of the
+package's tables. Export the five of them from your schema, as in the
+[README](../README.md#on-postgresql).
+
+## `relation "platform_operators" does not exist`
+
+PostgreSQL only. The tables are in the schema but not in the database: generate
+a migration (`softistx-sql migrate:generate`) and run it.
 
 ## The invitation e-mail never arrived
 

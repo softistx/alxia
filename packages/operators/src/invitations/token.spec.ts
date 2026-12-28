@@ -12,6 +12,12 @@ describe('token', () => {
 		expect(tokenHash).not.toContain(parsed?.secret ?? '');
 	});
 
+	it('reads an id that is a lowercase uuid', () => {
+		const uuid = '0198c0de-7a1b-7c2d-9e3f-0a1b2c3d4e5f';
+		expect(parseToken(newToken(uuid).token)?.invitationId).toBe(uuid);
+		expect(parseToken(newToken(uuid.toUpperCase()).token)).toBeNull();
+	});
+
 	it('matches no other secret', () => {
 		const { tokenHash } = newToken(id);
 		const other = parseToken(newToken(id).token);

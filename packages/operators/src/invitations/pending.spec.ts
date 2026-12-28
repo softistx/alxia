@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'bun:test';
-import { setup } from '../../test/harness';
+import { stores } from '../../test/harness';
 
-describe('pending', () => {
+describe.each(stores)('pending on $name', ({ setup }) => {
 	it('lists what waits, expired included, oldest first, with no token', async () => {
-		const { operators, owner, advance } = setup();
+		const { operators, owner, advance } = await setup();
 		const { account: ada } = await owner();
 		await operators.invite(ada, { email: 'b@example.com', role: 'viewer' });
 		advance(8 * 24 * 60 * 60 * 1000);
