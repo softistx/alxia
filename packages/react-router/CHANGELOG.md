@@ -2,6 +2,12 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.103.3
+
+### Patch Changes
+
+- [#1218](https://github.com/softistx/alxia/pull/1218) [`5163c9b`](https://github.com/softistx/alxia/commit/5163c9b6c3c376769f488d0979842e6d83684e9b) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `requireOidcUser` (`/oidc`): the sign-in redirect's `next` names the page. On a client navigation it named React Router's data request (`/reports.data?tab=all&_routes=…`), where the visitor then landed after signing in. It is now built with `nextOf`, as the `/session` sign-in redirect is, so a path starting with `//` comes back as a path of this site (`//host/x` as `/host/x`) instead of `/`.
+
 ## 0.103.2
 
 ### Patch Changes
