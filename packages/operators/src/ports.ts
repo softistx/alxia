@@ -1,6 +1,4 @@
-import type { Db, MongoClient } from 'mongodb';
 import type { AccountKey, OperatorAccounts } from './account';
-import type { PlatformLog } from './platform-log';
 import type { Role } from './roles';
 
 /** What the invitation e-mail is made of. `token` goes in the link, and nowhere else. */
@@ -23,13 +21,8 @@ export interface OperatorMail {
 	}): void | Promise<void>;
 }
 
-/** What `createOperators` is built on. No port has a default. */
-export interface OperatorsOptions {
-	/** The client of `db`, on a replica set: role writes run in a transaction. */
-	client: MongoClient;
-	/** The application's global database, never a tenant's. */
-	db: Db;
-	audit: Pick<PlatformLog, 'prepare' | 'record'>;
+/** What `createOperators` is given whatever it stores in. No port has a default. */
+export interface OperatorsPorts {
 	mail: OperatorMail;
 	accounts: OperatorAccounts;
 	/** Runs the task after the request answered. The task never rejects. */

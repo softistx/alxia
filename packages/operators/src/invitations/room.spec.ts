@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { client, setup } from '../../test/harness';
-import { createContext } from '../context';
+import { createMongoContext } from '../mongo/create-operators';
 import { requireRoom } from './room';
 
 describe('requireRoom', () => {
@@ -8,7 +8,7 @@ describe('requireRoom', () => {
 		const { options, operators, owner } = setup({ maxPending: 1 });
 		const { account: ada } = await owner();
 		await operators.invite(ada, { email: 'bob@example.com', role: 'viewer' });
-		const context = createContext(options);
+		const context = createMongoContext(options);
 		const later = new Date(options.clock().getTime() + 1000);
 		const past = options.clock();
 		await client.withSession(async (session) => {

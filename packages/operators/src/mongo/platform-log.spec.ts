@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { client, setup } from '../test/harness';
+import { client, setup } from '../../test/harness';
 
 const event = (
 	action: `${string}.${string}`,

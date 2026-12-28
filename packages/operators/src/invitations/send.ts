@@ -6,8 +6,8 @@ import type { InvitationMessage } from '../ports';
  * transaction committed. A failed send is reported by name, never thrown:
  * neither the task nor the committed invitation fails.
  */
-export function sendInvitation(
-	context: Context,
+export function sendInvitation<Tx>(
+	context: Context<Tx>,
 	message: InvitationMessage,
 ): void {
 	const report = async (error: unknown) => {

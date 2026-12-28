@@ -4,7 +4,7 @@ export {
 	actorOf,
 	type OperatorAccounts,
 } from './account';
-export { createOperators, type Operators } from './create-operators';
+export type { Operators } from './create-operators';
 export {
 	type ForbiddenReason,
 	OPERATOR_ERRORS,
@@ -19,22 +19,19 @@ export {
 } from './grant-command';
 export type { Invitation } from './invitations/invitation';
 export type { InviteInput } from './invitations/invite';
-export { GRANT_ACTOR, type GrantInput } from './operators/grant';
-export type { Operator } from './operators/operator';
 export {
 	ACTION_PATTERN,
-	createPlatformLog,
 	type LogEntry,
 	type LogEvent,
 	type LogPage,
 	type LogQuery,
-	type PlatformLog,
-} from './platform-log';
-export type {
-	InvitationMessage,
-	OperatorMail,
-	OperatorsOptions,
-} from './ports';
+} from './log/event';
+export { createOperators } from './mongo/create-operators';
+export type { OperatorsOptions } from './mongo/options';
+export { createPlatformLog, type PlatformLog } from './mongo/platform-log';
+export { GRANT_ACTOR, type GrantInput } from './operators/grant';
+export type { Operator } from './operators/operator';
+export type { InvitationMessage, OperatorMail } from './ports';
 export { type Permission, ROLES, type Role, roleAllows } from './roles';
 export {
 	requireTenantAccess,

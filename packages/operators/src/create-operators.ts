@@ -1,5 +1,5 @@
 import type { Account, AccountKey } from './account';
-import { createContext } from './context';
+import type { Context } from './context';
 import { accept } from './invitations/accept';
 import type { Invitation } from './invitations/invitation';
 import { type InviteInput, invite } from './invitations/invite';
@@ -11,7 +11,6 @@ import { type GrantInput, grantOperator } from './operators/grant';
 import { type Operator, requireOperator } from './operators/operator';
 import { listOperators, roleOf } from './operators/read';
 import { revokeOperator } from './operators/revoke';
-import type { OperatorsOptions } from './ports';
 import type { Permission, Role } from './roles';
 
 /** The platform's operators: who they are, what they may do and how they join. */
@@ -33,8 +32,8 @@ export interface Operators {
 	grant(input: GrantInput): Promise<Operator>;
 }
 
-export function createOperators(options: OperatorsOptions): Operators {
-	const context = createContext(options);
+/** The operations over a context, whatever it stores in. */
+export function operatorsOver<Tx>(context: Context<Tx>): Operators {
 	return {
 		prepare: () => context.ready(),
 		roleOf: (account) => roleOf(context, account),

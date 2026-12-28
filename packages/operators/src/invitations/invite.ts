@@ -1,4 +1,3 @@
-import { ObjectId } from 'mongodb';
 import { z } from 'zod';
 import { type AccountKey, actorOf, normalizeEmail } from '../account';
 import type { Context } from '../context';
@@ -24,8 +23,8 @@ export interface InviteInput {
  * until `accept`. The address's previous invitation is replaced once the
  * cooldown has passed. `actor` must be an owner.
  */
-export async function invite(
-	context: Context,
+export async function invite<Tx>(
+	context: Context<Tx>,
 	actor: AccountKey,
 	input: InviteInput,
 ): Promise<Invitation> {
@@ -34,62 +33,52 @@ export async function invite(
 	if (!address.safeParse(email).success) {
 		throw new OperatorError('EMAIL_INVALID');
 	}
-	const { invitation, message } = await context.locked(
-		async (session, turn) => {
-			const inviter = await requireManager(context, actor, session);
-			const holder = await context.store.operators
-				.withSession(session)
-				.findFirst({ email });
-			if (holder !== undefined) throw new OperatorError('ALREADY_OPERATOR');
-			const invitations = context.store.invitations.withSession(session);
-			const now = context.clock();
-			const previous = await invitations.findFirst({ email });
-			if (previous !== undefined) {
-				const wait = retryAfterSeconds(
-					previous.sentAt,
-					context.cooldownMs,
-					now,
-				);
-				if (wait > 0) throw new OperatorError('INVITE_TOO_SOON', wait);
-			}
-			await requireRoom(context, previous, session);
-			if (previous?.status === 'pending') {
-				await recordRevoked(context, previous.id, actorOf(actor), session);
-			}
-			if (previous !== undefined) {
-				await invitations.deleteMany({ _id: previous._id });
-			}
-			const _id = new ObjectId();
-			const { token, tokenHash } = newToken(_id.toHexString());
-			const created = await invitations.create({
-				_id,
+	const { invitation, message } = await context.locked(async (tx, turn) => {
+		const inviter = await requireManager(context, actor, tx);
+		const holder = await context.store.operatorByEmail(email, tx);
+		if (holder !== null) throw new OperatorError('ALREADY_OPERATOR');
+		const now = context.clock();
+		const previous = await context.store.invitationTo(email, tx);
+		if (previous !== null) {
+			const wait = retryAfterSeconds(previous.sentAt, context.cooldownMs, now);
+			if (wait > 0) throw new OperatorError('INVITE_TOO_SOON', wait);
+		}
+		await requireRoom(context, previous, tx);
+		if (previous?.status === 'pending') {
+			await recordRevoked(context, previous.id, actorOf(actor), tx);
+		}
+		let token = '';
+		const created = await context.store.replaceInvitation(
+			{
 				email,
 				role: input.role,
-				tokenHash,
 				invitedBy: { issuer: inviter.issuer, subject: inviter.subject },
-				status: 'pending',
 				sentAt: now,
 				sentTurn: turn,
 				expiresAt: new Date(now.getTime() + context.invitationTtlMs),
-				createdAt: now,
-				endedAt: null,
-			});
-			await context.audit.record(
-				{
-					actor: actorOf(actor),
-					action: 'operator.invite',
-					target: { type: 'operatorInvitation', id: created.id },
-					role: input.role,
-				},
-				{ session },
-			);
-			const invitation = toInvitation(created);
-			return {
-				invitation,
-				message: invitationMessage(invitation, token, inviter),
-			};
-		},
-	);
+			},
+			(id) => {
+				const made = newToken(id);
+				token = made.token;
+				return made.tokenHash;
+			},
+			tx,
+		);
+		await context.record(
+			{
+				actor: actorOf(actor),
+				action: 'operator.invite',
+				target: { type: 'operatorInvitation', id: created.id },
+				role: input.role,
+			},
+			tx,
+		);
+		const invitation = toInvitation(created);
+		return {
+			invitation,
+			message: invitationMessage(invitation, token, inviter),
+		};
+	});
 	sendInvitation(context, message);
 	return invitation;
 }

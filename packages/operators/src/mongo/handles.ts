@@ -4,7 +4,7 @@ import {
 	invitationsCollection,
 	operatorsCollection,
 	revocationsCollection,
-} from '../collections';
+} from './collections';
 
 export const LOCK_COLLECTION = '_operatorLock';
 export const LOCK_ID = 'writes';
@@ -25,7 +25,7 @@ async function highest(db: Db, name: string, field: string): Promise<number> {
 	return top?.[field] ?? 0;
 }
 
-export function createStore(db: Db) {
+export function createHandles(db: Db) {
 	return {
 		operators: getCollection(db, operatorsCollection),
 		invitations: getCollection(db, invitationsCollection),
@@ -54,4 +54,4 @@ export function createStore(db: Db) {
 	};
 }
 
-export type Store = ReturnType<typeof createStore>;
+export type Handles = ReturnType<typeof createHandles>;

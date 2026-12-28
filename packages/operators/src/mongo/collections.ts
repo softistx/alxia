@@ -1,6 +1,10 @@
 import { defineCollection, id } from '@softistx/mongo';
 import { z } from 'zod';
-import { ROLES } from './roles';
+import {
+	ENDED_INVITATION_SECONDS,
+	INVITATION_STATUSES,
+} from '../invitations/invitation';
+import { ROLES } from '../roles';
 
 const account = z.strictObject({
 	issuer: z.string().min(1),
@@ -50,11 +54,6 @@ export const revocationsCollection = defineCollection({
 		},
 	],
 });
-
-/** How long an accepted or revoked invitation is kept: 30 days. */
-export const ENDED_INVITATION_SECONDS = 30 * 24 * 60 * 60;
-
-export const INVITATION_STATUSES = ['pending', 'accepted', 'revoked'] as const;
 
 /** The invitations: one per address, the token kept as its hash only. */
 export const invitationsCollection = defineCollection({

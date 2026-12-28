@@ -1,57 +1,50 @@
-import type { ReadDocumentOf } from '@softistx/mongo';
-import type { ClientSession } from 'mongodb';
 import type { AccountKey } from '../account';
-import type { invitationsCollection } from '../collections';
 import type { Context } from '../context';
+import type { InvitationRecord } from '../store/port';
 
 /** Logs that `invitation` can no longer be accepted, in the transaction that ends it. */
-export function recordRevoked(
-	context: Context,
+export function recordRevoked<Tx>(
+	context: Context<Tx>,
 	invitationId: string,
 	actor: string,
-	session: ClientSession,
+	tx: Tx,
 ): Promise<void> {
-	return context.audit.record(
+	return context.record(
 		{
 			actor,
 			action: 'operator.revokeInvitation',
 			target: { type: 'operatorInvitation', id: invitationId },
 		},
-		{ session },
+		tx,
 	);
 }
 
 /** Revokes each of these pending invitations, one log entry each. Call it under the lock. */
-export async function revokePending(
-	context: Context,
-	found: ReadDocumentOf<typeof invitationsCollection>[],
+export async function revokePending<Tx>(
+	context: Context<Tx>,
+	found: InvitationRecord[],
 	actor: string,
-	session: ClientSession,
+	tx: Tx,
 ): Promise<void> {
-	const invitations = context.store.invitations.withSession(session);
-	// One at a time: a session takes no parallel operations.
+	// One at a time: a transaction takes no parallel operations.
 	for (const invitation of found) {
-		await invitations.update(invitation._id, {
-			status: 'revoked',
-			endedAt: context.clock(),
-		});
-		await recordRevoked(context, invitation.id, actor, session);
+		await context.store.endInvitation(
+			invitation.id,
+			'revoked',
+			context.clock(),
+			tx,
+		);
+		await recordRevoked(context, invitation.id, actor, tx);
 	}
 }
 
 /** Revokes the pending invitations `inviter` sent. Call it under the lock. */
-export async function revokeSentBy(
-	context: Context,
+export async function revokeSentBy<Tx>(
+	context: Context<Tx>,
 	inviter: AccountKey,
 	actor: string,
-	session: ClientSession,
+	tx: Tx,
 ): Promise<void> {
-	const sent = await context.store.invitations.withSession(session).findMany({
-		filter: {
-			status: 'pending',
-			'invitedBy.issuer': inviter.issuer,
-			'invitedBy.subject': inviter.subject,
-		},
-	});
-	await revokePending(context, sent, actor, session);
+	const sent = await context.store.pendingSentBy(inviter, tx);
+	await revokePending(context, sent, actor, tx);
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { setup } from '../../test/harness';
-import { createOperators } from '../create-operators';
+import { createOperators } from '../mongo/create-operators';
 
 describe('revoke', () => {
 	it('removes the operator, once', async () => {

@@ -1,21 +1,20 @@
 import type { AccountKey } from '../account';
 import type { Context } from '../context';
 import type { Role } from '../roles';
-import { findOperator, type Operator, toOperator } from './operator';
+import type { Operator } from './operator';
 
-export async function roleOf(
-	context: Context,
+export async function roleOf<Tx>(
+	context: Context<Tx>,
 	account: AccountKey,
 ): Promise<Role | null> {
 	await context.ready();
-	return (await findOperator(context, account))?.role ?? null;
+	return (await context.store.operatorOf(account))?.role ?? null;
 }
 
 /** Every operator, oldest first. */
-export async function listOperators(context: Context): Promise<Operator[]> {
+export async function listOperators<Tx>(
+	context: Context<Tx>,
+): Promise<Operator[]> {
 	await context.ready();
-	const found = await context.store.operators.findMany({
-		sort: { createdAt: 1 },
-	});
-	return found.map(toOperator);
+	return context.store.operators();
 }

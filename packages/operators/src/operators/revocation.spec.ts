@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'bun:test';
 import { client, setup } from '../../test/harness';
-import { createContext } from '../context';
+import { createMongoContext } from '../mongo/create-operators';
 import { recordRevocation, revokedSince } from './revocation';
 
 describe('revocations', () => {
 	it('voids what was sent up to the last one, by lock turn', async () => {
 		const { options } = setup();
-		const context = createContext(options);
+		const context = createMongoContext(options);
 		await context.ready();
 		const bob = { issuer: 'https://id.example', subject: 'bob' };
 		await client.withSession(async (session) => {

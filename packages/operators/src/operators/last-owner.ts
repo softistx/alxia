@@ -1,4 +1,3 @@
-import type { ClientSession } from 'mongodb';
 import type { Context } from '../context';
 import { OperatorError } from '../errors';
 import type { Operator } from './operator';
@@ -7,15 +6,13 @@ import type { Operator } from './operator';
  * Refuses (`LAST_OWNER`) to take the owner role from `target` when no other
  * owner can sign in. Call it under the lock.
  */
-export async function refuseLastOwner(
-	context: Context,
+export async function refuseLastOwner<Tx>(
+	context: Context<Tx>,
 	target: Operator,
-	session: ClientSession,
+	tx: Tx,
 ): Promise<void> {
 	if (target.role !== 'owner') return;
-	const owners = await context.store.operators
-		.withSession(session)
-		.findMany({ filter: { role: 'owner' } });
+	const owners = await context.store.owners(tx);
 	const answers = await Promise.allSettled(
 		owners
 			.filter((owner) => owner.id !== target.id)

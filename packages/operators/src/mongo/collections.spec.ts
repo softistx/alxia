@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { account, setup } from '../test/harness';
+import { account, setup } from '../../test/harness';
 
 describe('collections', () => {
 	it('allows one operator per account', async () => {

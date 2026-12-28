@@ -1,25 +1,19 @@
 import { withTransaction } from '@softistx/mongo';
 import type { ClientSession, MongoClient } from 'mongodb';
-import { LOCK_ID, type Store } from './store';
+import type { Store } from '../store/port';
+import { type Handles, LOCK_ID } from './handles';
 
 /**
- * Runs `work` in a transaction that first writes the one lock document, so two
- * of them, in any process, never both commit on what they read: the second one
- * gets a write conflict and runs again after the first. `work` may run more
- * than once, so it only reads, and writes through `session`.
+ * The store's `locked`: a transaction that first writes the one lock document,
+ * so two of them, in any process, never both commit on what they read: the
+ * second one gets a write conflict and runs again after the first.
  */
-export type Locked = <T>(
-	work: (session: ClientSession, turn: number) => Promise<T>,
-) => Promise<T>;
-
 export function createLocked(
 	client: MongoClient,
-	lock: Store['lock'],
-	ready: () => Promise<void>,
-): Locked {
-	return async (work) => {
-		await ready();
-		return withTransaction(
+	lock: Handles['lock'],
+): Store<ClientSession>['locked'] {
+	return async (work) =>
+		withTransaction(
 			client,
 			async (session) => {
 				const taken = await lock.findOneAndUpdate(
@@ -39,5 +33,4 @@ export function createLocked(
 				readPreference: 'primary',
 			},
 		);
-	};
 }
