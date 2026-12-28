@@ -1,38 +1,51 @@
+import type { LogEvent } from './log/event';
 import { once } from './once';
-import type { OperatorsOptions } from './ports';
-import { createLocked, type Locked } from './store/locked';
-import { createStore, type Store } from './store/store';
+import type { OperatorsPorts } from './ports';
+import type { Store } from './store/port';
 import { limitAccounts } from './time-limit';
 
+/** Where the rows and the log are kept. */
+export interface Storage<Tx> {
+	store: Store<Tx>;
+	prepareLog: () => Promise<void>;
+	/** Appends to the platform log in `tx`. */
+	record: (event: LogEvent, tx: Tx) => Promise<void>;
+}
+
 /** What every operation is given: the ports, the limits, the store and the lock. */
-export interface Context extends OperatorsOptions {
+export interface Context<Tx> extends OperatorsPorts {
 	invitationTtlMs: number;
 	cooldownMs: number;
 	maxPending: number;
-	store: Store;
+	store: Store<Tx>;
+	record: Storage<Tx>['record'];
 	ready: () => Promise<void>;
-	locked: Locked;
+	/** `store.locked`, once the storage is ready. */
+	locked: Store<Tx>['locked'];
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export function createContext(options: OperatorsOptions): Context {
-	const store = createStore(options.db);
+export function createContext<Tx>(
+	ports: OperatorsPorts,
+	{ store, prepareLog, record }: Storage<Tx>,
+): Context<Tx> {
 	const ready = once(async () => {
-		await options.audit.prepare();
+		await prepareLog();
 		await store.prepare();
 	});
 	return {
-		...options,
-		accounts: limitAccounts(
-			options.accounts,
-			options.accountsTimeoutMs ?? 5000,
-		),
-		invitationTtlMs: options.invitationTtlMs ?? 7 * DAY_MS,
-		cooldownMs: options.cooldownMs ?? 60_000,
-		maxPending: options.maxPending ?? 500,
+		...ports,
+		accounts: limitAccounts(ports.accounts, ports.accountsTimeoutMs ?? 5000),
+		invitationTtlMs: ports.invitationTtlMs ?? 7 * DAY_MS,
+		cooldownMs: ports.cooldownMs ?? 60_000,
+		maxPending: ports.maxPending ?? 500,
 		store,
+		record,
 		ready,
-		locked: createLocked(options.client, store.lock, ready),
+		async locked(work) {
+			await ready();
+			return store.locked(work);
+		},
 	};
 }

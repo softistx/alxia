@@ -4,7 +4,7 @@ import { OperatorError } from '../errors';
 import { revokeSentBy } from '../invitations/end';
 import { isRole, type Role } from '../roles';
 import { refuseLastOwner } from './last-owner';
-import { findOperator, type Operator, toOperator } from './operator';
+import type { Operator } from './operator';
 
 export const GRANT_ACTOR = 'cli:operators:grant';
 
@@ -18,8 +18,8 @@ export interface GrantInput {
  * role: the server command, with no actor to check. The account must exist,
  * be able to sign in and have verified the address. Safe to repeat.
  */
-export async function grantOperator(
-	context: Context,
+export async function grantOperator<Tx>(
+	context: Context<Tx>,
 	{ email, role }: GrantInput,
 ): Promise<Operator> {
 	if (!isRole(role)) throw new OperatorError('ROLE_INVALID');
@@ -32,39 +32,45 @@ export async function grantOperator(
 	if (normalizeEmail(account.email) !== wanted) {
 		throw new OperatorError('EMAIL_MISMATCH');
 	}
-	return context.locked(async (session) => {
+	return context.locked(async (tx) => {
 		if (!(await context.accounts.active(account))) {
 			throw new OperatorError('ACCOUNT_DISABLED');
 		}
-		const operators = context.store.operators.withSession(session);
-		const current = await findOperator(context, account, session);
+		const current = await context.store.operatorOf(account, tx);
 		if (current !== null && role !== 'owner') {
-			await refuseLastOwner(context, current, session);
+			await refuseLastOwner(context, current, tx);
 		}
 		if (current?.role === 'owner' && role !== 'owner') {
-			await revokeSentBy(context, current, GRANT_ACTOR, session);
+			await revokeSentBy(context, current, GRANT_ACTOR, tx);
 		}
 		const now = context.clock();
 		const copies = { email: wanted, name: account.name ?? null, role };
 		const written =
 			current === null
-				? await operators.create({
-						issuer: account.issuer,
-						subject: account.subject,
-						...copies,
-						createdAt: now,
-						updatedAt: now,
-					})
-				: await operators.update(current.id, { ...copies, updatedAt: now });
-		await context.audit.record(
+				? await context.store.addOperator(
+						{
+							issuer: account.issuer,
+							subject: account.subject,
+							...copies,
+							createdAt: now,
+							updatedAt: now,
+						},
+						tx,
+					)
+				: await context.store.changeOperator(
+						current.id,
+						{ ...copies, updatedAt: now },
+						tx,
+					);
+		await context.record(
 			{
 				actor: GRANT_ACTOR,
 				action: 'operator.grant',
 				target: { type: 'operator', id: actorOf(account) },
 				role,
 			},
-			{ session },
+			tx,
 		);
-		return toOperator(written);
+		return written;
 	});
 }

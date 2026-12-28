@@ -1,8 +1,10 @@
 import { connectMongo } from '@softistx/mongo';
 import type { Account, AccountKey } from '../src/account';
-import { createOperators, type Operators } from '../src/create-operators';
-import { createPlatformLog } from '../src/platform-log';
-import type { InvitationMessage, OperatorsOptions } from '../src/ports';
+import type { Operators } from '../src/create-operators';
+import { createOperators } from '../src/mongo/create-operators';
+import type { OperatorsOptions } from '../src/mongo/options';
+import { createPlatformLog } from '../src/mongo/platform-log';
+import type { InvitationMessage } from '../src/ports';
 
 const connection = await connectMongo(Bun.env['MONGO_URI'] as string, {
 	appName: 'operators-specs',

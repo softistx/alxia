@@ -4,17 +4,16 @@ import { requireManager } from '../operators/operator';
 import { revokePending } from './end';
 
 /** Revokes a pending invitation; `false` when there is none to revoke. `actor` must be an owner. */
-export function revokeInvitation(
-	context: Context,
+export function revokeInvitation<Tx>(
+	context: Context<Tx>,
 	actor: AccountKey,
 	invitationId: string,
 ): Promise<boolean> {
-	return context.locked(async (session) => {
-		await requireManager(context, actor, session);
-		const invitations = context.store.invitations.withSession(session);
-		const found = await invitations.findById(invitationId);
-		if (found === undefined || found.status !== 'pending') return false;
-		await revokePending(context, [found], actorOf(actor), session);
+	return context.locked(async (tx) => {
+		await requireManager(context, actor, tx);
+		const found = await context.store.invitationById(invitationId, tx);
+		if (found === null || found.status !== 'pending') return false;
+		await revokePending(context, [found], actorOf(actor), tx);
 		return true;
 	});
 }
