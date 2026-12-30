@@ -19,7 +19,7 @@
         "@softistx/alxia": "^0.30.0",
         "@softistx/alxia-compress": "^0.4.3",
         "@softistx/alxia-logger": "^0.7.3",
-        "@softistx/alxia-react-router": "^0.104.0",
+        "@softistx/alxia-react-router": "^0.105.0",
         "@softistx/alxia-secure-headers": "^0.6.3",
         "isbot": "^5.2.7",
         "react": "^19.3.1",
@@ -137,7 +137,7 @@
     },
     "packages/create": {
       "name": "@softistx/alxia-create",
-      "version": "0.11.7",
+      "version": "0.11.8",
       "bin": {
         "create-alxia": "./dist/index.js",
       },
@@ -223,7 +223,7 @@
     },
     "packages/graphql": {
       "name": "@softistx/alxia-graphql",
-      "version": "0.21.3",
+      "version": "0.21.4",
       "devDependencies": {
         "@envelop/core": "^6.0.2",
         "@envelop/depth-limit": "^7.2.1",
@@ -444,7 +444,7 @@
     },
     "packages/react-router": {
       "name": "@softistx/alxia-react-router",
-      "version": "0.104.0",
+      "version": "0.105.0",
       "bin": {
         "alxia-react-router": "./dist/cli/index.js",
       },
@@ -566,7 +566,7 @@
     },
     "packages/telemetry": {
       "name": "@softistx/alxia-telemetry",
-      "version": "0.10.3",
+      "version": "0.10.4",
       "devDependencies": {
         "@softistx/alxia": "workspace:^",
         "@softistx/telemetry": "^0.5.2",

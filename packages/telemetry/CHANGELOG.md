@@ -2,6 +2,13 @@
 
 > Released as `@alxia/telemetry` up to 0.9.4; `@softistx/alxia-telemetry` from 0.10.0.
 
+## 0.10.4
+
+### Patch Changes
+
+- [#1236](https://github.com/softistx/alxia/pull/1236) [`b69c53d`](https://github.com/softistx/alxia/commit/b69c53d0ccf8d3f95f7a52dc30fcd4a5f5199189) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Built and tested against `@softistx/telemetry` 0.5.2. The peer range is
+  unchanged.
+
 ## 0.10.3
 
 ### Patch Changes

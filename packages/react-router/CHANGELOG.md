@@ -2,6 +2,18 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.105.0
+
+### Minor Changes
+
+- [#1236](https://github.com/softistx/alxia/pull/1236) [`b69c53d`](https://github.com/softistx/alxia/commit/b69c53d0ccf8d3f95f7a52dc30fcd4a5f5199189) Thanks [@SteveGT96](https://github.com/SteveGT96)! - - `signInStep`'s `refused` may answer `{ message, fields }`: typed fields of
+    your own (the tries left, a wait) join the stayed answer beside `formError`. They cannot name a key of
+    `extra`, nor `formError`, `throttled` or `retryAfter`.
+  - `apiErrors.refusalResponse(error, rows, { language, fallbackStatus })` answers
+    a resource route's coded refusal: the row's code, `down` or `failed`.
+  - `useFetcherPromise` takes `settleOn: 'answer'`, which settles on the action's
+    answer before the loaders revalidate, so a row's own delete is heard.
+
 ## 0.104.0
 
 ### Minor Changes
