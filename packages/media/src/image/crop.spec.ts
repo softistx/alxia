@@ -150,3 +150,24 @@ describe('quality', () => {
 		).not.toThrow();
 	});
 });
+
+describe('crop with enlarge: false', () => {
+	test('a crop of size 0 is 400 invalid_crop, not 422, nothing stored', async () => {
+		const { app, bucket } = build({ crop: 'query', enlarge: false });
+		const res = await upload(app, '?x=0&y=0&size=0');
+		expect(res.status).toBe(400);
+		expect(await res.json()).toEqual({ error: 'invalid_crop' });
+		expect(bucket.objects.size).toBe(0);
+	});
+
+	test.each([1.5, -1, Number.NaN])(
+		'a crop function giving a size of %p is 400 invalid_crop',
+		async (size) => {
+			const { app } = build({
+				crop: () => ({ x: 0, y: 0, size }),
+				enlarge: false,
+			});
+			expect((await upload(app, '')).status).toBe(400);
+		},
+	);
+});
