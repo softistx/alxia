@@ -1,4 +1,9 @@
-export type { InquiryContext, InquiryRateLimit, InquiryStage } from './context';
+export type {
+	InquiryContext,
+	InquiryRateLimit,
+	InquirySizes,
+	InquiryStage,
+} from './context';
 export {
 	ACK_WINDOW_MS,
 	DEFAULT_HONEYPOT,

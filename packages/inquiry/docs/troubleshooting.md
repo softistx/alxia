@@ -5,7 +5,8 @@
 A field failed its schema. `issues` lists `{ field, code }` for each one, where
 `code` is zod's issue code: `invalid_type` (missing), `too_small`, `too_big`,
 `invalid_format` (not an email), `invalid_value` (not one of the allowed
-values, such as `size`, `reason` or `language`), `custom` (a control character
+values, such as `size`, `reason` or `language`; with `ctx.sizes`, `size` must be
+one of the keys of `sizes.options`), `custom` (a control character
 in a name). `field` is `kind` or `data` when the input itself was malformed.
 Word them in the form; the captcha token is not spent, so the same challenge
 can be submitted again.
@@ -46,6 +47,11 @@ can try again; the captcha was spent, so the page needs a new challenge.
 A browser extension or password manager filled the hidden `website` field.
 Name it something no autofill matches, set `ctx.honeypot` to it, and hide it
 with CSS and `tabindex="-1"` and `autocomplete="off"`, not `type="hidden"`.
+
+## `TypeError: sizes.options needs at least one code`
+
+`ctx.sizes.options` is empty. Give it at least one code, or leave `sizes` out to
+keep the default five.
 
 ## `TypeError` about the secret
 
