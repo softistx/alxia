@@ -1,4 +1,5 @@
 import { type SessionCookies, sessionCookies } from '../session/cookies';
+import { deadlined } from './deadline';
 import { type DpopKey, type NonceMemory, nonceMemory } from './dpop';
 import { type DpopSigning, type Fetcher, issuerClient } from './flow';
 import { sealer } from './seal';
@@ -28,6 +29,8 @@ export interface OidcContext {
 	readonly tokenSeal: ReturnType<typeof sealer>;
 	readonly issuerApi: ReturnType<typeof issuerClient>;
 	readonly fetcher: Fetcher;
+	/** `fetcher` with `issuerTimeoutMs`, for discovery, the keys, the token and PAR endpoints. */
+	readonly issuerFetcher: Fetcher;
 	readonly client: {
 		readonly id: string;
 		readonly secret: string | undefined;
@@ -63,7 +66,13 @@ function checkTuning(
 	par: string,
 	dpopAlg: string | undefined,
 	refreshFlightMs: number,
+	issuerTimeoutMs: number,
 ): void {
+	if (!(issuerTimeoutMs > 0 && issuerTimeoutMs <= MAX_TIMER_MS)) {
+		throw new TypeError(
+			'oidcClient(): issuerTimeoutMs must be a number of milliseconds, above 0 and up to 2147483647.',
+		);
+	}
 	if (!['auto', 'always', 'never'].includes(par)) {
 		throw new TypeError(
 			"oidcClient(): par must be 'auto', 'always' or 'never'.",
@@ -107,6 +116,7 @@ export function createContext(options: OidcOptions): OidcContext {
 		refreshSkewSeconds = 60,
 		refreshFlightMs = 10_000,
 		clockToleranceSeconds = 30,
+		issuerTimeoutMs = 10_000,
 	} = options;
 	// Client credentials travel by the client's authentication method, never as extras.
 	const {
@@ -131,16 +141,17 @@ export function createContext(options: OidcOptions): OidcContext {
 	const tokenSeal = sealer(secret, 'tokens');
 	const fetcher: Fetcher =
 		options.fetch ?? ((input, init) => fetch(input, init));
+	const par = options.par ?? 'auto';
+	const dpopAlg = options.dpop ? (options.dpop.alg ?? 'ES256') : undefined;
+	checkTuning(options, par, dpopAlg, refreshFlightMs, issuerTimeoutMs);
+	const issuerFetcher = deadlined(fetcher, issuerTimeoutMs);
 	const issuerApi = issuerClient({
 		issuer,
-		fetch: fetcher,
+		fetch: issuerFetcher,
 		now,
 		algorithms: [...(options.algorithms ?? DEFAULT_ALGORITHMS)],
 		clockToleranceSeconds,
 	});
-	const par = options.par ?? 'auto';
-	const dpopAlg = options.dpop ? (options.dpop.alg ?? 'ES256') : undefined;
-	checkTuning(options, par, dpopAlg, refreshFlightMs);
 	const nonces = nonceMemory();
 	return {
 		options,
@@ -159,6 +170,7 @@ export function createContext(options: OidcOptions): OidcContext {
 		tokenSeal,
 		issuerApi,
 		fetcher,
+		issuerFetcher,
 		client: { id: clientId, secret: clientSecret },
 		par,
 		dpopAlg,

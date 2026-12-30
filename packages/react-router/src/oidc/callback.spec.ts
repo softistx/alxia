@@ -19,9 +19,9 @@ describe('oidc callback', () => {
 		const token = cookies.find((line) => line.startsWith('__Host-app_oidc='));
 		expect(token).toMatch(/HttpOnly; Secure; SameSite=Lax/);
 		expect(token).toMatch(/Path=\//);
-		expect(cookies.some((l) => l.startsWith('__Host-app_oidc_flow=;'))).toBe(
-			true,
-		);
+		expect(
+			cookies.some((l) => /^__Host-app_oidc_flow_[0-9a-f]{16}=;/.test(l)),
+		).toBe(true);
 		// The tokens are sealed, not readable in the cookie.
 		expect(decodeURIComponent(token as string)).not.toContain('access-1');
 		const call = issuer.state.tokenCalls[0];
@@ -61,7 +61,7 @@ describe('oidc callback', () => {
 		expect(done.headers.get('location')).toBe('/');
 	});
 
-	test('state mismatch is refused and the challenge cleared', async () => {
+	test('a forged state is refused and clears no sign-in under way', async () => {
 		const issuer = open();
 		const oidc = relyingParty(issuer);
 		const { challenge } = await startSignIn(oidc, issuer);
@@ -70,7 +70,7 @@ describe('oidc callback', () => {
 		)) as OidcError;
 		expect(error).toBeInstanceOf(OidcError);
 		expect(error.code).toBe('state-mismatch');
-		expect(error.headers.getSetCookie()[0]).toContain('Max-Age=0');
+		expect(error.headers.getSetCookie()).toEqual([]);
 		expect(issuer.state.tokenCalls).toHaveLength(0);
 	});
 

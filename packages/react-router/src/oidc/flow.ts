@@ -12,7 +12,7 @@ import {
 	signDpopProof,
 	wantsNonce,
 } from './dpop';
-import { OidcError, type OidcErrorCode } from './errors';
+import { OidcError, type OidcErrorCode, ownError } from './errors';
 
 /** The fields of the issuer's discovery document the flow reads. */
 export interface DiscoveryDocument {
@@ -143,6 +143,12 @@ export function issuerClient(config: {
 		return body as unknown as DiscoveryDocument;
 	}
 
+	/** The shared read, failing with an error of the caller's own. */
+	const owned = <T>(value: Promise<T>): Promise<T> =>
+		value.catch((error: unknown) => {
+			throw ownError(error);
+		});
+
 	const discover = (): Promise<DiscoveryDocument> => {
 		if (!discovery || now() - discovery.at > DISCOVERY_TTL) {
 			const value = loadDiscovery();
@@ -152,7 +158,7 @@ export function issuerClient(config: {
 				if (discovery === entry) discovery = undefined;
 			});
 		}
-		return discovery.value;
+		return owned(discovery.value);
 	};
 
 	async function loadKeys(url: string): Promise<JSONWebKeySet> {
@@ -181,7 +187,7 @@ export function issuerClient(config: {
 				if (keys === entry) keys = undefined;
 			});
 		}
-		return keys.value;
+		return owned(keys.value);
 	}
 
 	const prepare = async (): Promise<PreparedIssuer> => ({

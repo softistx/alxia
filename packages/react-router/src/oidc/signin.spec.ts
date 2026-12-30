@@ -18,7 +18,7 @@ describe('oidc sign-in', () => {
 		expect(q.get('code_challenge')).toMatch(/^[\w-]{43}$/);
 		expect(q.get('state')?.length).toBeGreaterThan(30);
 		const cookie = start.headers.getSetCookie()[0] as string;
-		expect(cookie).toStartWith('__Host-app_oidc_flow=');
+		expect(cookie).toMatch(/^__Host-app_oidc_flow_[0-9a-f]{16}=/);
 		expect(cookie).toMatch(/HttpOnly/);
 		expect(cookie).toMatch(/Secure/);
 		expect(cookie).toMatch(/Path=\//);

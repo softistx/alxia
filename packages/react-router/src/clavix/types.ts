@@ -64,6 +64,8 @@ export interface ClavixRoutesOptions {
 	readonly onRevokeError?: ((error: OidcError) => void) | undefined;
 	/** `oidcClient`'s `refreshFlightMs`: how long, in ms, a finished refresh is shared with calls that still carry the spent refresh token. 10000 by default. */
 	readonly refreshFlightMs?: number | undefined;
+	/** `oidcClient`'s `issuerTimeoutMs`: the deadline, in ms, of each call to Clavix (not of the API calls). 10000 by default. */
+	readonly issuerTimeoutMs?: number | undefined;
 }
 
 export type Args = { readonly request: Request };

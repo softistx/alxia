@@ -4,6 +4,7 @@ import { CHALLENGE_SECONDS, type OidcContext } from './context';
 import { dpopThumbprint, generateDpopKey } from './dpop';
 import { OidcError } from './errors';
 import { pushRequest } from './flow';
+import { startFlow } from './flow-cookies';
 import { randomToken, s256 } from './seal';
 import { type Flow, isStored } from './stored';
 import type { OidcSignInOptions } from './types';
@@ -77,7 +78,7 @@ export async function signIn(
 			);
 		}
 		const requestUri = await pushRequest(
-			ctx.fetcher,
+			ctx.issuerFetcher,
 			endpoint,
 			ctx.client,
 			authRequest,
@@ -91,10 +92,10 @@ export async function signIn(
 		}
 	}
 	const headers = new Headers({ 'Cache-Control': 'no-store' });
-	headers.append(
-		'Set-Cookie',
-		ctx.cookies.commitChallenge(await ctx.flowSeal.seal(flow), null, now()),
-	);
+	const sealed = await ctx.flowSeal.seal(flow);
+	for (const value of await startFlow(ctx, request, flow.state, sealed)) {
+		headers.append('Set-Cookie', value);
+	}
 	headers.set('Location', target.toString());
 	return new Response(null, { status: 302, headers });
 }

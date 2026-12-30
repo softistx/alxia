@@ -49,3 +49,20 @@ export class OidcError extends Error {
 		this.transient = options?.transient ?? false;
 	}
 }
+
+/**
+ * A copy of a shared failure for one caller. One discovery or one refresh answers
+ * several requests: each throws its own error, so what one adds to it (its
+ * `Set-Cookie`, its `next`) never reaches another's answer.
+ */
+export function ownError(error: unknown): unknown {
+	if (!(error instanceof OidcError)) return error;
+	const copy = new OidcError(
+		error.code,
+		error.message,
+		new Headers(error.headers),
+		{ cause: error.cause, transient: error.transient },
+	);
+	copy.next = error.next;
+	return copy;
+}

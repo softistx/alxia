@@ -2,6 +2,7 @@ import { safeNext } from '../session/model/safe-next';
 import type { OidcContext } from './context';
 import { OidcError } from './errors';
 import { tokenRequest } from './flow';
+import { type FoundFlow, findFlow } from './flow-cookies';
 import { sameText } from './seal';
 import { type Flow, isFlow } from './stored';
 import { commit, toStored } from './tokens';
@@ -11,20 +12,28 @@ type Failure = (
 	message: string,
 ) => OidcError;
 
-/** The challenge of the request, checked against what the issuer sent back. */
+/** A `state` of no flow read here: no cookie is cleared, it belongs to another sign-in. */
+const foreign = (): OidcError =>
+	new OidcError(
+		'state-mismatch',
+		'The returned state is not the one this sign-in sent.',
+	);
+
+/** The flow of the returned `state`, checked against what the issuer sent back. */
 async function checkedFlow(
 	ctx: OidcContext,
-	request: Request,
+	url: URL,
+	found: FoundFlow,
 	fail: Failure,
 	onFlow: (flow: Flow) => void,
 ): Promise<{ flow: Flow; code: string }> {
-	const url = new URL(request.url);
-	const sealed = ctx.cookies.challengeOf(request);
-	const flow = sealed ? await ctx.flowSeal.open(sealed) : null;
+	const flow = found.sealed ? await ctx.flowSeal.open(found.sealed) : null;
 	if (!isFlow(flow)) {
+		// Another sign-in is under way here: this `state` is not one of them.
+		if (found.sealed === null && found.others) throw foreign();
 		throw fail(
 			'missing-challenge',
-			'The sign-in challenge cookie is missing or unreadable (a second tab, an expired page or a blocked cookie).',
+			'The sign-in challenge cookie is missing or unreadable (an expired page, a blocked cookie or too many sign-ins at once).',
 		);
 	}
 	onFlow(flow);
@@ -33,10 +42,7 @@ async function checkedFlow(
 	}
 	const returned = url.searchParams.get('state');
 	if (returned === null || !sameText(returned, flow.state)) {
-		throw fail(
-			'state-mismatch',
-			'The returned state is not the one this sign-in sent.',
-		);
+		throw foreign();
 	}
 	const failure = url.searchParams.get('error');
 	if (failure) {
@@ -60,9 +66,11 @@ export async function callback(
 	ctx: OidcContext,
 	request: Request,
 ): Promise<Response> {
+	const url = new URL(request.url);
+	const found = findFlow(ctx, request, url.searchParams.get('state'));
 	const cleared = () => {
 		const headers = new Headers();
-		headers.append('Set-Cookie', ctx.cookies.destroyChallenge());
+		if (found.clear) headers.append('Set-Cookie', found.clear);
 		return headers;
 	};
 	// A step-up that fails sends the visitor back where they were, still signed in.
@@ -72,13 +80,13 @@ export async function callback(
 		error.next = back;
 		return error;
 	};
-	const { flow, code } = await checkedFlow(ctx, request, fail, (opened) => {
+	const { flow, code } = await checkedFlow(ctx, url, found, fail, (opened) => {
 		back = opened.acr ? opened.next : undefined;
 	});
 	try {
 		const document = await ctx.issuerApi.discover();
 		const answer = await tokenRequest(
-			ctx.fetcher,
+			ctx.issuerFetcher,
 			document.token_endpoint,
 			ctx.client,
 			{

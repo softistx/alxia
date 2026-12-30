@@ -1,6 +1,6 @@
 import { dontReuse } from './ahead';
 import type { OidcContext } from './context';
-import { OidcError } from './errors';
+import { OidcError, ownError } from './errors';
 import { tokenRequest } from './flow';
 import type { Stored } from './stored';
 import { commit, toStored } from './tokens';
@@ -27,12 +27,12 @@ export function refreshing(
 ): Promise<Stored> {
 	const { flights } = ctx;
 	const flying = flights.get(key);
-	if (flying) return flying;
+	if (flying) return owned(flying);
 	const flight = (async () => {
 		// Read first: an outage here fails before the refresh token is spent.
 		const prepared = await ctx.issuerApi.prepare();
 		const answer = await tokenRequest(
-			ctx.fetcher,
+			ctx.issuerFetcher,
 			prepared.document.token_endpoint,
 			ctx.client,
 			{
@@ -71,8 +71,16 @@ export function refreshing(
 	flight.then(forget, (error: unknown) =>
 		endsSession(error) ? forget() : flights.delete(key),
 	);
-	return flight;
+	return owned(flight);
 }
+
+/** The flight, failing with an error of the caller's own. */
+const owned = (flight: Promise<Stored>): Promise<Stored> =>
+	flight.catch((error: unknown) => {
+		const copy = ownError(error);
+		if (endsSession(error)) lost.add(copy as object);
+		throw copy;
+	});
 
 const lost = new WeakSet<object>();
 

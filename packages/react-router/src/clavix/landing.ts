@@ -13,7 +13,7 @@ export interface ClavixLanding {
 	readonly startHref: string;
 	/** Where the visitor goes after signing in: a path of this site. */
 	readonly next: string;
-	/** The issuer's own sign-out, for the « also sign out of Clavix » link; `null` unless the notice is `signed-out`. */
+	/** The issuer's own sign-out, for the « Leave Clavix » link; `null` unless the notice is `signed-out`. */
 	readonly endSessionUrl: string | null;
 }
 

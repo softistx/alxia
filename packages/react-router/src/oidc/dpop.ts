@@ -166,6 +166,18 @@ export interface DpopBinding {
 	fetch(input: string | URL, init?: RequestInit): Promise<Response>;
 }
 
+/** The nonce memory behind each binding, for a caller that sends the request itself. */
+const memories = new WeakMap<DpopBinding, NonceMemory>();
+
+/** Keeps the `DPoP-Nonce` of an answer to a call signed with `binding.headers`. */
+export function keepNonce(
+	binding: DpopBinding,
+	url: string | URL,
+	nonce: string,
+): void {
+	memories.get(binding)?.set(url, nonce);
+}
+
 export function dpopBinding(config: {
 	readonly key: DpopKey;
 	readonly thumbprint: string;
@@ -183,7 +195,7 @@ export function dpopBinding(config: {
 			nonce: nonce ?? nonces.get(url),
 			now: config.now,
 		});
-	return {
+	const binding: DpopBinding = {
 		thumbprint: config.thumbprint,
 		proof,
 		async headers(input) {
@@ -209,4 +221,6 @@ export function dpopBinding(config: {
 			return send(first.headers.get('dpop-nonce') ?? undefined);
 		},
 	};
+	memories.set(binding, nonces);
+	return binding;
 }

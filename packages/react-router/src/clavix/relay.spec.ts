@@ -1,6 +1,16 @@
 import { describe, expect, test } from 'bun:test';
 import { get, INTERNAL, setup, signIn } from '../../test/clavix/setup';
 
+/** The `nonce` of the proof a call carries. */
+const nonceOf = (request: Request): unknown =>
+	JSON.parse(
+		atob(
+			(request.headers.get('dpop')?.split('.')[1] ?? '')
+				.replace(/-/g, '+')
+				.replace(/_/g, '/'),
+		),
+	).nonce;
+
 describe('relay', () => {
 	test('a relay call is signed for the public URL; with no session it is answered 401', async () => {
 		const s = setup();
@@ -84,7 +94,7 @@ describe('relay', () => {
 		expect(redirect).toBe('manual');
 	});
 
-	test('a call with a body (an upload) is never signed again on a nonce answer', async () => {
+	test('a body of unknown length (a stream) is never sent twice', async () => {
 		const s = setup();
 		const { cookie } = await signIn(s);
 		const request = get('/m', { headers: { cookie } });
@@ -105,6 +115,56 @@ describe('relay', () => {
 		);
 		expect(calls).toBe(1);
 		expect(response.status).toBe(401);
+	});
+
+	test('a small body is sent again once, with the nonce and the same bytes', async () => {
+		const s = setup();
+		const { cookie } = await signIn(s);
+		const request = get('/m', { headers: { cookie } });
+		const token = await s.clavix.relay.tokenOf(request);
+		const seen: { nonce: unknown; body: string }[] = [];
+		const response = await s.clavix.relay.fetch(async (upstream) => {
+			seen.push({ nonce: nonceOf(upstream), body: await upstream.text() });
+			return new Response(null, {
+				status: 401,
+				headers: { 'dpop-nonce': 'n2' },
+			});
+		}, request)(
+			new Request(`${INTERNAL}/m`, {
+				method: 'PUT',
+				body: 'file',
+				headers: {
+					authorization: `Bearer ${token}`,
+					'content-length': '4',
+				},
+			}),
+		);
+		expect(seen).toEqual([
+			{ nonce: undefined, body: 'file' },
+			{ nonce: 'n2', body: 'file' },
+		]);
+		expect(response.status).toBe(401);
+	});
+
+	test('the nonce the API sends is kept for the next call', async () => {
+		const s = setup();
+		const { cookie } = await signIn(s);
+		const request = get('/m', { headers: { cookie } });
+		const token = await s.clavix.relay.tokenOf(request);
+		const nonces: unknown[] = [];
+		const fetch = s.clavix.relay.fetch(async (upstream) => {
+			nonces.push(nonceOf(upstream));
+			return new Response('ok', { headers: { 'dpop-nonce': 'n3' } });
+		}, request);
+		const call = () =>
+			fetch(
+				new Request(`${INTERNAL}/m`, {
+					headers: { authorization: `Bearer ${token}` },
+				}),
+			);
+		await call();
+		await call();
+		expect(nonces).toEqual([undefined, 'n3']);
 	});
 
 	test('two live relays sharing one token refresh it once, and each is forgotten alone', async () => {

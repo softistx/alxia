@@ -238,7 +238,7 @@ The page stays, and `landing` returns what to show, when:
 
 | it has to say | URL | `notice.kind` |
 | --- | --- | --- |
-| the visitor signed out | `?signed-out=1` | `signed-out`, with `endSessionUrl` for an "also sign out of Clavix" link |
+| the visitor signed out | `?signed-out=1` | `signed-out`, with `endSessionUrl` for a "Leave Clavix" link |
 | the session ended | `?expired=1` | `session-expired` |
 | a sign-in was refused | `?clavix-error=<kind>[&ref=XXXX-XXXX]` | `cancelled`, `suspended`, `expired`, `down`, `provider` or `generic`, with a `reference` for the last three |
 | other methods exist | | none: pass `{ otherMethods: true }` |
@@ -251,7 +251,7 @@ error.
 The page itself stays in the app, because it is the app's UI and i18n.
 `ClavixNoticeAlert` (`/clavix/react`, on `@softistx/material`) draws the notice:
 one `Alert` in the tone of `clavixToneOf`, the sentence, the copyable support
-reference of a refusal and, after a sign-out, the « also sign out of Clavix »
+reference of a refusal and, after a sign-out, the « Leave Clavix »
 link:
 
 ```tsx
@@ -443,10 +443,10 @@ export async function loader({ request }: Route.LoaderArgs) {
 - A refresh Clavix could not answer (a network error, an aborted call, 408, 429,
   a 5xx, or a 404 that is not an OAuth error) is not a sign-out either: once the
   token has ended, the call throws the `OidcError`, whose `transient` is `true`,
-  and the cookie is kept. Answer 503, as above. No timeout is set on the calls to
-  Clavix: pass `clavixRoutes` a `fetch` that aborts
-  ([When the issuer is down](oidc.md#when-the-issuer-is-down)); the same `fetch`
-  carries the API calls, so abort the issuer's address only.
+  and the cookie is kept. Answer 503, as above. Each call to Clavix is given
+  `issuerTimeoutMs` (10 seconds; an option of `clavixRoutes`), past which it
+  counts as not answered; the app's API calls have no deadline
+  ([When the issuer is down](oidc.md#when-the-issuer-is-down)).
 - The refreshed cookie rides on the response; [mount the root middleware](#the-refreshed-cookie-on-every-response)
   once and no route has to add it.
 
@@ -535,9 +535,12 @@ already does).
 
 The relay libraries put the session's access token in `Authorization: Bearer`;
 `clavix.relay.fetch` turns that into `Authorization: DPoP` with a proof for the
-public URL, and signs again once on `use_dpop_nonce` when the call has no body
-to replay. A call whose user is not found is answered 401, never forwarded with
-a bare bearer token.
+public URL, and signs again once on `use_dpop_nonce`, keeping the API's nonce
+for the next call. A body is sent again only when its `Content-Length` declares
+at most 1 MiB; a larger or unsized upload is never held in memory and answers
+401, so the next attempt, signed with the kept nonce, is the one that passes. A
+call whose user is not found is answered 401, never forwarded with a bare bearer
+token.
 
 While Clavix cannot refresh an ended token, the session is not over: `tokenOf`
 and `liveTokenOf` throw the transient `OidcError`, `fetch` answers 503, and the
@@ -594,7 +597,7 @@ pair is `userOf(request)`'s `claims.iss` and `claims.sub`.
   not this package's.
 - The sign-out action leaves for Clavix's `end_session_endpoint` with the
   session's `id_token_hint`, so Clavix ends its own session without asking. The
-  « also sign out of Clavix » link of the signed-out page (`endSessionUrl`) has no
+  « Leave Clavix » link of the signed-out page (`endSessionUrl`) has no
   token left to send: Clavix then shows its confirmation page and ends nothing
   until the visitor confirms.
 - The messages cover English and French; any other language words the

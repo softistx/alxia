@@ -13,6 +13,7 @@ a loader, a message React Router or the browser prints, or an error from
 - [`TypeError: callbackRoute(): errorPath must be a path of this site with no query or fragment, starting with a single "/"; got ….` (`/oidc`)](#typeerror-callbackroute-errorpath-must-be-a-path-of-this-site-with-no-query-or-fragment-starting-with-a-single--got--oidc)
 - [`TypeError: signOutRoute(): redirectTo must be a path of this site, starting with a single "/"; got ….` (`/oidc`)](#typeerror-signoutroute-redirectto-must-be-a-path-of-this-site-starting-with-a-single--got--oidc)
 - [`TypeError: oidcClient(): refreshFlightMs must be a finite number of milliseconds, from 0 to 2147483647.` (`/oidc`)](#typeerror-oidcclient-refreshflightms-must-be-a-finite-number-of-milliseconds-from-0-to-2147483647-oidc)
+- [`TypeError: oidcClient(): issuerTimeoutMs must be a number of milliseconds, above 0 and up to 2147483647.` (`/oidc`)](#typeerror-oidcclient-issuertimeoutms-must-be-a-number-of-milliseconds-above-0-and-up-to-2147483647-oidc)
 - [`A prefetch never refreshes the session: the request that follows does.` (`/oidc`)](#a-prefetch-never-refreshes-the-session-the-request-that-follows-does-oidc)
 - [`TypeError: oidc.refresh(): the user was not returned by this client.` (`/oidc`)](#typeerror-oidcrefresh-the-user-was-not-returned-by-this-client-oidc)
 - [`The returned state is not the one this sign-in sent.` and the other `OidcError` messages (`/oidc`)](#the-returned-state-is-not-the-one-this-sign-in-sent-and-the-other-oidcerror-messages-oidc)
@@ -2450,12 +2451,15 @@ refused.
 
 **Why, by code:**
 
-- `missing-challenge` / `challenge-expired`: the `__Host-<name>_flow` cookie did
-  not come back: the sign-in was started on another host or browser, more than
-  ten minutes ago, `SESSION_SECRET` changed in between, or `secure: true` runs
-  over `http://` (the browser drops a `Secure` cookie).
-- `state-mismatch`: a second sign-in tab overwrote the cookie, or the callback
-  was forged.
+- `missing-challenge` / `challenge-expired`: the
+  `__Host-<name>_flow_<hash of the state>` cookie did not come back: the sign-in
+  was started on another host or browser, more than ten minutes ago,
+  `SESSION_SECRET` changed in between, or `secure: true` runs over `http://`
+  (the browser drops a `Secure` cookie).
+- `state-mismatch`: the callback's `state` is none of this browser's sign-ins
+  under way, while it has another: a forged callback, one played again, or a
+  sign-in dropped because more than three were under way. No cookie is cleared,
+  so the other sign-ins still finish.
 - `nonce-mismatch`: the issuer returned an id token for another sign-in.
 - `acr-mismatch`: a step-up asked for `acr_values` and the id token's `acr` is missing or is not
   one of them (the user signed in below the requested level). Offer the step-up again; list the
@@ -2470,7 +2474,7 @@ refused.
   denied, login required); the message holds its `error` and description.
 - `missing-code`: the callback carries neither a code nor an error.
 - `refresh-failed`: the token endpoint refused the refresh token, or could not
-  answer. A refusal (`error.transient` is `false`): `oidcUser` treats it as
+  answer (within `issuerTimeoutMs`, 10000 ms by default, for one). A refusal (`error.transient` is `false`): `oidcUser` treats it as
   signed out once the access token has ended. An outage (`transient` is `true`:
   network, aborted call, 408, 429, 5xx, or a 404 that is not an OAuth error): the
   cookie is kept and `requireOidcUser` throws the error instead of redirecting;
@@ -2583,6 +2587,17 @@ TypeError: oidcClient(): refreshFlightMs must be a finite number of milliseconds
 
 ```ts
 oidcClient({ ...options, refreshFlightMs: 5_000 });
+```
+
+### `TypeError: oidcClient(): issuerTimeoutMs must be a number of milliseconds, above 0 and up to 2147483647.` (`/oidc`)
+
+**When:** `oidcClient` or `clavixRoutes` is made with an `issuerTimeoutMs` of 0,
+a negative number, `NaN`, `Infinity` or one a timer cannot hold.
+
+**Fix:** pass milliseconds, or leave it out for 10000.
+
+```ts
+oidcClient({ ...options, issuerTimeoutMs: 15_000 });
 ```
 
 ### `TypeError: oidc.refresh(): the user was not returned by this client.` (`/oidc`)

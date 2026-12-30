@@ -48,6 +48,7 @@ export function clavixCore(options: ClavixRoutesOptions) {
 			dpop: {},
 			revokeOnLogout: true,
 			refreshFlightMs: options.refreshFlightMs,
+			issuerTimeoutMs: options.issuerTimeoutMs,
 			fetch: rewritingFetch(transport, urls.publicBase, urls.internalBase),
 			signInPath: paths.signIn,
 			onRevokeError:
