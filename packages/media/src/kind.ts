@@ -11,6 +11,8 @@ import {
 } from './kind-check';
 import type { MediaVerdict } from './refusal';
 import type { MediaRenditions } from './rendition';
+import { checkScan } from './scan-check';
+import type { MediaScan, MediaScanSettings } from './scan-types';
 
 export { essenceOf };
 
@@ -74,6 +76,13 @@ interface KindBase<Requires extends object> {
 	 * `MediaQuota`; `false` is a 403, a `MediaDenial` is answered as it says.
 	 */
 	readonly quota?: MediaQuota<MediaContext<Requires>>;
+	/**
+	 * Scans each upload for malware before its key is answered, with the
+	 * scanner you give (`createScanner()` from `@softistx/scan`, say). An
+	 * infected file is refused 422 `infected` and removed. Without it, nothing
+	 * is scanned. See `MediaScan`.
+	 */
+	readonly scan?: MediaScan<MediaContext<Requires>>;
 	/**
 	 * Named renditions stored beside the file (`<kind>/<key>/<size>`), served
 	 * by `GET <prefix>/<kind>/<key>/<size>`. A `GET` never makes one: the
@@ -193,6 +202,7 @@ export interface MediaKind<Requires extends object = Empty> {
 		| undefined;
 	readonly throttle: MediaThrottle<MediaContext<Requires>> | undefined;
 	readonly quota: MediaQuota<MediaContext<Requires>> | undefined;
+	readonly scan: MediaScanSettings<MediaContext<Requires>> | undefined;
 }
 
 /** The normalised `keepOriginal`, `renditionTypes` and `attachment` of a kind. */
@@ -365,5 +375,6 @@ export function defineMediaKind<Requires extends object = Empty>(
 		authorizeDelete: input.authorizeDelete,
 		throttle: input.throttle,
 		quota: input.quota,
+		scan: checkScan(where, input.scan),
 	};
 }

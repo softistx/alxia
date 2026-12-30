@@ -30,6 +30,8 @@ export type MediaRefusalCode =
 	| 'range_not_satisfiable'
 	| 'throttled'
 	| 'unprocessable'
+	| 'infected'
+	| 'unscannable'
 	| 'invalid_crop'
 	| 'unavailable';
 
@@ -47,6 +49,8 @@ export const MEDIA_REFUSAL_STATUS = {
 	range_not_satisfiable: 416,
 	throttled: 429,
 	unprocessable: 422,
+	infected: 422,
+	unscannable: 422,
 	invalid_crop: 400,
 	unavailable: 503,
 } as const satisfies Record<MediaRefusalCode, number>;
@@ -58,13 +62,17 @@ export type MediaRefusalStatus =
 export interface MediaRefusalDetails {
 	/** `too_large`: the most bytes the kind takes. */
 	readonly limit?: number;
-	/** `throttled`: seconds to wait. */
+	/** `throttled`, and `unavailable` from a scanner: seconds to wait. */
 	readonly retryAfter?: number;
 	/** `range_not_satisfiable`: the whole object's size, when known. */
 	readonly size?: number;
 	/** `unsupported_type`: the types the kind accepts. */
 	readonly accept?: readonly string[];
-	/** `unprocessable`: what about the file its renditions could not be made from (`decode`, `dimensions`, `pixels`). */
+	/**
+	 * `unprocessable`: what about the file its renditions could not be made from
+	 * (`decode`, `dimensions`, `pixels`). `unscannable`: why the scanner could
+	 * not look through it (`encrypted`, `limits`, `too-large`).
+	 */
 	readonly reason?: string;
 	/** `unprocessable` with the reason `dimensions`: the smallest side, in pixels, a picture may have. */
 	readonly min?: number;

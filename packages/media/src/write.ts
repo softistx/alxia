@@ -14,6 +14,9 @@ import {
 	removeAll,
 	storeRenditions,
 } from './rendition';
+import { LONGEST_DELAY } from './scan-check';
+import { openScan, type UploadScan } from './scan-session';
+import type { MediaScanOutcome, MediaScanStatus } from './scan-types';
 import { canSniff, SNIFF_BYTES, sniffs } from './sniff';
 
 /** What a successful upload answers: the key to keep, never a URL. */
@@ -21,6 +24,8 @@ export interface MediaUpload {
 	readonly key: string;
 	readonly contentType: string;
 	readonly size: number;
+	/** What became of the scan, for a kind with `scan`; absent otherwise. */
+	readonly scan?: MediaScanStatus;
 }
 
 /** What a write needs beside the kind: the bucket, its deadline, and where this request's objects live. */
@@ -47,7 +52,8 @@ export interface MediaUploaded extends MediaUpload {
 /**
  * Streams a body into the bucket. The bucket's idle deadline covers the
  * client too, since it waits on the body: a `TIMEOUT` that fell while the
- * body waited on the client is the client's stall, refused `stalled`.
+ * body waited on the client is the client's stall, refused `stalled`. A
+ * scanned body times its client itself, and fails with its own refusal.
  */
 async function store(
 	bucket: MediaBucket,
@@ -58,6 +64,8 @@ async function store(
 	try {
 		await bucket.put(params, source.body, options);
 	} catch (error) {
+		const refused = source.refused();
+		if (refused !== undefined) throw refused.error;
 		if (
 			source.stalled() &&
 			error instanceof S3Error &&
@@ -84,7 +92,11 @@ export async function upload(
 ): Promise<unknown> {
 	const { bucket, timeoutMs, place } = writing;
 	const stored = await storeBody(ctx, kind, writing);
-	const { bytes: held, ...result } = stored;
+	const { bytes: held, outcome, ...file } = stored;
+	const result: MediaUpload = {
+		...file,
+		...(outcome !== undefined && { scan: outcome.status as MediaScanStatus }),
+	};
 	const { renditions } = kind;
 	let sizes: string[] = [];
 	let made: MediaStoredRendition[] = [];
@@ -109,8 +121,9 @@ export async function upload(
 		made = done.renditions;
 		objects = done.objects;
 	}
-	if (answer === undefined) return result;
 	try {
+		if (outcome !== undefined) await kind.scan?.scanned?.(ctx, outcome);
+		if (answer === undefined) return result;
 		return await answer({
 			...result,
 			kind: kind.name,
@@ -157,15 +170,26 @@ async function held(
  * `keepOriginal: false`, which is never stored. Reading the body has an idle
  * deadline, `timeoutMs`, restarted at each chunk: a client that stalls is
  * refused `stalled` (408), and nothing is stored.
+ *
+ * A kind with `scan` feeds the scanner as the body streams into the bucket,
+ * or before the first write when the body is held, and returns the verdict.
  */
 async function storeBody(
 	ctx: MediaContext<object>,
 	kind: MediaKind<object>,
 	{ bucket, timeoutMs, place }: Writing,
-): Promise<MediaUpload & { readonly bytes?: Uint8Array }> {
+): Promise<
+	MediaUpload & {
+		readonly bytes?: Uint8Array;
+		readonly outcome?: MediaScanOutcome;
+	}
+> {
 	const { type, declared } = await admitted(ctx, kind);
 	if (ctx.request.body === null) throw new MediaRefusal('empty_body');
 	const reader = ctx.request.body.getReader();
+	let scan: UploadScan | undefined;
+	/** A scanned object to remove if the upload then fails. */
+	let written: string | undefined;
 	try {
 		const head = await readHead(reader, SNIFF_BYTES, timeoutMs);
 		if (head.length === 0) throw new MediaRefusal('empty_body');
@@ -179,35 +203,82 @@ async function storeBody(
 		const key = newMediaKey();
 		const params = { key: place(key) };
 		const result = (size: number) => ({ key, contentType: type, size });
+		if (kind.scan !== undefined) {
+			keepOpen(ctx, timeoutMs + kind.scan.timeoutMs);
+			scan = await openScan(ctx, kind.scan);
+		}
+		/** The verdict on a body of `size` bytes, as `outcome`. */
+		const scanned = async (size: number) => ({
+			...result(size),
+			...(scan !== undefined && {
+				outcome: await scan.verdict(result(size)),
+			}),
+		});
 		if (!keepsOriginal(kind, type)) {
 			// Held in memory, never written: only what is made of it is.
 			const all = await held(head, reader, kind, timeoutMs);
 			if (declared !== undefined && all.length !== declared) {
 				throw new MediaRefusal('size_mismatch');
 			}
+			await feed(scan, all.chunks);
 			return {
-				...result(all.length),
+				...(await scanned(all.length)),
 				bytes: joined(all.chunks, all.length),
 			};
 		}
 		const options = { type, timeoutMs };
 		if (declared !== undefined) {
-			const source = resumed(head.chunks, reader);
-			await store(bucket, params, source, { ...options, size: declared });
-			return result(declared);
+			const tapped = scan && { tap: scan.write, idleMs: timeoutMs };
+			const source = resumed(head.chunks, reader, tapped);
+			if (scan !== undefined) written = params.key;
+			await store(bucket, params, source, {
+				...options,
+				size: declared,
+				// The bucket waits on the scanner too, through the body.
+				...(kind.scan && {
+					timeoutMs: Math.min(LONGEST_DELAY, timeoutMs + kind.scan.timeoutMs),
+				}),
+			});
+			return await scanned(declared);
 		}
 		// The chunks go out as a stream of their own length: no joined copy,
 		// so the peak is about `maxBytes`, once.
 		const all = await held(head, reader, kind, timeoutMs);
+		await feed(scan, all.chunks);
+		const done = await scanned(all.length);
+		if (scan !== undefined) written = params.key;
 		await store(bucket, params, resumed(all.chunks), {
 			...options,
 			size: all.length,
 		});
-		return result(all.length);
+		return done;
 	} catch (error) {
 		await reader.cancel().catch(() => undefined);
+		if (written !== undefined) {
+			await removeAll(bucket, [written], timeoutMs);
+		}
 		throw error;
+	} finally {
+		scan?.close();
 	}
+}
+
+/** Feeds a body already held to its scan. */
+async function feed(
+	scan: UploadScan | undefined,
+	chunks: readonly Uint8Array[],
+): Promise<void> {
+	if (scan === undefined) return;
+	for (const chunk of chunks) await scan.write(chunk);
+}
+
+/**
+ * Gives the request the idle time a wait on the scanner may take, in the
+ * place of the server's `idleTimeout`; none when Bun's 255 s cannot hold it.
+ */
+function keepOpen(ctx: MediaContext<object>, waitMs: number): void {
+	const seconds = Math.ceil(waitMs / 1000) + 5;
+	ctx.timeout(seconds > 255 ? 0 : seconds);
 }
 
 /** Removes a file and its sizes. Deleting what is not there is a 204 too. */

@@ -5,6 +5,7 @@ import { alxia } from '@softistx/alxia';
 import {
 	defineMediaKind,
 	type MediaBucket,
+	type MediaScanner,
 	mediaRoutes,
 } from '@softistx/alxia-media';
 
@@ -18,6 +19,17 @@ export function kinds() {
 			authorizeRead: ({ viewer }) => viewer !== null,
 		}),
 	];
+}
+
+export function scanned(scanner: MediaScanner) {
+	return defineMediaKind<{ viewer: string | null }>({
+		name: 'uploads',
+		accept: ['image/png'],
+		maxBytes: 1024,
+		authorizeWrite: ({ viewer }) => viewer !== null,
+		authorizeRead: ({ viewer }) => viewer !== null,
+		scan: { scanner },
+	});
 }
 
 export function media(bucket: MediaBucket) {

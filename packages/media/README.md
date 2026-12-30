@@ -9,7 +9,7 @@ on the storage. You declare *kinds* of file (who may read, who may write, which
 types, how big, how often) and mount the routes once.
 
 - `defineMediaKind`: per kind, the authorization, the content types, the size
-  limit and the throttle;
+  limit, the throttle and, opt-in, a [virus scan](#scanning-uploads);
 - `mediaRoutes`: `PUT` (a streamed body in, a **key** out), `GET` (Range,
   ETag and 304), optional `DELETE`;
 - key validation, typed refusals, and the response headers a private file
@@ -80,7 +80,7 @@ they read, and `plugin` refuses an app that does not give it).
 
 | route | does |
 | --- | --- |
-| `PUT <prefix>/<kind>` | stores the raw body under a fresh key; answers `{ key, contentType, size }` |
+| `PUT <prefix>/<kind>` | stores the raw body under a fresh key; answers `{ key, contentType, size }` (and `scan` for a kind with [`scan`](#scanning-uploads)) |
 | `GET <prefix>/<kind>/<key>` | streams the file: `Range`, `ETag`, `If-None-Match`, `If-Range` |
 | `GET <prefix>/<kind>/<key>/<size>` | a named rendition, for a kind that lists `sizes` |
 | `DELETE <prefix>/<kind>/<key>` | for a kind with `authorizeDelete`: removes the file and every rendition listed in `sizes`; `204`, also when nothing was there |
@@ -108,6 +108,8 @@ they read, and `plugin` refuses an app that does not give it).
 | `cacheControl` | optional `Cache-Control` of the kind's 200, 206 and 304 answers; default `private, max-age=31536000, immutable` (`public, …` for a public kind). `'private, no-cache'` makes the browser revalidate on every use, so `authorizeRead` runs each time and the `ETag` answers a cheap `304`. Refusals stay `no-store` |
 | `sniff` | `true` by default: the first bytes must be those of the declared type, and a type with no known signature is refused at declaration. `'known'` checks the types that have a signature and takes the others in `accept` as declared (a kind mixing PDF and docx). `false` checks none |
 
+| `scan` | optional: scan each upload for malware before its key is answered, see [Scanning uploads](#scanning-uploads) |
+
 `defineMediaKind` throws where it is declared on a bad name, an empty
 `accept` (`accept: '*'` is the one wildcard allowed, `image/*` still throws), a `maxBytes` that is not a safe integer of 1 or more, a
 type this package cannot sniff (without `sniff: 'known'` or `sniff: false`), a `sizes` entry that
@@ -130,7 +132,11 @@ handling (a `500` by default), as any handler's would. `authorizeWrite` and
 5. `quota`, given that declared length: 403, or the refusal of your own. Still before the body is read.
 6. The body is not empty: 400 (a body with no declared length that turns out empty; a declared `Content-Length: 0` was refused at step 4).
 7. The first bytes are the type's (PNG, JPEG, GIF, WebP, AVIF, PDF, MP3, AAC (`audio/aac`, ADTS), Ogg, WAV, MP4 audio (`audio/mp4`), MP4 video, QuickTime (`video/quicktime`, brand `qt  `), WebM): 415. With `sniff: 'known'` a type outside this list is not checked; with `sniff: false` none is.
-8. For a kind with `renditions`, once the file is stored: its renditions are
+8. For a kind with `scan`, the verdict on the whole body: 422 `infected`, or
+   503 `unavailable` when the scanner did not answer. A body that streams is
+   scanned as it goes to the bucket and removed if refused; a body held in
+   memory is judged before anything is written.
+9. For a kind with `renditions`, once the file is stored: its renditions are
    made and stored. A picture that cannot be made into them is 422 (or 415),
    and the file is removed.
 
@@ -192,7 +198,9 @@ Every refusal has a code and a status, and the same typed `MediaRefusal`:
 | `throttled` | 429 (`Retry-After`, and `retryAfter` in the body, when the throttle gave seconds) |
 | `unprocessable` | 422: the renditions could not be made (`reason` in the body: `decode`, `dimensions`, `pixels`; `min` for `dimensions`) |
 | `invalid_crop` | 400: the crop of an image kind with `crop` is not three whole numbers or does not fit the picture |
-| `unavailable` | 503: the bucket did not answer |
+| `infected` | 422: the kind's `scan` found a threat (the signature is never in the body) |
+| `unscannable` | 422: the scanner could not look inside and the kind has `onUnscannable: 'refuse'` (`reason` in the body: `encrypted`, `limits`, `too-large`) |
+| `unavailable` | 503: the bucket did not answer, or the kind's scanner did not (`Retry-After`) |
 
 **Refusals of your own.** `authorizeWrite`, `authorizeRead` and
 `authorizeDelete` may answer a `MediaDenial` instead of `false`: a snake_case
@@ -243,6 +251,59 @@ export function describeFailure(error: unknown): string {
 	return isMediaRefusal(error) ? `media refused: ${error.code}` : 'unexpected';
 }
 ```
+
+## Scanning uploads
+
+A kind with `scan` has each upload scanned for malware before its key is
+answered. The scanner is yours to give: any object with an `open` method that
+returns `{ write, end, abort }`, the `MediaScanner` type.
+[`@softistx/scan`](https://www.npmjs.com/package/@softistx/scan) (ClamAV) is one,
+and is not a dependency of this package.
+
+```ts
+import { defineMediaKind, type MediaScanner } from '@softistx/alxia-media';
+
+declare const scanner: MediaScanner; // createScanner(…) of @softistx/scan
+declare function queueLaterScan(key: string): Promise<void>;
+
+export const attachments = defineMediaKind<{ viewer: { member: boolean } }>({
+	name: 'attachments',
+	accept: ['application/pdf', 'image/png'],
+	maxBytes: 20 * 1024 * 1024,
+	authorizeWrite: () => true,
+	authorizeRead: () => true,
+	scan: {
+		scanner,
+		// outsiders are refused while the scanner is down, members are not
+		onUnavailable: ({ viewer }) => (viewer.member ? 'accept' : 'refuse'),
+		scanned: async (_, outcome) => {
+			if (outcome.status === 'pending') await queueLaterScan(outcome.key);
+		},
+	},
+});
+// PUT answers { key, contentType, size, scan: 'clean' | 'pending' | 'unscannable' }
+```
+
+| option of `scan` | default | |
+| --- | --- | --- |
+| `scanner` | required | a `MediaScanner` |
+| `onUnavailable` | `'refuse'` | when the scanner cannot be asked, breaks or is late: `'refuse'` is `503 unavailable` with `Retry-After`; `'accept'` stores the file and answers `scan: 'pending'`. A value, or a function of the request's context answering one |
+| `onUnscannable` | `'accept'` | an encrypted or oversized file: `'accept'` answers `scan: 'unscannable'`, `'refuse'` is `422 unscannable` |
+| `timeoutMs` | `120000` | how long each wait for the scanner may take (opening, a chunk, the verdict). It is long because a scanner reloading its signatures can be silent for over 30 s |
+| `retryAfter` | `30` | the `Retry-After`, in seconds, of the `503` |
+| `scanned(ctx, outcome)` | none | the outcome with the `key`, `contentType` and `size`: `clean`, `pending` (with `error`), `unscannable` (with `reason`) or `infected` (with `signature`). Not called for an upload refused as `unavailable` or `unscannable`. If it throws, the upload fails and what was stored is removed |
+
+A body that declares its length is scanned while it streams to the bucket, so
+a slow scanner slows the upload and the file is never held in memory for it.
+A verdict that refuses removes what was stored, before any rendition is made.
+The upload's request is given `writeTimeoutMs` plus `scan.timeoutMs` as its
+idle time, and a client that stops sending is still `408 stalled` after
+`writeTimeoutMs`.
+
+Only what the upload route stores is scanned: not the renditions made from it,
+nor sizes your own code writes. A virus scanner mostly finds **known** threats.
+A `clean` verdict is not a guarantee: keep serving untrusted files as downloads,
+with a safe type (`attachment`, a narrow `accept`).
 
 ## Sizes your own code writes
 
@@ -333,7 +394,7 @@ JPEG and WebP. See the [guide](https://github.com/softistx/alxia/blob/develop/pa
 | `writeTimeoutMs` | `60000` | the idle deadline of an upload, restarted at each chunk: a client that stalls is `408 stalled` |
 | `refusal` | none | answers a refusal in your format; return `undefined` for the default |
 | `keyPrefix(ctx, kind)` | none | folders every object of the request lives under (`tenants/<id>`): writes, reads and deletes use `<prefix>/<kind>/<key>[/<size>]`, so a request reaches only its own prefix. It may throw a `MediaRefusal`. Segments are letters, digits and `. _ = -`, else a `TypeError` (500) |
-| `uploaded(uploaded, ctx)` | none | shapes the `200` body of an upload from `{ key, contentType, size, kind, sizes, renditions }` (`renditions`: `{ size, contentType, width?, height? }` per stored size, the pixel size of each picture made by `@softistx/alxia-media/image`); if it throws, what was stored is removed |
+| `uploaded(uploaded, ctx)` | none | shapes the `200` body of an upload from `{ key, contentType, size, kind, sizes, renditions }` (`renditions`: `{ size, contentType, width?, height? }` per stored size, the pixel size of each picture made by `@softistx/alxia-media/image`); if it throws, what was stored is removed. A kind with `scan` also gives it `scan` |
 
 ## Exports
 
@@ -345,6 +406,9 @@ JPEG and WebP. See the [guide](https://github.com/softistx/alxia/blob/develop/pa
 | `MEDIA_SIGNATURES` | the content types this package sniffs, each with its signature check |
 | `MediaKindInput`, `MediaKind`, `MediaContext`, `ThrottleDecision`, `MediaUploadIntent` | what `defineMediaKind` takes and gives, what the callbacks read, what `throttle` answers, what `quota` is given (`declared`, `type`) |
 | `MediaRoutesOptions`, `MediaBucket`, `MediaUpload`, `MediaUploaded` | the options of `mediaRoutes`, the bucket it takes, what a `PUT` answers, what the `uploaded` hook is given |
+| `MediaScan`, `MediaScanFallback`, `MediaScanSettings` | a kind's `scan`, `'refuse' \| 'accept'`, and `scan` with its defaults filled, as `MediaKind.scan` holds it |
+| `MediaScanner`, `MediaScanSession`, `MediaScanVerdict` | what a scanner is: `open`, then `write`/`end`/`abort`, and what `end` answers |
+| `MediaScanOutcome`, `MediaScanStatus` | what `scanned` is given, and the `scan` of the upload's answer |
 | `MediaDenial`, `MediaVerdict` | the refusal an `authorize*` callback may answer (`{ code, status?, params? }`), and `boolean \| MediaDenial` |
 | `MediaRefusalCode`, `MediaRefusalDetails`, `MediaRefusalStatus` | a refusal's code, its extras, its status |
 | `MediaRenditions`, `MediaRendition` (optional `width`/`height`), `MediaStoredRendition`, `MediaFile` | a kind's `renditions`, one rendition it makes, the stored file it is given |

@@ -33,5 +33,15 @@ export type {
 	MediaStoredRendition,
 } from './rendition';
 export { type MediaRoutesOptions, mediaRoutes } from './routes';
+export type {
+	MediaScan,
+	MediaScanFallback,
+	MediaScanner,
+	MediaScanOutcome,
+	MediaScanSession,
+	MediaScanSettings,
+	MediaScanStatus,
+	MediaScanVerdict,
+} from './scan-types';
 export { MEDIA_SIGNATURES } from './sniff';
 export type { MediaUpload, MediaUploaded } from './write';

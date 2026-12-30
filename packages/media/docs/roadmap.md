@@ -33,6 +33,10 @@ Nothing scheduled yet.
 
 ### Unreleased
 
+- `scan` on a kind: each upload is scanned for malware, by a scanner you give
+  (`@softistx/scan` fits), before its key is answered (softistx/alxia#1239).
+  `@softistx/s3` 0.14 is accepted as a peer.
+
 - Per-type storage in one kind: `keepOriginal: [types]`, `renditionTypes`, `attachment`
   (forced `Content-Disposition: attachment`), and `withImageRendition`'s
   `enlarge: false` and `fit: 'inside'` (softistx/alxia#792).
