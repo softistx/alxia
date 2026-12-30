@@ -27,7 +27,13 @@ describe('redisDpopReplayStore with a Redis that never answers', () => {
 	}, 3000);
 
 	test('a timeoutMs that is not a positive number is refused', () => {
-		for (const timeoutMs of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+		for (const timeoutMs of [
+			0,
+			-1,
+			Number.NaN,
+			Number.POSITIVE_INFINITY,
+			2 ** 31,
+		]) {
 			expect(() =>
 				redisDpopReplayStore(stalled, { name: 'dpop', timeoutMs }),
 			).toThrow(TypeError);

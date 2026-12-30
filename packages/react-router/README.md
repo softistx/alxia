@@ -593,8 +593,9 @@ ignored. A server of your own gives `alxia({ proxy })` the same option.
 (rate limits, audit) and nothing else:
 `createServer({ ip: forwardedIp({ trusted: 2 }) })` sets `ctx.ip` from the
 second `X-Forwarded-For` entry from the right, and React Router's
-`request.url` stays the connection's own URL, so a client-written
-`X-Forwarded-Host` or `X-Forwarded-Proto` never reaches a loader. Give `ip`
+`request.url` stays the connection's own URL, whatever `X-Forwarded-Host` or
+`X-Forwarded-Proto` a client wrote (the raw headers are still on the request:
+do not build a link from them). Give `ip`
 or `proxy`, not both: `createServer` throws, as `alxia()` does. [More](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/serving.md#behind-a-proxy-proxy)
 
 `build`, `mode` and `client` override what the plugin wires;

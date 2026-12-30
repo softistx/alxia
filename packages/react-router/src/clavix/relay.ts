@@ -16,8 +16,9 @@ const tokenKey = (token: string) =>
 const MAX_REPLAY_BYTES = 1_048_576;
 
 /**
- * The upstream's copy of a call, as often as it is asked for: `replayable` is
- * false for a stream that is too long, or of unknown length, to be held.
+ * The upstream's copies of a call. A body is held, and so can be sent twice, only
+ * when its `Content-Length` says it is small enough: one that is longer, or of
+ * unknown length, is streamed once.
  */
 async function copies(request: Request) {
 	const length = request.headers.get('content-length');

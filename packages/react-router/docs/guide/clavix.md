@@ -506,7 +506,11 @@ export const middleware = [clavix.middleware];
 ```
 
 It awaits the rest of the chain, then adds the `Set-Cookie` of the rotation the
-request made to the response it returns:
+request made to the response it returns. That response is then one user's, so its
+`Cache-Control` becomes `private, no-store` unless it already says `private` or
+`no-store`: a shared cache never stores the cookie.
+
+What it covers:
 
 - the same `Request` reaches the middleware and the loaders and actions, so the
   refresh a loader started is the one the middleware sees;

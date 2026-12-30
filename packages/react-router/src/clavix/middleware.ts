@@ -8,6 +8,16 @@ export interface RefreshMiddlewareDeps {
 	sessionName(): Promise<string>;
 }
 
+/** The response, kept from every cache unless its policy already keeps it from the shared ones. */
+function unshared(response: Response): Response {
+	const policy = response.headers.get('Cache-Control') ?? '';
+	const kept = policy
+		.split(',')
+		.some((d) => /^(private|no-store)$/i.test(d.trim()));
+	if (!kept) response.headers.set('Cache-Control', 'private, no-store');
+	return response;
+}
+
 /**
  * The root middleware of {@link clavixRoutes}: it awaits the rest of the chain, then
  * puts the cookies of a refresh the request made on the response it returns, a
@@ -19,6 +29,9 @@ export interface RefreshMiddlewareDeps {
  * because a route added the refreshed one by hand, or because it ends the
  * session (sign-out, an ended session): a refreshed cookie must never come after
  * the clearing one.
+ *
+ * A response it adds the cookie to is one user's: a `Cache-Control` a shared
+ * cache could store it under becomes `private, no-store`.
  */
 export function refreshMiddleware(deps: RefreshMiddlewareDeps) {
 	return async (
@@ -33,6 +46,6 @@ export function refreshMiddleware(deps: RefreshMiddlewareDeps) {
 		if (result.headers.getSetCookie().some((c) => c.startsWith(prefix))) {
 			return result;
 		}
-		return appendSetCookies(result, cookies);
+		return unshared(appendSetCookies(result, cookies));
 	};
 }

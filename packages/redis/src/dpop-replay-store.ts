@@ -12,6 +12,9 @@ export interface RedisDpopReplayStoreOptions {
 
 const TIMEOUT_MS = 1000;
 
+/** The longest delay a timer takes: past it, it would fire at once and refuse every proof. */
+const MAX_TIMER_MS = 2_147_483_647;
+
 /** `reply`, or a rejection once `ms` have passed; the timer is cleared either way. */
 async function within<T>(reply: Promise<T>, ms: number): Promise<T> {
 	let timer: ReturnType<typeof setTimeout> | undefined;
@@ -62,9 +65,9 @@ export function redisDpopReplayStore(
 ): RedisDpopReplayStore {
 	const { client, name } = nameUnder(target, options.name);
 	const timeoutMs = options.timeoutMs ?? TIMEOUT_MS;
-	if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+	if (!(timeoutMs > 0 && timeoutMs <= MAX_TIMER_MS)) {
 		throw new TypeError(
-			`redisDpopReplayStore: timeoutMs is a number of milliseconds above 0; got ${timeoutMs}`,
+			`redisDpopReplayStore: timeoutMs is a number of milliseconds above 0, up to ${MAX_TIMER_MS}; got ${timeoutMs}`,
 		);
 	}
 	return {

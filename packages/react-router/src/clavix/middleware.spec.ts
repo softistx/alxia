@@ -229,6 +229,30 @@ describe('clavix.middleware, through the router', () => {
 		).toBe(notResponse);
 	});
 
+	test('a response that gains the session cookie is not left to a shared cache', async () => {
+		const policyOf = async (policy?: string) => {
+			const { s, headers } = await stale();
+			const request = new Request(`${APP}/media/x.webp`, { headers });
+			const response = (await s.clavix.middleware({ request }, async () => {
+				await s.clavix.userOf(request);
+				return new Response('x', {
+					headers: policy === undefined ? {} : { 'Cache-Control': policy },
+				});
+			})) as Response;
+			expect(response.headers.getSetCookie()).toHaveLength(1);
+			return response.headers.get('Cache-Control');
+		};
+		expect(await policyOf('public, max-age=31536000, immutable')).toBe(
+			'private, no-store',
+		);
+		expect(await policyOf()).toBe('private, no-store');
+		expect(await policyOf('private="Set-Cookie", max-age=60')).toBe(
+			'private, no-store',
+		);
+		expect(await policyOf('Private, max-age=60')).toBe('Private, max-age=60');
+		expect(await policyOf('no-store')).toBe('no-store');
+	});
+
 	test('a refresh that first happens after the response was returned is not added (a streamed promise)', async () => {
 		const { s, headers } = await stale();
 		const request = new Request(`${APP}/orders`, { headers });
