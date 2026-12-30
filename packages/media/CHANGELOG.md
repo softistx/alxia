@@ -2,6 +2,14 @@
 
 > Released as `@alxia/media` up to 0.11.4; `@softistx/alxia-media` from 0.12.0.
 
+## 0.12.5
+
+### Patch Changes
+
+- [#1233](https://github.com/softistx/alxia/pull/1233) [`99e03f2`](https://github.com/softistx/alxia/commit/99e03f2b8f109f330067e16a22624ed7c4ff80df) Thanks [@SteveGT96](https://github.com/SteveGT96)! - With `enlarge: false`, a crop whose side is not a whole number of 1 or more (`?size=0`) is refused 400 `invalid_crop` instead of 422 `unprocessable`.
+- Updated dependencies [[`99e03f2`](https://github.com/softistx/alxia/commit/99e03f2b8f109f330067e16a22624ed7c4ff80df)]:
+  - @softistx/alxia@0.30.0
+
 ## 0.12.4
 
 ### Patch Changes

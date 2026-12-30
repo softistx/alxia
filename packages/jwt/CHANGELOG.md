@@ -2,6 +2,13 @@
 
 > Released as `@alxia/jwt` up to 0.8.2; `@softistx/alxia-jwt` from 0.9.0.
 
+## 0.11.1
+
+### Patch Changes
+
+- Updated dependencies [[`99e03f2`](https://github.com/softistx/alxia/commit/99e03f2b8f109f330067e16a22624ed7c4ff80df)]:
+  - @softistx/alxia@0.30.0
+
 ## 0.11.0
 
 ### Minor Changes

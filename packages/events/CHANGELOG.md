@@ -2,6 +2,12 @@
 
 > Released as `@alxia/events` up to 0.2.5; `@softistx/alxia-events` from 0.3.0.
 
+## 0.3.3
+
+### Patch Changes
+
+- [#1233](https://github.com/softistx/alxia/pull/1233) [`99e03f2`](https://github.com/softistx/alxia/commit/99e03f2b8f109f330067e16a22624ed7c4ff80df) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The `@softistx/redis` peer range includes 0.25.
+
 ## 0.3.2
 
 ### Patch Changes

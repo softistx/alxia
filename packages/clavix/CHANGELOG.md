@@ -2,6 +2,18 @@
 
 > Released as `@alxia/clavix` up to 0.1.7; `@softistx/alxia-clavix` from 0.2.0.
 
+## 0.16.0
+
+### Minor Changes
+
+- [#1233](https://github.com/softistx/alxia/pull/1233) [`99e03f2`](https://github.com/softistx/alxia/commit/99e03f2b8f109f330067e16a22624ed7c4ff80df) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `clavixWebhooks` takes a `user.emailChanged` handler: the user's `sub` and the event time, verified, deduplicated and serialised per user like the other events. The delivery carries ids only; read the new address and `emailVerified` with `clavixMachine`'s `user({ id })`.
+
+### Patch Changes
+
+- Updated dependencies [[`99e03f2`](https://github.com/softistx/alxia/commit/99e03f2b8f109f330067e16a22624ed7c4ff80df)]:
+  - @softistx/alxia@0.30.0
+  - @softistx/alxia-jwt@0.11.1
+
 ## 0.15.0
 
 ### Minor Changes

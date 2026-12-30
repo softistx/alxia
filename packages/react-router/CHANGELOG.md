@@ -2,6 +2,31 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.104.0
+
+### Minor Changes
+
+- [#1233](https://github.com/softistx/alxia/pull/1233) [`99e03f2`](https://github.com/softistx/alxia/commit/99e03f2b8f109f330067e16a22624ed7c4ff80df) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `clavixRoutes` gives a root `middleware` that puts the cookies of a session refresh on every response, so a route no longer has to call `withRefreshedCookies`. A route that forgot it dropped the rotated refresh token, the spent one was presented again and the provider revoked the grant, which signed the user out after about one access-token lifetime. Mount it once, `export const middleware = [clavix.middleware];` in the root route. It covers thrown redirects and responses, resource routes and `.data` requests, adds nothing when a route already set the session cookie (by hand, or to end the session), and starts no refresh of its own. A response it adds the cookie to answers `Cache-Control: private, no-store` unless it was already `private` or `no-store`, so a shared cache never stores the cookie. A refresh that first happens after a streamed response has started cannot be added: read the session in an awaited loader such as the root's `viewer`.
+  
+  The account picture relay now accepts a `?v=` of up to 13 digits (a date in milliseconds); it was limited to 10 and answered a silent 404. Anything else is still refused. Build the address with `accountPictureUrl`.
+
+- [#1233](https://github.com/softistx/alxia/pull/1233) [`99e03f2`](https://github.com/softistx/alxia/commit/99e03f2b8f109f330067e16a22624ed7c4ff80df) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `createServer({ ip })`: `alxia({ ip })`'s option, such as `forwardedIp({ trusted: 2 })` from `@softistx/alxia`. `ctx.ip` is read from the forwarded headers while React Router's `request.url` stays the connection's own URL, so a client-written `X-Forwarded-Host` or `X-Forwarded-Proto` never reaches a loader. `proxy: trustProxy(...)` stays for apps that want the forwarded scheme and host. Give `ip` or `proxy`, not both: `createServer` throws.
+
+- [#1233](https://github.com/softistx/alxia/pull/1233) [`99e03f2`](https://github.com/softistx/alxia/commit/99e03f2b8f109f330067e16a22624ed7c4ff80df) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `oidcClient` and `clavixRoutes` take `issuerTimeoutMs` (10000 by default): the most one call to the issuer may take (discovery, keys, token endpoint, pushed authorization request). Past it the call fails with a transient `OidcError` and the session is kept. The app's API calls have no deadline. Your own `fetch` now receives a `signal` on these calls, so a wrapper written as `init?.signal ?? AbortSignal.timeout(…)` should use this option instead.
+
+### Patch Changes
+
+- [#1233](https://github.com/softistx/alxia/pull/1233) [`99e03f2`](https://github.com/softistx/alxia/commit/99e03f2b8f109f330067e16a22624ed7c4ff80df) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Fix: two tabs signing in at once no longer break each other. Each sign-in has its own `__Host-<name>_flow_<hash>` cookie (three at most), and a callback with an unknown `state` clears none of them. `names.challenge` is now the prefix of these names; a sign-in begun before the upgrade still completes.
+
+- [#1233](https://github.com/softistx/alxia/pull/1233) [`99e03f2`](https://github.com/softistx/alxia/commit/99e03f2b8f109f330067e16a22624ed7c4ff80df) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The signed-out notice's link is now « Leave Clavix » / « Quitter Clavix », which fits on one line on a phone.
+
+- [#1233](https://github.com/softistx/alxia/pull/1233) [`99e03f2`](https://github.com/softistx/alxia/commit/99e03f2b8f109f330067e16a22624ed7c4ff80df) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Fix: `clavix.relay.fetch` keeps the API's `DPoP-Nonce` for the next call, and signs again once on a nonce answer for a call with a body too, when its `Content-Length` declares at most 1 MiB. A larger or unsized upload is not held in memory.
+
+- [#1233](https://github.com/softistx/alxia/pull/1233) [`99e03f2`](https://github.com/softistx/alxia/commit/99e03f2b8f109f330067e16a22624ed7c4ff80df) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Fix: requests sharing one failed discovery, key fetch or refresh no longer share its `OidcError`. Each request throws its own, with its own `headers` and `next`, so one visitor's cookie or return path can no longer reach another's answer.
+- Updated dependencies [[`99e03f2`](https://github.com/softistx/alxia/commit/99e03f2b8f109f330067e16a22624ed7c4ff80df)]:
+  - @softistx/alxia@0.30.0
+  - @softistx/alxia-proxy@0.5.3
+
 ## 0.103.3
 
 ### Patch Changes
