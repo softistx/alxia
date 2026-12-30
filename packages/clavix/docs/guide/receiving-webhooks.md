@@ -58,7 +58,7 @@ A bad inline `secret` throws when `clavixWebhooks` is called, not on the first d
 | `secret` / `secretFile` | none, one of them is required | the `whsec_` signing secret, or both while Clavix rolls it; a file is read on the first request, see [The secret](#the-secret); refused when readable by group or others |
 | `dedupe` | none, required | the `DedupeStore` of handled deliveries; `memoryDedupeStore()` for a spec or one instance, `redisWebhookDedupeStore` otherwise |
 | `resolve` | none, required | the app's user whose primary Clavix identity is `sub`, or `null` |
-| `on` | none, required | one handler per event type (`user.deleted`, `user.disabled`, `user.enabled`, `user.profileUpdated`, `user.avatarChanged`, `user.avatarRemoved`); an event with no handler is skipped with a 200 |
+| `on` | none, required | one handler per event type (`user.deleted`, `user.disabled`, `user.enabled`, `user.emailChanged`, `user.profileUpdated`, `user.avatarChanged`, `user.avatarRemoved`); an event with no handler is skipped with a 200 |
 | `unlinked` | none | called on a `user.deleted` whose `sub` `resolve` answered `null` for: remove the link, not the account (see [The linked-identity rule](#the-linked-identity-rule)) |
 | `order` | none | a `StatusOrderStore`: a stale `user.disabled` or `user.enabled` is skipped with a 200, one without a valid `timestamp` is a 400, and a deleted user stays deleted (see [Order](#order)) |
 | `tolerance` | `300000` (5 minutes) | how old or new the signed timestamp may be, in milliseconds |
@@ -92,6 +92,38 @@ export const webhooks = clavixWebhooks({
 		'user.profileUpdated': async ({ event }) => forgetProfile(event.sub),
 		'user.avatarChanged': async ({ event }) => forgetProfile(event.sub),
 		'user.avatarRemoved': async ({ event }) => forgetProfile(event.sub),
+	},
+});
+```
+
+## Following a changed e-mail
+
+`user.emailChanged` tells an app that mirrors a user's address (a legacy account store, invitation matching) to
+read it again. The body carries `event.sub` and the event time (`at`), never the address: read the current
+`email` and `emailVerified` with [the machine client](machine-users.md), and match an invitation on a verified
+address only. It is not a status event, so `order` does not compare it: since the handler reads the current value,
+a delivery that arrives late cannot write an old address back.
+
+```ts
+import { clavixEnv } from '@softistx/alxia-clavix/env';
+import { clavixMachine } from '@softistx/alxia-clavix/machine';
+import { clavixWebhooks, memoryDedupeStore } from '@softistx/alxia-clavix/webhooks';
+
+// Your own lookups and effects, declared here so the example stands alone.
+declare function findUserByClavixSub(sub: string): Promise<{ id: string } | undefined>;
+declare function saveEmail(userId: string, email: string, verified: boolean): Promise<void>;
+
+const machine = clavixMachine.fromEnv(clavixEnv({ resource: true }));
+
+export const webhooks = clavixWebhooks<{ id: string }>({
+	secret: 'whsec_replace_me',
+	dedupe: memoryDedupeStore(),
+	resolve: async (sub) => (await findUserByClavixSub(sub)) ?? null,
+	on: {
+		'user.emailChanged': async ({ user, event }) => {
+			const current = await machine.user({ id: event.sub });
+			if (current) await saveEmail(user.id, current.email, current.emailVerified);
+		},
 	},
 });
 ```

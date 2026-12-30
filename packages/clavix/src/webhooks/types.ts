@@ -3,6 +3,7 @@ export type ClavixUserEventType =
 	| 'user.deleted'
 	| 'user.disabled'
 	| 'user.enabled'
+	| 'user.emailChanged'
 	| 'user.profileUpdated'
 	| 'user.avatarChanged'
 	| 'user.avatarRemoved';
@@ -135,6 +136,11 @@ export interface ClavixWebhooksOptions<User> {
 		readonly 'user.deleted'?: ClavixWebhookHandler<User>;
 		readonly 'user.disabled'?: ClavixWebhookHandler<User>;
 		readonly 'user.enabled'?: ClavixWebhookHandler<User>;
+		/**
+		 * The user's e-mail changed. The body carries ids only: read the new
+		 * address and `emailVerified` with `clavixMachine`'s `user({ id })`.
+		 */
+		readonly 'user.emailChanged'?: ClavixWebhookHandler<User>;
 		readonly 'user.profileUpdated'?: ClavixWebhookHandler<User>;
 		readonly 'user.avatarChanged'?: ClavixWebhookHandler<User>;
 		readonly 'user.avatarRemoved'?: ClavixWebhookHandler<User>;

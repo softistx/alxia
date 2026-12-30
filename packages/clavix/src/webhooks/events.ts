@@ -4,6 +4,7 @@ const TYPES: readonly string[] = [
 	'user.deleted',
 	'user.disabled',
 	'user.enabled',
+	'user.emailChanged',
 	'user.profileUpdated',
 	'user.avatarChanged',
 	'user.avatarRemoved',
