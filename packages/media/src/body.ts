@@ -55,24 +55,64 @@ export async function readHead(
 	return { chunks, length, done };
 }
 
+/** What a stream does with each chunk before handing it on. */
+export interface Tap {
+	/** Awaited before the chunk goes on: a slow tap slows the body. */
+	readonly tap: (chunk: Uint8Array) => Promise<void>;
+	/**
+	 * The idle deadline of each read of the client, since the reader of the
+	 * stream then has to wait longer than that for the tap.
+	 */
+	readonly idleMs: number;
+}
+
 /**
  * The chunks already read, then the rest of the body, as one stream.
  * `stalled()` says whether it was cancelled while it waited on the client:
  * the bucket's idle deadline then fell on the client's side, not its own.
+ * `refused()` is what a tapped stream failed with: its tap's error, or the
+ * client's stall.
  */
 export function resumed(
 	chunks: readonly Uint8Array[],
 	reader?: ReadableStreamDefaultReader<Uint8Array>,
-): { readonly body: ReadableStream<Uint8Array>; stalled(): boolean } {
+	tapped?: Tap,
+): {
+	readonly body: ReadableStream<Uint8Array>;
+	stalled(): boolean;
+	refused(): { readonly error: unknown } | undefined;
+} {
 	let next = 0;
 	let reading = false;
 	let stalled = false;
+	let refused: { readonly error: unknown } | undefined;
+	const pass = async (
+		chunk: Uint8Array,
+		controller: ReadableStreamDefaultController<Uint8Array>,
+	) => {
+		try {
+			await tapped?.tap(chunk);
+		} catch (error) {
+			refused = { error };
+			throw error;
+		}
+		controller.enqueue(chunk);
+	};
+	const read = async (from: ReadableStreamDefaultReader<Uint8Array>) => {
+		if (tapped === undefined) return from.read();
+		try {
+			return await readWithin(from, tapped.idleMs);
+		} catch (error) {
+			if (error instanceof MediaRefusal) refused = { error };
+			throw error;
+		}
+	};
 	const body = new ReadableStream<Uint8Array>({
 		async pull(controller) {
 			const held = chunks[next];
 			if (held !== undefined) {
 				next += 1;
-				controller.enqueue(held);
+				await pass(held, controller);
 				return;
 			}
 			if (reader === undefined) {
@@ -80,20 +120,21 @@ export function resumed(
 				return;
 			}
 			reading = true;
+			let step: Awaited<ReturnType<typeof reader.read>>;
 			try {
-				const step = await reader.read();
-				if (step.done) controller.close();
-				else controller.enqueue(step.value);
+				step = await read(reader);
 			} finally {
 				reading = false;
 			}
+			if (step.done) controller.close();
+			else await pass(step.value, controller);
 		},
 		cancel: (reason) => {
 			stalled = reading;
 			return reader?.cancel(reason);
 		},
 	});
-	return { body, stalled: () => stalled };
+	return { body, stalled: () => stalled, refused: () => refused };
 }
 
 /** Reads the rest of a body of unknown length, up to `limit` bytes in all. */

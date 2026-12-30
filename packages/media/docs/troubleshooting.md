@@ -441,6 +441,42 @@ The kind's `renditions` could not be made, and nothing was stored. With
 A `make` of your own throws `new MediaRefusal('unprocessable', { reason })`
 with its own reasons.
 
+### `422 infected`
+
+The kind's `scan` found a threat, and nothing is left in the bucket. The body is
+`{ error: 'infected' }`: the signature is only given to `scanned` (status
+`infected`) and to the refusal's `cause`. A false positive is the scanner's to
+settle (its signature database, an allow list there); this package has no
+override.
+
+### `422 unscannable`
+
+The scanner could not look inside, and the kind has `onUnscannable: 'refuse'`.
+`reason` is `encrypted` (send the file without a password), `limits` (too deeply
+nested or too large once unpacked) or `too-large` (over the scanner's stream
+limit: raise it, or lower `maxBytes` under it). Nothing is stored.
+
+### `503 unavailable` with a `Retry-After`, from a kind with `scan`
+
+The scanner did not answer: it could not be opened, it broke, or one wait passed
+`scan.timeoutMs` (120 s). The refusal's `cause` holds what it failed with. Nothing
+is stored; retry later. Check the scanner is up and reachable. To store uploads
+meanwhile and scan them later, set `onUnavailable: 'accept'`.
+
+### `TypeError: @softistx/alxia-media: scan.onUnavailable answers 'refuse' or 'accept'`
+
+The upload's `500`: your `onUnavailable` function answered something else
+(often nothing, a branch with no `return`). Nothing is stored.
+
+### `TypeError: defineMediaKind(…): scan.…`
+
+Raised where the kind is declared: `scan.scanner must have an open method` (pass
+the scanner, not the function that makes it), `scan.onUnavailable must be
+'refuse', 'accept' or a function`, `scan.onUnscannable must be 'refuse' or
+'accept'`, `scan.timeoutMs must be a whole number of milliseconds, 1 to
+2147483647`, `scan.retryAfter must be a whole number of seconds, 1 or more`, or
+`scan.scanned must be a function`.
+
 ### `400 invalid_crop`
 
 The kind's `withImageRendition` has `crop` and the crop the request asked for

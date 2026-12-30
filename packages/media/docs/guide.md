@@ -193,6 +193,41 @@ stored. A slow upload that keeps moving is never cut. The bucket's own waits
 (taking the bytes, answering after the last one) have the same deadline, and a
 bucket that stalls is `503 unavailable`.
 
+## Scanning uploads
+
+A kind with `scan` is judged by a virus scanner before its key is answered. The
+options and an example are in the
+[README](https://github.com/softistx/alxia/blob/develop/packages/media/README.md#scanning-uploads);
+this is how to choose them.
+
+The scanner is a port, `MediaScanner`: `open()` gives a session, `write()` takes
+each chunk, `end()` answers `{ status: 'clean' }`, `{ status: 'infected',
+signature }` or `{ status: 'unscannable', reason }`, and `abort()` drops a session
+whose upload failed. Anything that rejects means the scanner is unavailable.
+`@softistx/scan`'s scanner fits as it is. `open()` is given the request's
+`signal`, and a `timeoutMs` so large that it never ends a session first: each
+wait is bounded by `scan.timeoutMs` instead, so a slow client does not use up
+the scanner's time.
+
+- **Who may upload while the scanner is down.** `'refuse'` (the default) is the
+  safe answer for files strangers send. `'accept'` keeps the application working
+  and leaves you with files to scan later: record `scan: 'pending'` from
+  `scanned` or from the `uploaded` hook, hold those files back if you must
+  (`authorizeRead`), and queue the scan.
+- **Encrypted and oversized files.** A scanner cannot see inside a
+  password-protected archive. Accepted as `unscannable` by default; set
+  `onUnscannable: 'refuse'` where nobody has a reason to send one.
+- **The signature** of a threat goes to `scanned` and to the refusal's `cause`
+  (for your logs), never into the response.
+- **Memory and time.** A body with a `Content-Length` streams to the bucket and
+  to the scanner at once, at the pace of the slower one. A chunked body, or a
+  kind that stores renditions only, is held in memory as it is without `scan`,
+  and judged before anything is written. A server in front of the API must allow
+  the request the time of a verdict: up to `scan.timeoutMs` after the last byte.
+
+A scanner mostly finds known threats. It does not replace serving untrusted files
+as downloads of a safe type.
+
 ## Deleting
 
 A kind with `authorizeDelete` gets `DELETE <prefix>/<kind>/<key>`. It removes
