@@ -386,4 +386,58 @@ describe('useFetcherPromise', () => {
 		await h.render({ state: 'loading', data: { ok: true } });
 		expect(out.done).toBe(false);
 	});
+
+	test("settleOn 'answer' rejects a refusal while revalidating, once", async () => {
+		const h = harness(
+			{ state: 'idle', data: undefined },
+			{ ...REFUSAL, settleOn: 'answer' },
+		);
+		await h.render();
+		let out!: ReturnType<typeof track<Answer>>;
+		await act(async () => {
+			out = track(h.run(() => {}));
+		});
+		await h.render({ state: 'submitting', data: undefined });
+		const answer = { ok: false, reason: 'taken' };
+		await h.render({ state: 'loading', data: answer });
+		expect(out.error).toEqual(new Error('taken'));
+		await h.render({ state: 'idle', data: answer });
+		expect(out.error).toEqual(new Error('taken'));
+	});
+
+	test("settleOn 'answer' leaves a null answer to the no-answer rejection", async () => {
+		const h = harness(
+			{ state: 'idle', data: undefined },
+			{ settleOn: 'answer' },
+		);
+		await h.render();
+		let out!: ReturnType<typeof track<Answer>>;
+		await act(async () => {
+			out = track(h.run(() => {}));
+		});
+		const none = null as unknown as Answer;
+		await h.render({ state: 'submitting', data: undefined });
+		await h.render({ state: 'loading', data: none });
+		expect(out.done).toBe(false);
+		await h.render({ state: 'idle', data: none });
+		expect(out.error).toBeInstanceOf(FetcherPromiseNoAnswer);
+	});
+
+	test("settleOn 'answer' rejects an unmount before the answer", async () => {
+		const h = harness(
+			{ state: 'idle', data: undefined },
+			{ settleOn: 'answer' },
+		);
+		await h.render();
+		let out!: ReturnType<typeof track<Answer>>;
+		await act(async () => {
+			out = track(h.run(() => {}));
+		});
+		await h.render({ state: 'submitting', data: undefined });
+		await act(async () => {
+			h.root.unmount();
+		});
+		expect(out.error).toBeInstanceOf(FetcherPromiseAborted);
+		expect(out.error).toMatchObject({ reason: 'unmounted' });
+	});
 });

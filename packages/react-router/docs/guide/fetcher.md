@@ -168,6 +168,10 @@ toast('Deleted'); // the row may still be on screen: the reload is under way
 The page may still show the old data when the Promise resolves. An unmount
 before the action has answered still rejects `'unmounted'`.
 
+It is not a guarantee. When the loaders resolve within microtasks (a
+`clientLoader` answering from a cache), the reload can remove the row before
+the answer reaches it, and the Promise still rejects `'unmounted'`.
+
 ## An action's answer as an auth form's refusal: `authRefusal(answer, fields)`
 
 An auth form (sign in, sign up, a new password) takes an `onSubmit` that

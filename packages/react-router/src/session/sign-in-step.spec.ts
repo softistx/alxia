@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { refusal } from '../../test/errors/refusal';
 import { asking, body, END, flowFor, thrown } from '../../test/session/flow';
 import { attemptsLeftOf } from '../errors/api-error';
+import type { SignInOwnFields } from './step-types';
 
 const signedIn = { status: 'signedIn', token: 'new', expiresAt: END } as const;
 const api = (status: number, message = 'Wrong password') =>
@@ -202,20 +203,16 @@ describe('signInStep, a refusal with fields of its own', () => {
 				request: posting('/sign-in'),
 				refused: (e) => ({
 					message: flow.codeRefusal(e, 'en') ?? 'over',
-					fields: {
-						triesLeft: attemptsLeftOf(e),
-						method: 'recovery',
-						formError: 'never wins',
-					},
+					fields: { triesLeft: attemptsLeftOf(e) },
 				}),
 			}),
 		);
 	};
 
-	test('the message and the fields reach the result; the flow’s keys win', async () => {
+	test('the message and the fields reach the result', async () => {
 		const result = await run(wrong);
 		expect(result.data).toEqual({
-			method: 'recovery',
+			method: step.extra.method,
 			triesLeft: 2,
 			formError: 'Wrong code 2 left (en)',
 		});
@@ -248,6 +245,59 @@ describe('signInStep, a refusal with fields of its own', () => {
 		const wait: number | undefined = answer.data.wait;
 		const method: 'code' = answer.data.method;
 		expect([wait, method]).toEqual([30, 'code']);
+	});
+
+	test('fields cannot name a key of the flow or of extra', () => {
+		const { flow } = flowFor();
+		const refusing = <F extends SignInOwnFields<typeof step.extra>>(
+			fields: F,
+		) => ({
+			...step,
+			request: posting('/sign-in'),
+			refused: () => ({ message: 'no', fields }),
+		});
+		const run = () => Promise.reject(wrong);
+		// Type assertions only: never called.
+		const _ = () => {
+			flow.signInStep(run, {
+				...refusing({}),
+				// @ts-expect-error `method` is a key of `extra`
+				refused: () => ({ message: 'no', fields: { method: 'recovery' } }),
+			});
+			flow.signInStep(run, {
+				...refusing({}),
+				// @ts-expect-error `formError` is the flow's
+				refused: () => ({ message: 'no', fields: { formError: 'mine' } }),
+			});
+			flow.signInStep(run, {
+				...refusing({}),
+				// @ts-expect-error `throttled` is the flow's
+				refused: () => ({ message: 'no', fields: { throttled: false } }),
+			});
+			flow.signInStep(run, {
+				...refusing({}),
+				// @ts-expect-error `retryAfter` is the flow's
+				refused: () => ({ message: 'no', fields: { retryAfter: 'soon' } }),
+			});
+		};
+		expect(_).toBeFunction();
+	});
+
+	test('two refusals with different fields share one shape', async () => {
+		const { flow } = flowFor();
+		const answer = await flow.signInStep(() => Promise.reject(wrong), {
+			...step,
+			request: posting('/sign-in'),
+			refused: (e) => {
+				const fields: { triesLeft?: number; wait?: number } = {};
+				if (e.code === 'CODE_INVALID') fields.triesLeft = 2;
+				else fields.wait = 30;
+				return { message: 'no', fields };
+			},
+		});
+		if (answer instanceof Response) throw new Error('expected the form');
+		expect(answer.data.triesLeft).toBe(2);
+		expect(answer.data.wait).toBeUndefined();
 	});
 });
 

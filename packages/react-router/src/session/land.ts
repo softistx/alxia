@@ -1,9 +1,10 @@
 import { redirect } from 'react-router';
 import { challengeCleared } from './cookies';
-import type { FlowContext, SignInAnswer, SignInFlow } from './flow-types';
+import type { FlowContext, SignInFlow } from './flow-types';
 import { samesitePost } from './guard';
 import { safeNext, secondFactorPath } from './model';
 import { millisOf } from './serialize';
+import type { SignInAnswer } from './step-types';
 
 /**
  * Ends the request's session at the API, when it carries one; a failure is

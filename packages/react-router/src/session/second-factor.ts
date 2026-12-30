@@ -1,7 +1,8 @@
 import { data } from 'react-router';
-import type { FlowContext, SignInAnswer, SignInFlow } from './flow-types';
+import type { FlowContext, SignInFlow } from './flow-types';
 import { samesitePost } from './guard';
 import type { SecondFactorKind } from './model';
+import type { SignInAnswer } from './step-types';
 
 const MAX_CODE = 40;
 

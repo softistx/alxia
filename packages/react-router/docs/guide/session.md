@@ -812,22 +812,41 @@ reads janus's `extensions.attemptsLeft`.
 `actionData`. It serves the password step and the code step alike.
 
 ```ts
+import { redirect } from 'react-router';
 import { attemptsLeftOf } from '@softistx/alxia-react-router/errors';
+import { signInPath } from '@softistx/alxia-react-router/session/model';
 
 const stayed = await signIn.signInStep(step, {
-	request, language, next, extra: {},
+	request, language, next, extra: { kind: input.kind },
 	refused: (error) => {
 		const message = signIn.codeRefusal(error, language);
-		return message === undefined
-			? undefined
-			: { message, fields: { triesLeft: attemptsLeftOf(error) } };
+		// `undefined`: the challenge is over, so leave the dead form.
+		if (message === undefined) {
+			return redirect(signInPath(next, { query: { expired: '1' } }), {
+				headers: { 'Set-Cookie': cookies.destroyChallenge() },
+			});
+		}
+		return { message, fields: { triesLeft: attemptsLeftOf(error) } };
 	},
 });
-// { formError: 'Wrong code. 2 tries left.', triesLeft: 2 }, status from the API
+// { kind: 'code', formError: 'Wrong code. 2 tries left.', triesLeft: 2 }, status from the API
 ```
 
-A field named like one of `extra` replaces it. `formError` always wins, and so
-do `throttled` and `retryAfter` on a timed wait.
+`fields` cannot name a key of `extra`, nor `formError`, `throttled` or
+`retryAfter`: it is a compile error, so the answer's type is what it holds.
+
+`refused` has one `fields` shape. Where two refusals carry different data,
+give them one type with optional keys (two different object literals do not
+compile):
+
+```ts
+refused: (error) => {
+	const fields: { triesLeft?: number | undefined; locked?: boolean } = {};
+	if (error.code === 'CODE_INVALID') fields.triesLeft = attemptsLeftOf(error);
+	else fields.locked = true;
+	return { message: errors.apiErrorMessage(error, language), fields };
+},
+```
 
 #### The wait, for a code field that locks itself
 
@@ -2122,6 +2141,7 @@ The types of `/session`:
   status.
 - `SignInStepOptions<L, T, F, C>` is what `signInStep` takes beside the step, and
   `SignInRefusal<F>` is `{ message, fields }`, a `refused` answer with fields.
+  `SignInOwnFields<T>` is what `F` may be: no key of `extra` (`T`) or of the flow.
 - `SessionCookies`, `SessionCookiesOptions` and `CookieSession` are the cookies,
   their options and a session read from a request (`{ token, expiresAt }`).
 - `StepUpStepsOptions` is what `stepUpSteps` takes, `StepUpSteps` what it returns.

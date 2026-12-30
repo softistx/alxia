@@ -1,86 +1,15 @@
-import type { data } from 'react-router';
 import type { ApiErrorLike } from '../errors/api-error';
 import type { ApiErrors } from '../errors/api-errors';
 import type { JsonActions } from '../errors/json-actions';
 import type { SessionCookies } from './cookies';
 import type { SecondFactorKind, SignInPaths, SignInStatus } from './model';
-
-/**
- * What a sign-in step answers, in `@softistx/janus`'s words. An app maps its
- * API's enums to it, once: `SIGNED_IN` to `signedIn`, `SECOND_FACTOR` to
- * `secondFactor`, and anything else (such as a `LINKED`) to `other`.
- */
-export type SignInAnswer =
-	| {
-			readonly status: 'signedIn';
-			readonly token: string;
-			readonly expiresAt: string | Date;
-	  }
-	| {
-			readonly status: 'secondFactor';
-			/** A secret: it goes in the challenge cookie, never in a URL. */
-			readonly challenge: string;
-			readonly expiresAt?: string | Date | null | undefined;
-	  }
-	| { readonly status: 'other' };
-
-/**
- * What a sign-in form's action answers when it stays on the page. A refusal
- * with `reason: 'throttled'` (a code asked too often) also carries
- * `throttled: true` and, when the API gives the seconds, `retryAfter`, so a
- * verification-code field can lock itself for the wait.
- */
-export type SignInFormError<T = object> = T & {
-	formError: string;
-	/** The API held the step back for asking too often (`reason: 'throttled'`). */
-	throttled?: true;
-	/** A throttled step: the seconds to wait (a whole number from 0), when the API says. */
-	retryAfter?: number;
-};
-
-/**
- * A `refused` answer with data of its own: `message` is the form's message
- * (`formError`), `fields` reach the answer beside it (tries left, a wait).
- * `formError` always wins, and so do `throttled` and `retryAfter` when the
- * flow sets them.
- */
-export interface SignInRefusal<F extends object> {
-	readonly message: string;
-	readonly fields: F;
-}
-
-/** What `signInStep` takes beside the step to run. */
-export interface SignInStepOptions<
-	L extends string,
-	T extends object,
-	F extends object = Record<never, never>,
-	C = unknown,
-> {
-	readonly request: Request;
-	readonly language: L;
-	readonly next: string;
-	/** Fields every refusal carries. */
-	readonly extra: T;
-	/**
-	 * Answers an error before the default message: a redirect, a richer
-	 * message, or a message with typed `fields` of its own.
-	 */
-	readonly refused?:
-		| ((
-				error: ApiErrorLike,
-		  ) => Response | string | SignInRefusal<F> | undefined)
-		| undefined;
-	/** The caller context handed to `revoke` when the answer replaces a session. */
-	readonly context?: C | undefined;
-}
-
-/** The codes the flow tells apart; `@softistx/janus`'s by default. */
-export interface SignInCodes {
-	/** A wrong code that may leave tries (`'CODE_INVALID'`). */
-	readonly invalidCode?: string | undefined;
-	/** The codes that end the challenge (`TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED`). */
-	readonly challengeOver?: readonly string[] | undefined;
-}
+import type {
+	SignInAnswer,
+	SignInCodes,
+	SignInOwnFields,
+	SignInStayed,
+	SignInStepOptions,
+} from './step-types';
 
 export interface SignInFlowBaseOptions<L extends string, C = undefined> {
 	/** The app's `createApiErrors` instance. */
@@ -147,11 +76,6 @@ export interface SignInFlowWithoutSecondFactorOptions<
 	readonly cookies: SessionCookies<false>;
 	readonly attemptsLeft?: undefined;
 }
-
-/** A form step's answer when it stays on the page: the form's message, with a status. */
-export type SignInStayed<T extends object> = ReturnType<
-	typeof data<SignInFormError<T>>
->;
 
 /** The members of a flow built with a second factor, on top of the common ones. */
 export interface SecondFactorSteps<L extends string> {
@@ -248,7 +172,10 @@ export interface SignInFlowBase<
 	 * refusal is the form's message with its status; an API it cannot reach
 	 * says `unavailable` with a 503.
 	 */
-	signInStep<T extends object, F extends object = Record<never, never>>(
+	signInStep<
+		T extends object,
+		F extends SignInOwnFields<T> = Record<never, never>,
+	>(
 		run: () => Promise<SignInAnswer>,
 		options: SignInStepOptions<L, T, F, C>,
 	): Promise<Response | SignInStayed<T & Partial<F>>>;

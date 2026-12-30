@@ -1,11 +1,12 @@
 import type { data } from 'react-router';
 import type { ApiErrorLike } from '../errors/api-error';
-import type { SignInCodes, SignInFlow } from './flow-types';
+import type { SignInFlow } from './flow-types';
 import type {
 	StepUpConfirmAnswer,
 	StepUpRequestAnswer,
 	StepUpVia,
 } from './model';
+import type { SignInCodes } from './step-types';
 
 /** The codes the step-up tells apart; `@softistx/janus`'s by default. */
 export interface StepUpCodes extends SignInCodes {

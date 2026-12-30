@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { type RefObject, useCallback, useEffect, useRef } from 'react';
 import { type AnswerSource, useFetcherAnswer } from './use-fetcher-answer';
 
 /** What `useFetcherPromise` accepts. */
@@ -52,6 +52,56 @@ interface Waiting<Data> {
 	reject(error: unknown): void;
 	/** The data the fetcher held when `run` was called. */
 	readonly before: Data | undefined;
+}
+
+/**
+ * `settleOn: 'answer'`: the action has answered once a `loading` fetcher holds
+ * new data. `waiting` is read in the effect, so a call made since the render
+ * is seen.
+ */
+function useEarlyAnswer<Data>(
+	fetcher: AnswerSource<Data>,
+	early: boolean,
+	waiting: { readonly current: Waiting<Data> | null },
+	settle: (answer: Data) => void,
+): void {
+	useEffect(() => {
+		const pending = waiting.current;
+		if (!early || !pending || fetcher.state !== 'loading') return;
+		const answer = fetcher.data;
+		if (answer === undefined || answer === null || answer === pending.before) {
+			return;
+		}
+		settle(answer);
+	});
+}
+
+/** Rejects a waiting call once the fetcher is idle again without an answer. */
+function useNoAnswer<Data>(
+	fetcher: AnswerSource<Data>,
+	waiting: RefObject<Waiting<Data> | null>,
+): void {
+	// Runs after `useFetcherAnswer`'s effect: a new answer has already settled
+	// the call, so a call still waiting once the fetcher is idle again, having
+	// seen it busy, got no answer.
+	const busy = useRef(false);
+	const lastWaiting = useRef<Waiting<Data> | null>(null);
+	useEffect(() => {
+		const pending = waiting.current;
+		if (pending !== lastWaiting.current) {
+			lastWaiting.current = pending;
+			busy.current = false;
+		}
+		if (!pending) return;
+		if (fetcher.state !== 'idle') {
+			busy.current = true;
+			return;
+		}
+		if (!busy.current) return;
+		busy.current = false;
+		waiting.current = null;
+		pending.reject(new FetcherPromiseNoAnswer());
+	});
 }
 
 /**
@@ -111,38 +161,9 @@ export function useFetcherPromise<Data>(
 		settle(answer);
 	});
 
-	// `'answer'`: the action has answered once a `loading` fetcher holds new data.
-	useEffect(() => {
-		const pending = waiting.current;
-		if (!early || !pending || fetcher.state !== 'loading') return;
-		const answer = fetcher.data;
-		if (answer === undefined || answer === null || answer === pending.before) {
-			return;
-		}
-		settle(answer);
-	});
+	useEarlyAnswer(fetcher, early, waiting, settle);
 
-	// Runs after `useFetcherAnswer`'s effect: a new answer has already settled
-	// the call, so a call still waiting once the fetcher is idle again, having
-	// seen it busy, got no answer.
-	const busy = useRef(false);
-	const lastWaiting = useRef<Waiting<Data> | null>(null);
-	useEffect(() => {
-		const pending = waiting.current;
-		if (pending !== lastWaiting.current) {
-			lastWaiting.current = pending;
-			busy.current = false;
-		}
-		if (!pending) return;
-		if (fetcher.state !== 'idle') {
-			busy.current = true;
-			return;
-		}
-		if (!busy.current) return;
-		busy.current = false;
-		waiting.current = null;
-		pending.reject(new FetcherPromiseNoAnswer());
-	});
+	useNoAnswer(fetcher, waiting);
 
 	useEffect(
 		() => () => {

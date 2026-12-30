@@ -22,16 +22,10 @@ export {
 } from './cookies';
 export type {
 	SecondFactorSteps,
-	SignInAnswer,
-	SignInCodes,
 	SignInFlow,
 	SignInFlowBase,
 	SignInFlowOptions,
 	SignInFlowWithoutSecondFactorOptions,
-	SignInFormError,
-	SignInRefusal,
-	SignInStayed,
-	SignInStepOptions,
 } from './flow-types';
 export { handingOver, handOver } from './link-json';
 export { TOKEN_PAGE_HEADERS } from './link-token';
@@ -71,6 +65,15 @@ export {
 	type SocialStartContext,
 	socialRoutes,
 } from './social';
+export type {
+	SignInAnswer,
+	SignInCodes,
+	SignInFormError,
+	SignInOwnFields,
+	SignInRefusal,
+	SignInStayed,
+	SignInStepOptions,
+} from './step-types';
 export { stepUpSteps } from './step-up';
 export { STEP_UP_OVER, STEP_UP_REQUIRED } from './step-up-codes';
 export type {

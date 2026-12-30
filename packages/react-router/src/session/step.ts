@@ -6,17 +6,16 @@ import {
 	isThrottledReason,
 	retryAfterOf,
 } from '../errors/api-error';
-import type {
-	CodeWording,
-	FlowContext,
-	SignInAnswer,
-	SignInFlowOptions,
-	SignInFormError,
-	SignInStayed,
-	SignInStepOptions,
-} from './flow-types';
+import type { CodeWording, FlowContext, SignInFlowOptions } from './flow-types';
 import { samesitePost } from './guard';
 import { landReplacing } from './land';
+import type {
+	SignInAnswer,
+	SignInFormError,
+	SignInOwnFields,
+	SignInStayed,
+	SignInStepOptions,
+} from './step-types';
 import { isTimedWait } from './timed-wait';
 
 /** The default wait wording: `minutes` is the `retryAfter` rounded up, `undefined` when the API sent none. */
@@ -79,7 +78,7 @@ export async function signInStep<
 	L extends string,
 	C,
 	T extends object,
-	F extends object = Record<never, never>,
+	F extends SignInOwnFields<T> = Record<never, never>,
 >(
 	flow: FlowContext<L, C>,
 	run: () => Promise<SignInAnswer>,
