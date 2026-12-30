@@ -1,7 +1,7 @@
 import type { AccountKey } from '../src/account';
 import type { Context } from '../src/context';
 import type { Operators } from '../src/create-operators';
-import type { LogEvent, LogPage, LogQuery } from '../src/log/event';
+import type { LogEvent, LogFilter, LogPage, LogQuery } from '../src/log/event';
 import type { Settings, testPorts } from './ports';
 
 /** What a spec can do in a store's own transaction. */
@@ -13,6 +13,7 @@ export interface Backend {
 		prepare(): Promise<void>;
 		record(event: LogEvent): Promise<void>;
 		page(query?: LogQuery): Promise<LogPage>;
+		count(filter?: LogFilter): Promise<number>;
 	};
 	create(settings: Settings): Operators;
 	limits(

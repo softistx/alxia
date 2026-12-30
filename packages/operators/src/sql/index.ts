@@ -24,6 +24,8 @@ export {
 	ACTION_PATTERN,
 	type LogEntry,
 	type LogEvent,
+	type LogFilter,
+	type LogFilterValue,
 	type LogPage,
 	type LogQuery,
 } from '../log/event';
@@ -39,7 +41,11 @@ export {
 export { createOperators } from './create-operators';
 export type { SqlDb, SqlTx } from './db';
 export type { OperatorsOptions } from './options';
-export { createPlatformLog, type PlatformLog } from './platform-log';
+export {
+	type CountingPlatformLog,
+	createPlatformLog,
+	type PlatformLog,
+} from './platform-log';
 export {
 	platformLog,
 	platformOperatorInvitations,

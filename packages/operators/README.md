@@ -164,6 +164,10 @@ await platformLog.record({
 });
 
 const { items, nextCursor } = await platformLog.page({ tenantId: tenant.id });
+
+// One value or a list per filter; `count` reads under the same ones.
+const filter = { action: ['tenant.suspend', 'tenant.restore'] };
+const total = await platformLog.count(filter);
 ```
 
 ## Roles
@@ -187,9 +191,9 @@ const { items, nextCursor } = await platformLog.page({ tenantId: tenant.id });
 | `Account`, `AccountKey`, `actorOf(account)` | An account, its key and its log string |
 | `ROLES`, `Role`, `Permission`, `roleAllows(role, permission)` | The roles |
 | `OperatorError`, `OPERATOR_ERRORS`, `OperatorErrorCode`, `OperatorErrorStatus`, `ForbiddenReason` | The refusals: `code`, `status`, `retryAfter`, and `reason` on `FORBIDDEN` |
-| `createPlatformLog({ db, clock })` | The append-only log: `record`, `page`, `prepare` |
-| `@softistx/alxia-operators/sql` | The same exports over PostgreSQL: `createOperators`, `createPlatformLog`, `OperatorsOptions` (`db` instead of `client` and `db`), `PlatformLog` (`record` takes `{ tx }`), `SqlDb`, `SqlTx` and the five tables |
-| `PlatformLog`, `LogEvent`, `LogEntry`, `LogQuery`, `LogPage`, `ACTION_PATTERN` | The log's types and the shape of an action |
+| `createPlatformLog({ db, clock })` | The append-only log: `record`, `page`, `count`, `prepare`. Identifiers only: no free text |
+| `@softistx/alxia-operators/sql` | The same exports over PostgreSQL: `createOperators`, `createPlatformLog`, `OperatorsOptions` (`db` instead of `client` and `db`), `PlatformLog` and `CountingPlatformLog` (`record` takes `{ tx }`), `SqlDb`, `SqlTx` and the five tables |
+| `PlatformLog`, `CountingPlatformLog`, `LogEvent`, `LogEntry`, `LogFilter`, `LogFilterValue`, `LogQuery`, `LogPage`, `ACTION_PATTERN` | The log's types and the shape of an action |
 | `requireTenantAccess(status, access)`, `TENANT_STATUSES`, `TenantStatus` | The suspension guard |
 | `operatorsGrant(argv, deps)`, `GrantCommandDeps`, `GRANT_USAGE`, `GRANT_ACTOR` | The first-operator command |
 
