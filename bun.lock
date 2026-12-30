@@ -385,7 +385,7 @@
       "name": "@softistx/alxia-operators",
       "version": "0.4.0",
       "devDependencies": {
-        "@softistx/mongo": "^0.36.3",
+        "@softistx/mongo": "^0.37.0",
         "@softistx/sql": "^1.0.1",
         "@types/bun": "^1.5.0",
         "mongodb": "^8.0.0",
@@ -2932,8 +2932,6 @@
     "@graphql-tools/wrap/@whatwg-node/promise-helpers": ["@whatwg-node/promise-helpers@1.3.2", "", { "dependencies": { "tslib": "^2.6.3" } }, "sha512-Nst5JdK47VIl9UcGwtv2Rcgyn5lWtZ0/mhRQ4G8NN2isxpq2TO30iqHzmwoJycjWuyUfg3GFXqP/gFHXeV57IA=="],
 
     "@reduxjs/toolkit/immer": ["immer@11.2.14", "", {}, "sha512-Xujh/D+NWN1mM/eJb30ASOOTrI74DA6BV+SdkvfeIvHt8Pk70h0lP5l4LRIvBcEujxbw7LbVTFvcxgGg6pgvKA=="],
-
-    "@softistx/alxia-operators/@softistx/mongo": ["@softistx/mongo@0.36.3", "", { "peerDependencies": { "mongodb": ">=7.6.0 <9", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" } }, "sha512-qp1UOC58Hjx0RN0mG8SL7mYKzSqXqThs4RVZz37DBsy+pB/vILrIaO19x87+ftrz7viut1ATbFDtnr+XCDumyg=="],
 
     "@softistx/janus-webhooks/@softistx/janus": ["@softistx/janus@0.102.0", "", { "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-IbafO2ZzyO3MtdpmGv+YiYPsXAhfvW4M9wFkR3bjoZsQyKDdl9zf79PA3fp7nKwKj2rqD22PPBHb4fiJlUwinw=="],
 
