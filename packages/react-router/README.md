@@ -1887,6 +1887,15 @@ export const clavix = clavixRoutes({
 // `clavix.landing(request)` in the sign-in loader, `clavix.viewer(request, viewerOf)` for the user
 ```
 
+Mount the root middleware once. Without it, a refresh's rotated cookie is lost on every route that forgets it, and the user is signed out after about one access-token lifetime:
+
+```ts no-check
+// app/root.tsx
+import { clavix } from './clavix.server';
+
+export const middleware = [clavix.middleware];
+```
+
 Step-up: ask Clavix for a stronger sign-in with `?step-up=1`, and link a refusal to `clavixStepUpUrl(next)`. In a component, import it from `@softistx/alxia-react-router/session/model`, which pulls in no server code (`/clavix` is a server entry).
 
 ```ts

@@ -445,7 +445,7 @@ with its own reasons.
 
 The kind's `withImageRendition` has `crop` and the crop the request asked for
 is refused, and nothing was stored. With `crop: 'query'` the upload's
-`?x=&y=&size=` must be all three present, whole numbers of 0 or more, with
+`?x=&y=&size=` must be all three present, whole numbers (`x` and `y` 0 or more, `size` 1 or more), with
 `x + size` and `y + size` inside the picture **as a person sees it** (after
 EXIF rotation, so a portrait photo from a phone has its width and height
 swapped against the stored pixels). A crop function that returns `NaN`

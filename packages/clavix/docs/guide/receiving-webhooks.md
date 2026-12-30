@@ -69,7 +69,7 @@ A bad inline `secret` throws when `clavixWebhooks` is called, not on the first d
 
 ## Keeping the profile current
 
-Three more events tell the app that what it stores about a user changed: `user.profileUpdated` (its
+Three more events tell the app that what it stores about a user changed (for a changed e-mail, see below): `user.profileUpdated` (its
 `event.fields` lists the changed profile field names, such as `givenName` or `locale`), `user.avatarChanged` and
 `user.avatarRemoved`. Like the others they carry the user's identifiers only. An app that
 [reads the profile live](machine-users.md#reading-the-profile-live-keeping-no-copy) keeps no copy, so these events

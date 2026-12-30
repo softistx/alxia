@@ -53,6 +53,16 @@ export const clavix = clavixRoutes({
 await clavix.ready();
 ```
 
+Mount the root middleware once. Without it, a refresh's rotated cookie is lost on every route that forgets it, and the user is
+signed out after about one access-token lifetime:
+
+```ts no-check
+// app/root.tsx
+import { clavix } from './clavix.server';
+
+export const middleware = [clavix.middleware];
+```
+
 The routes are three files:
 
 ```ts
@@ -408,6 +418,7 @@ import { data } from 'react-router';
 import { clavix } from '../clavix.server';
 import type { Route } from './+types/orders';
 
+// The refreshed cookie is added by clavix.middleware, mounted in app/root.tsx.
 export async function loader({ request }: Route.LoaderArgs) {
 	const send = clavix.sendOf(request);
 	try {
@@ -416,7 +427,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 			headers: { 'content-type': 'application/json' },
 			body: JSON.stringify({ query: '{ viewer { id } }' }),
 		});
-		return await clavix.withRefreshedCookies(request, response);
+		return response;
 	} catch (error) {
 		// A GET goes to /sign-in?next=…&expired=1, any other method gets a 401 `session-expired`.
 		if (error instanceof SessionExpired) return error.answer;

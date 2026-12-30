@@ -28,6 +28,7 @@ each through; its own refusals, a handle of several instances, a wired guard giv
 - [`TypeError: @softistx/alxia-redis: this @softistx/redis handle wires N Redis instances (…), and one is needed.`](#typeerror-softistxalxia-redis-this-softistxredis-handle-wires-n-redis-instances--and-one-is-needed)
 - [`TypeError: defineRedis: instance "default" wires no cache, no channel, no rate limit and no idempotency. Pass the module that exports them, or drop the instance.`](#typeerror-defineredis-instance-default-wires-no-cache-no-channel-no-rate-limit-and-no-idempotency-pass-the-module-that-exports-them-or-drop-the-instance)
 - [`TypeError: defineRedis: instance "default" wires the cache "users" and the rate limit "login" under one name, "user". They would share every key in Redis. Give one of them a name of its own.`](#typeerror-defineredis-instance-default-wires-the-cache-users-and-the-rate-limit-login-under-one-name-user-they-would-share-every-key-in-redis-give-one-of-them-a-name-of-its-own)
+- [`TypeError: redisDpopReplayStore: timeoutMs is a number of milliseconds above 0; got …`](#typeerror-redisdpopreplaystore-timeoutms-is-a-number-of-milliseconds-above-0-got-)
 
 **Runtime: a 500, with this in the log**
 
@@ -315,6 +316,18 @@ write the layout `@softistx/redis` writes refuses the clash.
 
 ```ts
 export const login = defineRateLimit({ name: 'login.limit', key: (ip: string) => ip, limit: 5, per: 60_000 });
+```
+
+### `TypeError: redisDpopReplayStore: timeoutMs is a number of milliseconds above 0; got …`
+
+**When:** at startup, `redisDpopReplayStore` is given a `timeoutMs` that is 0, negative or not a finite number.
+
+**Why:** the store must stop waiting for Redis at some point; no value means "wait for ever".
+
+**Fix:** pass milliseconds above 0, or leave it out for the default of 1000:
+
+```ts no-check
+redisDpopReplayStore(connection.client, { name: 'dpop', timeoutMs: 500 });
 ```
 
 ## Runtime: a 500, with this in the log
