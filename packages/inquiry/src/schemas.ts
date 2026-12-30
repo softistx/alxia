@@ -46,11 +46,18 @@ export const contactSchema = z.object({
 	language: z.enum(LANGUAGES),
 });
 
+/** `demoSchema` with `size` held to the app's own codes. */
+export function demoSchemaWith(codes: readonly string[]) {
+	// An empty list would refuse every visitor: the app's mistake, not theirs.
+	if (codes.length === 0)
+		throw new TypeError('sizes.options needs at least one code');
+	return demoSchema.extend({ size: z.enum(codes) });
+}
+
 export type DemoInquiry = z.infer<typeof demoSchema>;
 export type ContactInquiry = z.infer<typeof contactSchema>;
 
-export type InquiryOf<K extends InquiryKind> = K extends 'demo'
-	? DemoInquiry
-	: ContactInquiry;
+/** A validated demo request, whose `size` may be one of the app's own codes. */
+export type SizedDemoInquiry = z.infer<ReturnType<typeof demoSchemaWith>>;
 
 export const schemas = { demo: demoSchema, contact: contactSchema } as const;

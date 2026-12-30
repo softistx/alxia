@@ -145,6 +145,62 @@ describe('validation', () => {
 	});
 });
 
+describe('sizes', () => {
+	const sizes = {
+		label: 'Élèves <inscrits>',
+		options: { s: 'Moins de 200', m: '200 à 800 & "plus"' },
+	};
+
+	test('by default the operator reads the code under Taille', async () => {
+		const { ctx, mailer } = setup();
+		await submit('demo', demo, ctx);
+		expect(mailer.sent[0]?.text).toContain('Taille: 11-50');
+		expect(mailer.sent[0]?.html).toContain('>Taille</th><td>11-50</td>');
+	});
+
+	test("the app's label and wording reach the operator, escaped", async () => {
+		const { ctx, mailer } = setup({ sizes });
+		expect(await submit('demo', { ...demo, size: 'm' }, ctx)).toEqual({
+			ok: true,
+		});
+		const [operator, ack] = mailer.sent;
+		expect(operator?.text).toContain('Élèves <inscrits>: 200 à 800 & "plus"');
+		expect(operator?.text).not.toContain('Taille');
+		expect(operator?.html).toContain(
+			'>Élèves &lt;inscrits&gt;</th><td>200 à 800 &amp; &quot;plus&quot;</td>',
+		);
+		expect(ack?.text).not.toContain('800');
+	});
+
+	test('only the given codes are accepted', async () => {
+		const { ctx, mailer } = setup({ sizes });
+		for (const size of [
+			'11-50',
+			'xl',
+			'Moins de 200',
+			'toString',
+			'__proto__',
+			undefined,
+		]) {
+			expect(await submit('demo', { ...demo, size }, ctx)).toEqual({
+				ok: false,
+				code: 'invalid',
+				issues: [{ field: 'size', code: 'invalid_value' }],
+			});
+		}
+		expect(mailer.sent).toHaveLength(0);
+	});
+
+	test('empty options throw, and leave the contact form alone', async () => {
+		const { ctx, mailer } = setup({ sizes: { label: 'Lits', options: {} } });
+		await expect(submit('demo', demo, ctx)).rejects.toThrow(
+			new TypeError('sizes.options needs at least one code'),
+		);
+		expect(mailer.sent).toHaveLength(0);
+		expect(await submit('contact', contact, ctx)).toEqual({ ok: true });
+	});
+});
+
 describe('honeypot', () => {
 	test('a filled trap answers success and sends nothing', async () => {
 		const { ctx, mailer } = setup();

@@ -11,6 +11,21 @@ export interface InquiryRateLimit {
 }
 
 /**
+ * The demo form's sizes, when an organisation is not measured by its team:
+ * students, beds, sites. The operator mail is written in French, so give the
+ * wording in French.
+ */
+export interface InquirySizes {
+	/** The operator mail's row label, in place of `Taille`. */
+	readonly label: string;
+	/**
+	 * From code to wording. The codes are the only values `size` accepts; the
+	 * wording is what the operator mail shows. Never empty.
+	 */
+	readonly options: Readonly<Record<string, string>>;
+}
+
+/**
  * Everything `handleInquiry` and `inquiryChallenge` need. Every port is passed
  * in: nothing here defaults a clock, a Redis or a mailer.
  */
@@ -45,6 +60,11 @@ export interface InquiryContext {
 	 * the send with `send-failed`; `'open'` lets it through unlimited.
 	 */
 	readonly rateLimitFailure?: 'open' | 'closed';
+	/**
+	 * The demo form's sizes. Default: `1-10`, `11-50`, `51-200`, `201-1000` and
+	 * `1000+`, shown as their code under `Taille`.
+	 */
+	readonly sizes?: InquirySizes;
 	/** The honeypot field's name. Default `website`. */
 	readonly honeypot?: string;
 	/** Captcha difficulty in leading zero bits, for `inquiryChallenge`. */

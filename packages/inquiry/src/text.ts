@@ -1,4 +1,9 @@
-import type { ContactInquiry, DemoInquiry, InquiryLanguage } from './schemas';
+import type { InquirySizes } from './context';
+import type {
+	ContactInquiry,
+	InquiryLanguage,
+	SizedDemoInquiry,
+} from './schemas';
 
 export function escapeHtml(value: string): string {
 	return value
@@ -33,13 +38,21 @@ function table(rows: readonly Row[], message: string | undefined): Body {
 	return { text, html: `<table>${cells}</table>${note}` };
 }
 
-export function demoBody(inquiry: DemoInquiry): Body {
+/** `Taille` and the code, or the app's label and its wording for the code. */
+function sizeRow(code: string, sizes: InquirySizes | undefined): Row {
+	return sizes ? [sizes.label, sizes.options[code] ?? code] : ['Taille', code];
+}
+
+export function demoBody(
+	inquiry: SizedDemoInquiry,
+	sizes?: InquirySizes,
+): Body {
 	return table(
 		[
 			['Nom', inquiry.name],
 			['Email', inquiry.email],
 			['Organisation', inquiry.organisation],
-			['Taille', inquiry.size],
+			sizeRow(inquiry.size, sizes),
 			['Langue', inquiry.language],
 		],
 		inquiry.message,
