@@ -233,7 +233,7 @@
         "@softistx/graxia": "^0.20.2",
         "@softistx/graxia-envelop": "^0.2.6",
         "@softistx/graxia-graphiql": "^0.5.3",
-        "@softistx/telemetry": "^0.5.1",
+        "@softistx/telemetry": "^0.5.2",
         "@types/bun": "^1.5.0",
         "dataloader": "^2.2.3",
         "graphql": "^17.1.0",
@@ -569,7 +569,7 @@
       "version": "0.10.3",
       "devDependencies": {
         "@softistx/alxia": "workspace:^",
-        "@softistx/telemetry": "^0.5.1",
+        "@softistx/telemetry": "^0.5.2",
         "@types/bun": "^1.5.0",
         "zod": "^4.6.5",
       },
@@ -1323,7 +1323,7 @@
 
     "@softistx/sql": ["@softistx/sql@1.0.1", "", { "peerDependencies": { "@softistx/redis": ">=0.24.2 <1", "@softistx/telemetry": "^0.5.0", "zod": "^4.0.0" }, "optionalPeers": ["@softistx/redis", "@softistx/telemetry"], "bin": { "softistx-sql": "dist/migrate/cli.js" } }, "sha512-eudYV+5plkNrr/WnZFcT400V4jEGWuFMkED6oZVRCoEMxOdqv5b7qxfSfPcMk52bsJdz7onRA6njvcDUXCmYtQ=="],
 
-    "@softistx/telemetry": ["@softistx/telemetry@0.5.1", "", { "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["typescript"] }, "sha512-wYY3DfvvYcM+ufUwbiWRs5FbcrzE0ebKS32p0RtuykpyCHr/vOgTr7rISenmZLMLrfRspgQadxIksWhJ5J+teA=="],
+    "@softistx/telemetry": ["@softistx/telemetry@0.5.2", "", { "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["typescript"] }, "sha512-P7mSapGK5iA665nVU2wXdf42OY7Fcvj8DvFW0u4jbE72p5cvQyIf881R/bZTwxvR1ycVMiJj8/gmkOpCRtt7bQ=="],
 
     "@standard-schema/spec": ["@standard-schema/spec@1.1.0", "", {}, "sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w=="],
 

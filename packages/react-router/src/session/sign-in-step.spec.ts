@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { refusal } from '../../test/errors/refusal';
 import { asking, body, END, flowFor, thrown } from '../../test/session/flow';
+import { attemptsLeftOf } from '../errors/api-error';
 
 const signedIn = { status: 'signedIn', token: 'new', expiresAt: END } as const;
 const api = (status: number, message = 'Wrong password') =>
@@ -188,6 +189,65 @@ describe('signInStep', () => {
 			}),
 		);
 		expect(caught).toBe(error);
+	});
+});
+
+describe('signInStep, a refusal with fields of its own', () => {
+	const wrong = refusal('CODE_INVALID', 'Wrong code', { attemptsLeft: 2 }, 400);
+	const run = async (error: unknown) => {
+		const { flow } = flowFor();
+		return body(
+			await flow.signInStep(() => Promise.reject(error), {
+				...step,
+				request: posting('/sign-in'),
+				refused: (e) => ({
+					message: flow.codeRefusal(e, 'en') ?? 'over',
+					fields: {
+						triesLeft: attemptsLeftOf(e),
+						method: 'recovery',
+						formError: 'never wins',
+					},
+				}),
+			}),
+		);
+	};
+
+	test('the message and the fields reach the result; the flow’s keys win', async () => {
+		const result = await run(wrong);
+		expect(result.data).toEqual({
+			method: 'recovery',
+			triesLeft: 2,
+			formError: 'Wrong code 2 left (en)',
+		});
+		expect(result.init.status).toBe(400);
+	});
+
+	test('a timed wait still adds throttled and retryAfter', async () => {
+		const result = await run(
+			refusal('CODE_INVALID', 'Wrong code', {
+				http: { status: 429 },
+				reason: 'throttled',
+				retryAfter: 120,
+			}),
+		);
+		expect(result.data).toMatchObject({
+			formError: 'Too many tries, wait 2 min.',
+			throttled: true,
+			retryAfter: 120,
+		});
+	});
+
+	test('the fields are typed on the answer, as optional', async () => {
+		const { flow } = flowFor();
+		const answer = await flow.signInStep(() => Promise.reject(wrong), {
+			...step,
+			request: posting('/sign-in'),
+			refused: () => ({ message: 'no', fields: { wait: 30 } }),
+		});
+		if (answer instanceof Response) throw new Error('expected the form');
+		const wait: number | undefined = answer.data.wait;
+		const method: 'code' = answer.data.method;
+		expect([wait, method]).toEqual([30, 'code']);
 	});
 });
 

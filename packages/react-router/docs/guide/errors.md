@@ -45,6 +45,7 @@ import is `react-router`, never `@softistx/alxia`, so a page can import it
 | `ApiMessagesProvider`, `ApiMessagesProviderProps` | fills the catalogue in the browser from the root's data |
 | `createApiErrors`, `ApiErrors`, `ApiErrorsOptions` | what a page says of a refusal, from that catalogue: the message, the fields, the status |
 | `ApiRefusal` | a refused call as a page says it: `{ message, status }` |
+| `RefusalRow`, `RefusalResponseOptions`, `RefusalResponse` | the table, the options and the answer of `refusalResponse` |
 | `requireSameSite(request, from?)`, `SameSiteOptions` | the same-site guard for any POST, form or JSON |
 | `jsonActions({ origin? })`, `JsonActions`, `JsonActionsOptions` | `readJson`, `requireJsonPost` and `readInput` for the actions: JSON only, from this site only |
 | `useJsonFetcher(key?, action?)`, `JsonBody` | a fetcher that posts JSON: `{ fetcher, post(body, to?), busy }` |
@@ -585,6 +586,41 @@ through `requestIdOf`), the one header name the subpath knows.
 An `ApiError` has a `requestId` only if the code that called the API set it
 (read `requestIdOf(response)` and keep it on the error); see
 [the error page shows no request id](../troubleshooting.md#the-error-page-shows-no-request-id).
+
+## A resource route's coded refusal: `refusalResponse`
+
+A route read by a JSON fetcher often answers a short code the component
+branches on. `apiErrors.refusalResponse(error, rows, options)` maps what an
+API call threw onto it:
+
+```ts
+try {
+	return data({ todo: await createTodo(input) });
+} catch (error) {
+	return apiErrors.refusalResponse(
+		error,
+		[
+			['todos.errors.title-taken', 'taken', 409],
+			['todos.errors.list-gone', 'gone', 404],
+		],
+		{ language, fallbackStatus: 502 },
+	);
+}
+```
+
+It answers React Router's `data({ error, message }, { status })`, with `error`
+typed as the rows' codes plus `'down'` and `'failed'`, and `message` worded as
+`apiRefusal` words it:
+
+| what was thrown | `error` | status |
+| --- | --- | --- |
+| an `ApiError` whose `code` a row names (the first such row) | the row's | the row's |
+| any other `ApiError`, with or without a code | `failed` | `fallbackStatus` |
+| a 503 `Response` (an API it cannot reach) | `down` | 503 |
+| anything else | rethrown | |
+
+A 401 is a refusal like another here, `failed` unless a row names its code:
+redirect to sign-in before calling it if the route needs that.
 
 ## Actions
 

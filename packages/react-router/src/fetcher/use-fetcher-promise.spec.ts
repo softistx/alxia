@@ -331,4 +331,59 @@ describe('useFetcherPromise', () => {
 		const first = h.runs.at(0);
 		for (const r of h.runs) expect(Object.is(r, first)).toBe(true);
 	});
+
+	test("settleOn 'answer' resolves while the fetcher is still revalidating", async () => {
+		const h = harness(
+			{ state: 'idle', data: undefined },
+			{ settleOn: 'answer' },
+		);
+		await h.render();
+		let p!: Promise<Answer>;
+		await act(async () => {
+			p = h.run(() => {});
+		});
+		const out = track(p);
+		await h.render({ state: 'submitting', data: undefined });
+		expect(out.done).toBe(false);
+		const answer = { ok: true };
+		await h.render({ state: 'loading', data: answer });
+		expect(out.value).toBe(answer);
+	});
+
+	test("settleOn 'answer' never settles a later call with the earlier answer", async () => {
+		const h = harness(
+			{ state: 'idle', data: undefined },
+			{ settleOn: 'answer' },
+		);
+		await h.render();
+		let first!: ReturnType<typeof track<Answer>>;
+		await act(async () => {
+			first = track(h.run(() => {}));
+		});
+		const one = { ok: true, reason: 'one' };
+		await h.render({ state: 'loading', data: one });
+		expect(first.value).toBe(one);
+		let second!: ReturnType<typeof track<Answer>>;
+		await act(async () => {
+			second = track(h.run(() => {}));
+		});
+		await h.render({ state: 'submitting', data: one });
+		await h.render({ state: 'loading', data: one });
+		expect(second.done).toBe(false);
+		const two = { ok: true, reason: 'two' };
+		await h.render({ state: 'loading', data: two });
+		expect(second.value).toBe(two);
+	});
+
+	test('by default the answer is not handed over before the fetcher is idle', async () => {
+		const h = harness({ state: 'idle', data: undefined });
+		await h.render();
+		let p!: Promise<Answer>;
+		await act(async () => {
+			p = h.run(() => {});
+		});
+		const out = track(p);
+		await h.render({ state: 'loading', data: { ok: true } });
+		expect(out.done).toBe(false);
+	});
 });

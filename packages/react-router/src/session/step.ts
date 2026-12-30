@@ -10,10 +10,10 @@ import type {
 	CodeWording,
 	FlowContext,
 	SignInAnswer,
-	SignInFlow,
 	SignInFlowOptions,
 	SignInFormError,
 	SignInStayed,
+	SignInStepOptions,
 } from './flow-types';
 import { samesitePost } from './guard';
 import { landReplacing } from './land';
@@ -75,7 +75,12 @@ export const unavailableMessage = <L extends string>(
  * message (a wrong password, a lock with its delay); an unreachable API
  * says `unavailable`, with a 503.
  */
-export async function signInStep<L extends string, C, T extends object>(
+export async function signInStep<
+	L extends string,
+	C,
+	T extends object,
+	F extends object = Record<never, never>,
+>(
 	flow: FlowContext<L, C>,
 	run: () => Promise<SignInAnswer>,
 	{
@@ -85,8 +90,8 @@ export async function signInStep<L extends string, C, T extends object>(
 		extra,
 		refused,
 		context,
-	}: Parameters<SignInFlow<L, C>['signInStep']>[1] & { extra: T },
-): Promise<Response | SignInStayed<T>> {
+	}: SignInStepOptions<L, T, F, C>,
+): Promise<Response | SignInStayed<T & Partial<F>>> {
 	const { errors, json } = flow.options;
 	// A cross-site post must never sign in or revoke (headers only).
 	samesitePost(json, request);
@@ -94,7 +99,12 @@ export async function signInStep<L extends string, C, T extends object>(
 		formError: string,
 		status: number,
 		wait?: { throttled: true; retryAfter?: number },
-	) => data<SignInFormError<T>>({ ...extra, formError, ...wait }, { status });
+		fields?: F,
+	) =>
+		data<SignInFormError<T & Partial<F>>>(
+			{ ...(extra as T & Partial<F>), ...fields, formError, ...wait },
+			{ status },
+		);
 	const unreachable = () =>
 		stay(unavailableMessage(flow.options, language), 503);
 	let answer: SignInAnswer;
@@ -115,7 +125,11 @@ export async function signInStep<L extends string, C, T extends object>(
 					...(retryAfter === undefined ? {} : { retryAfter }),
 				}
 			: undefined;
-		return stay(own ?? refusal.message, refusal.status, wait);
+		const { message, fields } =
+			typeof own === 'object'
+				? own
+				: { message: own ?? refusal.message, fields: undefined };
+		return stay(message, refusal.status, wait, fields);
 	}
 	return (
 		(await landReplacing(flow, answer, next, { request, context })) ??

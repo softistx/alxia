@@ -10,6 +10,13 @@ export interface FetcherPromiseOptions<Data> {
 	 * resolves.
 	 */
 	refusal?: (answer: Data) => string | Error | undefined;
+	/**
+	 * When the promise settles. `'idle'` (default): once the fetcher is idle
+	 * again, the loaders revalidated. `'answer'`: as soon as the action has
+	 * answered, while the loaders still revalidate, so a caller that the
+	 * reload removes (a row's own delete) still hears the answer.
+	 */
+	settleOn?: 'idle' | 'answer';
 }
 
 /** The rejection of a call replaced by a newer one, or cut off by an unmount. */
@@ -43,6 +50,8 @@ export class FetcherPromiseNoAnswer extends Error {
 interface Waiting<Data> {
 	resolve(answer: Data): void;
 	reject(error: unknown): void;
+	/** The data the fetcher held when `run` was called. */
+	readonly before: Data | undefined;
 }
 
 /**
@@ -51,6 +60,8 @@ interface Waiting<Data> {
  * next new answer (see `useFetcherAnswer`): it resolves with the answer, or
  * rejects with an `Error` when `options.refusal` returns a message for it. An
  * answer the fetcher already held when `run` was called never settles it.
+ * With `settleOn: 'answer'` it settles earlier, on the action's answer while
+ * the fetcher is still `loading`.
  *
  * A second `run` while one is pending rejects the older promise with a
  * `FetcherPromiseAborted` (`'superseded'`) and waits for the answer to the
@@ -72,8 +83,11 @@ export function useFetcherPromise<Data>(
 	const waiting = useRef<Waiting<Data> | null>(null);
 	const refusal = useRef(options.refusal);
 	refusal.current = options.refusal;
+	const early = options.settleOn === 'answer';
+	const held = useRef(fetcher.data);
+	held.current = fetcher.data;
 
-	useFetcherAnswer(fetcher, (answer) => {
+	const settle = (answer: Data) => {
 		const pending = waiting.current;
 		if (!pending) return;
 		waiting.current = null;
@@ -89,6 +103,23 @@ export function useFetcherPromise<Data>(
 			pending.reject(
 				typeof refused === 'string' ? new Error(refused) : refused,
 			);
+	};
+
+	useFetcherAnswer(fetcher, (answer) => {
+		// An answer handed over early may reach idle after a newer `run`.
+		if (early && answer === waiting.current?.before) return;
+		settle(answer);
+	});
+
+	// `'answer'`: the action has answered once a `loading` fetcher holds new data.
+	useEffect(() => {
+		const pending = waiting.current;
+		if (!early || !pending || fetcher.state !== 'loading') return;
+		const answer = fetcher.data;
+		if (answer === undefined || answer === null || answer === pending.before) {
+			return;
+		}
+		settle(answer);
 	});
 
 	// Runs after `useFetcherAnswer`'s effect: a new answer has already settled
@@ -125,7 +156,7 @@ export function useFetcherPromise<Data>(
 	return useCallback((submit) => {
 		waiting.current?.reject(new FetcherPromiseAborted('superseded'));
 		return new Promise<Data>((resolve, reject) => {
-			const mine: Waiting<Data> = { resolve, reject };
+			const mine: Waiting<Data> = { resolve, reject, before: held.current };
 			waiting.current = mine;
 			const fail = (error: unknown) => {
 				if (waiting.current === mine) waiting.current = null;

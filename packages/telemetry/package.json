@@ -42,7 +42,7 @@
 	},
 	"devDependencies": {
 		"@softistx/alxia": "workspace:^",
-		"@softistx/telemetry": "^0.5.1",
+		"@softistx/telemetry": "^0.5.2",
 		"@types/bun": "^1.5.0",
 		"zod": "^4.6.5"
 	},

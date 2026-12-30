@@ -29,7 +29,9 @@ export type {
 	SignInFlowOptions,
 	SignInFlowWithoutSecondFactorOptions,
 	SignInFormError,
+	SignInRefusal,
 	SignInStayed,
+	SignInStepOptions,
 } from './flow-types';
 export { handingOver, handOver } from './link-json';
 export { TOKEN_PAGE_HEADERS } from './link-token';

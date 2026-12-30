@@ -38,6 +38,42 @@ export type SignInFormError<T = object> = T & {
 	retryAfter?: number;
 };
 
+/**
+ * A `refused` answer with data of its own: `message` is the form's message
+ * (`formError`), `fields` reach the answer beside it (tries left, a wait).
+ * `formError` always wins, and so do `throttled` and `retryAfter` when the
+ * flow sets them.
+ */
+export interface SignInRefusal<F extends object> {
+	readonly message: string;
+	readonly fields: F;
+}
+
+/** What `signInStep` takes beside the step to run. */
+export interface SignInStepOptions<
+	L extends string,
+	T extends object,
+	F extends object = Record<never, never>,
+	C = unknown,
+> {
+	readonly request: Request;
+	readonly language: L;
+	readonly next: string;
+	/** Fields every refusal carries. */
+	readonly extra: T;
+	/**
+	 * Answers an error before the default message: a redirect, a richer
+	 * message, or a message with typed `fields` of its own.
+	 */
+	readonly refused?:
+		| ((
+				error: ApiErrorLike,
+		  ) => Response | string | SignInRefusal<F> | undefined)
+		| undefined;
+	/** The caller context handed to `revoke` when the answer replaces a session. */
+	readonly context?: C | undefined;
+}
+
 /** The codes the flow tells apart; `@softistx/janus`'s by default. */
 export interface SignInCodes {
 	/** A wrong code that may leave tries (`'CODE_INVALID'`). */
@@ -212,22 +248,10 @@ export interface SignInFlowBase<
 	 * refusal is the form's message with its status; an API it cannot reach
 	 * says `unavailable` with a 503.
 	 */
-	signInStep<T extends object>(
+	signInStep<T extends object, F extends object = Record<never, never>>(
 		run: () => Promise<SignInAnswer>,
-		options: {
-			readonly request: Request;
-			readonly language: L;
-			readonly next: string;
-			/** Fields every refusal carries. */
-			readonly extra: T;
-			/** Answers an error before the default message: a redirect, a richer message. */
-			readonly refused?:
-				| ((error: ApiErrorLike) => Response | string | undefined)
-				| undefined;
-			/** The caller context handed to `revoke` when the answer replaces a session. */
-			readonly context?: C | undefined;
-		},
-	): Promise<Response | SignInStayed<T>>;
+		options: SignInStepOptions<L, T, F, C>,
+	): Promise<Response | SignInStayed<T & Partial<F>>>;
 	/**
 	 * Ends the request's session at the API; true when it carried one.
 	 * `context` is handed to `revoke`.

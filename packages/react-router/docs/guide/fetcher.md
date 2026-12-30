@@ -118,7 +118,8 @@ const onConfirm = () => run(() => post({ intent: 'delete', id }));
   render.
 - An answer the fetcher already held when `run` was called never settles the
   Promise, nor does the data present at mount; only an answer that arrives
-  after the call, once the fetcher is idle, does.
+  after the call, once the fetcher is idle, does
+  (or earlier with [`settleOn: 'answer'`](#a-caller-the-reload-removes-settleon)).
 - **A second `run` while one is pending replaces it**: the older Promise
   rejects with a `FetcherPromiseAborted` (`reason: 'superseded'`) and the newer
   one gets the answer. The fetcher itself still sends both submissions (React
@@ -146,6 +147,26 @@ const onConfirm = () => run(() => post({ intent: 'delete', id }));
 
 > `useJsonFetcher`'s `post` wraps this: it resolves with the answer and turns
 > these two rejections into `undefined`. Use `run` when a refusal must reject.
+
+### A caller the reload removes: `settleOn`
+
+By default the Promise settles once the fetcher is idle, so after the loaders
+have revalidated. A component that the reload removes (the row that deleted
+itself) unmounts first, and its Promise rejects `'unmounted'` although the
+action succeeded. `settleOn: 'answer'` settles on the action's answer, while
+the fetcher is still `loading`:
+
+```ts
+const run = useFetcherPromise(fetcher, {
+	settleOn: 'answer',
+	refusal: (result) => (result.ok ? undefined : result.error),
+});
+await run(() => post({ intent: 'delete', id }));
+toast('Deleted'); // the row may still be on screen: the reload is under way
+```
+
+The page may still show the old data when the Promise resolves. An unmount
+before the action has answered still rejects `'unmounted'`.
 
 ## An action's answer as an auth form's refusal: `authRefusal(answer, fields)`
 
