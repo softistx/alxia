@@ -31,6 +31,19 @@ describe('collections', () => {
 		).toMatchObject({ unique: true });
 	});
 
+	it('serves a list filter of the log from its index', async () => {
+		const { db, log } = setupMongo();
+		await log.prepare();
+		const cursor = db
+			.collection('_platformLog')
+			.find({ actor: { $in: ['iss#ada', 'iss#bob'] } })
+			.sort({ at: -1, _id: -1 });
+		const { queryPlanner } = await cursor.explain();
+		const plan = JSON.stringify(queryPlanner.winningPlan);
+		expect(plan).toContain('IXSCAN');
+		expect(plan).not.toContain('COLLSCAN');
+	});
+
 	it('expires ended invitations after 30 days', async () => {
 		const { db, operators } = setupMongo();
 		await operators.prepare();

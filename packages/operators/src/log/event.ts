@@ -39,10 +39,20 @@ export interface LogEntry {
 	at: Date;
 }
 
-export interface LogQuery {
-	actor?: string;
-	action?: string;
-	tenantId?: string;
+/** One value, or a list: any of them matches, and an empty list filters nothing. */
+export type LogFilterValue = string | readonly string[];
+
+/**
+ * Which entries: those matching all the fields given. A list holds 100 distinct
+ * values at most, else a `RangeError`.
+ */
+export interface LogFilter {
+	actor?: LogFilterValue;
+	action?: LogFilterValue;
+	tenantId?: LogFilterValue;
+}
+
+export interface LogQuery extends LogFilter {
 	/** `nextCursor` of the page before. */
 	after?: string | null;
 	/** Entries per page, 20 by default, 100 at most. */

@@ -26,6 +26,8 @@ Nothing scheduled yet.
 
 ## Shipped
 
+- **0.4.0**: the log filters by several actors, actions or tenants at once, and
+  `count` gives the total under the same filters.
 - **0.3.0**, PostgreSQL: the same service over `@softistx/sql`, from
   `@softistx/alxia-operators/sql`.
 - **0.1.0**: the `owner`, `admin` and `viewer` roles; invitations accepted by a

@@ -181,7 +181,10 @@ CREATE TRIGGER platform_log_no_truncate
 
 An entry is `{ actor, action, target: { type, id }, tenantId, role, at }`:
 identifiers and a role only. Never put a name, an address or a value in one of
-them. An `action` is `noun.verb` in camelCase. The package writes
+them. There is no free text either, such as the reason of a suspension: the log
+is append-only, so a name typed there could never be removed. Keep such a note
+in your own data, on the record the action changed, written in the same
+transaction as the entry. An `action` is `noun.verb` in camelCase. The package writes
 `operator.invite`, `operator.resendInvitation`, `operator.revokeInvitation`,
 `operator.accept`, `operator.changeRole`, `operator.revoke` and
 `operator.grant`, in the same transaction as the change: a failed write fails
@@ -213,9 +216,45 @@ await withTransaction(client, async (session) => {
 ```
 
 The suggested tenant actions are `tenant.create`, `tenant.suspend`,
-`tenant.restore` and `tenant.setPlan`. `page` reads newest first, 20 at a time
-(100 at most: a larger `limit` gives 100), filtered by `actor`, `action` and `tenantId`; pass `nextCursor`
-back as `after` with the same filters.
+`tenant.restore` and `tenant.setPlan`.
+
+### Reading the log
+
+`page` reads newest first, 20 at a time (100 at most: a larger `limit` gives
+100), filtered by `actor`, `action` and `tenantId`; pass `nextCursor` back as
+`after` with the same filters. `count` says how many entries those filters
+match, so a page never pays for a total it does not show:
+
+```ts
+import type { CountingPlatformLog } from '@softistx/alxia-operators';
+
+export const suspensions = async (
+	log: CountingPlatformLog,
+	tenantIds: string[],
+) => {
+	const filter = {
+		action: ['tenant.suspend', 'tenant.restore'],
+		tenantId: tenantIds,
+	};
+	return {
+		...(await log.page(filter)),
+		total: await log.count(filter),
+	};
+};
+```
+
+- Each filter takes one value or a list. An entry matches any value of a list,
+  and every filter given.
+- **An empty list filters nothing.** When the list is what a viewer may see,
+  answer no entry yourself for an empty one.
+- A list holds 100 distinct values at most, else `page` and `count` throw a
+  `RangeError`.
+- A cursor is bound to the values chosen, not to their order or repetition.
+- `createPlatformLog` gives a `CountingPlatformLog`, which is a `PlatformLog`
+  with `count`. `count` is a second read: an entry written between the two shows
+  in one and not in the other.
+- With several values, the database may sort the matches before it cuts the
+  page.
 
 ## Suspended tenants
 
@@ -289,12 +328,14 @@ type Query {
 	operatorInvitations: [OperatorInvitation!]!
 	"view"
 	platformLog(
-		actor: String
-		action: String
-		tenantId: ID
+		actor: [String!]
+		action: [String!]
+		tenantId: [ID!]
 		after: String
 		limit: Int
 	): PlatformLogPage!
+	"view"
+	platformLogCount(actor: [String!], action: [String!], tenantId: [ID!]): Int!
 }
 
 type Mutation {

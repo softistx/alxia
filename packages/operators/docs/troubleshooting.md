@@ -95,6 +95,18 @@ try again.
 403. `requireTenantAccess` refused a write on a tenant that is not `active`.
 Restore the tenant; its data is untouched.
 
+## `… takes 100 values at most, not …`
+
+A `RangeError` from the log's `page` or `count`: the list of `actor`, `action`
+or `tenantId` holds more than 100 distinct values. Ask for less at a time, or
+leave the filter out.
+
+## `Invalid cursor: made under other filters`
+
+`after` came from a `page` with other `actor`, `action` or `tenantId` values.
+Start again without `after` when the filters change. The order of a list's
+values does not matter.
+
 ## `Transaction numbers are only allowed on a replica set member or mongos`
 
 MongoDB runs alone. Start it as a replica set (`--replSet rs0`, then

@@ -8,10 +8,12 @@ import type { ClientSession, Db } from 'mongodb';
 import { z } from 'zod';
 import {
 	type LogEvent,
+	type LogFilter,
 	type LogPage,
 	type LogQuery,
 	logEventFields,
 } from '../log/event';
+import { normalizeFilter } from '../log/filter';
 import { once } from '../once';
 
 /** The append-only platform log: it records and reads, and offers no way to change an entry. */
@@ -22,6 +24,12 @@ export interface PlatformLog {
 	record(event: LogEvent, options?: { session?: ClientSession }): Promise<void>;
 	/** Entries newest first, filtered by all the fields given. */
 	page(query?: LogQuery): Promise<LogPage>;
+}
+
+/** A platform log that also counts what `page` would read. */
+export interface CountingPlatformLog extends PlatformLog {
+	/** How many entries match, whatever `page` size or cursor. */
+	count(filter?: LogFilter): Promise<number>;
 }
 
 const logCollection = defineCollection({
@@ -35,11 +43,19 @@ const logCollection = defineCollection({
 	],
 });
 
+const mongoFilter = (filter: LogFilter) =>
+	Object.fromEntries(
+		Object.entries(normalizeFilter(filter)).map(([field, value]) => [
+			field,
+			Array.isArray(value) ? { $in: value } : value,
+		]),
+	);
+
 /** The platform log over the application's global database. */
 export function createPlatformLog(options: {
 	db: Db;
 	clock: () => Date;
-}): PlatformLog {
+}): CountingPlatformLog {
 	const { db, clock } = options;
 	const entries = getCollection(db, logCollection);
 	const prepare = once(async () => {
@@ -58,13 +74,14 @@ export function createPlatformLog(options: {
 				at: clock(),
 			});
 		},
-		async page({ after, limit, actor, action, tenantId } = {}) {
+		async count(query = {}) {
 			await prepare();
-			const filter = {
-				...(actor === undefined ? {} : { actor }),
-				...(action === undefined ? {} : { action }),
-				...(tenantId === undefined ? {} : { tenantId }),
-			};
+			return entries.count(mongoFilter(query));
+		},
+		async page(query = {}) {
+			await prepare();
+			const { after, limit } = query;
+			const filter = mongoFilter(query);
 			const found = await entries.paginateByCursor({
 				filter,
 				orderBy: 'at',

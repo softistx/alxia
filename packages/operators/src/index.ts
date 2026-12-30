@@ -23,12 +23,18 @@ export {
 	ACTION_PATTERN,
 	type LogEntry,
 	type LogEvent,
+	type LogFilter,
+	type LogFilterValue,
 	type LogPage,
 	type LogQuery,
 } from './log/event';
 export { createOperators } from './mongo/create-operators';
 export type { OperatorsOptions } from './mongo/options';
-export { createPlatformLog, type PlatformLog } from './mongo/platform-log';
+export {
+	type CountingPlatformLog,
+	createPlatformLog,
+	type PlatformLog,
+} from './mongo/platform-log';
 export { GRANT_ACTOR, type GrantInput } from './operators/grant';
 export type { Operator } from './operators/operator';
 export type { InvitationMessage, OperatorMail } from './ports';
