@@ -1,6 +1,6 @@
 # @softistx/alxia-react-router
 
-> Moved from `@softistx/alxia-react-router`: see the [migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md).
+> Moved from `@alxia/react-router`: see the [migration guide](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/migrating-from-alxia-scope.md).
 
 [alxia](https://www.npmjs.com/package/@softistx/alxia) as the HTTP server of a
 [React Router](https://reactrouter.com) framework app, server rendered,
