@@ -117,6 +117,42 @@ describe.each(stores)('createPlatformLog on $name', ({ setup }) => {
 		);
 	});
 
+	it('reads null as no filter, with the cursor no filter gives', async () => {
+		const { log, advance } = await setup();
+		await log.record({ ...event('tenant.create', 't1'), tenantId: 't1' });
+		advance(1000);
+		await log.record(event('tenant.create', 't2'));
+		const none = { actor: null, action: null, tenantId: null };
+		const plain = await log.page({ limit: 1 });
+		const nulled = await log.page({ ...none, limit: 1 });
+		expect(nulled).toEqual(plain);
+		const next = await log.page({ ...none, after: plain.nextCursor });
+		expect(next.items.map((entry) => entry.target.id)).toEqual(['t1']);
+		expect(await log.count(none)).toBe(2);
+	});
+
+	it('refuses a value that is no string rather than widen the result', async () => {
+		const { log } = await setup();
+		await log.record(event('tenant.create', 't1'));
+		const bad: unknown[] = [
+			[null],
+			[undefined],
+			new Array(1),
+			['iss#ada', 1],
+			1,
+			{ $ne: null },
+		];
+		for (const field of ['actor', 'action', 'tenantId']) {
+			for (const value of bad) {
+				const query = { [field]: value } as never;
+				const message = `${field} takes a string or a list of strings`;
+				await expect(log.page(query)).rejects.toThrow(TypeError);
+				await expect(log.page(query)).rejects.toThrow(message);
+				await expect(log.count(query)).rejects.toThrow(message);
+			}
+		}
+	});
+
 	it('refuses an entry that is not an action on a target', async () => {
 		const { log } = await setup();
 		await expect(log.record(event('Tenant Created.x', 't1'))).rejects.toThrow();

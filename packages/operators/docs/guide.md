@@ -245,6 +245,10 @@ export const suspensions = async (
 
 - Each filter takes one value or a list. An entry matches any value of a list,
   and every filter given.
+- `null` is no filter, as `undefined` is, so a nullable GraphQL argument passes
+  as it is. There is no filter for the entries without a tenant.
+- An item of a list that is not a string, or any other value, throws a
+  `TypeError` naming the filter.
 - **An empty list filters nothing.** When the list is what a viewer may see,
   answer no entry yourself for an empty one.
 - A list holds 100 distinct values at most, else `page` and `count` throw a
@@ -366,9 +370,10 @@ client's address before calling `accept`.
 import {
 	type Account,
 	actorOf,
+	type CountingPlatformLog,
+	type LogFilter,
 	OperatorError,
 	type Operators,
-	type PlatformLog,
 	type Role,
 } from '@softistx/alxia-operators';
 import { withTransaction } from '@softistx/mongo';
@@ -377,7 +382,7 @@ import type { ClientSession, MongoClient } from 'mongodb';
 export const platformResolvers = (deps: {
 	client: MongoClient;
 	operators: Operators;
-	log: PlatformLog;
+	log: CountingPlatformLog;
 	viewer: () => Account;
 	/** Your write to your tenants. */
 	setTenantStatus: (
@@ -397,9 +402,16 @@ export const platformResolvers = (deps: {
 			await operators.require(viewer(), 'manage');
 			return operators.pending();
 		},
-		platformLog: async (query: { tenantId?: string; after?: string }) => {
+		platformLog: async ({
+			limit,
+			...query
+		}: LogFilter & { after?: string | null; limit?: number | null }) => {
 			await operators.require(viewer(), 'view');
-			return log.page(query);
+			return log.page({ ...query, ...(limit == null ? {} : { limit }) });
+		},
+		platformLogCount: async (filter: LogFilter) => {
+			await operators.require(viewer(), 'view');
+			return log.count(filter);
 		},
 		inviteOperator: (email: string, role: Role) =>
 			operators.invite(viewer(), { email, role }),

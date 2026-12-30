@@ -8,12 +8,26 @@ export type NormalizedFilter = Partial<
 	Record<keyof LogFilter, string | string[]>
 >;
 
+/** Refuses rather than drops what is no string: a filter never widens. */
+function stringsOf(field: string, value: unknown): string[] {
+	// `Array.from` turns holes into `undefined`, which `every` would skip.
+	const items: unknown[] = Array.isArray(value) ? Array.from(value) : [];
+	if (
+		!Array.isArray(value) ||
+		!items.every((item) => typeof item === 'string')
+	) {
+		throw new TypeError(`${field} takes a string or a list of strings`);
+	}
+	return items as string[];
+}
+
 function normalizeValue(
 	field: string,
-	value: LogFilterValue | undefined,
+	value: LogFilterValue | null | undefined,
 ): string | string[] | undefined {
-	if (value === undefined || typeof value === 'string') return value;
-	const distinct = [...new Set(value)].sort();
+	if (value === undefined || value === null) return undefined;
+	if (typeof value === 'string') return value;
+	const distinct = [...new Set(stringsOf(field, value))].sort();
 	if (distinct.length > FILTER_VALUES_MAX) {
 		throw new RangeError(
 			`${field} takes ${FILTER_VALUES_MAX} values at most, not ${distinct.length}`,

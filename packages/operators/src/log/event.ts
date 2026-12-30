@@ -43,13 +43,14 @@ export interface LogEntry {
 export type LogFilterValue = string | readonly string[];
 
 /**
- * Which entries: those matching all the fields given. A list holds 100 distinct
- * values at most, else a `RangeError`.
+ * Which entries: those matching all the fields given. `null` is no filter, as
+ * `undefined` is. A list holds 100 distinct values at most, else a `RangeError`;
+ * a value that is no string, in a list or not, is a `TypeError`.
  */
 export interface LogFilter {
-	actor?: LogFilterValue;
-	action?: LogFilterValue;
-	tenantId?: LogFilterValue;
+	actor?: LogFilterValue | null;
+	action?: LogFilterValue | null;
+	tenantId?: LogFilterValue | null;
 }
 
 export interface LogQuery extends LogFilter {

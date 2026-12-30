@@ -101,9 +101,16 @@ A `RangeError` from the log's `page` or `count`: the list of `actor`, `action`
 or `tenantId` holds more than 100 distinct values. Ask for less at a time, or
 leave the filter out.
 
-## `Invalid cursor: made under other filters`
+## `… takes a string or a list of strings`
 
-`after` came from a `page` with other `actor`, `action` or `tenantId` values.
+A `TypeError` from the log's `page` or `count`: `actor`, `action` or `tenantId`
+holds something else than a string, such as `[null]`. It is refused rather than
+dropped, which would read more than you asked. `null` in place of the whole
+filter is no filter.
+
+## `Invalid cursor: made under other filters` / `Invalid cursor in paginateByCursor on "_platformLog": it was written for another scope`
+
+The first is PostgreSQL's message, the second MongoDB's. `after` came from a `page` with other `actor`, `action` or `tenantId` values.
 Start again without `after` when the filters change. The order of a list's
 values does not matter.
 

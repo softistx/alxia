@@ -34,14 +34,48 @@ describe('collections', () => {
 	it('serves a list filter of the log from its index', async () => {
 		const { db, log } = setupMongo();
 		await log.prepare();
-		const cursor = db
-			.collection('_platformLog')
-			.find({ actor: { $in: ['iss#ada', 'iss#bob'] } })
-			.sort({ at: -1, _id: -1 });
-		const { queryPlanner } = await cursor.explain();
-		const plan = JSON.stringify(queryPlanner.winningPlan);
-		expect(plan).toContain('IXSCAN');
-		expect(plan).not.toContain('COLLSCAN');
+		const at = new Date();
+		await db.collection('_platformLog').insertMany(
+			Array.from({ length: 500 }, (_, i) => ({
+				actor: `iss#${i % 100}`,
+				action: 'tenant.create',
+				target: { type: 'tenant', id: `t${i}` },
+				tenantId: `t${i}`,
+				role: null,
+				at: new Date(at.getTime() - i * 1000),
+			})),
+		);
+		// The query the store sends, read back from the profiler, then explained.
+		await db.command({ profile: 2 });
+		await log.page({ actor: ['iss#2', 'iss#1'] });
+		await db.command({ profile: 0 });
+		const sent = await db
+			.collection('system.profile')
+			.findOne({ 'command.find': '_platformLog' });
+		const { find, filter, sort, limit } = sent?.['command'] ?? {};
+		const { queryPlanner } = await db.command({
+			explain: { find, filter, sort, limit },
+		});
+		expect(JSON.stringify(queryPlanner.winningPlan)).toContain(
+			'"indexName":"_platformLog_actor"',
+		);
+	});
+
+	it('words a cursor of other filters as the troubleshooting page does', async () => {
+		const { log } = setupMongo();
+		for (const id of ['t1', 't2']) {
+			await log.record({
+				actor: 'iss#ada',
+				action: 'tenant.create',
+				target: { type: 'tenant', id },
+			});
+		}
+		const { nextCursor } = await log.page({ limit: 1 });
+		await expect(
+			log.page({ actor: 'iss#ada', after: nextCursor }),
+		).rejects.toThrow(
+			'Invalid cursor in paginateByCursor on "_platformLog": it was written for another scope',
+		);
 	});
 
 	it('expires ended invitations after 30 days', async () => {
