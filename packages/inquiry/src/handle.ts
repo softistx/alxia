@@ -3,9 +3,11 @@ import type { MailMessage } from '@softistx/mail';
 import { bindRateLimit, defineRateLimit } from '@softistx/redis';
 import type { InquiryContext } from './context';
 import {
+	type ContactInquiry,
+	demoSchemaWith,
 	INQUIRY_KINDS,
 	type InquiryKind,
-	type InquiryOf,
+	type SizedDemoInquiry,
 	schemas,
 } from './schemas';
 import { ackMail, contactBody, demoBody, REASON_LABEL } from './text';
@@ -88,6 +90,13 @@ export function inquiryDataOf(form: FormData): Record<string, unknown> {
 	return data;
 }
 
+/** The kind's schema, the demo one held to `ctx.sizes` when the app gives them. */
+function schemaOf(kind: InquiryKind, ctx: InquiryContext) {
+	return kind === 'demo' && ctx.sizes
+		? demoSchemaWith(Object.keys(ctx.sizes.options))
+		: schemas[kind];
+}
+
 /** Validates, checks the captcha and the rate limit, then mails the operator and the requester. */
 export async function handleInquiry(
 	input: InquiryInput,
@@ -111,7 +120,7 @@ export async function handleInquiry(
 	const trap = data[ctx.honeypot ?? DEFAULT_HONEYPOT];
 	if (typeof trap === 'string' && trap.trim() !== '') return { ok: true };
 
-	const parsed = schemas[input.kind].safeParse(data);
+	const parsed = schemaOf(input.kind, ctx).safeParse(data);
 	if (!parsed.success) {
 		return {
 			ok: false,
@@ -168,19 +177,19 @@ async function checkRate(ctx: InquiryContext): Promise<InquiryResult | null> {
 	}
 }
 
-async function send<K extends InquiryKind>(
-	kind: K,
-	inquiry: InquiryOf<K>,
+async function send(
+	kind: InquiryKind,
+	inquiry: SizedDemoInquiry | ContactInquiry,
 	token: string,
 	ctx: InquiryContext,
 ): Promise<InquiryResult> {
 	const demo = kind === 'demo';
 	const body = demo
-		? demoBody(inquiry as InquiryOf<'demo'>)
-		: contactBody(inquiry as InquiryOf<'contact'>);
+		? demoBody(inquiry as SizedDemoInquiry, ctx.sizes)
+		: contactBody(inquiry as ContactInquiry);
 	const subject = demo
 		? `[${ctx.appName}] Demande de démo`
-		: `[${ctx.appName}] Contact — ${REASON_LABEL[(inquiry as InquiryOf<'contact'>).reason]}`;
+		: `[${ctx.appName}] Contact — ${REASON_LABEL[(inquiry as ContactInquiry).reason]}`;
 	const operator: MailMessage = {
 		to: ctx.to,
 		...(ctx.from ? { from: ctx.from } : {}),
@@ -204,7 +213,7 @@ async function send<K extends InquiryKind>(
 
 /** At most once per address per hour; a failure here never fails the submission. */
 async function acknowledge(
-	inquiry: InquiryOf<InquiryKind>,
+	inquiry: SizedDemoInquiry | ContactInquiry,
 	ctx: InquiryContext,
 ): Promise<void> {
 	const id = await hex(inquiry.email);

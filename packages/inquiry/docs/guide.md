@@ -9,8 +9,9 @@ the first refusal:
 2. **Honeypot.** If the field named `ctx.honeypot` (`website` by default) holds
    text, the answer is `{ ok: true }` and nothing else happens. It comes before
    validation so a bot learns nothing from the refusals.
-3. **Validation** with the kind's zod schema. A refusal lists each field and
-   zod's issue code. The captcha token is not spent.
+3. **Validation** with the kind's zod schema, the demo one held to the codes of
+   `ctx.sizes` when given. A refusal lists each field and zod's issue code. The
+   captcha token is not spent.
 4. **Captcha.** `@softistx/captcha`'s `verify` with `scope` set to the kind, so
    a challenge issued for the demo form does not pass on the contact form.
 5. **Rate limit** per `ctx.address`.
@@ -54,6 +55,35 @@ export const contextFor = (request: Request): InquiryContext => ({
 - `memoryReplayStore` is for one process. Use `redisReplayStore(redis)` from
   `@softistx/captcha-redis` behind several.
 - `from` may be left out when the mailer has a default sender.
+
+## Sizes
+
+A demo request's `size` is one of `1-10`, `11-50`, `51-200`, `201-1000` and
+`1000+`, shown as it is under `Taille` in the operator mail. `ctx.sizes`
+replaces both:
+
+```ts
+// file: app/sizes.ts
+import type { InquirySizes } from '@softistx/alxia-inquiry';
+
+export const sizes: InquirySizes = {
+	label: 'Lits',
+	options: { small: 'Moins de 50', medium: '50 à 199', large: '200 et plus' },
+};
+```
+
+- The keys of `options` are the accepted values of `size`. Anything else, a
+  default code or a wording included, answers `invalid` on `size` with
+  `invalid_value`.
+- The operator reads `label` and the wording, escaped like every other value.
+  The mail is in French whatever the page's `language`, so there is one wording
+  per code. The acknowledgment never mentions the size.
+- An empty `options` throws a `TypeError` on a demo submission: no visitor could
+  pass it. The contact form ignores `sizes`.
+- The page must post these codes. `@softistx/material`'s `InquiryForm` types its
+  `sizeOptions` values as the five default codes: with it, keep those codes as
+  keys and reword them on both sides.
+- `demoSchema` and `DemoInquiry` describe the default codes only.
 
 ## Rate limit
 
