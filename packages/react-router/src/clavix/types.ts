@@ -122,11 +122,13 @@ export interface ClavixRoutes {
 	 * refresh that first happens after a streamed response started (a deferred loader
 	 * promise) cannot be added: read the session in a loader that is awaited, such as
 	 * the root's `viewer`.
+	 *
+	 * It answers what `next` answers, so it fits a `Route.MiddlewareFunction[]`.
 	 */
-	middleware(
+	middleware<Result>(
 		args: { readonly request: Request },
-		next: () => Promise<unknown>,
-	): Promise<unknown>;
+		next: () => Promise<Result>,
+	): Promise<Result>;
 	/** The `Set-Cookie` of a refresh this request made, to put on its response. Not needed once {@link ClavixRoutes.middleware} is the root's. */
 	refreshedCookies(request: Request): Promise<string[]>;
 	/** The response with the request's refreshed cookies added (the relays cannot set a cookie themselves). Not needed once {@link ClavixRoutes.middleware} is the root's. */

@@ -32,12 +32,15 @@ function unshared(response: Response): Response {
  *
  * A response it adds the cookie to is one user's: a `Cache-Control` a shared
  * cache could store it under becomes `private, no-store`.
+ *
+ * It answers what `next` answers, typed as such, so it fits React Router's
+ * `MiddlewareFunction<Response>`.
  */
 export function refreshMiddleware(deps: RefreshMiddlewareDeps) {
-	return async (
+	return async <Result>(
 		{ request }: { readonly request: Request },
-		next: () => Promise<unknown>,
-	): Promise<unknown> => {
+		next: () => Promise<Result>,
+	): Promise<Result> => {
 		const result = await next();
 		if (!(result instanceof Response)) return result;
 		const cookies = await deps.refreshed(request);
@@ -46,6 +49,6 @@ export function refreshMiddleware(deps: RefreshMiddlewareDeps) {
 		if (result.headers.getSetCookie().some((c) => c.startsWith(prefix))) {
 			return result;
 		}
-		return unshared(appendSetCookies(result, cookies));
+		return unshared(appendSetCookies(result, cookies)) as Result;
 	};
 }
