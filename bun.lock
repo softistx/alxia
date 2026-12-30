@@ -340,7 +340,7 @@
     },
     "packages/media": {
       "name": "@softistx/alxia-media",
-      "version": "0.12.5",
+      "version": "0.13.0",
       "devDependencies": {
         "@softistx/alxia": "workspace:^",
         "@softistx/image": "^0.8.0",
