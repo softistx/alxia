@@ -231,7 +231,7 @@ describe('graphqlClient, types', () => {
 			{ hello: string } | null | undefined
 		>();
 		// @ts-expect-error the variables are the document's
-		client.query(typed, { variables: { name: 1 } });
+		void client.query(typed, { variables: { name: 1 } });
 
 		const alone = await graphqlClient(registered).query<{ hello: string }>({
 			persisted: 'hash-hello',
@@ -240,6 +240,6 @@ describe('graphqlClient, types', () => {
 			{ hello: string } | null | undefined
 		>();
 		// @ts-expect-error a call with no document names its hash
-		client.query({ variables: {} });
+		void client.query({ variables: {} });
 	});
 });

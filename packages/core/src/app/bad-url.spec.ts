@@ -27,7 +27,7 @@ async function rawReply(raw: string): Promise<string> {
 			await Bun.sleep(10);
 		socket.end();
 	} finally {
-		server.stop(true);
+		await server.stop(true);
 	}
 	return text;
 }

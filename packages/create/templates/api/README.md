@@ -194,8 +194,8 @@ beside `dist/`.
 
 ## Docker
 
-The `Dockerfile` builds in a stage of its own, on `oven/bun:1`, and runs
-on `oven/bun:1-alpine`. The build stage
+The `Dockerfile` builds in a stage of its own, on `oven/bun:1.5.0`, and runs
+on `oven/bun:1.5.0-alpine`. The build stage
 installs every dependency with `--frozen-lockfile`, from the `bun.lock`
 that `bun install` wrote (commit it), and runs `bun run build`. The image
 holds `dist/` alone, no `node_modules` and no `src/`, and runs
@@ -203,7 +203,7 @@ holds `dist/` alone, no `node_modules` and no `src/`, and runs
 missing from the bundle fails at startup instead of being fetched from
 npm. `listen` drains the app and exits on `SIGTERM`, so `docker stop` is
 immediate. A native addon built for glibc alone does not load on
-Alpine: put the final stage back on `oven/bun:1`.
+Alpine: put the final stage back on `oven/bun:1.5.0`.
 
 ```sh
 docker build -t my-api .

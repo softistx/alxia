@@ -30,7 +30,7 @@ export const resolvers: Resolvers = {
     addNote: (_, { organisationId, text }, { db, viewer }) => {
       const { scope } = requireMember(db, viewer, organisationId);
       const note = scope.notes.add(text, requireViewer(viewer).id);
-      pubsub.publish("noteAdded", note);
+      void pubsub.publish("noteAdded", note);
       return note;
     },
     updateNote: (_, { organisationId, id, text }, { db, viewer }) => {

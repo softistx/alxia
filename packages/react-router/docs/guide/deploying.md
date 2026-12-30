@@ -12,8 +12,8 @@ no `node_modules`, unless the app keeps a package external with
 The `react-router` template of
 [`@softistx/alxia-create`](https://github.com/softistx/alxia/tree/develop/packages/create)
 and the [example](https://github.com/softistx/alxia/tree/develop/examples/react-router)
-ship this `Dockerfile`, on Bun's official images: built on `oven/bun:1`,
-Debian's, and run on `oven/bun:1-alpine`, about 130 MB. For an app started from
+ship this `Dockerfile`, on Bun's official images: built on `oven/bun:1.5.0`,
+Debian's, and run on `oven/bun:1.5.0-alpine`, about 130 MB. For an app started from
 `create-react-router`, it replaces the template's, which builds and runs
 on Node:
 
@@ -25,7 +25,7 @@ on Node:
 
 # Every dependency, then react-router build: build/client and
 # build/server/index.js.
-FROM oven/bun:1 AS build
+FROM oven/bun:1.5.0 AS build
 WORKDIR /app
 COPY package.json bun.lock* bunfig.toml* ./
 RUN bun install --frozen-lockfile
@@ -38,8 +38,8 @@ RUN bun run build
 # where this fails.
 # The server listens on PORT (3000) and HOST (0.0.0.0). On Alpine, about
 # 200 MB lighter: build/ is JavaScript, which runs the same on musl. A
-# native addon built for glibc alone needs oven/bun:1 here.
-FROM oven/bun:1-alpine
+# native addon built for glibc alone needs oven/bun:1.5.0 here.
+FROM oven/bun:1.5.0-alpine
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /app/build ./build
@@ -68,7 +68,7 @@ startup, where Bun would otherwise fetch it from npm.
 - **The final stage is Alpine's**, musl where the build stage has glibc.
   `build/` is JavaScript, which runs the same on both. A native addon
   kept external and built for glibc alone does not load there: put the
-  final stage back on `oven/bun:1`
+  final stage back on `oven/bun:1.5.0`
   ([`@softistx/alxia-create`'s troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/create/docs/troubleshooting.md#error--is-linked-against-glibc-dt_needed-libmso6-but-this-bun-build-uses-musl)).
 - **The server runs as `bun`**, a user with no write access to `/app`.
   Write files to a volume the user owns
@@ -80,7 +80,7 @@ startup, where Bun would otherwise fetch it from npm.
 
   ```dockerfile
   # Before the build stage: the production dependencies alone.
-  FROM oven/bun:1 AS production-dependencies
+  FROM oven/bun:1.5.0 AS production-dependencies
   WORKDIR /app
   COPY package.json bun.lock* bunfig.toml* ./
   RUN bun install --frozen-lockfile --production

@@ -23,8 +23,8 @@ of the next section, done.
 - `alxia()` in `vite.config.ts`, the `bunfig.toml`, and `start` running
   `NODE_ENV=production bun build/server/index.js`;
 - Biome, with `lint`, `format`, `check`, `check:ci` and `verify` scripts;
-- a `Dockerfile` that builds on `oven/bun:1` and runs `build/` alone on
-  `oven/bun:1-alpine`, as [Deploying](deploying.md#deploying) describes.
+- a `Dockerfile` that builds on `oven/bun:1.5.0` and runs `build/` alone on
+  `oven/bun:1.5.0-alpine`, as [Deploying](deploying.md#deploying) describes.
 
 `bun run verify` checks, typechecks and builds it.
 [`@softistx/alxia-create`'s guide](https://github.com/softistx/alxia/blob/develop/packages/create/docs/guide.md#running-it)

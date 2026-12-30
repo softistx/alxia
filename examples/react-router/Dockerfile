@@ -5,7 +5,7 @@
 
 # Every dependency, then react-router build: build/client and
 # build/server/index.js.
-FROM oven/bun:1 AS build
+FROM oven/bun:1.5.0 AS build
 WORKDIR /app
 COPY package.json bun.lock* bunfig.toml* ./
 # The token of a private registry comes from the BuildKit secret
@@ -25,8 +25,8 @@ RUN bun run build
 # where this fails.
 # The server listens on PORT (3000) and HOST (0.0.0.0). On Alpine, about
 # 200 MB lighter: build/ is JavaScript, which runs the same on musl. A
-# native addon built for glibc alone needs oven/bun:1 here.
-FROM oven/bun:1-alpine
+# native addon built for glibc alone needs oven/bun:1.5.0 here.
+FROM oven/bun:1.5.0-alpine
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /app/build ./build

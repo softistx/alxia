@@ -17,8 +17,8 @@ interface Seen {
 }
 
 let servers: Array<ReturnType<typeof Bun.serve>> = [];
-afterEach(() => {
-	for (const server of servers) server.stop(true);
+afterEach(async () => {
+	for (const server of servers) await server.stop(true);
 	servers = [];
 });
 

@@ -42,7 +42,7 @@ describe('ApiMessagesProvider', () => {
 		const globals = globalThis as { document?: unknown };
 		globals.document = {};
 		try {
-			ApiMessagesProvider({ messages, value: undefined, children: null });
+			void ApiMessagesProvider({ messages, value: undefined, children: null });
 		} finally {
 			delete globals.document;
 		}

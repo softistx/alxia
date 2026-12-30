@@ -241,7 +241,7 @@ sources. The install reads a private registry's token from the optional
 BuildKit secret `npm_token`, so it never lands in a layer:
 
 ```dockerfile excerpt
-FROM oven/bun:1 AS build
+FROM oven/bun:1.5.0 AS build
 WORKDIR /app
 COPY package.json bun.lock* bunfig.toml* ./
 # The token of a private registry comes from the BuildKit secret
@@ -255,7 +255,7 @@ RUN --mount=type=secret,id=npm_token \
 COPY . .
 RUN bun run build
 
-FROM oven/bun:1-alpine
+FROM oven/bun:1.5.0-alpine
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /app/dist ./dist

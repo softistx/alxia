@@ -7,6 +7,11 @@ import { ALXIA, storedPaths } from '../test/templates';
 import { TEMPLATES as NAMES } from './args';
 import { copyTemplate, TEMPLATES } from './copy';
 
+/** The Bun every image is pinned to: the one this repository runs. */
+const BUN = (
+	await Bun.file(join(import.meta.dir, '../../../package.json')).json()
+).packageManager.replace('bun@', '');
+
 describe('the stored templates', () => {
 	test('pin @biomejs/biome exactly, at the version that checks them here, with the same scripts and style', async () => {
 		const workspace = (
@@ -113,15 +118,15 @@ describe('the stored templates', () => {
 				// template with several images (the product's api and ui) ends in
 				// one Alpine stage per image, named by `AS`.
 				const finals = stages.filter((stage) =>
-					/^FROM oven\/bun:1-alpine( AS \w+)?\n/.test(stage),
+					/^FROM oven\/bun:[\d.]+-alpine( AS \w+)?\n/.test(stage),
 				);
 				const building = stages.filter((stage) => !finals.includes(stage));
 				expect(finals.length).toBeGreaterThan(0);
 				expect(stages.at(-1)).toBe(finals.at(-1));
 				for (const stage of building)
-					expect(stage).toStartWith('FROM oven/bun:1 AS ');
+					expect(stage).toStartWith(`FROM oven/bun:${BUN} AS `);
 				if (finals.length === 1)
-					expect(finals[0]).toStartWith('FROM oven/bun:1-alpine\n');
+					expect(finals[0]).toStartWith(`FROM oven/bun:${BUN}-alpine\n`);
 				expect(
 					building.some((stage) => /^RUN bun run build$/m.test(stage)),
 				).toBe(true);

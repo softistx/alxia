@@ -37,7 +37,7 @@ describe('streaming', () => {
 				ended: performance.now() - started,
 			};
 		} finally {
-			server.stop(true);
+			void server.stop(true);
 		}
 	}
 

@@ -72,7 +72,7 @@ describe('createJwt', () => {
 		});
 		const token = await signer.sign({ sub: 'ada' });
 		expect((await verifier.verify(token)).ok).toBe(true);
-		expect(verifier.sign({})).rejects.toThrow('private key');
+		await expect(verifier.sign({})).rejects.toThrow('private key');
 	});
 
 	test('refuses a short secret', () => {

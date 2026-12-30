@@ -47,7 +47,7 @@ describe('a client that hangs up mid-body', () => {
 			expect(seen).toEqual([CLIENT_GONE]);
 			expect(logged).not.toHaveBeenCalled();
 		} finally {
-			server.stop(true);
+			await server.stop(true);
 		}
 	});
 
@@ -71,7 +71,7 @@ describe('a client that hangs up mid-body', () => {
 			expect(seen).toEqual([CLIENT_GONE]);
 			expect(logged).not.toHaveBeenCalled();
 		} finally {
-			server.stop(true);
+			await server.stop(true);
 		}
 	});
 });
@@ -99,7 +99,7 @@ describe('a bug, wherever the client is', () => {
 			expect(seen).toEqual([500]);
 			expect(logged).toHaveBeenCalledTimes(1);
 		} finally {
-			server.stop(true);
+			await server.stop(true);
 		}
 	});
 

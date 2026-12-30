@@ -22,7 +22,7 @@ export const resolvers: Resolvers = {
         authorId: viewer.id,
       };
       db.notes.push(note);
-      pubsub.publish("noteAdded", note);
+      void pubsub.publish("noteAdded", note);
       return note;
     },
   },

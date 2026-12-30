@@ -224,13 +224,13 @@ describe('guards take a permission, not any string', () => {
 		const { ctx } = context({ access, tenant: T, held: held('sales') });
 		guard(() => {
 			// @ts-expect-error not a permission
-			can(ctx, 'sample');
+			void can(ctx, 'sample');
 			// An action beyond read and manage type-checks; createAccess refuses an undeclared one at boot.
-			requirePermission(ctx, 'sample:write');
+			void requirePermission(ctx, 'sample:write');
 			// @ts-expect-error not a permission
-			requireAnyPermission(ctx, ['sample:read', 'sample']);
+			void requireAnyPermission(ctx, ['sample:read', 'sample']);
 			// @ts-expect-error not a permission
-			requireSelf(ctx, ACCOUNT_A, { or: 'sample' });
+			void requireSelf(ctx, ACCOUNT_A, { or: 'sample' });
 			// @ts-expect-error not a permission
 			permissionsReadWrite('sample', 'sample:manage');
 			// @ts-expect-error not a permission

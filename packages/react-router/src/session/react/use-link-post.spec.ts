@@ -109,7 +109,7 @@ describe('useLinkPost', () => {
 		let out: LinkRefusal | undefined;
 		let done = false;
 		await act(async () => {
-			probe.current?.send({ link: 'abc' }).then((r) => {
+			void probe.current?.send({ link: 'abc' }).then((r) => {
 				out = r;
 				done = true;
 			});
@@ -126,7 +126,7 @@ describe('useLinkPost', () => {
 		let out: LinkRefusal | undefined = { form: 'unset' };
 		let done = false;
 		await act(async () => {
-			probe.current?.send({ link: 'abc' }).then((r) => {
+			void probe.current?.send({ link: 'abc' }).then((r) => {
 				out = r;
 				done = true;
 			});
@@ -153,7 +153,7 @@ describe('useLinkPost', () => {
 		let out: LinkRefusal | undefined;
 		let done = false;
 		await act(async () => {
-			probe.current?.send({ intent: 'resend' }).then((r) => {
+			void probe.current?.send({ intent: 'resend' }).then((r) => {
 				out = r;
 				done = true;
 			});
@@ -181,10 +181,12 @@ describe('useLinkPost', () => {
 		let out: LinkRefusal | undefined;
 		let done = false;
 		await act(async () => {
-			probe.current?.send({ a: 1 }, { action: '/auth/resend' }).then((r) => {
-				out = r;
-				done = true;
-			});
+			void probe.current
+				?.send({ a: 1 }, { action: '/auth/resend' })
+				.then((r) => {
+					out = r;
+					done = true;
+				});
 		});
 		await settle(() => done);
 		expect(pageBodies).toEqual([]);

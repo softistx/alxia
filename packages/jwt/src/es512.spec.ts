@@ -39,7 +39,7 @@ describe('ES512 with a key pair', () => {
 		});
 		const verified = await verifier.verify(token);
 		expect(verified.ok && verified.claims.sub).toBe('ada');
-		expect(verifier.sign({})).rejects.toThrow('private key');
+		await expect(verifier.sign({})).rejects.toThrow('private key');
 	});
 
 	test('the RFC 7520 key, imported from its JWK, signs and verifies', async () => {

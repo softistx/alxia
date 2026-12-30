@@ -178,11 +178,11 @@ export async function expectDockerfile(
 	expect(dockerfile).toContain('\nENV NODE_ENV=production\n');
 	expect(cmd.join(' ')).toBe(start?.replace(/^bun /, 'bun --no-install '));
 	const [build, final] = dockerfile.split(/^(?=FROM )/m).slice(1);
-	expect(build, template).toStartWith('FROM oven/bun:1 AS build\n');
+	expect(build, template).toStartWith('FROM oven/bun:1.5.0 AS build\n');
 	expect(build).toContain('--mount=type=secret,id=npm_token');
 	expect(build).toContain('bun install --frozen-lockfile');
 	expect(build).toContain('RUN bun run build\n');
-	expect(final).toStartWith('FROM oven/bun:1-alpine\n');
+	expect(final).toStartWith('FROM oven/bun:1.5.0-alpine\n');
 	expect(final?.match(/^COPY .+$/gm)).toEqual([
 		'COPY --from=build /app/dist ./dist',
 	]);
