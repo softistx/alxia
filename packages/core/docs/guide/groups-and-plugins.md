@@ -248,6 +248,8 @@ accepted, deprecated, in 0.4 ([Upgrading](../upgrading.md#050)).
 
 The app's own `bodyLimit()` does not reach an app plugin's routes: they
 keep the limit they were declared with ([Routes](routes.md#body-size-bodylimit)).
+A plugin's own `bodyLimit()` reaches this app's later routes only when the
+plugin has no prefix of its own.
 
 ### An app as a plugin
 

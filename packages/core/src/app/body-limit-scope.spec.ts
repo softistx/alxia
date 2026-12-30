@@ -91,4 +91,36 @@ describe('bodyLimit() for the routes after it', () => {
 		expect((await host.request('/after', post('xxxxx'))).status).toBe(413);
 		expect(host.routes[0]?.bodyLimit).toBe(4);
 	});
+
+	test("a prefixed plugin's own bodyLimit() stays under its prefix", async () => {
+		const plugin = alxia({ prefix: '/uploads' })
+			.bodyLimit(4)
+			.post('/in', validate({ body: z.string() }), ({ reply }) =>
+				reply(200, 'ok'),
+			);
+		const host = alxia()
+			.bodyLimit(8)
+			.plugin(plugin)
+			.post('/after', validate({ body: z.string() }), ({ reply }) =>
+				reply(200, 'ok'),
+			);
+		expect((await host.request('/uploads/in', post('xxxxx'))).status).toBe(413);
+		expect((await host.request('/after', post('x'.repeat(8)))).status).toBe(
+			200,
+		);
+		expect((await host.request('/after', post('x'.repeat(9)))).status).toBe(
+			413,
+		);
+		expect(host.routes.map((route) => route.bodyLimit)).toEqual([4, 8]);
+	});
+
+	test('a prefixed plugin leaves a host without a bodyLimit() unbounded, early refusal included', async () => {
+		const host = alxia()
+			.plugin(alxia({ prefix: '/uploads' }).bodyLimit(4))
+			.post('/after', ({ reply }) => reply(200, 'ok'));
+		expect((await host.request('/after', post('x'.repeat(64)))).status).toBe(
+			200,
+		);
+		expect(host.routes[0]?.bodyLimit).toBeUndefined();
+	});
 });

@@ -174,14 +174,14 @@ describe("a plugin's bodyLimit() for the host's later routes", () => {
 		expect(ran).toEqual(['a', 'inside', 'b']);
 	});
 
-	test("prefixed: the same for its own route and the host's later one", async () => {
+	test("prefixed: its own route is refused, the host's later one is not bounded", async () => {
 		const ran: string[] = [];
 		const app = host('/p', ran);
 		expect((await app.request('/p/own', sized(9))).status).toBe(413);
 		expect(ran).toEqual(['a']);
 		ran.length = 0;
-		expect((await app.request('/after', sized(9))).status).toBe(413);
-		expect(ran).toEqual(['a']);
+		expect((await app.request('/after', sized(9))).status).toBe(200);
+		expect(ran).toEqual(['a', 'b']);
 	});
 });
 

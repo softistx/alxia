@@ -44,7 +44,8 @@ not. A chunked body is unchanged: it is cut at the read.
   step stands at the head of them. Give the catcher with `use` before the
   route.
 - A plugin's `bodyLimit()` stands at its own position, applied at the
-  `plugin()` call: for the host's later routes, the host's middlewares
+  `plugin()` call (since the next patch, only for a plugin with no prefix of
+  its own): for the host's later routes, the host's middlewares
   between `plugin()` and the route do not run on a declared oversize body.
 
 ```ts

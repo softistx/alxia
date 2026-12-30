@@ -157,7 +157,8 @@ export class Scope {
 	 * middlewares' paths under it as its routes are. A plugin without a
 	 * prefix of its own gives its chain to the routes declared after it; one
 	 * with `own`, its prefix, keeps it to its routes, as a group does: its
-	 * hooks run on the requests no route matches under that prefix alone.
+	 * hooks run on the requests no route matches under that prefix alone,
+	 * and its `bodyLimit()` stays with its routes.
 	 */
 	absorb(plugin: Scope, prefix: string, own = ''): void {
 		const at = own === '' ? undefined : prefixPath(own);
@@ -165,10 +166,11 @@ export class Scope {
 		const taken: Scoped[] = [];
 		for (const { hook, path, enclosed } of plugin.#derive) {
 			if (hook.kind === 'limit') {
-				// Only the plugin's last one stands, at its own position, not
+				// A prefixed plugin's limit is its own routes', as a group's is.
+				// Else only the plugin's last one stands, at its own position, not
 				// enclosed (as its `#bodyLimit` below is not): the routes declared
 				// after the plugin check it where the plugin put it.
-				if (hook !== plugin.#limitHook) continue;
+				if (at !== undefined || hook !== plugin.#limitHook) continue;
 				limitHook = limitStep();
 				taken.push({ hook: limitHook });
 				continue;
@@ -182,7 +184,9 @@ export class Scope {
 		}
 		this.#derive = [...this.#derive, ...taken];
 		if (limitHook !== undefined) this.#limitHook = limitHook;
-		this.#bodyLimit = plugin.#bodyLimit ?? this.#bodyLimit;
+		if (at === undefined) {
+			this.#bodyLimit = plugin.#bodyLimit ?? this.#bodyLimit;
+		}
 		this.#unmatched = undefined;
 	}
 
