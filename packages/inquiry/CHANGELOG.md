@@ -1,5 +1,11 @@
 # @softistx/alxia-inquiry
 
+## 0.3.0
+
+### Minor Changes
+
+- [#1230](https://github.com/softistx/alxia/pull/1230) [`e1aa1e8`](https://github.com/softistx/alxia/commit/e1aa1e838830d7d0c44763666f3b18262b7e0a41) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add an optional `sizes` (`{ label, options }`) to the inquiry context, for an app that does not measure an organisation by its team. The keys of `options` are the values `size` accepts, and the operator mail shows `label` and the key's wording. Without it the five default codes and the `Taille` row are unchanged. Empty `options` throw a `TypeError` on a demo submission.
+
 ## 0.2.0
 
 ### Minor Changes
