@@ -2,6 +2,23 @@
 
 > Released as `@alxia/media` up to 0.11.4; `@softistx/alxia-media` from 0.12.0.
 
+## 0.13.0
+
+### Minor Changes
+
+- [#1240](https://github.com/softistx/alxia/pull/1240) [`c9c75e9`](https://github.com/softistx/alxia/commit/c9c75e9ada213ef32c6895b94de45eaba6c596a9) Thanks [@SteveGT96](https://github.com/SteveGT96)! - A kind takes `scan`: each upload is scanned for malware before its key is
+  answered, by a scanner you give (any `MediaScanner`; `@softistx/scan` fits, and
+  nothing depends on it). An infected upload is refused `422 infected` and removed.
+  When the scanner cannot answer, the upload is refused `503 unavailable` or, with
+  `onUnavailable: 'accept'`, stored as `scan: 'pending'`. A file it cannot look
+  inside is accepted as `unscannable`, or refused with `onUnscannable: 'refuse'`.
+  The answer of the upload carries `scan`, and `scanned` gets the outcome with the
+  key. Two refusal codes are new, `infected` and `unscannable`. The `@softistx/s3`
+  peer now also accepts `^0.14.0`.
+  
+  A virus scanner mostly finds known threats: keep serving untrusted files as
+  downloads of a safe type.
+
 ## 0.12.5
 
 ### Patch Changes
