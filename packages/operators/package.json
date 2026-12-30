@@ -1,6 +1,6 @@
 {
 	"name": "@softistx/alxia-operators",
-	"version": "0.3.0",
+	"version": "0.4.0",
 	"description": "Platform operators of a multi-tenant application, above its tenants: owner, admin and viewer roles, invitations accepted by a verified address, an append-only platform log, tenant suspension and a first-operator command, on MongoDB or PostgreSQL",
 	"license": "MIT",
 	"type": "module",

@@ -383,7 +383,7 @@
     },
     "packages/operators": {
       "name": "@softistx/alxia-operators",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "devDependencies": {
         "@softistx/mongo": "^0.36.3",
         "@softistx/sql": "^1.0.1",
