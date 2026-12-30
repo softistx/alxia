@@ -279,6 +279,13 @@ describe('signInStep, a refusal with fields of its own', () => {
 				// @ts-expect-error `retryAfter` is the flow's
 				refused: () => ({ message: 'no', fields: { retryAfter: 'soon' } }),
 			});
+			const either = {} as { kind: 'a'; x: number } | { kind: 'b' };
+			flow.signInStep(run, {
+				...refusing({}),
+				extra: either,
+				// @ts-expect-error `x` is a key of one member of `extra`
+				refused: () => ({ message: 'no', fields: { x: 'str' } }),
+			});
 		};
 		expect(_).toBeFunction();
 	});

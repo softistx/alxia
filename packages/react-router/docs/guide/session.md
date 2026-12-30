@@ -834,6 +834,8 @@ const stayed = await signIn.signInStep(step, {
 
 `fields` cannot name a key of `extra`, nor `formError`, `throttled` or
 `retryAfter`: it is a compile error, so the answer's type is what it holds.
+An `extra` typed as a `Record<string, …>` claims every key, so it leaves no
+room for `fields`: give it its own shape.
 
 `refused` has one `fields` shape. Where two refusals carry different data,
 give them one type with optional keys (two different object literals do not

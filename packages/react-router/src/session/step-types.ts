@@ -53,7 +53,10 @@ export type SignInStayed<T extends object> = ReturnType<
  * is what it holds.
  */
 export type SignInOwnFields<T extends object> = object &
-	Partial<Record<keyof T | keyof SignInFormError, never>>;
+	Partial<Record<KeysOf<T> | keyof SignInFormError, never>>;
+
+/** The keys of every member of a union, not only the ones they share. */
+type KeysOf<T> = T extends unknown ? keyof T : never;
 
 /**
  * A `refused` answer with data of its own: `message` is the form's message
