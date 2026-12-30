@@ -35,9 +35,9 @@ Nothing scheduled yet.
 
 - **`redisDpopReplayStore`.** The shared single-use store of DPoP proofs for `@softistx/alxia-clavix`'s `dpop` option.
 
-### Peer range 0.14 through 0.24
+### Peer range 0.14 through 0.25
 
-- **`@softistx/redis` 0.14 through 0.24 is accepted.** 0.19 to 0.24 were added; nothing in `@alxia/redis` depends on what changed. The development dependency is 0.24.0. From 0.15 a client handed in unconnected connects in the background, so the app starts while Redis is down. From 0.24 a `connectRedis` URI conflict is a `RedisError` with `code === 'URI_CONFLICT'` (a `TypeError` before).
+- **`@softistx/redis` 0.14 through 0.25 is accepted.** 0.19 to 0.25 were added; nothing in `@alxia/redis` depends on what changed. The development dependency is 0.25.0. From 0.15 a client handed in unconnected connects in the background, so the app starts while Redis is down. From 0.24 a `connectRedis` URI conflict is a `RedisError` with `code === 'URI_CONFLICT'` (a `TypeError` before).
 
 ### 0.5.9: a handle closed by the last fork serving
 
