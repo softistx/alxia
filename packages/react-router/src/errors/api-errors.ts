@@ -5,6 +5,11 @@ import type { FetcherResultOptions } from './fetcher-result';
 import type { FormErrors } from './form-errors';
 import type { FormRefusal } from './form-refusal';
 import type { ApiMessages } from './messages';
+import type {
+	RefusalResponse,
+	RefusalResponseOptions,
+	RefusalRow,
+} from './refusal-response';
 import type { RouteErrorOptions } from './route-error';
 
 /** A refused call, as a page says it: the message, and the HTTP status to answer. */
@@ -89,6 +94,17 @@ export interface ApiErrors<L extends string> {
 	 * word). Undefined for anything else, which the caller rethrows.
 	 */
 	apiRefusal(error: unknown, language: L): ApiRefusal | undefined;
+	/**
+	 * A resource route's coded refusal, `{ error, message }` with a status:
+	 * the first row `[apiCode, routeCode, status]` whose API code is the
+	 * refusal's; an API it cannot reach is `down` with a 503; any other API
+	 * refusal is `failed` with `fallbackStatus`. Anything else is rethrown.
+	 */
+	refusalResponse<Code extends string>(
+		error: unknown,
+		rows: readonly RefusalRow<Code>[],
+		options: RefusalResponseOptions<L>,
+	): RefusalResponse<Code>;
 	/**
 	 * A fetcher's refusal: `apiRefusal`'s, so the page stays where it was. A
 	 * 401 (the session caller redirects first) or any other failure is

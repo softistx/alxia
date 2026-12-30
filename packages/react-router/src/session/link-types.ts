@@ -2,7 +2,8 @@ import type { data } from 'react-router';
 import type { ApiErrorLike } from '../errors/api-error';
 import type { FormErrors } from '../errors/form-errors';
 import type { InferOutput, StandardSchemaV1 } from '../errors/standard-schema';
-import type { SignInAnswer, SignInFlow } from './flow-types';
+import type { SignInFlow } from './flow-types';
+import type { SignInAnswer } from './step-types';
 
 /** The codes the links tell apart; `@softistx/janus`'s by default. */
 export interface AuthLinksCodes {

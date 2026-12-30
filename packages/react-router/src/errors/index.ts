@@ -66,6 +66,11 @@ export {
 	ApiMessagesProvider,
 	type ApiMessagesProviderProps,
 } from './provider';
+export type {
+	RefusalResponse,
+	RefusalResponseOptions,
+	RefusalRow,
+} from './refusal-response';
 export { REQUEST_ID_HEADER, requestIdOf } from './request-id';
 export {
 	errorRequestId,

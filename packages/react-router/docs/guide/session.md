@@ -600,7 +600,9 @@ headers only, never the body. Its outcomes:
 - An **API refusal** stays on the page: `{ ...extra, formError }`, worded by
   `errors`, with the API's status. An API that cannot be reached says
   `unavailable`, with 503. Anything else is thrown. `refused(error)` runs
-  first: it returns a `Response` (a redirect), a string (a richer message) or
+  first: it returns a `Response` (a redirect), a string (a richer message),
+  `{ message, fields }` (a message and
+  [typed fields of your own](#fields-of-your-own-beside-the-message)) or
   `undefined`.
 - An **other** answer opens no session, so the step says `unavailable`. Check
   an answer such as `LINKED` yourself, with `landing(answer, next)`, which is
@@ -803,9 +805,54 @@ The count is `attemptsLeftOf(error)` of
 [`@softistx/alxia-react-router/errors`](errors.md#the-tries-a-code-leaves), which
 reads janus's `extensions.attemptsLeft`.
 
+#### Fields of your own beside the message
+
+`refused` may answer `{ message, fields }`: `message` is the `formError`, and
+`fields` reach the stayed answer beside it, typed as optional fields of
+`actionData`. It serves the password step and the code step alike.
+
+```ts
+import { redirect } from 'react-router';
+import { attemptsLeftOf } from '@softistx/alxia-react-router/errors';
+import { signInPath } from '@softistx/alxia-react-router/session/model';
+
+const stayed = await signIn.signInStep(step, {
+	request, language, next, extra: { kind: input.kind },
+	refused: (error) => {
+		const message = signIn.codeRefusal(error, language);
+		// `undefined`: the challenge is over, so leave the dead form.
+		if (message === undefined) {
+			return redirect(signInPath(next, { query: { expired: '1' } }), {
+				headers: { 'Set-Cookie': cookies.destroyChallenge() },
+			});
+		}
+		return { message, fields: { triesLeft: attemptsLeftOf(error) } };
+	},
+});
+// { kind: 'code', formError: 'Wrong code. 2 tries left.', triesLeft: 2 }, status from the API
+```
+
+`fields` cannot name a key of `extra`, nor `formError`, `throttled` or
+`retryAfter`: it is a compile error, so the answer's type is what it holds.
+An `extra` typed as a `Record<string, …>` claims every key, so it leaves no
+room for `fields`: give it its own shape.
+
+`refused` has one `fields` shape. Where two refusals carry different data,
+give them one type with optional keys (two different object literals do not
+compile):
+
+```ts
+refused: (error) => {
+	const fields: { triesLeft?: number | undefined; locked?: boolean } = {};
+	if (error.code === 'CODE_INVALID') fields.triesLeft = attemptsLeftOf(error);
+	else fields.locked = true;
+	return { message: errors.apiErrorMessage(error, language), fields };
+},
+```
+
 #### The wait, for a code field that locks itself
 
-`codeRefusal` still returns a string. `signInStep` tells a timed wait
+`codeRefusal` returns a string. `signInStep` tells a timed wait
 (a 429, or `reason: 'throttled'`) by itself and adds the wait to its stayed answer,
 beside `formError`: `throttled: true` and, when the API gives the seconds,
 `retryAfter` (`retryAfterOf`, a whole number from 0). Both are optional and
@@ -2094,6 +2141,9 @@ The types of `/session`:
   (a timed wait, a 429 or a throttled reason, adds `throttled` and `retryAfter`), and
   `SignInStayed<T>` is `signInStep`'s `data(...)` return for it, with the
   status.
+- `SignInStepOptions<L, T, F, C>` is what `signInStep` takes beside the step, and
+  `SignInRefusal<F>` is `{ message, fields }`, a `refused` answer with fields.
+  `SignInOwnFields<T>` is what `F` may be: no key of `extra` (`T`) or of the flow.
 - `SessionCookies`, `SessionCookiesOptions` and `CookieSession` are the cookies,
   their options and a session read from a request (`{ token, expiresAt }`).
 - `StepUpStepsOptions` is what `stepUpSteps` takes, `StepUpSteps` what it returns.

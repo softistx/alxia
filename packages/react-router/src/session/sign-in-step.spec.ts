@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { refusal } from '../../test/errors/refusal';
 import { asking, body, END, flowFor, thrown } from '../../test/session/flow';
+import { attemptsLeftOf } from '../errors/api-error';
+import type { SignInOwnFields } from './step-types';
 
 const signedIn = { status: 'signedIn', token: 'new', expiresAt: END } as const;
 const api = (status: number, message = 'Wrong password') =>
@@ -188,6 +190,121 @@ describe('signInStep', () => {
 			}),
 		);
 		expect(caught).toBe(error);
+	});
+});
+
+describe('signInStep, a refusal with fields of its own', () => {
+	const wrong = refusal('CODE_INVALID', 'Wrong code', { attemptsLeft: 2 }, 400);
+	const run = async (error: unknown) => {
+		const { flow } = flowFor();
+		return body(
+			await flow.signInStep(() => Promise.reject(error), {
+				...step,
+				request: posting('/sign-in'),
+				refused: (e) => ({
+					message: flow.codeRefusal(e, 'en') ?? 'over',
+					fields: { triesLeft: attemptsLeftOf(e) },
+				}),
+			}),
+		);
+	};
+
+	test('the message and the fields reach the result', async () => {
+		const result = await run(wrong);
+		expect(result.data).toEqual({
+			method: step.extra.method,
+			triesLeft: 2,
+			formError: 'Wrong code 2 left (en)',
+		});
+		expect(result.init.status).toBe(400);
+	});
+
+	test('a timed wait still adds throttled and retryAfter', async () => {
+		const result = await run(
+			refusal('CODE_INVALID', 'Wrong code', {
+				http: { status: 429 },
+				reason: 'throttled',
+				retryAfter: 120,
+			}),
+		);
+		expect(result.data).toMatchObject({
+			formError: 'Too many tries, wait 2 min.',
+			throttled: true,
+			retryAfter: 120,
+		});
+	});
+
+	test('the fields are typed on the answer, as optional', async () => {
+		const { flow } = flowFor();
+		const answer = await flow.signInStep(() => Promise.reject(wrong), {
+			...step,
+			request: posting('/sign-in'),
+			refused: () => ({ message: 'no', fields: { wait: 30 } }),
+		});
+		if (answer instanceof Response) throw new Error('expected the form');
+		const wait: number | undefined = answer.data.wait;
+		const method: 'code' = answer.data.method;
+		expect([wait, method]).toEqual([30, 'code']);
+	});
+
+	test('fields cannot name a key of the flow or of extra', () => {
+		const { flow } = flowFor();
+		const refusing = <F extends SignInOwnFields<typeof step.extra>>(
+			fields: F,
+		) => ({
+			...step,
+			request: posting('/sign-in'),
+			refused: () => ({ message: 'no', fields }),
+		});
+		const run = () => Promise.reject(wrong);
+		// Type assertions only: never called.
+		const _ = () => {
+			flow.signInStep(run, {
+				...refusing({}),
+				// @ts-expect-error `method` is a key of `extra`
+				refused: () => ({ message: 'no', fields: { method: 'recovery' } }),
+			});
+			flow.signInStep(run, {
+				...refusing({}),
+				// @ts-expect-error `formError` is the flow's
+				refused: () => ({ message: 'no', fields: { formError: 'mine' } }),
+			});
+			flow.signInStep(run, {
+				...refusing({}),
+				// @ts-expect-error `throttled` is the flow's
+				refused: () => ({ message: 'no', fields: { throttled: false } }),
+			});
+			flow.signInStep(run, {
+				...refusing({}),
+				// @ts-expect-error `retryAfter` is the flow's
+				refused: () => ({ message: 'no', fields: { retryAfter: 'soon' } }),
+			});
+			const either = {} as { kind: 'a'; x: number } | { kind: 'b' };
+			flow.signInStep(run, {
+				...refusing({}),
+				extra: either,
+				// @ts-expect-error `x` is a key of one member of `extra`
+				refused: () => ({ message: 'no', fields: { x: 'str' } }),
+			});
+		};
+		expect(_).toBeFunction();
+	});
+
+	test('two refusals with different fields share one shape', async () => {
+		const { flow } = flowFor();
+		const answer = await flow.signInStep(() => Promise.reject(wrong), {
+			...step,
+			request: posting('/sign-in'),
+			refused: (e) => {
+				const fields: { triesLeft?: number; wait?: number } = {};
+				if (e.code === 'CODE_INVALID') fields.triesLeft = 2;
+				else fields.wait = 30;
+				return { message: 'no', fields };
+			},
+		});
+		if (answer instanceof Response) throw new Error('expected the form');
+		expect(answer.data.triesLeft).toBe(2);
+		expect(answer.data.wait).toBeUndefined();
 	});
 });
 

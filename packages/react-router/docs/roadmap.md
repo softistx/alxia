@@ -147,6 +147,19 @@ number on it. Every release, with each change it made, is in
 
 ### Unreleased
 
+- **A refused sign-in step can carry typed fields.** `signInStep`'s `refused`
+  may return `{ message, fields }`: tries left, a wait, anything the form
+  shows beside the message. See the [session guide](guide/session.md).
+
+- **A resource route's coded refusal in one call.**
+  `apiErrors.refusalResponse()` maps an API code to the route's own code and
+  status. See the
+  [errors guide](guide/errors.md#a-resource-routes-coded-refusal-refusalresponse).
+
+- **A row that deletes itself still hears the answer.** `useFetcherPromise`
+  takes `settleOn: 'answer'`, which settles before the loaders revalidate. See
+  the [fetcher guide](guide/fetcher.md).
+
 - **`/media`: writes without a session.** `anonymous: true` relays a `PUT` or
   `DELETE` that has no token, for an upload the API authorizes by something
   else. Off by default. See the

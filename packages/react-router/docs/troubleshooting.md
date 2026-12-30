@@ -801,7 +801,7 @@ The rows stay, `error` is `true`, and `loadMore` retries.
 
 **When:** the Promise `run(submit)` returned rejects with a `FetcherPromiseAborted` instead of the action's answer.
 
-**Why:** `'superseded'`: `run` was called again while the first call was still waiting (a double click), so only the newer call gets the answer. `'unmounted'`: the component left before the fetcher answered.
+**Why:** `'superseded'`: `run` was called again while the first call was still waiting (a double click), so only the newer call gets the answer. `'unmounted'`: the component left before the fetcher answered. When it left because the reload removed it (a row deleting itself), pass `settleOn: 'answer'`, so the Promise settles on the action's answer before the loaders revalidate (see the [fetcher guide](guide/fetcher.md#a-caller-the-reload-removes-settleon)).
 
 **Fix:** disable the control while the Promise is pending, and tell the two cases from a refusal by the class:
 

@@ -4,6 +4,7 @@ import { API_CODE } from './code-resolver';
 import { fieldErrorsOf, refusalOf } from './describe-refusal';
 import { fetcherRefusal, fetcherResult } from './fetcher-result';
 import { formRefusal } from './form-refusal';
+import { refusalResponse } from './refusal-response';
 import { submitForm } from './submit-form';
 
 export function describeApiErrors<L extends string>({
@@ -57,6 +58,8 @@ export function describeApiErrors<L extends string>({
 		unavailableMessage,
 		fieldErrors,
 		apiRefusal,
+		refusalResponse: (error, rows, options) =>
+			refusalResponse(parts, error, rows, options),
 		fetcherRefusal: (error, language, route) =>
 			fetcherRefusal(parts, error, language, route),
 		formRefusal: (error, language, fieldOf, route) =>

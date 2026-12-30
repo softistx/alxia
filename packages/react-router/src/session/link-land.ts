@@ -1,12 +1,12 @@
 import { data, replace } from 'react-router';
 import type { FormErrors } from '../errors/form-errors';
 import { challengeCleared } from './cookies';
-import type { SignInAnswer } from './flow-types';
 import { samesitePost } from './guard';
 import { isLive } from './land';
 import { stateRedirect, withTokenHeaders } from './link-token';
 import type { AuthLinks, LinkStayed, LinksContext } from './link-types';
 import { HOME, safeNext } from './model';
+import type { SignInAnswer } from './step-types';
 
 /** Where a new session starts: the app's start page, else `/`; never an unsafe path. */
 async function startOf<L extends string, C>(
