@@ -15,22 +15,24 @@ const klass = (name: string) =>
 	};
 
 const matchPrecache = mock(async (url: string) => `precached:${url}`);
-mock.module('workbox-core', () => ({
+void mock.module('workbox-core', () => ({
 	setCacheNameDetails: record('setCacheNameDetails'),
 	clientsClaim: record('clientsClaim'),
 }));
-mock.module('workbox-expiration', () => ({
+void mock.module('workbox-expiration', () => ({
 	ExpirationPlugin: klass('ExpirationPlugin'),
 }));
-mock.module('workbox-navigation-preload', () => ({ enable: record('enable') }));
-mock.module('workbox-precaching', () => ({
+void mock.module('workbox-navigation-preload', () => ({
+	enable: record('enable'),
+}));
+void mock.module('workbox-precaching', () => ({
 	precacheAndRoute: record('precacheAndRoute'),
 	matchPrecache,
 }));
-mock.module('workbox-routing', () => ({
+void mock.module('workbox-routing', () => ({
 	registerRoute: record('registerRoute'),
 }));
-mock.module('workbox-strategies', () => ({
+void mock.module('workbox-strategies', () => ({
 	CacheFirst: klass('CacheFirst'),
 	NetworkOnly: klass('NetworkOnly'),
 	StaleWhileRevalidate: klass('StaleWhileRevalidate'),

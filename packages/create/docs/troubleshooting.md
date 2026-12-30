@@ -388,7 +388,7 @@ beside the build:
 
 ```dockerfile
 # Before the build stage.
-FROM oven/bun:1 AS production-dependencies
+FROM oven/bun:1.5.0 AS production-dependencies
 WORKDIR /app
 COPY package.json bun.lock* bunfig.toml* ./
 RUN bun install --frozen-lockfile --production
@@ -413,19 +413,19 @@ another; the fix is the same.
 the previous entry says, and it loads a native addon built for glibc
 alone.
 
-**Why:** the final stage is `oven/bun:1-alpine`, whose C library is
+**Why:** the final stage is `oven/bun:1.5.0-alpine`, whose C library is
 musl. The bundle is JavaScript, which runs the same there, but a `.node`
 file is compiled against one C library, and one compiled for glibc
 cannot load on musl, even with `gcompat`. A package that publishes a
 musl build too, as `sharp` does, works: `bun install`, `--production` too,
 puts both variants in `node_modules`, and the package picks musl's.
 
-**Fix:** run the final stage on Debian's image, `oven/bun:1`, which
+**Fix:** run the final stage on Debian's image, `oven/bun:1.5.0`, which
 holds glibc. The build stages stay as they are:
 
 ```dockerfile
 # The final stage.
-FROM oven/bun:1
+FROM oven/bun:1.5.0
 ```
 
 The image is about 200 MB larger.

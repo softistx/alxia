@@ -11,15 +11,15 @@ This recipe reads it, rule by rule, so you can write your own.
 
 ## The rules
 
-1. **Build in a build stage.** `bun run build` runs on `oven/bun:1`, with
+1. **Build in a build stage.** `bun run build` runs on `oven/bun:1.5.0`, with
    every dependency installed, from a frozen lockfile.
 2. **The final image holds the build output only**: no `node_modules`, no
    sources. `bun build --target=bun` bundles the app and its dependencies
    into one file, `dist/server.js` (`dist/index.js` for `minimal`); that file
    is all the image needs.
-3. **The final stage is `oven/bun:1-alpine`**, the build stages stay on
-   `oven/bun:1`. A bundle is JavaScript, which runs the same on musl. A
-   dependency with a native addon built for glibc needs `oven/bun:1` there.
+3. **The final stage is `oven/bun:1.5.0-alpine`**, the build stages stay on
+   `oven/bun:1.5.0`. A bundle is JavaScript, which runs the same on musl. A
+   dependency with a native addon built for glibc needs `oven/bun:1.5.0` there.
 4. **`NODE_ENV=production`** in the final image.
 5. **A non-root user** (`USER bun`, the image's own) and **`--no-install`**:
    with no `node_modules`, Bun would otherwise fetch a package the build
@@ -50,7 +50,7 @@ This recipe reads it, rule by rule, so you can write your own.
    and out of the build context with a `.dockerignore` line.
 
 ```dockerfile excerpt
-FROM oven/bun:1 AS build
+FROM oven/bun:1.5.0 AS build
 WORKDIR /app
 COPY package.json bun.lock* bunfig.toml* ./
 # The token of a private registry comes from the BuildKit secret
@@ -64,7 +64,7 @@ RUN --mount=type=secret,id=npm_token \
 COPY . .
 RUN bun run build
 
-FROM oven/bun:1-alpine
+FROM oven/bun:1.5.0-alpine
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /app/dist ./dist

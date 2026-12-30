@@ -8,8 +8,8 @@ import {
 const KEY = '0f8fad5b-d9cb-469f-a165-70867728950e';
 
 let servers: Array<ReturnType<typeof Bun.serve>> = [];
-afterEach(() => {
-	for (const s of servers) s.stop(true);
+afterEach(async () => {
+	for (const s of servers) await s.stop(true);
 	servers = [];
 });
 

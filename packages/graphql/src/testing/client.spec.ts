@@ -114,7 +114,7 @@ describe('graphqlClient', () => {
 		>();
 		expect(again.data).toEqual({ hello: 'hello Grace' });
 		// @ts-expect-error the variables are the document's
-		client.query(typed, { variables: { name: 1 } });
+		void client.query(typed, { variables: { name: 1 } });
 	});
 
 	test('the HTTP status: 200 under application/json, 400 under graphql-response+json, for an operation name the document lacks', async () => {

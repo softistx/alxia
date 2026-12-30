@@ -214,7 +214,7 @@ describe('buildAppWorker, on Node', () => {
 		// Bun's global is read-only: run requireBun as if on Node instead.
 		const { requireBun } = runtime;
 		real = { requireBun };
-		mock.module('./runtime', () => ({
+		void mock.module('./runtime', () => ({
 			requireBun: (
 				command: string,
 				hint?: string,
@@ -226,7 +226,7 @@ describe('buildAppWorker, on Node', () => {
 	});
 	afterAll(async () => {
 		// The mock outlives this file otherwise, for runtime.spec.ts.
-		mock.module('./runtime', () => real);
+		void mock.module('./runtime', () => real);
 		await rm(dir, { recursive: true, force: true });
 	});
 

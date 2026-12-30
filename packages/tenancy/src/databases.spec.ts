@@ -30,7 +30,7 @@ describe('the database name', () => {
 		const dbs = await databases();
 		for (const forged of ['', 'admin', '../core', `${hex()}.x`, '$where']) {
 			expect(() => dbs.nameOf(forged)).toThrow(TypeError);
-			expect(dbs.open(forged)).rejects.toThrow(TypeError);
+			await expect(dbs.open(forged)).rejects.toThrow(TypeError);
 		}
 	});
 });

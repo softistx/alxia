@@ -715,14 +715,14 @@ it replaces the template's, which runs on Node. The build is
 self-contained, so the image holds `build/` alone, no `node_modules`:
 
 ```dockerfile
-FROM oven/bun:1 AS build
+FROM oven/bun:1.5.0 AS build
 WORKDIR /app
 COPY package.json bun.lock* bunfig.toml* ./
 RUN bun install --frozen-lockfile
 COPY . .
 RUN bun run build
 
-FROM oven/bun:1-alpine
+FROM oven/bun:1.5.0-alpine
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /app/build ./build

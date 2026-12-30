@@ -69,7 +69,7 @@ export function graphqlSocket(
 	const handlers = {
 		open(socket: GraphQLSocket) {
 			Object.assign(socket.raw.data as object, socket.data[KEY]);
-			graxia.websocket.open?.(socket.raw as never);
+			void graxia.websocket.open?.(socket.raw as never);
 		},
 		async message(socket: GraphQLSocket, message: unknown) {
 			await graxia.websocket.message?.(socket.raw as never, message as never);
@@ -78,7 +78,7 @@ export function graphqlSocket(
 			await graxia.websocket.close?.(socket.raw as never, code, reason);
 		},
 		drain(socket: GraphQLSocket) {
-			graxia.websocket.drain?.(socket.raw as never);
+			void graxia.websocket.drain?.(socket.raw as never);
 		},
 	};
 	return { path: options.path ?? endpoint, middleware: graphqlWs, handlers };

@@ -58,7 +58,7 @@ declare const handle: ModuleHandle<'notes', Handle>;
 handle.db.notes;
 // @ts-expect-error audit is not reachable from notes
 handle.db.audit;
-handle.transaction(async (tx) => {
+void handle.transaction(async (tx) => {
 	tx.db.tags;
 	// @ts-expect-error still narrowed inside a transaction
 	tx.db.audit;

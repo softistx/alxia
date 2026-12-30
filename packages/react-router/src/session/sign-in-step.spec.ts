@@ -259,28 +259,28 @@ describe('signInStep, a refusal with fields of its own', () => {
 		const run = () => Promise.reject(wrong);
 		// Type assertions only: never called.
 		const _ = () => {
-			flow.signInStep(run, {
+			void flow.signInStep(run, {
 				...refusing({}),
 				// @ts-expect-error `method` is a key of `extra`
 				refused: () => ({ message: 'no', fields: { method: 'recovery' } }),
 			});
-			flow.signInStep(run, {
+			void flow.signInStep(run, {
 				...refusing({}),
 				// @ts-expect-error `formError` is the flow's
 				refused: () => ({ message: 'no', fields: { formError: 'mine' } }),
 			});
-			flow.signInStep(run, {
+			void flow.signInStep(run, {
 				...refusing({}),
 				// @ts-expect-error `throttled` is the flow's
 				refused: () => ({ message: 'no', fields: { throttled: false } }),
 			});
-			flow.signInStep(run, {
+			void flow.signInStep(run, {
 				...refusing({}),
 				// @ts-expect-error `retryAfter` is the flow's
 				refused: () => ({ message: 'no', fields: { retryAfter: 'soon' } }),
 			});
 			const either = {} as { kind: 'a'; x: number } | { kind: 'b' };
-			flow.signInStep(run, {
+			void flow.signInStep(run, {
 				...refusing({}),
 				extra: either,
 				// @ts-expect-error `x` is a key of one member of `extra`
@@ -353,10 +353,10 @@ describe('the types refuse', () => {
 		const request = asking('/sign-in');
 		const lands = () => {
 			// @ts-expect-error 'other' opens no session: it cannot be in revokeOn
-			flow.landReplacing(signedIn, '/', { request, revokeOn: ['other'] });
+			void flow.landReplacing(signedIn, '/', { request, revokeOn: ['other'] });
 			// @ts-expect-error a signed-in answer carries its token
 			flow.landing({ status: 'signedIn', expiresAt: END }, '/');
-			flow.signInStep(async () => signedIn, {
+			void flow.signInStep(async () => signedIn, {
 				...step,
 				request,
 				// @ts-expect-error refused answers a Response, a string or nothing

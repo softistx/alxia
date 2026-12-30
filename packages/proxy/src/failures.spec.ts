@@ -7,7 +7,7 @@ import { proxy } from './index';
 function closedPort(): URL {
 	const server = Bun.serve({ port: 0, fetch: () => new Response() });
 	const url = server.url;
-	server.stop(true);
+	void server.stop(true);
 	return url;
 }
 

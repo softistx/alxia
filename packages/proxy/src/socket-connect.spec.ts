@@ -16,7 +16,7 @@ const UPGRADE = {
 function unreachable(): URL {
 	const gone = Bun.serve({ port: 0, fetch: () => new Response() });
 	const target = gone.url;
-	gone.stop(true);
+	void gone.stop(true);
 	return target;
 }
 

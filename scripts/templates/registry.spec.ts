@@ -31,7 +31,7 @@ const registry = await startRegistry(
 );
 afterAll(async () => {
 	registry.stop();
-	upstream.stop(true);
+	await upstream.stop(true);
 	await rm(dir, { recursive: true, force: true });
 });
 

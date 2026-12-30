@@ -3,7 +3,7 @@
 # major alxia supports.
 
 # Every dependency, then bun run build: dist/index.js and its source map.
-FROM oven/bun:1 AS build
+FROM oven/bun:1.5.0 AS build
 WORKDIR /app
 COPY package.json bun.lock* bunfig.toml* ./
 # The token of a private registry comes from the BuildKit secret
@@ -23,8 +23,8 @@ RUN bun run build
 # the build left out from the registry at startup, where this fails. The
 # server listens on PORT (3000). On Alpine, about 200 MB lighter: the
 # bundle is JavaScript, which runs the same on musl. A native addon built
-# for glibc alone needs oven/bun:1 here.
-FROM oven/bun:1-alpine
+# for glibc alone needs oven/bun:1.5.0 here.
+FROM oven/bun:1.5.0-alpine
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /app/dist ./dist

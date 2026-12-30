@@ -1475,7 +1475,7 @@ export default defineConfig({
 
 ```dockerfile
 # Dockerfile, before the build stage
-FROM oven/bun:1 AS production-dependencies
+FROM oven/bun:1.5.0 AS production-dependencies
 WORKDIR /app
 COPY package.json bun.lock* bunfig.toml* ./
 RUN bun install --frozen-lockfile --production
@@ -1487,10 +1487,10 @@ COPY --from=production-dependencies /app/node_modules ./node_modules
 `grep '^import' build/server/index.js` lists what the build still
 imports: `node:*`, `bun`, `bun:*` and the packages `ssr.external` names.
 
-The image runs on `oven/bun:1-alpine`, whose C library is musl. A native
+The image runs on `oven/bun:1.5.0-alpine`, whose C library is musl. A native
 addon built for glibc alone then stops it with
 `… is linked against glibc (DT_NEEDED …), but this Bun build uses musl.`:
-put the final stage back on `oven/bun:1`
+put the final stage back on `oven/bun:1.5.0`
 ([`@softistx/alxia-create`'s troubleshooting](https://github.com/softistx/alxia/blob/develop/packages/create/docs/troubleshooting.md#error--is-linked-against-glibc-dt_needed-libmso6-but-this-bun-build-uses-musl)).
 
 ### `TypeError: defineWorkerContract(): cachePrefix must be a non-empty name, …`

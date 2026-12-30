@@ -2,7 +2,7 @@
   "dependencies": {
     "@softistx/alxia-clavix": "workspace:^",
     "@softistx/alxia-redis": "workspace:^",
-    "@softistx/redis": "^0.25.0"
+    "@softistx/redis": "^0.25.1"
   },
   "devDependencies": {
     "jose": "^6.2.0"

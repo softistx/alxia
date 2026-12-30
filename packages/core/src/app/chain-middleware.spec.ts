@@ -29,7 +29,7 @@ describe('a middleware that calls next() and returns nothing', () => {
 			.get(
 				'/not-awaited',
 				((_ctx: unknown, next: () => Promise<Response>) => {
-					next();
+					void next();
 				}) as never,
 				({ reply }) => reply(202, 'later'),
 			);
@@ -78,7 +78,7 @@ describe('a middleware that returns before the next() it called settled', () => 
 					ctx: { reply: (status: 403, body: string) => unknown },
 					next: () => Promise<Response>,
 				) => {
-					next();
+					void next();
 					return ctx.reply(403, 'forbidden');
 				}) as never,
 				async () => {
@@ -118,7 +118,7 @@ describe("the rest's error, when the middleware does not read it", () => {
 					ctx: { reply: (status: 403, body: string) => unknown },
 					next: () => Promise<Response>,
 				) => {
-					next();
+					void next();
 					await new Promise((resolve) => setTimeout(resolve, 5));
 					return ctx.reply(403, 'no');
 				}) as never,
@@ -139,7 +139,7 @@ describe("the rest's error, when the middleware does not read it", () => {
 			const app = alxia().get(
 				'/',
 				((_ctx: unknown, next: () => Promise<Response>) => {
-					next();
+					void next();
 					throw new Error('the middleware failed');
 				}) as never,
 				failing,
@@ -163,7 +163,7 @@ describe("the rest's error, when the middleware does not read it", () => {
 			const app = alxia().get(
 				'/',
 				((_ctx: unknown, next: () => Promise<Response>) => {
-					next();
+					void next();
 					throw new Error('the middleware failed');
 				}) as never,
 				(() => {

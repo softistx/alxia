@@ -23,7 +23,7 @@ let handlers: Handlers = {};
 let calls: { document: unknown; variables: unknown }[] = [];
 let restarts = 0;
 
-mock.module('@softistx/graphql-client/react', () => ({
+void mock.module('@softistx/graphql-client/react', () => ({
 	useSubscription: (
 		document: unknown,
 		variables: unknown,

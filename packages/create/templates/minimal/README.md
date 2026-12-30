@@ -90,8 +90,8 @@ installed beside `dist/`.
 
 ## Docker
 
-The `Dockerfile` builds in a stage of its own, on `oven/bun:1`, and runs
-on `oven/bun:1-alpine`. The build stage installs every dependency with
+The `Dockerfile` builds in a stage of its own, on `oven/bun:1.5.0`, and runs
+on `oven/bun:1.5.0-alpine`. The build stage installs every dependency with
 `--frozen-lockfile`, from the `bun.lock` that `bun install` wrote (commit
 it), and runs `bun run build`. The image holds `dist/` alone, no
 `node_modules` and no `src/`, and runs `bun --no-install dist/index.js` as

@@ -291,8 +291,8 @@ describe("subscriptions", () => {
     });
     // Publish until the stream carries it: the subscription starts as it is read.
     const publish = setInterval(() => {
-      pubsub.publish("noteAdded", note(b.organisation, "Elsewhere"));
-      pubsub.publish("noteAdded", note(a.organisation, "Streamed"));
+      void pubsub.publish("noteAdded", note(b.organisation, "Elsewhere"));
+      void pubsub.publish("noteAdded", note(a.organisation, "Streamed"));
     }, 20);
     try {
       let seen = "";
@@ -325,7 +325,7 @@ describe("subscriptions", () => {
       authorId: "1",
     });
     const publish = setInterval(() => {
-      pubsub.publish(
+      void pubsub.publish(
         "noteAdded",
         note(
           db.memberships.get(a.organisation)?.has(a.who) ? "Before" : "After",

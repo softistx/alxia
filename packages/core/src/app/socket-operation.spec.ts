@@ -41,7 +41,7 @@ async function socketWith(...observers: OperationObserver[]) {
 				const end = startOperation(socket.data, report);
 				end(outcome);
 				end('ok');
-				socket.send('done');
+				void socket.send('done');
 			},
 		});
 	const server = app.listen({ port: 0, signals: false });

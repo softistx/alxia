@@ -4,7 +4,7 @@
 export function freePort(): number {
 	const probe = Bun.serve({ port: 0, fetch: () => new Response() });
 	const { port } = probe;
-	probe.stop(true);
+	void probe.stop(true);
 	if (port === undefined) throw new Error('no free port');
 	return port;
 }

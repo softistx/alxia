@@ -8,8 +8,8 @@ const secret = { header: 'x-app-proxy-secret', value: 'k3y-0f-sixteen+chars' };
 const ORIGIN = 'https://app.example';
 
 let servers: Array<ReturnType<typeof Bun.serve>> = [];
-afterEach(() => {
-	for (const server of servers) server.stop(true);
+afterEach(async () => {
+	for (const server of servers) await server.stop(true);
 	servers = [];
 });
 

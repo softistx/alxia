@@ -70,7 +70,7 @@ describe('an issuer that cannot be reached', () => {
 				),
 			).toEqual(unavailable);
 		} finally {
-			html.stop(true);
+			await html.stop(true);
 		}
 	});
 
