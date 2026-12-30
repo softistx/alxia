@@ -589,7 +589,7 @@ cap its own body below that limit:
 | `app.bodyLimit(bytes)` | every route declared after it on the app, a group's included |
 | `group.bodyLimit(bytes)` inside a group | the group's routes declared after it, never the app's |
 | `app.bodyLimitInForce` | read-only: the `bodyLimit()` a route declared next would get, `undefined` when none; a group's app reports the one it inherits. It declares nothing |
-| a plugin's routes, given to `plugin` | their own limit only: the app's `bodyLimit()` never reaches them. A `bodyLimit()` the plugin calls applies to the app's routes declared after `plugin`, as its middlewares do |
+| a plugin's routes, given to `plugin` | their own limit only: the app's `bodyLimit()` never reaches them. A `bodyLimit()` called by a plugin with no prefix of its own applies to the app's routes declared after `plugin`, as its middlewares do; a prefixed plugin's stays with its routes |
 
 ```ts
 import { alxia, validate } from '@softistx/alxia';
@@ -631,9 +631,10 @@ How a body is held to it, without reading it whole, in three steps:
      option, after everything given to `use`;
    - for a **plugin's route**, where the plugin declared it: the app's
      `bodyLimit()` never reaches it;
-   - for the **host's routes after `plugin()`**, at the position of the
-     plugin's own `bodyLimit()`, applied at the `plugin()` call: the host's
-     middlewares between `plugin()` and the route do not run.
+   - for the **host's routes after `plugin()`**, when the plugin has no
+     prefix of its own, at the position of the plugin's own `bodyLimit()`,
+     applied at the `plugin()` call: the host's middlewares between `plugin()`
+     and the route do not run.
 
    A request with no body, a `Content-Length` that is not plain digits
    (`-1`, `1e3`, `0x10`, `8, 8`) or a chunked body is not refused there: the

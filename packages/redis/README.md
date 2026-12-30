@@ -24,7 +24,7 @@ bun add -d typescript
 `@softistx/redis` is public on npmjs: no scope entry or token is needed.
 
 They are peers, with `@softistx/alxia-rate-limit` for `redisStore` and `@softistx/alxia-cache`
-for `redisCacheStore`. The peer `@softistx/redis` is `^0.14.0 || ^0.15.0 || ^0.16.0 || ^0.17.0 || ^0.18.0 || ^0.19.0 || ^0.20.0 || ^0.21.0 || ^0.22.0 || ^0.23.0 || ^0.24.0`. `redisStore` reads the rate from the bound limit's `definition`. **Bun 1.4 or
+for `redisCacheStore`. The peer `@softistx/redis` is `^0.14.0 || ^0.15.0 || ^0.16.0 || ^0.17.0 || ^0.18.0 || ^0.19.0 || ^0.20.0 || ^0.21.0 || ^0.22.0 || ^0.23.0 || ^0.24.0 || ^0.25.0`. `redisStore` reads the rate from the bound limit's `definition`. **Bun 1.4 or
 later**: Bun's `RedisClient` is what the nxgt packages run on.
 
 ## DPoP replay store
@@ -47,6 +47,14 @@ instance sharing the Redis is refused. It takes a client or a handle (the handle
 front of `name`) and needs nothing else. It needs no `@softistx/alxia-clavix` peer: the store
 satisfies clavix's `DpopReplayStore` by its shape (`claim(key, ttlMs)`), and its own type is
 `RedisDpopReplayStore`.
+
+A Redis that takes the command and never answers (a stalled host, a paused container) does not
+hang the request: `claim` rejects after `timeoutMs` (1000 by default), and the request is refused
+as it is when Redis is unreachable.
+
+```ts
+redisDpopReplayStore(connection.client, { name: 'dpop', timeoutMs: 500 });
+```
 
 ## Webhook stores
 
@@ -278,7 +286,7 @@ The package's specs run against `$REDIS_URL`, or a `redis-server` on
 | `idempotencyResult`, `IdempotencyResult` | the `schema` a wired idempotency given to `idempotency()` must have: the response it keeps |
 | `redis(client, { caches? })`, `RedisContextOptions` | a plugin, given to `app.plugin`: `redis`, `caches`, `lock` in the context |
 | `redis(handle, { close? })`, `RedisHandleOptions`, `RedisHandleContext` | the same from an `@softistx/redis` handle: its typed caches, a prefixed `lock`, `prefix`; closes the handle in `onStop` unless `close: false` |
-| `redisDpopReplayStore(client \| handle, { name })`, `RedisDpopReplayStoreOptions`, `RedisDpopReplayStore` | the shared single-use store of DPoP proofs for `@softistx/alxia-clavix`'s `dpop.replay`; `name` is required, keys are `<prefix>:<name>:<key>` |
+| `redisDpopReplayStore(client \| handle, { name, timeoutMs? })`, `RedisDpopReplayStoreOptions`, `RedisDpopReplayStore` | the shared single-use store of DPoP proofs for `@softistx/alxia-clavix`'s `dpop.replay`; `name` is required, keys are `<prefix>:<name>:<key>`; `claim` rejects after `timeoutMs` (1000) without an answer |
 | `redisWebhookDedupeStore(client \| handle, { name })`, `RedisWebhookDedupeStore`, `RedisWebhookClaim`, `RedisWebhookStoreOptions` | the shared `dedupe` of `@softistx/alxia-clavix/webhooks`: an owned lease per delivery id, keys `<prefix>:<name>:<id>` |
 | `redisWebhookStatusOrderStore(client \| handle, { name, ttlMs? })`, `RedisWebhookStatusOrderStore`, `RedisWebhookStatusOrderStoreOptions` | the shared `order` of the same receiver: the last applied status instant per user (30 days by default) |
 | `redisCheck(client \| handle, { timeout? })`, `RedisCheckOptions` | a check for core's `health({ checks })`: down when a Redis instance does not answer a `PING`; `timeout` bounds a handle's ping, a client's is bounded by `health({ timeout })` |

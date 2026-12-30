@@ -184,6 +184,24 @@ describe('copyTemplate with layers', () => {
 	});
 });
 
+describe('the product template', () => {
+	test.each(['single', 'multi'] as const)(
+		'gets a bunfig.toml at its root that runs the scripts on Bun (%s)',
+		async (tenancy) => {
+			const { files } = await copyTemplate(
+				'product',
+				'my-product',
+				ALXIA,
+				TEMPLATES,
+				undefined,
+				'clavix',
+				tenancy,
+			);
+			expect(await files['bunfig.toml']?.text()).toContain('bun = true');
+		},
+	);
+});
+
 describe('sourcesOf and package.merge.json', () => {
 	test('the Clavix auth adds the shared layer, then the template\u2019s own wiring', () => {
 		expect(sourcesOf('graphql')).toEqual(['graphql']);

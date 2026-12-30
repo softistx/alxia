@@ -367,3 +367,10 @@ describe('ManagedIdentityCard', () => {
 			expect(out.textContent).toContain(word);
 	});
 });
+
+describe('the signed-out notice wording', () => {
+	test('is short enough for one line on a phone', () => {
+		expect(clavixMessages.en.signOutOfProvider).toBe('Leave Clavix');
+		expect(clavixMessages.fr.signOutOfProvider).toBe('Quitter Clavix');
+	});
+});

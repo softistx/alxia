@@ -10,7 +10,7 @@ import { type ClavixNotice, clavixToneOf } from '../notice';
 export interface ClavixNoticeAlertProps {
 	/** `landing`'s notice; `null` renders nothing. */
 	readonly notice: ClavixNotice | null;
-	/** `landing`'s `endSessionUrl`; the « also sign out of Clavix » link shows for a signed-out notice when it is set. */
+	/** `landing`'s `endSessionUrl`; the « Leave Clavix » link shows for a signed-out notice when it is set. */
 	readonly endSessionUrl: string | null;
 	/** The words, `clavixMessages.en` by default. */
 	readonly messages?: ClavixMessages;

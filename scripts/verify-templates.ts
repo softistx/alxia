@@ -142,6 +142,10 @@ async function main(): Promise<boolean> {
 	const workdir = await mkdtemp(join(tmpdir(), 'alxia-templates-'));
 	await mkdir(join(workdir, 'tarballs'));
 	await mkdir(join(workdir, 'tmp'));
+	// A `[install.scopes]` entry of the user's `~/.bunfig.toml` wins over
+	// `BUN_CONFIG_REGISTRY`: an empty one here stands in for it, so the packed
+	// packages are what `@softistx` installs.
+	await Bun.write(join(workdir, 'xdg', '.bunfig.toml'), '');
 	const packed = await pack(join(workdir, 'tarballs'), packages);
 	const registry = await startRegistry(
 		packed.tarballs.map(({ manifest }) => ({
@@ -156,6 +160,7 @@ async function main(): Promise<boolean> {
 		BUN_CONFIG_REGISTRY: registry.url,
 		BUN_INSTALL_CACHE_DIR: join(workdir, 'cache'),
 		TMPDIR: join(workdir, 'tmp'),
+		XDG_CONFIG_HOME: join(workdir, 'xdg'),
 	};
 	try {
 		let ok = templateShipped(packed.tarballs);

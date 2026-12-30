@@ -9,6 +9,37 @@ This page lists what each release changes for an app built on
 `@alxia/core`, the newest first: what changed, the code before and
 after, and whether it can break yours.
 
+## 0.30.0
+
+`@softistx/alxia` 0.30.0 keeps the `bodyLimit()` of a plugin that has a prefix
+of its own with that plugin's routes.
+
+| Change | Package | Can it break your code |
+| --- | --- | --- |
+| [A prefixed plugin's `bodyLimit()` stays with its routes](#a-prefixed-plugins-bodylimit-stays-with-its-routes) | core | yes: a host route that relied on the plugin's limit no longer has one |
+
+### A prefixed plugin's `bodyLimit()` stays with its routes
+
+Before, the limit also applied to every host route declared after `plugin()`.
+Now it stays with the plugin's routes, as a group's does. A host route declared
+after the plugin, with no limit of its own, may be left unbounded: give the host
+its own `bodyLimit()`. A plugin with no prefix is unchanged.
+
+```ts
+const uploads = alxia({ prefix: '/uploads' })
+	.bodyLimit(10 * 1024 * 1024)
+	.post('/', save);
+
+// before: /orders was held to the plugin's 10 MiB
+const app = alxia().plugin(uploads).post('/orders', order);
+
+// after: the host states its own limit
+const app = alxia()
+	.bodyLimit(1024 * 1024)
+	.plugin(uploads)
+	.post('/orders', order);
+```
+
 ## 0.16.0
 
 `@alxia/core` 0.16.0 refuses a request whose declared `Content-Length` is over
@@ -44,7 +75,8 @@ not. A chunked body is unchanged: it is cut at the read.
   step stands at the head of them. Give the catcher with `use` before the
   route.
 - A plugin's `bodyLimit()` stands at its own position, applied at the
-  `plugin()` call: for the host's later routes, the host's middlewares
+  `plugin()` call (since 0.30.0, only for a plugin with no prefix of
+  its own): for the host's later routes, the host's middlewares
   between `plugin()` and the route do not run on a declared oversize body.
 
 ```ts

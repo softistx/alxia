@@ -20,8 +20,12 @@ Install the peer: `bun add jose`.
 
 - **Authorization code with PKCE (S256).** The verifier, `state` and `nonce`
   are random, sealed (AES-256-GCM, keyed from your session secret) and kept
-  ten minutes in a `__Host-<name>_flow` cookie (`HttpOnly`, `Secure`,
-  `Path=/`, `SameSite=Lax`, no `Domain`). The verifier never appears in a URL.
+  ten minutes in a `__Host-<name>_flow_<hash of the state>` cookie
+  (`HttpOnly`, `Secure`, `Path=/`, `SameSite=Lax`, no `Domain`). The verifier
+  never appears in a URL. Each sign-in has its own cookie, so two tabs can sign
+  in at once; a browser keeps three, and a fourth drops the oldest. A callback
+  with a `state` of none of them is `state-mismatch` and clears nothing.
+  `oidc.names.challenge` is the prefix of these names.
 - **Discovery** from `${issuer}/.well-known/openid-configuration`, cached an
   hour; the document's `issuer` must equal yours, else `issuer-mismatch`.
 - **Code exchange** with `client_secret_basic` for a confidential client
@@ -175,29 +179,17 @@ cookie, `oidcUser` answers `null`, and `refresh` throws an `OidcError`
 passed, a request that still carries it presents the spent refresh token again.
 `requireOidcUser` clears it.
 
-No timeout is set on the calls to the issuer: an issuer that accepts a connection
-and never answers holds the request. Pass a `fetch` that aborts, on the issuer's
-address only, since `dpopFetch` sends the app's API calls through the same
-`fetch`. Give the token endpoint longer than the others: a call aborted after the
-issuer rotated the refresh token loses the new one.
+Each call to the issuer (discovery, the keys, the token endpoint, a pushed
+authorization request) is given `issuerTimeoutMs`, 10 seconds by default, its
+body included. Past it the call fails like any outage above, and a shared
+discovery or key fetch that timed out is tried again by the next request. The
+app's API calls (`user.fetch`, `dpopFetch`) have no deadline, and revocation
+keeps its own `revokeTimeoutMs`. Do not set it very low: a token call aborted
+after the issuer rotated the refresh token loses the new one.
 
-```ts
-const issuer = 'https://id.example.com';
-
-export const oidc = oidcClient({
-	// …
-	issuer,
-	fetch: (url, init) =>
-		fetch(url, {
-			...init,
-			signal:
-				init?.signal ??
-				(url.startsWith(issuer)
-					? AbortSignal.timeout(url.endsWith('/token') ? 15_000 : 5000)
-					: null),
-		}),
-});
-```
+The `init` your own `fetch` receives now carries a `signal` for these calls, so
+a wrapper written as `init?.signal ?? AbortSignal.timeout(…)` no longer applies
+its timeout to them: use `issuerTimeoutMs`.
 
 An aborted call is an outage like any other.
 
@@ -428,6 +420,7 @@ uses for a bearer call.
 | `tokenParams` | none | extra token request parameters, sent on the code exchange and on every refresh, e.g. `{ resource: 'https://api.example' }` (RFC 8707); the flow's own parameters win; `client_id` and `client_secret` are ignored |
 | `par` | `'auto'` | pushed authorization requests, see below |
 | `dpop` | off | `{ alg?: 'ES256' \| 'EdDSA' }` binds the tokens to a key, see below |
+| `issuerTimeoutMs` | `10000` | the most one call to the issuer may take (discovery, keys, token, PAR), above 0 and up to 2147483647; past it, a transient `OidcError` |
 | `revokeOnLogout` | `false` | revoke the refresh and access tokens at `logout`, see above |
 | `revokeTimeoutMs` | `3000` | the most `logout` waits for both revocations together; past it the call is aborted and reported |
 | `onRevokeError` | none | `(error: OidcError) => void`, called for each revocation failure at `logout` |

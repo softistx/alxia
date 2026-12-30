@@ -563,7 +563,7 @@ edit to the server is used from the next connection. An action's
 
 ```ts
 // app/server.ts
-import { trustProxy } from '@softistx/alxia';
+import { forwardedIp, trustProxy } from '@softistx/alxia';
 import { logger } from '@softistx/alxia-logger';
 import { createServer } from '@softistx/alxia-react-router';
 import { greetingContext } from './context'; // createContext<string>('unset'), in app/context.ts
@@ -573,6 +573,7 @@ export default createServer({
 	configure: (app) => app.get('/api/health', ({ reply }) => reply.ok({ ok: true })),
 	getLoadContext: (_ctx, context) => context.set(greetingContext, 'hello'),
 	proxy: trustProxy({ trusted: ['10.0.0.0/8'] }), // behind a TLS proxy: request.url is the public URL
+	// ip: forwardedIp({ trusted: 2 }), // or only the client address, request.url untouched (not with proxy)
 	listen: { idleTimeout: 30 }, // its port and hostname, if given, win over PORT and HOST
 	onListen: (server) => console.log(`up on ${server.url}`),
 });
@@ -586,7 +587,16 @@ turns it off. [More](https://github.com/softistx/alxia/blob/develop/packages/rea
 `ctx.ip` is the client's and React Router's `request.url` the URL the
 client asked for, `https://` and the public host, so a loader can build an
 absolute link from it; from any other connection the forwarded headers are
-ignored. A server of your own gives `alxia({ proxy })` the same option. [More](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/serving.md#behind-a-proxy-proxy)
+ignored. A server of your own gives `alxia({ proxy })` the same option.
+
+`ip` is `alxia({ ip })`'s option, for an app that wants the client address
+(rate limits, audit) and nothing else:
+`createServer({ ip: forwardedIp({ trusted: 2 }) })` sets `ctx.ip` from the
+second `X-Forwarded-For` entry from the right, and React Router's
+`request.url` stays the connection's own URL, whatever `X-Forwarded-Host` or
+`X-Forwarded-Proto` a client wrote (the raw headers are still on the request:
+do not build a link from them). Give `ip`
+or `proxy`, not both: `createServer` throws, as `alxia()` does. [More](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/serving.md#behind-a-proxy-proxy)
 
 `build`, `mode` and `client` override what the plugin wires;
 `client: false` serves no client files, so you can serve them yourself.
@@ -1749,7 +1759,7 @@ The page replays a refused creation with `useStepUpReplay` and shows the secret 
 ## A relying party of an external OpenID Connect issuer
 
 `@softistx/alxia-react-router/oidc` signs users in with an issuer you do not own (Keycloak, Authentik, Google, Entra): authorization
-code with PKCE (S256), state and nonce in a short-lived `__Host-` challenge cookie, cached discovery, the code exchange
+code with PKCE (S256), state and nonce in a short-lived `__Host-` flow cookie per sign-in (three at most, so two tabs do not break each other), cached discovery, the code exchange
 (`client_secret_basic` for a confidential client), the id token validated against the issuer's JWKS (`iss`, `aud`, `exp`,
 `nonce`, signature; `jose` is an optional peer: `bun add jose`), a sealed `__Host-` token cookie, a single-flight refresh
 and RP-initiated logout.
@@ -1792,8 +1802,8 @@ export const action = ({ request }: { request: Request }) => oidc.logout(request
 
 `requireOidcUser` redirects to `/sign-in?next=…` (a path of this site only) when there is no session; pass its `headers`
 with your answer, they carry the refreshed cookie. When the issuer cannot answer a refresh and the access token has
-ended, it throws an `OidcError` with `transient: true` and keeps the cookie: answer 503. No timeout is set on the calls
-to the issuer; pass a `fetch` that aborts. See the
+ended, it throws an `OidcError` with `transient: true` and keeps the cookie: answer 503. Each call to the issuer is
+given `issuerTimeoutMs` (10000 ms). See the
 [OIDC guide](https://github.com/softistx/alxia/blob/develop/packages/react-router/docs/guide/oidc.md).
 
 ### Less glue: `oidcFromEnv`, the route helpers and `dpopFetch`
@@ -1878,6 +1888,15 @@ export const clavix = clavixRoutes({
 // `clavix.landing(request)` in the sign-in loader, `clavix.viewer(request, viewerOf)` for the user
 ```
 
+Mount the root middleware once. Without it, a refresh's rotated cookie is lost on every route that forgets it, and the user is signed out after about one access-token lifetime:
+
+```ts no-check
+// app/root.tsx
+import { clavix } from './clavix.server';
+
+export const middleware = [clavix.middleware];
+```
+
 Step-up: ask Clavix for a stronger sign-in with `?step-up=1`, and link a refusal to `clavixStepUpUrl(next)`. In a component, import it from `@softistx/alxia-react-router/session/model`, which pulls in no server code (`/clavix` is a server entry).
 
 ```ts
@@ -1929,7 +1948,7 @@ See the [Clavix guide](https://github.com/softistx/alxia/blob/develop/packages/r
 
 | export | |
 | --- | --- |
-| `createServer(options?)`, `ServerHealth` | the server of `app/server.ts`. `health` (a path or `{ path, check, timeout }`: a liveness probe declared first, in text), `beforeAll`, `configure`, `getLoadContext`, `proxy` (`alxia({ proxy })`'s, `trustProxy(…)` from `@softistx/alxia`), `build`, `mode`, `client`, `precompressed`, `listen`, `onListen` |
+| `createServer(options?)`, `ServerHealth` | the server of `app/server.ts`. `health` (a path or `{ path, check, timeout }`: a liveness probe declared first, in text), `beforeAll`, `configure`, `getLoadContext`, `ip` (`alxia({ ip })`'s, `forwardedIp(…)` from `@softistx/alxia`: the client address only, `request.url` untouched), `proxy` (`alxia({ proxy })`'s, `trustProxy(…)` from `@softistx/alxia`), `build`, `mode`, `client`, `precompressed`, `listen`, `onListen` |
 | `ServerOptions<Before, App>` | its options |
 | `ReactRouterServer<App>` | what it returns: `create(wiring)` makes the app, `start(app)` listens |
 | `ServerWiring` | what `create` takes: `build`, `mode`, `client` |
@@ -2197,7 +2216,7 @@ From `@softistx/alxia-react-router/clavix` (`react-router`, `/session`'s cookies
 
 | export | |
 | --- | --- |
-| `clavixRoutes(options)`, `ClavixRoutesOptions`, `ClavixRoutes`, `ClavixPaths`, `ClavixRelay` | the sign-in, callback and sign-out routes, `landing`, `sendOf`, `viewer`, `relay`, `apiUrl`, `withRefreshedCookies`, `ready` |
+| `clavixRoutes(options)`, `ClavixRoutesOptions`, `ClavixRoutes`, `ClavixPaths`, `ClavixRelay` | the sign-in, callback and sign-out routes, `landing`, `sendOf`, `viewer`, `relay`, `apiUrl`, `middleware`, `withRefreshedCookies`, `ready` |
 | `SessionExpired`, `isExpiredAnswer`, `ClavixOriginError` | an ended session (its `answer` is the redirect or the 401) and the refusal of a call outside `api.publicUrl` and `api.internalUrl` |
 | `clavixAccountUrl`, `clavixAccountMessages`, `ClavixAccountMessages` | the hosted account page of an issuer and its words (the card is in `/clavix/react`) |
 | `clavixStepUpUrl(next?, { start?, prompt? })`, `ClavixStepUpUrlOptions`, `CLAVIX_STEP_UP_PARAMS`, `ClavixStepUp`, `ClavixRoutes.stepUpUrl(next?, { prompt? })`, option `stepUp` | the step-up: `{ acrValues, prompt? }` allow-list, the start URL `?step-up=1&next=…` with a safe `next`, and the query names the start route reads |
@@ -2209,7 +2228,7 @@ From `@softistx/alxia-react-router/clavix/react` (`react` and `@softistx/materia
 
 | export | |
 | --- | --- |
-| `ClavixNoticeAlert`, `ClavixNoticeAlertProps` | the sign-in notice as one material `Alert`, tone from `clavixToneOf`, the copyable reference and the « also sign out of Clavix » link; `null` renders nothing |
+| `ClavixNoticeAlert`, `ClavixNoticeAlertProps` | the sign-in notice as one material `Alert`, tone from `clavixToneOf`, the copyable reference and the « Leave Clavix » link; `null` renders nothing |
 | `clavixNoticeReferenceOf(notice)` | `{ value }` for `AuthCard`'s `noticeReference`, or `undefined` |
 | `ManagedIdentityCard`, `ManagedIdentityCardProps`, `ClavixAccountRow` | the account page's read-only identity with a tonal « Manage in Clavix » link in a new tab (`href` overrides `<issuer>/account`; `emailVerified={false}` badges the e-mail; `rows` adds `'password'` and `'deletion'` rows) |
 | `clavixAccountUrl(issuer)`, `clavixAccountMessages`, `ClavixAccountMessages` | `<issuer>/account` or `null`; the English and French words (also exported by `/clavix`) |
@@ -2218,7 +2237,7 @@ From `@softistx/alxia-react-router/oidc` (`react-router`, `/session`'s cookies a
 
 | export | |
 | --- | --- |
-| `oidcClient(options)`, `OidcOptions`, `OidcClient`, `OidcUser`, `OidcSignInOptions` (`{ acrValues?, prompt? }`: a step-up; the callback throws `acr-mismatch` when the id token's `acr` is not requested and `subject-mismatch` when its `sub` is not the signed-in user's) | `{ signIn(request, options?: OidcSignInOptions), callback(request), oidcUser(request), requireOidcUser(request), refresh(user, options?: RefreshOptions), logout(request), names }`; `oidcUser` is `{ claims, accessToken, idToken, expiresAt, headers, dpop, fetch }`; options `par` (`'auto' \| 'always' \| 'never'`), `dpop` (`{ alg?: 'ES256' \| 'EdDSA' }`), `revokeOnLogout`, `revokeTimeoutMs`, `onRevokeError`, `refreshSkewSeconds` (seconds before the end to refresh, 60) and `refreshFlightMs` (ms a refresh is shared by parallel requests, 10000; `oidcClient` throws a `TypeError` at start-up unless it is finite and from 0 to 2147483647, see [troubleshooting](docs/troubleshooting.md#typeerror-oidcclient-refreshflightms-must-be-a-finite-number-of-milliseconds-from-0-to-2147483647-oidc)) |
+| `oidcClient(options)`, `OidcOptions`, `OidcClient`, `OidcUser`, `OidcSignInOptions` (`{ acrValues?, prompt? }`: a step-up; the callback throws `acr-mismatch` when the id token's `acr` is not requested and `subject-mismatch` when its `sub` is not the signed-in user's) | `{ signIn(request, options?: OidcSignInOptions), callback(request), oidcUser(request), requireOidcUser(request), refresh(user, options?: RefreshOptions), logout(request), names }`; `oidcUser` is `{ claims, accessToken, idToken, expiresAt, headers, dpop, fetch }`; options `par` (`'auto' \| 'always' \| 'never'`), `dpop` (`{ alg?: 'ES256' \| 'EdDSA' }`), `issuerTimeoutMs` (the most one call to the issuer may take, 10000), `revokeOnLogout`, `revokeTimeoutMs`, `onRevokeError`, `refreshSkewSeconds` (seconds before the end to refresh, 60) and `refreshFlightMs` (ms a refresh is shared by parallel requests, 10000; `oidcClient` throws a `TypeError` at start-up unless it is finite and from 0 to 2147483647, see [troubleshooting](docs/troubleshooting.md#typeerror-oidcclient-refreshflightms-must-be-a-finite-number-of-milliseconds-from-0-to-2147483647-oidc)) |
 | `generateDpopKey(alg?)`, `signDpopProof(key, { method, url, accessToken?, nonce? })`, `DpopKey`, `DpopBinding`, `DpopAlgorithm`, `DpopProofInput` | DPoP proofs (RFC 9449) for code that keeps its own key; `OidcUser.dpop` is a `DpopBinding` (`thumbprint`, `proof`, `headers`, `fetch`) or `null` |
 | `oidcFromEnv(source?)`, `OidcEnvSource` (`{ prefix?, env?, readFile?, statFile? }`), `OidcEnvOptions` (what it returns), `OidcEnvError` | async: the issuer, client id and secret, redirect URI (the issuer's and redirect URIs are `https:`, or `http:` on loopback: `localhost`, `127.0.0.1`, `[::1]`), session secret (each secret from `<NAME>_FILE`, a single-value file only its owner can read, or `<NAME>`), cookie name and post-logout address from `OIDC_*` variables, to spread into `oidcClient` (`secure` stays yours); one `OidcEnvError` (`problems`) lists everything wrong |
 | `signInRoute(oidc, options?)`, `callbackRoute(oidc, options?)`, `signOutRoute(oidc, options?)`, `SignInRouteOptions` (`guard`), `CallbackRouteOptions` (`guard`, `onError`, `errorPath`), `SignOutRouteOptions` (`guard`, `origin`, `redirectTo`) | the route modules' `loader` and `action`: sign-in redirects to the issuer; callback answers an `OidcError` (a redirect to `errorPath?sign-in-error=<code>` by default); sign-out is a same-site POST that calls `logout` (RP-initiated when discovery has `end_session_endpoint`) |

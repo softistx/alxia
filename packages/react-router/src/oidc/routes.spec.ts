@@ -85,7 +85,9 @@ describe('callbackRoute', () => {
 			errorPath: '/sign-in/failed',
 		});
 		const response = await loader({
-			request: get('/auth/callback?code=c&state=s'),
+			request: get('/auth/callback?code=c&state=s', {
+				headers: { cookie: '__Host-app_oidc_flow=unreadable' },
+			}),
 		});
 		expect(response.status).toBe(302);
 		expect(response.headers.get('location')).toBe(

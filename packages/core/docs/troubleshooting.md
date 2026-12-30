@@ -2884,8 +2884,8 @@ const app = alxia().bodyLimit(64 * 1024).plugin(uploads);
 ```
 
 A `bodyLimit()` the plugin calls instead also applies to the app's routes
-declared after `plugin`, as its middlewares do. Call the app's own after `plugin`
-to keep it.
+declared after `plugin`, as its middlewares do, unless the plugin has a prefix
+of its own. Without one, call the app's own after `plugin` to keep it.
 
 ### A middleware after `bodyLimit()` never runs, or my 413 format is ignored
 

@@ -53,6 +53,16 @@ export const clavix = clavixRoutes({
 await clavix.ready();
 ```
 
+Mount the root middleware once. Without it, a refresh's rotated cookie is lost on every route that forgets it, and the user is
+signed out after about one access-token lifetime:
+
+```ts no-check
+// app/root.tsx
+import { clavix } from './clavix.server';
+
+export const middleware = [clavix.middleware];
+```
+
 The routes are three files:
 
 ```ts
@@ -238,7 +248,7 @@ The page stays, and `landing` returns what to show, when:
 
 | it has to say | URL | `notice.kind` |
 | --- | --- | --- |
-| the visitor signed out | `?signed-out=1` | `signed-out`, with `endSessionUrl` for an "also sign out of Clavix" link |
+| the visitor signed out | `?signed-out=1` | `signed-out`, with `endSessionUrl` for a "Leave Clavix" link |
 | the session ended | `?expired=1` | `session-expired` |
 | a sign-in was refused | `?clavix-error=<kind>[&ref=XXXX-XXXX]` | `cancelled`, `suspended`, `expired`, `down`, `provider` or `generic`, with a `reference` for the last three |
 | other methods exist | | none: pass `{ otherMethods: true }` |
@@ -251,7 +261,7 @@ error.
 The page itself stays in the app, because it is the app's UI and i18n.
 `ClavixNoticeAlert` (`/clavix/react`, on `@softistx/material`) draws the notice:
 one `Alert` in the tone of `clavixToneOf`, the sentence, the copyable support
-reference of a refusal and, after a sign-out, the « also sign out of Clavix »
+reference of a refusal and, after a sign-out, the « Leave Clavix »
 link:
 
 ```tsx
@@ -408,6 +418,7 @@ import { data } from 'react-router';
 import { clavix } from '../clavix.server';
 import type { Route } from './+types/orders';
 
+// The refreshed cookie is added by clavix.middleware, mounted in app/root.tsx.
 export async function loader({ request }: Route.LoaderArgs) {
 	const send = clavix.sendOf(request);
 	try {
@@ -416,7 +427,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 			headers: { 'content-type': 'application/json' },
 			body: JSON.stringify({ query: '{ viewer { id } }' }),
 		});
-		return await clavix.withRefreshedCookies(request, response);
+		return response;
 	} catch (error) {
 		// A GET goes to /sign-in?next=…&expired=1, any other method gets a 401 `session-expired`.
 		if (error instanceof SessionExpired) return error.answer;
@@ -443,12 +454,12 @@ export async function loader({ request }: Route.LoaderArgs) {
 - A refresh Clavix could not answer (a network error, an aborted call, 408, 429,
   a 5xx, or a 404 that is not an OAuth error) is not a sign-out either: once the
   token has ended, the call throws the `OidcError`, whose `transient` is `true`,
-  and the cookie is kept. Answer 503, as above. No timeout is set on the calls to
-  Clavix: pass `clavixRoutes` a `fetch` that aborts
-  ([When the issuer is down](oidc.md#when-the-issuer-is-down)); the same `fetch`
-  carries the API calls, so abort the issuer's address only.
-- The refreshed cookie rides on the response: `withRefreshedCookies(request,
-  response)`, or `refreshedCookies(request)` for the raw `Set-Cookie` lines.
+  and the cookie is kept. Answer 503, as above. Each call to Clavix is given
+  `issuerTimeoutMs` (10 seconds; an option of `clavixRoutes`), past which it
+  counts as not answered; the app's API calls have no deadline
+  ([When the issuer is down](oidc.md#when-the-issuer-is-down)).
+- The refreshed cookie rides on the response; [mount the root middleware](#the-refreshed-cookie-on-every-response)
+  once and no route has to add it.
 
 A call to any address other than `api.publicUrl` or `api.internalUrl` (a
 lookalike host, a `user@host` trick, another port or scheme) throws
@@ -474,8 +485,52 @@ request (a second call with the same `load` gets the same answer; another `load`
 throws the request's answer, a redirect to sign-in for a GET, **even when your
 client swallowed the `SessionExpired`** into an error of its own. In an outage it
 throws the transient `OidcError` the same way, whether your client swallowed it,
-wrapped it or answered `null`: answer 503. Any other error is rethrown and not
-kept. Put `withRefreshedCookies` on the response as usual.
+wrapped it or answered `null`: answer 503. Any other
+error is rethrown and not kept. The refreshed cookies reach the response through
+[the root middleware](#the-refreshed-cookie-on-every-response).
+
+### The refreshed cookie on every response
+
+A refresh rotates the refresh token, and the provider treats a spent one that is
+presented again as a theft and revokes the grant. So the rotated cookie must reach
+the browser on **every** response of a request that refreshed, whichever route
+answered. Doing it route by route loses the cookie the first time a route
+forgets, and the user is signed out after about one access-token lifetime. Mount
+the middleware once instead:
+
+```ts
+// app/root.tsx
+import { clavix } from './clavix.server';
+
+export const middleware = [clavix.middleware];
+```
+
+It awaits the rest of the chain, then adds the `Set-Cookie` of the rotation the
+request made to the response it returns. That response is then one user's, so its
+`Cache-Control` becomes `private, no-store` unless it already says `private` or
+`no-store`: a shared cache never stores the cookie.
+
+What it covers:
+
+- the same `Request` reaches the middleware and the loaders and actions, so the
+  refresh a loader started is the one the middleware sees;
+- documents, `.data` requests, resource routes, and a redirect or response a
+  route threw are all covered;
+- it adds nothing when the response already sets the session cookie: a route that
+  still calls `withRefreshedCookies` (migrate at your pace) gets the cookie once,
+  and a sign-out or an ended session, which clear it, are never followed by a
+  refreshed one;
+- it starts no refresh and calls neither the issuer nor the API: a request that
+  never reads the session, or has none, is answered exactly as before.
+
+**Limit:** a cookie is a header, and a header cannot change once the response has
+started to stream. A refresh that first happens in a deferred promise, after the
+page's shell was sent, is not added. Read the session in a loader that is
+awaited, such as the root's `viewer`, and the refresh is done before the first
+byte.
+
+`withRefreshedCookies` and `refreshedCookies` stay for a route that answers
+outside the router, or an app that does not mount the middleware.
 
 `userOf(request)` gives the signed-in user (`claims`, `accessToken`, …) or
 `null`, read once per request. It also answers `null` while Clavix cannot refresh
@@ -495,9 +550,12 @@ already does).
 
 The relay libraries put the session's access token in `Authorization: Bearer`;
 `clavix.relay.fetch` turns that into `Authorization: DPoP` with a proof for the
-public URL, and signs again once on `use_dpop_nonce` when the call has no body
-to replay. A call whose user is not found is answered 401, never forwarded with
-a bare bearer token.
+public URL, and signs again once on `use_dpop_nonce`, keeping the API's nonce
+for the next call. A body is sent again only when its `Content-Length` declares
+at most 1 MiB; a larger or unsized upload is never held in memory and answers
+401, so the next attempt, signed with the kept nonce, is the one that passes. A
+call whose user is not found is answered 401, never forwarded with a bare bearer
+token.
 
 While Clavix cannot refresh an ended token, the session is not over: `tokenOf`
 and `liveTokenOf` throw the transient `OidcError`, `fetch` answers 503, and the
@@ -554,7 +612,7 @@ pair is `userOf(request)`'s `claims.iss` and `claims.sub`.
   not this package's.
 - The sign-out action leaves for Clavix's `end_session_endpoint` with the
   session's `id_token_hint`, so Clavix ends its own session without asking. The
-  « also sign out of Clavix » link of the signed-out page (`endSessionUrl`) has no
+  « Leave Clavix » link of the signed-out page (`endSessionUrl`) has no
   token left to send: Clavix then shows its confirmation page and ends nothing
   until the visitor confirms.
 - The messages cover English and French; any other language words the

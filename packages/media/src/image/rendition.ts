@@ -293,6 +293,11 @@ export function withImageRendition(
 				});
 			}
 			const box = cropOf(crop, request);
+			// The side is this render's width and height: `renderImage` would
+			// refuse a bad one as an option (422), not as the crop it is.
+			if (box !== undefined && !(Number.isInteger(box.size) && box.size > 0)) {
+				throw new MediaRefusal('invalid_crop');
+			}
 			for (const side of squares) {
 				let one: Awaited<ReturnType<typeof render>>;
 				if (fit === 'inside') {

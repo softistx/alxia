@@ -13,6 +13,7 @@ a loader, a message React Router or the browser prints, or an error from
 - [`TypeError: callbackRoute(): errorPath must be a path of this site with no query or fragment, starting with a single "/"; got ….` (`/oidc`)](#typeerror-callbackroute-errorpath-must-be-a-path-of-this-site-with-no-query-or-fragment-starting-with-a-single--got--oidc)
 - [`TypeError: signOutRoute(): redirectTo must be a path of this site, starting with a single "/"; got ….` (`/oidc`)](#typeerror-signoutroute-redirectto-must-be-a-path-of-this-site-starting-with-a-single--got--oidc)
 - [`TypeError: oidcClient(): refreshFlightMs must be a finite number of milliseconds, from 0 to 2147483647.` (`/oidc`)](#typeerror-oidcclient-refreshflightms-must-be-a-finite-number-of-milliseconds-from-0-to-2147483647-oidc)
+- [`TypeError: oidcClient(): issuerTimeoutMs must be a number of milliseconds, above 0 and up to 2147483647.` (`/oidc`)](#typeerror-oidcclient-issuertimeoutms-must-be-a-number-of-milliseconds-above-0-and-up-to-2147483647-oidc)
 - [`A prefetch never refreshes the session: the request that follows does.` (`/oidc`)](#a-prefetch-never-refreshes-the-session-the-request-that-follows-does-oidc)
 - [`TypeError: oidc.refresh(): the user was not returned by this client.` (`/oidc`)](#typeerror-oidcrefresh-the-user-was-not-returned-by-this-client-oidc)
 - [`The returned state is not the one this sign-in sent.` and the other `OidcError` messages (`/oidc`)](#the-returned-state-is-not-the-one-this-sign-in-sent-and-the-other-oidcerror-messages-oidc)
@@ -2450,12 +2451,15 @@ refused.
 
 **Why, by code:**
 
-- `missing-challenge` / `challenge-expired`: the `__Host-<name>_flow` cookie did
-  not come back: the sign-in was started on another host or browser, more than
-  ten minutes ago, `SESSION_SECRET` changed in between, or `secure: true` runs
-  over `http://` (the browser drops a `Secure` cookie).
-- `state-mismatch`: a second sign-in tab overwrote the cookie, or the callback
-  was forged.
+- `missing-challenge` / `challenge-expired`: the
+  `__Host-<name>_flow_<hash of the state>` cookie did not come back: the sign-in
+  was started on another host or browser, more than ten minutes ago,
+  `SESSION_SECRET` changed in between, or `secure: true` runs over `http://`
+  (the browser drops a `Secure` cookie).
+- `state-mismatch`: the callback's `state` is none of this browser's sign-ins
+  under way, while it has another: a forged callback, one played again, or a
+  sign-in dropped because more than three were under way. No cookie is cleared,
+  so the other sign-ins still finish.
 - `nonce-mismatch`: the issuer returned an id token for another sign-in.
 - `acr-mismatch`: a step-up asked for `acr_values` and the id token's `acr` is missing or is not
   one of them (the user signed in below the requested level). Offer the step-up again; list the
@@ -2470,7 +2474,7 @@ refused.
   denied, login required); the message holds its `error` and description.
 - `missing-code`: the callback carries neither a code nor an error.
 - `refresh-failed`: the token endpoint refused the refresh token, or could not
-  answer. A refusal (`error.transient` is `false`): `oidcUser` treats it as
+  answer (within `issuerTimeoutMs`, 10000 ms by default, for one). A refusal (`error.transient` is `false`): `oidcUser` treats it as
   signed out once the access token has ended. An outage (`transient` is `true`:
   network, aborted call, 408, 429, 5xx, or a 404 that is not an OAuth error): the
   cookie is kept and `requireOidcUser` throws the error instead of redirecting;
@@ -2583,6 +2587,17 @@ TypeError: oidcClient(): refreshFlightMs must be a finite number of milliseconds
 
 ```ts
 oidcClient({ ...options, refreshFlightMs: 5_000 });
+```
+
+### `TypeError: oidcClient(): issuerTimeoutMs must be a number of milliseconds, above 0 and up to 2147483647.` (`/oidc`)
+
+**When:** `oidcClient` or `clavixRoutes` is made with an `issuerTimeoutMs` of 0,
+a negative number, `NaN`, `Infinity` or one a timer cannot hold.
+
+**Fix:** pass milliseconds, or leave it out for 10000.
+
+```ts
+oidcClient({ ...options, issuerTimeoutMs: 15_000 });
 ```
 
 ### `TypeError: oidc.refresh(): the user was not returned by this client.` (`/oidc`)
@@ -3178,6 +3193,19 @@ export default createServer({ proxy: trustProxy({ trusted: ['10.0.0.0/8'] }) });
 
 React Router then gets its request at `originalUrl(ctx)`
 ([Behind a proxy](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/serving.md#behind-a-proxy-proxy)).
+
+Wanting only the client address (rate limits, audit), not the forwarded
+scheme and host? A client-written `X-Forwarded-Host` then reaches
+`request.url` whenever the edge proxy passes it through. Give `ip` instead,
+which leaves the URL alone (not together with `proxy`: `createServer` throws
+`createServer(): give ip or proxy, not both`):
+
+```ts
+import { forwardedIp } from '@softistx/alxia';
+import { createServer } from '@softistx/alxia-react-router';
+
+export default createServer({ ip: forwardedIp({ trusted: 2 }) });
+```
 
 ### An unhashed file under `public/assets/` is cached for a year
 
@@ -4053,7 +4081,7 @@ key is not a UUID, or the method does not fit the path (`PUT` takes no key,
 
 - **302 to the sign-in**: `hasSession` is false, or the API answered 401 (an expired or unsigned token: check `signRequest` sets `Authorization` and, for a DPoP-bound token, `DPoP`; with `send`, check the sender answers the nonce challenge and retries).
 - **403 `forbidden`**: the request is cross-site (an `<img>` on another origin) or `origin` is wrong behind a proxy.
-- **404 `not_found`**: the id or `v` is malformed, the route's param is not named `accountId`, or the API says there is no picture or the viewer may not see it (`authorize`).
+- **404 `not_found`**: the id or `v` is malformed (`v` is digits only, at most 13, so a date in milliseconds fits; build the address with `accountPictureUrl`, never by hand), the route's param is not named `accountId`, or the API says there is no picture or the viewer may not see it (`authorize`).
 - **502 or 504 `unavailable`**: `upstream` is wrong (check the API serves `/media/accounts/:accountId/picture`, or set `apiPath`), the API is down, or it redirected.
 - **503**: the API could not reach Clavix.
 
@@ -4273,6 +4301,24 @@ The callback sent the visitor to the sign-in page with a refusal notice and a su
 back is not the one signed in (`subject-mismatch`). Clavix answers with the weakest requested
 value the session meets (`urn:clavix:acr:mfa`, or `phr` for a passkey), so list the values the
 app accepts. The live session is kept, and `landing` shows the notice with `next` kept.
+
+### The user is signed out about every access-token lifetime (clavixRoutes)
+
+A response of a request that refreshed the session went out without the rotated
+cookie, so the browser kept the spent refresh token, presented it at the next
+refresh, and Clavix revoked the grant as a reuse.
+
+**Fix:** mount the middleware once, in the root route, instead of calling
+`withRefreshedCookies` in each route:
+
+```ts
+// app/root.tsx
+export const middleware = [clavix.middleware];
+```
+
+See [the refreshed cookie on every response](guide/clavix.md#the-refreshed-cookie-on-every-response).
+A refresh that first happens after a streamed response started cannot set a header:
+read the session in an awaited loader (the root's `viewer`).
 
 ### The sign-in page redirects straight to Clavix and never shows
 

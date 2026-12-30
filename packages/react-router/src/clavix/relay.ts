@@ -1,3 +1,4 @@
+import { keepNonce } from '../oidc/dpop';
 import { assertApiUrl, publicUrlOf } from './api-url';
 import type { RequestState } from './state';
 
@@ -10,6 +11,40 @@ interface Session {
 /** The requests a relay built once for every call (`/live`) took a token for, under a SHA-256 of the token. */
 const tokenKey = (token: string) =>
 	new Bun.CryptoHasher('sha256').update(token).digest('hex');
+
+/** The largest body held in memory, to send it a second time on a nonce answer. */
+const MAX_REPLAY_BYTES = 1_048_576;
+
+/**
+ * The upstream's copies of a call. A body is held, and so can be sent twice, only
+ * when its `Content-Length` says it is small enough: one that is longer, or of
+ * unknown length, is streamed once.
+ */
+async function copies(request: Request) {
+	const length = request.headers.get('content-length');
+	const small = length !== null && Number(length) <= MAX_REPLAY_BYTES;
+	// The upstream never follows a redirect: it would carry the proof elsewhere.
+	if (request.body === null || !small) {
+		const spare =
+			request.body === null
+				? new Request(request, { redirect: 'manual' })
+				: null;
+		return {
+			first: new Request(request, { redirect: 'manual' }),
+			again: () => spare,
+		};
+	}
+	const body = await request.arrayBuffer();
+	const copy = () =>
+		new Request(request.url, {
+			method: request.method,
+			headers: request.headers,
+			signal: request.signal,
+			redirect: 'manual',
+			body,
+		});
+	return { first: copy(), again: copy };
+}
 
 const bearerOf = (request: Request) =>
 	/^Bearer (.+)$/i.exec(request.headers.get('authorization') ?? '')?.[1];
@@ -72,9 +107,10 @@ export function relays(
 		 * the user is found through `liveTokenOf`. A call whose user is not found
 		 * is answered 401, never forwarded with a bare bearer token; one whose
 		 * user the issuer could not refresh is answered 503. A
-		 * `use_dpop_nonce` answer is signed again and sent once more when the call
-		 * has no body to replay; one with a body (an upload) is not retried, since a
-		 * stream cannot be sent twice.
+		 * `use_dpop_nonce` answer is signed again and sent once more, and the
+		 * API's nonce is kept for the next call. A body is replayed only when its
+		 * `Content-Length` declares at most 1 MiB: a larger or unsized upload is
+		 * never held in memory and keeps its 401.
 		 */
 		fetch(upstream: (request: Request) => Promise<Response>, source?: Request) {
 			return async (request: Request): Promise<Response> => {
@@ -96,10 +132,6 @@ export function relays(
 					urls.internalBase,
 					urls.publicBase,
 				);
-				const retry =
-					request.body === null
-						? new Request(request, { redirect: 'manual' })
-						: null;
 				const sign = async (target: Request, nonce?: string) => {
 					const { authorization, dpop: proof } = await dpop.headers({
 						method: target.method,
@@ -109,16 +141,18 @@ export function relays(
 					target.headers.set('authorization', authorization);
 					target.headers.set('dpop', proof);
 				};
-				// The upstream never follows a redirect: it would carry the proof elsewhere.
-				const signed = new Request(request, { redirect: 'manual' });
-				await sign(signed);
-				const response = await upstream(signed);
+				const { first, again } = await copies(request);
+				const send = async (target: Request, nonce?: string) => {
+					await sign(target, nonce);
+					const response = await upstream(target);
+					const sent = response.headers.get('dpop-nonce');
+					if (sent) keepNonce(dpop, url, sent);
+					return response;
+				};
+				const response = await send(first);
 				const nonce = response.headers.get('dpop-nonce');
-				if (response.status === 401 && nonce && retry) {
-					await sign(retry, nonce);
-					return upstream(retry);
-				}
-				return response;
+				const retry = response.status === 401 && nonce ? again() : null;
+				return retry && nonce ? send(retry, nonce) : response;
 			};
 		},
 	};

@@ -586,3 +586,32 @@ describe('memoryDedupeStore', () => {
 		expect((await store.claim('a', 100)).status).toBe('done');
 	});
 });
+
+describe('user.emailChanged', () => {
+	test('reaches its handler once, with the sub and the event time', async () => {
+		const calls: ClavixWebhookCall<AppUser>[] = [];
+		const { webhooks } = receiver({
+			on: { 'user.emailChanged': (call) => void calls.push(call) },
+		});
+		const sent = { id: 'msg_email' };
+		const body = event('user.emailChanged');
+		expect(await webhooks.receive(await delivery(body, sent))).toBe(200);
+		expect(await webhooks.receive(await delivery(body, sent))).toBe(200);
+		expect(calls).toHaveLength(1);
+		expect(calls[0]?.event.sub).toBe('sub-1');
+		expect(calls[0]?.event.type).toBe('user.emailChanged');
+		expect(calls[0]?.at).toEqual(new Date('2026-12-01T10:00:00.000Z'));
+	});
+
+	test('is refused under another secret, and the handler does not run', async () => {
+		const calls: unknown[] = [];
+		const { webhooks } = receiver({
+			on: { 'user.emailChanged': (call) => void calls.push(call) },
+		});
+		const request = await delivery(event('user.emailChanged'), {
+			secret: mintWebhookSecret(),
+		});
+		expect(await webhooks.receive(request)).toBe(401);
+		expect(calls).toHaveLength(0);
+	});
+});

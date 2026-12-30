@@ -67,6 +67,13 @@ export interface OidcOptions {
 	 * sent, and the failure goes to `onRevokeError`.
 	 */
 	readonly revokeOnLogout?: boolean | undefined;
+	/**
+	 * The most, in milliseconds, one call to the issuer may take, its body included: discovery,
+	 * the keys, the token endpoint and the pushed authorization request. Past it the call fails
+	 * with a transient `OidcError`: the session is kept. 10000 by default. Revocation has
+	 * `revokeTimeoutMs`; the app's API calls have no deadline.
+	 */
+	readonly issuerTimeoutMs?: number | undefined;
 	/** The most `logout` waits for the revocations, in ms, both together. 3000 by default. A stalled endpoint is aborted and reported as `revoke-failed`; the sign-out goes on. */
 	readonly revokeTimeoutMs?: number | undefined;
 	/** Called with each revocation failure at `logout` (an `OidcError` with code `revoke-failed`, or `discovery-failed`). Nothing by default. */

@@ -28,6 +28,7 @@ each through; its own refusals, a handle of several instances, a wired guard giv
 - [`TypeError: @softistx/alxia-redis: this @softistx/redis handle wires N Redis instances (…), and one is needed.`](#typeerror-softistxalxia-redis-this-softistxredis-handle-wires-n-redis-instances--and-one-is-needed)
 - [`TypeError: defineRedis: instance "default" wires no cache, no channel, no rate limit and no idempotency. Pass the module that exports them, or drop the instance.`](#typeerror-defineredis-instance-default-wires-no-cache-no-channel-no-rate-limit-and-no-idempotency-pass-the-module-that-exports-them-or-drop-the-instance)
 - [`TypeError: defineRedis: instance "default" wires the cache "users" and the rate limit "login" under one name, "user". They would share every key in Redis. Give one of them a name of its own.`](#typeerror-defineredis-instance-default-wires-the-cache-users-and-the-rate-limit-login-under-one-name-user-they-would-share-every-key-in-redis-give-one-of-them-a-name-of-its-own)
+- [`TypeError: redisDpopReplayStore: timeoutMs is a number of milliseconds above 0, up to 2147483647; got …`](#typeerror-redisdpopreplaystore-timeoutms-is-a-number-of-milliseconds-above-0-up-to-2147483647-got-)
 
 **Runtime: a 500, with this in the log**
 
@@ -36,6 +37,7 @@ each through; its own refusals, a handle of several instances, a wired guard giv
 - [`TypeError: run on "…": wait is a whole number of milliseconds, 0 or more`](#typeerror-run-on--wait-is-a-whole-number-of-milliseconds-0-or-more)
 - [`RedisError: Connection has failed`](#rediserror-connection-has-failed)
 - [`RedisError: Connection has failed` on every DPoP request, answered `500 {"error":"internal"}`](#rediserror-connection-has-failed-on-every-dpop-request-answered-500-errorinternal)
+- [`Error: redisDpopReplayStore: Redis did not answer within …ms`](#error-redisdpopreplaystore-redis-did-not-answer-within-ms)
 - [`GuardError: run on "…": the key was taken from this run before it finished (forgotten, or its lease of …ms went unrenewed), so a repeat may have run it too; its result was not stored`](#guarderror-run-on--the-key-was-taken-from-this-run-before-it-finished-forgotten-or-its-lease-of-ms-went-unrenewed-so-a-repeat-may-have-run-it-too-its-result-was-not-stored)
 - [``RedisError: The lock "…" is held by somebody else, and this call did not wait for it — pass `wait` to keep trying``](#rediserror-the-lock--is-held-by-somebody-else-and-this-call-did-not-wait-for-it--pass-wait-to-keep-trying)
 - [`RedisError: The lock "…" expired before its work finished: it ran longer than the …ms ttl, so it may have run beside another holder`](#rediserror-the-lock--expired-before-its-work-finished-it-ran-longer-than-the-ms-ttl-so-it-may-have-run-beside-another-holder)
@@ -316,6 +318,19 @@ write the layout `@softistx/redis` writes refuses the clash.
 export const login = defineRateLimit({ name: 'login.limit', key: (ip: string) => ip, limit: 5, per: 60_000 });
 ```
 
+### `TypeError: redisDpopReplayStore: timeoutMs is a number of milliseconds above 0, up to 2147483647; got …`
+
+**When:** at startup, `redisDpopReplayStore` is given a `timeoutMs` that is 0, negative, not a finite number or above 2147483647.
+
+**Why:** the store must stop waiting for Redis at some point; no value means "wait for ever". Above 2147483647, a
+timer fires at once and would refuse every proof.
+
+**Fix:** pass milliseconds above 0, or leave it out for the default of 1000:
+
+```ts no-check
+redisDpopReplayStore(connection.client, { name: 'dpop', timeoutMs: 500 });
+```
+
 ## Runtime: a 500, with this in the log
 
 Each of these makes the request answer `500 {"error":"internal"}`; the
@@ -426,6 +441,14 @@ redisDpopReplayStore(connection.client, { name: 'dpop' });
 ```
 
 A handle that wires several Redis instances throws the `TypeError` described under [this handle wires N Redis instances](#typeerror-softistxalxia-redis-this-softistxredis-handle-wires-n-redis-instances--and-one-is-needed); pass `handle.clients.<name>`. See the [clavix security guide](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/security.md).
+
+### `Error: redisDpopReplayStore: Redis did not answer within …ms`
+
+**When:** Redis accepts the connection and the command but does not answer in time (a stalled host, a paused container, a blocking command), while a DPoP-bound request is verified.
+
+**Why:** `claim` waits `timeoutMs` (1000 by default) and then rejects. As with an unreachable Redis, the proof cannot be proven single-use, so the request is refused: a 500 from `clavix().bearer()`, a 503 from `clavixResource()`. The command may still be applied later; the client's next request carries a new proof.
+
+**Fix:** find what stalls Redis; raise `timeoutMs` only if its normal latency is near the limit.
 
 ### `GuardError: run on "…": the key was taken from this run before it finished (forgotten, or its lease of …ms went unrenewed), so a repeat may have run it too; its result was not stored`
 
