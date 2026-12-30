@@ -2,6 +2,14 @@
 
 > Released as `@alxia/core` up to 0.27.0; `@softistx/alxia` from 0.28.0.
 
+## 0.30.0
+
+### Minor Changes
+
+- [#1233](https://github.com/softistx/alxia/pull/1233) [`99e03f2`](https://github.com/softistx/alxia/commit/99e03f2b8f109f330067e16a22624ed7c4ff80df) Thanks [@SteveGT96](https://github.com/SteveGT96)! - A plugin with a prefix of its own no longer gives its `bodyLimit()` to the host's routes declared after `plugin()`: the limit, and its early 413, stay with the plugin's routes, as a group's do. A plugin without a prefix is unchanged.
+  
+  **It can change your app**: a host route declared after such a plugin, with no limit of its own, may become unbounded. Call `app.bodyLimit()` on the host. See "Upgrading", 0.30.0.
+
 ## 0.29.2
 
 ### Patch Changes

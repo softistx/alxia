@@ -2,6 +2,14 @@
 
 > Released as `@alxia/create` up to 0.8.5; `@softistx/alxia-create` from 0.9.0.
 
+## 0.11.7
+
+### Patch Changes
+
+- [#1233](https://github.com/softistx/alxia/pull/1233) [`99e03f2`](https://github.com/softistx/alxia/commit/99e03f2b8f109f330067e16a22624ed7c4ff80df) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The `product` template writes a root `bunfig.toml` with `[run] bun = true`, as the other templates do, so its scripts run on Bun even where node is installed.
+
+- [#1233](https://github.com/softistx/alxia/pull/1233) [`99e03f2`](https://github.com/softistx/alxia/commit/99e03f2b8f109f330067e16a22624ed7c4ff80df) Thanks [@SteveGT96](https://github.com/SteveGT96)! - New projects accept `@softistx/redis` 0.25, and the Clavix API layer starts on it.
+
 ## 0.11.6
 
 ### Patch Changes

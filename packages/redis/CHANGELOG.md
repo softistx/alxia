@@ -2,6 +2,20 @@
 
 > Released as `@alxia/redis` up to 0.7.9; `@softistx/alxia-redis` from 0.8.0.
 
+## 0.11.0
+
+### Minor Changes
+
+- [#1233](https://github.com/softistx/alxia/pull/1233) [`99e03f2`](https://github.com/softistx/alxia/commit/99e03f2b8f109f330067e16a22624ed7c4ff80df) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `redisDpopReplayStore` takes `timeoutMs` (1000 by default): `claim` rejects when Redis has not answered in time, so a stalled Redis refuses the request instead of hanging it.
+
+### Patch Changes
+
+- [#1233](https://github.com/softistx/alxia/pull/1233) [`99e03f2`](https://github.com/softistx/alxia/commit/99e03f2b8f109f330067e16a22624ed7c4ff80df) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The `@softistx/redis` peer range includes 0.25.
+- Updated dependencies [[`99e03f2`](https://github.com/softistx/alxia/commit/99e03f2b8f109f330067e16a22624ed7c4ff80df)]:
+  - @softistx/alxia@0.30.0
+  - @softistx/alxia-cache@0.4.3
+  - @softistx/alxia-rate-limit@0.7.3
+
 ## 0.10.1
 
 ### Patch Changes

@@ -2,6 +2,13 @@
 
 > Released as `@alxia/janus` up to 0.4.16; `@softistx/alxia-janus` from 0.5.0.
 
+## 0.5.5
+
+### Patch Changes
+
+- Updated dependencies [[`99e03f2`](https://github.com/softistx/alxia/commit/99e03f2b8f109f330067e16a22624ed7c4ff80df)]:
+  - @softistx/alxia@0.30.0
+
 ## 0.5.4
 
 ### Patch Changes
