@@ -594,17 +594,25 @@ branches on. `apiErrors.refusalResponse(error, rows, options)` maps what an
 API call threw onto it:
 
 ```ts
-try {
-	return data({ todo: await createTodo(input) });
-} catch (error) {
-	return apiErrors.refusalResponse(
-		error,
-		[
-			['todos.errors.title-taken', 'taken', 409],
-			['todos.errors.list-gone', 'gone', 404],
-		],
-		{ language, fallbackStatus: 502 },
-	);
+// app/routes/todos.create.ts (`createTodo` is the app's own API call)
+import { type ActionFunctionArgs, data } from 'react-router';
+import { apiErrors } from '~/core/api/model/api-errors';
+import { createTodo } from '~/modules/todos/server/todos.server';
+
+export async function action({ request }: ActionFunctionArgs) {
+	const form = await request.formData();
+	try {
+		return data({ todo: await createTodo(String(form.get('title'))) });
+	} catch (error) {
+		return apiErrors.refusalResponse(
+			error,
+			[
+				['todos.errors.title-taken', 'taken', 409],
+				['todos.errors.list-gone', 'gone', 404],
+			],
+			{ language: 'en', fallbackStatus: 502 },
+		);
+	}
 }
 ```
 
