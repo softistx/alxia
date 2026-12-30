@@ -48,6 +48,14 @@ front of `name`) and needs nothing else. It needs no `@softistx/alxia-clavix` pe
 satisfies clavix's `DpopReplayStore` by its shape (`claim(key, ttlMs)`), and its own type is
 `RedisDpopReplayStore`.
 
+A Redis that takes the command and never answers (a stalled host, a paused container) does not
+hang the request: `claim` rejects after `timeoutMs` (1000 by default), and the request is refused
+as it is when Redis is unreachable.
+
+```ts
+redisDpopReplayStore(connection.client, { name: 'dpop', timeoutMs: 500 });
+```
+
 ## Webhook stores
 
 ```ts
@@ -270,7 +278,7 @@ The package's specs run against `$REDIS_URL`, or a `redis-server` on
 | export | |
 | --- | --- |
 | `redisStore(client \| handle, { name })`, `RedisStoreOptions` | an `@softistx/alxia-rate-limit` store |
-| `redisStore(handle.limits.api)` | the same for a rate limit wired by `defineRedis` or bound by hand, returning a `PolicyStore` (from `@softistx/alxia-rate-limit`): the definition holds the name and the rate, the store declares its `limit` and `per` (read from `definition`) as its `policy`, and `rateLimit({ store })` needs no `limit` nor `windowMs`; the keys are `<prefix>:<name>:<key>` |
+| `redisStore(handle.limits.api)` | the same for a rate limit wired by `defineRedis` or bound by hand, returning a `PolicyStore` (from `@softistx/alxia-rate-limit`): the definition holds the name and the rate, the store declares its `limit` and `per` (read from `definition`) as its `policy`, and `rateLimit({ store })` needs no `limit` nor `windowMs`; the keys are `<prefix>:<name>:<key>`; `claim` rejects after `timeoutMs` (1000) without an answer |
 | `redisStore(handle.limits.api, api)` | deprecated: the same, given the definition beside the limit; its `limit` and `per` must equal the limit's, or it throws |
 | `redisCacheStore(client \| handle, { name })`, `RedisCacheStoreOptions` | an `@softistx/alxia-cache` store |
 | `idempotency(client \| handle, options)` | the middleware, given to `app.use` |
@@ -278,7 +286,7 @@ The package's specs run against `$REDIS_URL`, or a `redis-server` on
 | `idempotencyResult`, `IdempotencyResult` | the `schema` a wired idempotency given to `idempotency()` must have: the response it keeps |
 | `redis(client, { caches? })`, `RedisContextOptions` | a plugin, given to `app.plugin`: `redis`, `caches`, `lock` in the context |
 | `redis(handle, { close? })`, `RedisHandleOptions`, `RedisHandleContext` | the same from an `@softistx/redis` handle: its typed caches, a prefixed `lock`, `prefix`; closes the handle in `onStop` unless `close: false` |
-| `redisDpopReplayStore(client \| handle, { name })`, `RedisDpopReplayStoreOptions`, `RedisDpopReplayStore` | the shared single-use store of DPoP proofs for `@softistx/alxia-clavix`'s `dpop.replay`; `name` is required, keys are `<prefix>:<name>:<key>` |
+| `redisDpopReplayStore(client \| handle, { name, timeoutMs? })`, `RedisDpopReplayStoreOptions`, `RedisDpopReplayStore` | the shared single-use store of DPoP proofs for `@softistx/alxia-clavix`'s `dpop.replay`; `name` is required, keys are `<prefix>:<name>:<key>` |
 | `redisWebhookDedupeStore(client \| handle, { name })`, `RedisWebhookDedupeStore`, `RedisWebhookClaim`, `RedisWebhookStoreOptions` | the shared `dedupe` of `@softistx/alxia-clavix/webhooks`: an owned lease per delivery id, keys `<prefix>:<name>:<id>` |
 | `redisWebhookStatusOrderStore(client \| handle, { name, ttlMs? })`, `RedisWebhookStatusOrderStore`, `RedisWebhookStatusOrderStoreOptions` | the shared `order` of the same receiver: the last applied status instant per user (30 days by default) |
 | `redisCheck(client \| handle, { timeout? })`, `RedisCheckOptions` | a check for core's `health({ checks })`: down when a Redis instance does not answer a `PING`; `timeout` bounds a handle's ping, a client's is bounded by `health({ timeout })` |
