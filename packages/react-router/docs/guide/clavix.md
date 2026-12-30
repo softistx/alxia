@@ -59,8 +59,9 @@ signed out after about one access-token lifetime:
 ```ts no-check
 // app/root.tsx
 import { clavix } from './clavix.server';
+import type { Route } from './+types/root';
 
-export const middleware = [clavix.middleware];
+export const middleware: Route.MiddlewareFunction[] = [clavix.middleware];
 ```
 
 The routes are three files:
@@ -501,8 +502,9 @@ the middleware once instead:
 ```ts
 // app/root.tsx
 import { clavix } from './clavix.server';
+import type { Route } from './+types/root';
 
-export const middleware = [clavix.middleware];
+export const middleware: Route.MiddlewareFunction[] = [clavix.middleware];
 ```
 
 It awaits the rest of the chain, then adds the `Set-Cookie` of the rotation the

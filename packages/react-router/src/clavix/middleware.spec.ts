@@ -6,6 +6,7 @@ import {
 } from 'react-router';
 import { setup, signIn } from '../../test/clavix/setup';
 import { APP } from '../../test/oidc/fake-issuer';
+import type { ClavixRoutes } from './types';
 
 type Setup = ReturnType<typeof setup>;
 type Args = { request: Request };
@@ -83,6 +84,22 @@ const rotate = async (request: Request) => {
 	await current.clavix.userOf(request);
 	return { ok: true };
 };
+
+describe('clavix.middleware, its type', () => {
+	test("fits the array React Router's Route.MiddlewareFunction[] annotates", () => {
+		// What a route's generated `Route.MiddlewareFunction` is: checked by `typecheck`.
+		const middleware: MiddlewareFunction<Response>[] = [
+			setup().clavix.middleware,
+		];
+		expect(middleware).toHaveLength(1);
+	});
+
+	test("an app's mock that only calls next() still fits", () => {
+		const middleware: ClavixRoutes['middleware'] = (_args, next) => next();
+		const fits: MiddlewareFunction<Response> = middleware;
+		expect(fits).toBe(middleware);
+	});
+});
 
 describe('clavix.middleware, through the router', () => {
 	test('a loader that read the session gets the rotated cookie, on a document and on a .data request', async () => {
@@ -233,12 +250,12 @@ describe('clavix.middleware, through the router', () => {
 		const policyOf = async (policy?: string) => {
 			const { s, headers } = await stale();
 			const request = new Request(`${APP}/media/x.webp`, { headers });
-			const response = (await s.clavix.middleware({ request }, async () => {
+			const response = await s.clavix.middleware({ request }, async () => {
 				await s.clavix.userOf(request);
 				return new Response('x', {
 					headers: policy === undefined ? {} : { 'Cache-Control': policy },
 				});
-			})) as Response;
+			});
 			expect(response.headers.getSetCookie()).toHaveLength(1);
 			return response.headers.get('Cache-Control');
 		};
@@ -265,7 +282,7 @@ describe('clavix.middleware, through the router', () => {
 			return new Response('shell');
 		});
 		await late;
-		expect((response as Response).headers.getSetCookie()).toEqual([]);
+		expect(response.headers.getSetCookie()).toEqual([]);
 		expect(await s.clavix.refreshedCookies(request)).toHaveLength(1);
 	});
 });
