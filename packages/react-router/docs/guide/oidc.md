@@ -572,6 +572,10 @@ own: with N processes a dead copy can cost N calls. An issuer that refuses to
 revoke access tokens (`unsupported_token_type`) never completes a revocation, so
 its sign-outs are not remembered.
 
+A refresh token stays refused in that process even if the issuer would accept it
+again, for example once a disabled account is enabled again: the user signs in
+again to get a new session.
+
 What is counted:
 
 - a refresh, once for each call that would reach the issuer. Parallel callers
@@ -587,7 +591,9 @@ What is counted:
 
 A failed revocation is counted like any other. While the issuer's revocation
 endpoint is failing, whoever holds a copy can therefore spend its count, and a
-sign-out just after may skip its revocation, which `onRevokeError` reports.
+sign-out just after may skip its revocation, which `onRevokeError` reports. It
+matters most with an issuer that does not rotate refresh tokens, where the copy
+then keeps working: revoke the session at the issuer.
 
 What a refusal does:
 
