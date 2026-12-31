@@ -13,6 +13,7 @@ export type {
 	SignInStep,
 	SignInVerdict,
 } from '../oidc/limit';
+export type { SessionCall, SessionLimit } from '../oidc/session-limit';
 export { HOME, safeNext } from '../session/model/safe-next';
 export {
 	type ClavixAccountMessages,

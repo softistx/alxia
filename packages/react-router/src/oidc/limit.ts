@@ -43,18 +43,27 @@ export async function signInRefusal(
 ): Promise<OidcError | undefined> {
 	const verdict = await limit.check({ ip: visitorIp(context), step });
 	if (verdict.allowed === true) return undefined;
-	const retryAfterSeconds = wholeSeconds(verdict.retryAfterSeconds);
+	// No `Set-Cookie`: the flow and its code are kept, to be used after the wait.
+	return rateLimited(
+		'too many sign-in attempts from this address',
+		verdict.retryAfterSeconds,
+	);
+}
+
+/** A `rate-limited` refusal, with its wait in the error and in its headers. */
+export function rateLimited(
+	message: string,
+	seconds: number | undefined,
+): OidcError {
+	const retryAfterSeconds = wholeSeconds(seconds);
 	const headers = new Headers({ 'cache-control': 'no-store' });
 	if (retryAfterSeconds !== undefined) {
 		headers.set('retry-after', String(retryAfterSeconds));
 	}
-	// No `Set-Cookie`: the flow and its code are kept, to be used after the wait.
-	return new OidcError(
-		'rate-limited',
-		'too many sign-in attempts from this address',
-		headers,
-		{ transient: true, retryAfterSeconds },
-	);
+	return new OidcError('rate-limited', message, headers, {
+		transient: true,
+		retryAfterSeconds,
+	});
 }
 
 /** A `Retry-After` value: positive whole seconds, or none. */

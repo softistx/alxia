@@ -2458,6 +2458,44 @@ and code, but the redirect replaces its URL: go back to it, or start again. For 
 the limit, and group IPv6 by /64. See
 [A limit per visitor address](guide/oidc.md#a-limit-per-visitor-address).
 
+### `too many refreshes of this session` (`rate-limited`)
+
+**When:** a loader or an API call throws it once the access token has ended (or
+after an API answered `401`), or `onFailure` of `oidc.refresh` gets it. The client has a `sessionLimit` and its
+`check` refused the refresh.
+
+**Why:** the session went over the app's own count. A replayed copy of its
+cookie does that; so does a limit below what the app's own pages ask for, or
+many sessions of one subject sharing a count because the issuer sends no `sid`.
+
+**Fix:** wait for `retryAfterSeconds`; the session is kept and works again. If
+ordinary use is refused, raise the limit. See
+[A limit per session](guide/oidc.md#a-limit-per-session).
+
+### `too many sign-outs of this session: its tokens were not revoked at the provider` (`rate-limited`)
+
+**When:** `onRevokeError` gets it at `logout` (`clavix: revocation skipped
+(rate-limited)` in the log of `clavixRoutes` without one of your own). The
+`sessionLimit`'s `check` refused the sign-out.
+
+**Why:** one session signed out more often than the limit allows, which a
+replayed copy of its cookie does.
+
+**Fix:** the user is signed out all the same. The tokens of that sign-out stay
+valid at the issuer until they expire or are revoked there: revoke the session
+at the issuer if the cookie may have been copied.
+
+### `The session limit could not be checked.` (`refresh-failed`)
+
+**When:** a refresh fails with it, `transient` is `true` and the session is
+kept.
+
+**Why:** the `check` of your `sessionLimit` threw, or answered nothing.
+`error.cause` holds what it threw.
+
+**Fix:** repair the store `check` counts in. To let refreshes through while it
+is down, catch inside `check` and return `{ allowed: true }`.
+
 ### `403` with an empty body from the sign-in start route
 
 **When:** a route with a `limit` (`signInLimit` on `clavixRoutes`) answers an
@@ -2472,7 +2510,8 @@ server redirect). Do not load it in a frame or fetch it from another origin.
 
 ### `sign-in limit: the client never ran it; a wrapper of callback must forward the second argument`
 
-**When:** the first sign-in through a `callbackRoute` with a `limit` throws.
+**When:** the first successful sign-in through a `callbackRoute` with a `limit`
+throws.
 
 **Why:** the object given to `callbackRoute` wraps `oidcClient`'s and calls
 `callback(request)` alone. The limit runs from the second argument, so this
@@ -2551,7 +2590,10 @@ refused.
 - `missing-code`: the callback carries neither a code nor an error.
 - `rate-limited`: the route's own `limit` refused the visit; nothing was
   cleared or spent
-  ([the entry](#too-many-sign-in-attempts-from-this-address-rate-limited)).
+  ([the entry](#too-many-sign-in-attempts-from-this-address-rate-limited)). Or
+  the client's `sessionLimit` refused a refresh or a revocation; the session is
+  not ended by it
+  ([the entry](#too-many-refreshes-of-this-session-rate-limited)).
 - `refresh-failed`: the token endpoint refused the refresh token, or could not
   answer (within `issuerTimeoutMs`, 10000 ms by default, for one). A refusal (`error.transient` is `false`): `oidcUser` treats it as
   signed out once the access token has ended. An outage (`transient` is `true`:

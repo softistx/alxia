@@ -38,6 +38,7 @@ export {
 	signInRoute,
 	signOutRoute,
 } from './routes';
+export type { SessionCall, SessionLimit } from './session-limit';
 export type {
 	OidcCallbackOptions,
 	OidcOptions,

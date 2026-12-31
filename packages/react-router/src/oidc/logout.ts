@@ -1,6 +1,7 @@
 import type { OidcContext } from './context';
 import { OidcError } from './errors';
 import { revokeTokens } from './revoke';
+import { mayRevoke } from './session-limit';
 import { isStored } from './stored';
 
 /** `OidcClient.logout`: revokes the tokens (when on), clears the cookie, redirects to the issuer or home. */
@@ -36,7 +37,15 @@ export async function logout(
 	if (
 		options.revokeOnLogout &&
 		document?.revocation_endpoint &&
-		isStored(opened)
+		isStored(opened) &&
+		// Asked last, so that only a revocation that would be made is counted.
+		(!options.sessionLimit ||
+			(await mayRevoke(
+				options.sessionLimit,
+				ctx.issuer,
+				opened.idToken,
+				report,
+			)))
 	) {
 		await revokeTokens({
 			fetcher: ctx.fetcher,

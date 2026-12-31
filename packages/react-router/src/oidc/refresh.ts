@@ -2,6 +2,7 @@ import { dontReuse } from './ahead';
 import type { OidcContext } from './context';
 import { OidcError, ownError } from './errors';
 import { tokenRequest } from './flow';
+import { admitRefresh } from './session-limit';
 import type { Stored } from './stored';
 import { commit, toStored } from './tokens';
 import type { OidcUser } from './types';
@@ -29,6 +30,9 @@ export function refreshing(
 	const flying = flights.get(key);
 	if (flying) return owned(flying);
 	const flight = (async () => {
+		// Inside the flight: parallel callers share it and are counted once.
+		const limit = ctx.options.sessionLimit;
+		if (limit) await admitRefresh(limit, ctx.issuer, stored.idToken);
 		// Read first: an outage here fails before the refresh token is spent.
 		const prepared = await ctx.issuerApi.prepare();
 		const answer = await tokenRequest(
