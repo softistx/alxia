@@ -2478,7 +2478,9 @@ ordinary use is refused, raise the limit. See
 `sessionLimit`'s `check` refused the sign-out.
 
 **Why:** one copy of a session signed out more often than the limit allows,
-which a replayed cookie does.
+which a replayed cookie does. A revocation that succeeded is not counted again,
+but failed ones are: after an outage of the revocation endpoint, the next
+sign-out with the same cookie can be refused.
 
 **Fix:** the user is signed out all the same. The tokens of that sign-out stay
 valid at the issuer until they expire or are revoked there: revoke the session

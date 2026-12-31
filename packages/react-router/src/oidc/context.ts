@@ -1,8 +1,10 @@
 import { type SessionCookies, sessionCookies } from '../session/cookies';
 import { deadlined } from './deadline';
 import { type DpopKey, type NonceMemory, nonceMemory } from './dpop';
+import type { OidcError } from './errors';
 import { type DpopSigning, type Fetcher, issuerClient } from './flow';
 import { sealer } from './seal';
+import { type SpentMemory, spentMemory } from './spent';
 import type { Stored } from './stored';
 import type { OidcOptions, OidcUser } from './types';
 
@@ -43,6 +45,10 @@ export interface OidcContext {
 	readonly signing: (key: DpopKey | undefined) => DpopSigning | undefined;
 	/** Refreshes in flight (or just done), by refresh token. */
 	readonly flights: Map<string, Promise<Stored>>;
+	/** With a `sessionLimit`: the refresh tokens the issuer refused, by their key. */
+	readonly refused: SpentMemory<OidcError>;
+	/** With a `sessionLimit`: the token pairs already revoked, by their key. */
+	readonly revoked: SpentMemory<true>;
 	/** The tokens behind each user this client returned. */
 	readonly stores: WeakMap<OidcUser, Stored>;
 }
@@ -155,6 +161,8 @@ export function createContext(options: OidcOptions): OidcContext {
 		clockToleranceSeconds,
 	});
 	const nonces = nonceMemory();
+	// As long as a session cookie: a copy replayed later costs one call again.
+	const memory = { now, ttlMs: sessionSeconds * 1000 };
 	return {
 		options,
 		issuer,
@@ -180,6 +188,8 @@ export function createContext(options: OidcOptions): OidcContext {
 		nonces,
 		signing: (key) => (key ? { key, nonces, now } : undefined),
 		flights: new Map(),
+		refused: spentMemory(memory),
+		revoked: spentMemory(memory),
 		stores: new WeakMap(),
 	};
 }

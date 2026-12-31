@@ -47,18 +47,26 @@ async function within<T>(work: Promise<T>, ms: number): Promise<T> {
 }
 
 /**
+ * The SHA-256 that stands for `tokens` of this client, so that none is held or
+ * shown in clear. A JSON array, so that no two sets of parts join into one string.
+ */
+export const limitKey = (
+	{ issuer, clientId }: Caller,
+	...tokens: (string | null)[]
+): Promise<string> => s256(JSON.stringify([issuer, clientId, ...tokens]));
+
+/**
  * Asks `limit` about one call to the provider made with `token`, for `ms` at
  * most: the refusal to raise, or `undefined`.
  */
 async function sessionRefusal(
-	{ issuer, clientId }: Caller,
+	caller: Caller,
 	limit: SessionLimit,
 	token: string,
 	call: SessionCall,
 	ms: number,
 ): Promise<OidcError | undefined> {
-	// A JSON array, so that no two sets of parts join into one string.
-	const key = await s256(JSON.stringify([issuer, clientId, token]));
+	const key = await limitKey(caller, token);
 	const verdict = await within((async () => limit.check({ key, call }))(), ms);
 	if (verdict.allowed === true) return undefined;
 	return rateLimited(MESSAGES[call], verdict.retryAfterSeconds);

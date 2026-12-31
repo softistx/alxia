@@ -1,7 +1,7 @@
 import type { OidcContext } from './context';
 import { OidcError } from './errors';
 import { revokeTokens } from './revoke';
-import { revocationTime } from './session-limit';
+import { limitKey, revocationTime } from './session-limit';
 import { isStored } from './stored';
 
 /** `OidcClient.logout`: revokes the tokens (when on), clears the cookie, redirects to the issuer or home. */
@@ -40,26 +40,35 @@ export async function logout(
 		isStored(opened)
 	) {
 		const budgetMs = options.revokeTimeoutMs ?? 3000;
-		// Asked last, so that only a revocation that would be made is counted.
-		const timeoutMs = options.sessionLimit
-			? await revocationTime(
-					ctx,
-					options.sessionLimit,
-					opened.refreshToken ?? opened.accessToken,
-					budgetMs,
+		const limit = options.sessionLimit;
+		// Both tokens: without rotation, one refresh token outlives its access tokens.
+		const pair = limit
+			? await limitKey(ctx, opened.refreshToken ?? null, opened.accessToken)
+			: undefined;
+		// A copy of a cookie already signed out has nothing left to revoke.
+		if (!(pair && ctx.revoked.get(pair))) {
+			// Asked last, so that only a revocation that would be made is counted.
+			const timeoutMs = limit
+				? await revocationTime(
+						ctx,
+						limit,
+						opened.refreshToken ?? opened.accessToken,
+						budgetMs,
+						report,
+					)
+				: budgetMs;
+			if (timeoutMs !== undefined) {
+				const done = await revokeTokens({
+					fetcher: ctx.fetcher,
+					client: ctx.client,
+					endpoint: document.revocation_endpoint,
+					stored: opened,
+					signing: ctx.signing,
+					timeoutMs,
 					report,
-				)
-			: budgetMs;
-		if (timeoutMs !== undefined) {
-			await revokeTokens({
-				fetcher: ctx.fetcher,
-				client: ctx.client,
-				endpoint: document.revocation_endpoint,
-				stored: opened,
-				signing: ctx.signing,
-				timeoutMs,
-				report,
-			});
+				});
+				if (pair && done) ctx.revoked.set(pair, true);
+			}
 		}
 	}
 	const endpoint = document?.end_session_endpoint;

@@ -388,12 +388,13 @@ describe('the limit key', () => {
 });
 
 describe('a replayed expired cookie', () => {
+	// A refusal for good is remembered (spent.spec.ts): one call, not three.
 	const cases = [
-		['answered with tokens', {}],
-		['refused by the provider', { refreshFails: true }],
+		['answered with tokens', {}, 3],
+		['refused by the provider', { refreshFails: true }, 1],
 	] as const;
 
-	for (const [name, options] of cases) {
+	for (const [name, options, calls] of cases) {
 		test(`makes at most the allowed token calls, ${name}`, async () => {
 			const { limit } = sessionCounter(3);
 			const { issuer, cookie } = await signedIn(options);
@@ -406,7 +407,7 @@ describe('a replayed expired cookie', () => {
 				await oidc.oidcUser(get(cookie));
 				await settle();
 			}
-			expect(refreshes(issuer)).toBe(3);
+			expect(refreshes(issuer)).toBe(calls);
 		});
 	}
 
@@ -482,9 +483,9 @@ describe('a limited sign-out', () => {
 		expect(failures[0]?.retryAfterSeconds).toBe(13);
 	});
 
-	test('replayed, makes at most the allowed revocations', async () => {
+	test('replayed while revocation fails, makes at most the allowed revocations', async () => {
 		const { limit } = sessionCounter(2);
-		const { issuer, oidc, cookie } = await out(limit);
+		const { issuer, oidc, cookie } = await out(limit, { revokeStatus: 503 });
 		for (let i = 0; i < 10; i++) {
 			assertSignedOut(await oidc.logout(post(cookie)));
 		}

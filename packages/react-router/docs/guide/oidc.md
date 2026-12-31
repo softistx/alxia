@@ -552,6 +552,26 @@ own budget, never the live session's. Two sessions of one user never share a
 count. How often a person signs in is bounded elsewhere, by the
 [sign-in limit](#a-limit-per-visitor-address).
 
+A count per copy still grows with the number of copies, one for each rotation
+somebody saved. So with a `sessionLimit` the client also remembers what is spent:
+
+- a refresh token the issuer answered `invalid_grant` for fails again with the
+  same error, and neither `check` nor the issuer is asked. No other failure is
+  remembered: not a network failure, a timeout, a `5xx`, a `429`, another OAuth
+  error or a refusal of your own;
+- a sign-out whose revocations both succeeded is not revoked again: no `check`,
+  no call, nothing to `onRevokeError`. The cookie is still cleared and the
+  browser still goes to the end-session endpoint. Both tokens are remembered
+  together, so a new access token on the same refresh token is revoked too, and a
+  revocation that failed, even in part, is tried again.
+
+The memory belongs to the client, in its process: 10,000 entries of each kind,
+the oldest dropped first, each kept for `sessionSeconds` as a SHA-256, never a
+token. With several instances, or after a restart, each process learns on its
+own: with N processes a dead copy can cost N calls. An issuer that refuses to
+revoke access tokens (`unsupported_token_type`) never completes a revocation, so
+its sign-outs are not remembered.
+
 What is counted:
 
 - a refresh, once for each call that would reach the issuer. Parallel callers
@@ -564,6 +584,10 @@ What is counted:
 - a sign-out, only when a revocation would be made: `revokeOnLogout`, a
   `revocation_endpoint` and a readable session cookie. One count covers both
   tokens.
+
+A failed revocation is counted like any other. While the issuer's revocation
+endpoint is failing, whoever holds a copy can therefore spend its count, and a
+sign-out just after may skip its revocation, which `onRevokeError` reports.
 
 What a refusal does:
 
@@ -596,6 +620,8 @@ A `check` that throws, answers nothing, or does not answer in time:
 A refresh waits `issuerTimeoutMs` (10 seconds by default) for `check`. A sign-out
 takes the wait out of `revokeTimeoutMs`: `check` gets half of it at most (1.5
 seconds by default), and the revocation what is left, so never less than half.
+With a very low `revokeTimeoutMs`, `check` has too little time to answer, and the
+tokens are then revoked without being counted.
 The call to `check` is not aborted and what it answers later is ignored: give the
 call to your store its own timeout.
 

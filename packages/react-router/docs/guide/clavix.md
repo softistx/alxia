@@ -256,6 +256,9 @@ export const clavix = clavixRoutes({
   session: no cookie is cleared, a call that needs a new token fails with a
   transient `rate-limited` `OidcError`, and the sign-in page shows its `down`
   notice.
+- A dead copy of a cookie costs Clavix one call, not one per replay: a refused
+  refresh token and a completed revocation are
+  [remembered](oidc.md#a-limit-per-session) by each process.
 - A refused sign-out still signs the user out here and at Clavix; only the
   revocation is skipped. Without an `onRevokeError` of yours, it is logged with
   `log.info`, not `log.warn`.

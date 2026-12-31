@@ -84,7 +84,9 @@ export interface OidcOptions {
 	 * How often one copy of a session may refresh, and sign out with revocation. `check` runs
 	 * before the call, only when one would be made. A refused refresh is a transient `rate-limited`
 	 * `OidcError` that keeps the session; a refused sign-out still signs out locally and at
-	 * end-session, skips the revocation and tells `onRevokeError`. Nothing limited by default.
+	 * end-session, skips the revocation and tells `onRevokeError`. With it, a refresh token refused
+	 * with `invalid_grant` and a completed revocation are remembered, and not sent to the issuer
+	 * again. Nothing limited by default.
 	 */
 	readonly sessionLimit?: SessionLimit | undefined;
 	/** The `fetch` used for discovery, the keys and the token endpoint; global `fetch` by default. */
