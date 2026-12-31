@@ -2,6 +2,17 @@
 
 > Released as `@alxia/clavix` up to 0.1.7; `@softistx/alxia-clavix` from 0.2.0.
 
+## 0.16.1
+
+### Patch Changes
+
+- [#1247](https://github.com/softistx/alxia/pull/1247) [`b75b63f`](https://github.com/softistx/alxia/commit/b75b63f7d130096fb80cde70725cff31babc6876) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The machine client and `tokenSource` report a token endpoint answering 408 or 429, or the OAuth error `temporarily_unavailable` or `slow_down`, as `retryable`, so that a queue no longer drops the job. `reason` (`token_refused`), `code`, `status` and `retryAfterMs` are unchanged, and the other refusals stay final.
+
+- [#1251](https://github.com/softistx/alxia/pull/1251) [`4c0ffc6`](https://github.com/softistx/alxia/commit/4c0ffc6863ab3240c954113073d893300a6e0046) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The declarations now resolve under `moduleResolution: "nodenext"` with `skipLibCheck: false`: their relative imports carry the `.js` extension, so a consumer no longer gets TS2834, TS2835 or TS2305. They are emitted by Bun (`Bun.build` with `dts: true`), and no declaration maps ship any more.
+- Updated dependencies [[`4c0ffc6`](https://github.com/softistx/alxia/commit/4c0ffc6863ab3240c954113073d893300a6e0046)]:
+  - @softistx/alxia@0.30.1
+  - @softistx/alxia-jwt@0.11.2
+
 ## 0.16.0
 
 ### Minor Changes

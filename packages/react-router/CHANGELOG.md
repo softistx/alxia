@@ -2,6 +2,25 @@
 
 > Released as `@alxia/react-router` up to 0.82.2; `@softistx/alxia-react-router` from 0.83.0.
 
+## 0.106.0
+
+### Minor Changes
+
+- [#1250](https://github.com/softistx/alxia/pull/1250) [`ea8fa12`](https://github.com/softistx/alxia/commit/ea8fa122170f16d7a5ee2c81a218cc3671af8b7c) Thanks [@SteveGT96](https://github.com/SteveGT96)! - An optional limit, per copy of a session, on the calls made to the issuer outside sign-in: `oidcClient` and `clavixRoutes` take `sessionLimit` (a `SessionLimit`, whose `check({ key, call })` answers like a `SignInLimit`), `call` being `'refresh'` or `'sign-out'` and `key` a SHA-256 of the issuer, the client id and the token presented (the refresh token, or at a sign-out without one the access token), so a rotation gives a new key and an old copy of a cookie never spends the live session's budget. A refused refresh is a transient `rate-limited` `OidcError` with `retryAfterSeconds` that keeps the session. A refused sign-out still clears the cookie and goes to the end-session endpoint, skips the revocation and tells `onRevokeError`; `clavixRoutes`' own logs it with `log.info`. A `check` that throws, or does not answer in time, is a transient `refresh-failed` on a refresh, and does not stop a revocation. A refresh waits `issuerTimeoutMs` for it; a sign-out takes its wait out of `revokeTimeoutMs`, half of it at most. With the option, the client also remembers, in its process and for `sessionSeconds`, the refresh tokens the issuer answered `invalid_grant` for and the revocations that fully succeeded (10,000 of each), and calls the issuer for neither again. Nothing changes without the option.
+
+- [#1249](https://github.com/softistx/alxia/pull/1249) [`c54440e`](https://github.com/softistx/alxia/commit/c54440e343ccbee6ac58395fbd0bb8d3f2eded71) Thanks [@SteveGT96](https://github.com/SteveGT96)! - An optional limit per visitor address on the sign-in routes: `signInRoute` and `callbackRoute` of `/oidc` take `limit` (a `SignInLimit`, checked before any call to the issuer), and `clavixRoutes` takes `signInLimit` for both. A refusal is an `OidcError` with the new code `rate-limited` and `retryAfterSeconds`; a refused callback keeps the challenge cookie and the code. Only a callback that matches a sign-in the browser started is counted, and a start another site makes without navigating there is an empty 403. `OidcClient.callback` takes an optional second argument, `OidcCallbackOptions` (`beforeExchange`), which a wrapper of the client must forward. The `log` of `clavixRoutes` may have an `info`, where a rate-limited refusal goes. Nothing changes without a limit. `OidcErrorCode` gains a member, so an exhaustive `Record<OidcErrorCode, …>` needs a `rate-limited` entry.
+
+### Patch Changes
+
+- [#1242](https://github.com/softistx/alxia/pull/1242) [`c0c43b4`](https://github.com/softistx/alxia/commit/c0c43b4f64d963707e6d8771d91616b9f658ceb4) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The docs pin the `oven/bun` images to 1.5.0.
+
+- [#1244](https://github.com/softistx/alxia/pull/1244) [`78ef3cd`](https://github.com/softistx/alxia/commit/78ef3cd4822242233eabf041c7bf45d89c58418b) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `clavix.middleware` (`/clavix`) fits React Router's `Route.MiddlewareFunction[]` without a cast: it is now typed as answering what `next` answers, instead of `Promise<unknown>`. The behaviour is unchanged. A stub typed as `ClavixRoutes['middleware']` keeps compiling when it answers `next()`; one that answers a value of its own without it no longer does.
+
+- [#1251](https://github.com/softistx/alxia/pull/1251) [`4c0ffc6`](https://github.com/softistx/alxia/commit/4c0ffc6863ab3240c954113073d893300a6e0046) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The declarations now resolve under `moduleResolution: "nodenext"` with `skipLibCheck: false`: their relative imports carry the `.js` extension, so a consumer no longer gets TS2834, TS2835 or TS2305. They are emitted by Bun (`Bun.build` with `dts: true`), and no declaration maps ship any more.
+- Updated dependencies [[`4c0ffc6`](https://github.com/softistx/alxia/commit/4c0ffc6863ab3240c954113073d893300a6e0046)]:
+  - @softistx/alxia@0.30.1
+  - @softistx/alxia-proxy@0.5.4
+
 ## 0.105.0
 
 ### Minor Changes

@@ -2,6 +2,17 @@
 
 > Released as `@alxia/i18n` up to 0.6.5; `@softistx/alxia-i18n` from 0.7.0.
 
+## 0.7.4
+
+### Patch Changes
+
+- [#1251](https://github.com/softistx/alxia/pull/1251) [`4c0ffc6`](https://github.com/softistx/alxia/commit/4c0ffc6863ab3240c954113073d893300a6e0046) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The declarations now resolve under `moduleResolution: "nodenext"` with `skipLibCheck: false`: their relative imports carry the `.js` extension, so a consumer no longer gets TS2834, TS2835 or TS2305. They are emitted by Bun (`Bun.build` with `dts: true`), and no declaration maps ship any more.
+
+- [#1251](https://github.com/softistx/alxia/pull/1251) [`4c0ffc6`](https://github.com/softistx/alxia/commit/4c0ffc6863ab3240c954113073d893300a6e0046) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The `@softistx/i18n` peer is now `^3.3.2`, the first release whose declarations resolve under `nodenext`.
+- Updated dependencies [[`4c0ffc6`](https://github.com/softistx/alxia/commit/4c0ffc6863ab3240c954113073d893300a6e0046)]:
+  - @softistx/alxia@0.30.1
+  - @softistx/alxia-language@0.4.4
+
 ## 0.7.3
 
 ### Patch Changes

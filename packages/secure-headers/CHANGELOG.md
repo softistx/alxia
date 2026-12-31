@@ -2,6 +2,14 @@
 
 > Released as `@alxia/secure-headers` up to 0.5.12; `@softistx/alxia-secure-headers` from 0.6.0.
 
+## 0.6.4
+
+### Patch Changes
+
+- [#1251](https://github.com/softistx/alxia/pull/1251) [`4c0ffc6`](https://github.com/softistx/alxia/commit/4c0ffc6863ab3240c954113073d893300a6e0046) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The declarations now resolve under `moduleResolution: "nodenext"` with `skipLibCheck: false`: their relative imports carry the `.js` extension, so a consumer no longer gets TS2834, TS2835 or TS2305. They are emitted by Bun (`Bun.build` with `dts: true`), and no declaration maps ship any more.
+- Updated dependencies [[`4c0ffc6`](https://github.com/softistx/alxia/commit/4c0ffc6863ab3240c954113073d893300a6e0046)]:
+  - @softistx/alxia@0.30.1
+
 ## 0.6.3
 
 ### Patch Changes
