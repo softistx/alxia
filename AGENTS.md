@@ -293,8 +293,14 @@ below records what is kept twice.
 ## The build
 
 Every package is built by the root `build.ts`: JavaScript from `Bun.build`
-with `packages: 'external'`, declarations from `tsc` against
-`tsconfig.build.json`. Entry points are declared under `alxia.entrypoints`,
+with `packages: 'external'`, and the declarations from the same call,
+`dts: true`: one `.d.ts` per source file the entry points reach, type checked
+against the package's `tsconfig.json`, its relative imports given the `.js`
+Node needs (`tsc` emitted them without one, and every re-export was lost
+under `nodenext`). `build.ts` refuses an extensionless one, copies the
+hand-written `.d.ts`, removes the `.aot.ts` files `dts` also writes, and
+prunes what it did not write. There are no declaration maps. `typescript`
+stays installed for the typecheck and the editors. Entry points are declared under `alxia.entrypoints`,
 each with a matching key in `exports`, or, for a bin, in `bin`: its entry
 starts with `#!/usr/bin/env bun`, `build.ts` refuses a bin with no `#!`
 line and makes it executable, and `verify:artifacts` runs it from the
@@ -320,7 +326,14 @@ installed tarball with `--help`.
   (`scripts/artifacts/emit.ts`): a type an exported app's `.d.ts` must name
   and the entry does not export fails there with TS2883, and nowhere else,
   since inside the workspace a package resolves to its own folder and tsc
-  names the type by a relative path. A builder that adds a type to an app's
+  names the type by a relative path. The fixtures are emitted under
+  `bundler` and `nodenext`, and a consumer of every declared subpath is then
+  type-checked with `skipLibCheck: false` under both
+  (`scripts/artifacts/consumer.ts`), failing on the errors of `@softistx`
+  packages only. What another repository's `@softistx` package breaks under
+  `nodenext` is listed, each with its issue, in
+  `scripts/artifacts/upstream.ts`; the entry goes once a fixed version is
+  taken. A builder that adds a type to an app's
   type gets a case there. `emit.spec.ts` covers the stage without a pack,
   through a fake tsc.
 
@@ -447,18 +460,16 @@ so the published declarations must compile under all of them. Only
   TS6133, TS2339, TS4111, TS2304), 0.1-0.4 s against 0.5-1.5 s (`core` 6.0 s
   with tsc, 0.4 s with `bun check`). What rules it out: it embeds TypeScript
   6.0.3, so the Newest peers and Newest majors jobs (TypeScript 7) would lose
-  their coverage; it emits nothing, so the declarations of the build still
-  need `tsc -p tsconfig.build.json`; the root `check` script (Biome) shadows
+  their coverage; the root `check` script (Biome) shadows
   it in `scripts/`, which has no `package.json` of its own, so that project
   is reachable only from outside the repository; it exits 1 where `tsc`
   exits 2 and appends a `Found N errors` summary, and the specs that read
   `tsc`'s output (`register.spec.ts`, `create/test/project.ts`) run
   `bun --bun tsc`, which `bun check` is not. There is no `bun tsc`: it runs
-  `node_modules`' tsc. `bun check -b` takes `tsconfig.build.json` too (this
-  repository has no project references) and also emits nothing.
-  Bun 1.5 changes both reasons (it follows TypeScript 7.1, and
-  `Bun.build({ dts: true })` writes the declarations): the switch is measured
-  again with the next release that moves the declarations off `tsc`.
+  `node_modules`' tsc. `bun check` emits nothing: the declarations come from
+  `Bun.build({ dts: true })` in `build.ts`. Bun 1.5 changes the first reason
+  (it follows TypeScript 7.1): switching the typecheck is still to be
+  measured again.
 - **No floating promise.** `bun run lint:promises` (part of `lint`, a CI step)
   refuses a promise nobody awaits: `await` it, or `void` it when it is meant
   to run on its own.

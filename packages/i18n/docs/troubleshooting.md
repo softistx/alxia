@@ -60,7 +60,7 @@ nothing — what the response does that you did not expect.
 
 **Why:** versions before 3.2.1 were never published on npmjs, which is the only registry of `@softistx/i18n`. The 401 comes from `npm.softistx.com` itself, which apps no longer hold a token for.
 
-**Fix:** drop the `@softistx` scope entry from `bunfig.toml` (or `.npmrc`) and bump to `@softistx/i18n` `^3.2.1` or later.
+**Fix:** drop the `@softistx` scope entry from `bunfig.toml` (or `.npmrc`) and bump to `@softistx/i18n` `^3.3.2` or later.
 
 ### Two copies of the i18n core after the move to `@softistx/i18n`
 
@@ -71,7 +71,7 @@ language it added are missing from `translate`, with no error.
 `@nxgt/i18n`, asked for by another package, is a second copy with its own
 catalogue state.
 
-**Fix:** replace `@nxgt/i18n` by `@softistx/i18n` `^3.2.1` everywhere, then check
+**Fix:** replace `@nxgt/i18n` by `@softistx/i18n` `^3.3.2` everywhere, then check
 that only one remains:
 
 ```sh
