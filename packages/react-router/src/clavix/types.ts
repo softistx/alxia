@@ -53,8 +53,9 @@ export interface ClavixRoutesOptions {
 	 */
 	readonly stepUp?: ClavixStepUp | undefined;
 	/**
-	 * Counts each start and each callback by the visitor's address, before any call
-	 * to Clavix. A visitor over it lands on the sign-in page (`down`); a refused
+	 * Counts, by the visitor's address, each start and each callback that matches a
+	 * sign-in this browser started, before any call to Clavix. A start another site
+	 * made other than by navigating gets an empty 403. A visitor over the limit lands on the sign-in page (`down`); a refused
 	 * callback keeps its cookie and code. Both loaders then need their whole args,
 	 * `context` included. No limit by default.
 	 */
@@ -67,8 +68,13 @@ export interface ClavixRoutesOptions {
 	readonly statFile?: OidcEnvSource['statFile'];
 	/** Every call to the issuer and the API; the global `fetch` by default (read at each call). */
 	readonly fetch?: Send | undefined;
-	/** Logs a refusal under its reference; `console` by default. */
-	readonly log?: Pick<Console, 'warn'> | undefined;
+	/**
+	 * Logs a refusal under its reference; `console` by default. A `rate-limited`
+	 * one goes to `info`, and nowhere when the logger has none.
+	 */
+	readonly log?:
+		| (Pick<Console, 'warn'> & Partial<Pick<Console, 'info'>>)
+		| undefined;
 	/** Called when a token revocation at sign-out fails (the sign-out goes on). Logs a warning by default. */
 	readonly onRevokeError?: ((error: OidcError) => void) | undefined;
 	/** `oidcClient`'s `refreshFlightMs`: how long, in ms, a finished refresh is shared with calls that still carry the spent refresh token. 10000 by default. */

@@ -191,7 +191,8 @@ export const clavix = clavixRoutes({
 The start route pushes a request to Clavix and the callback exchanges a code,
 both from your server's one address. `signInLimit` lets the app count them by
 the visitor's address, so that one visitor cannot spend the budget Clavix gives
-the whole app. It is a `SignInLimit`, the same as the OpenID Connect routes
+the whole app on those two steps. Refreshing a session and signing out call
+Clavix too, and are not counted. It is a `SignInLimit`, the same as the OpenID Connect routes
 take: see [its example and what to check before turning it on](oidc.md#a-limit-per-visitor-address)
 (the server's proxy setting, IPv6 by /64, a generous limit, a counter that
 fails).
@@ -208,16 +209,26 @@ export const clavix = clavixRoutes({
 });
 ```
 
-`check` gets `step: 'start'` or `'callback'`. It runs before any call to Clavix;
-a prefetch of the start route is not counted, a step-up start is. A refused
-visit lands on the sign-in page like any refusal (`?clavix-error=down`, with a
-reference in the server's log), and `landing` shows the page instead of sending
-the visitor back to Clavix:
+`check` gets `step: 'start'` or `'callback'`. It runs before any call to Clavix.
+A prefetch of the start route is not counted, a step-up start is. A callback is
+counted only once it matches a sign-in this browser started, so a forged one
+spends nothing. A start another site makes without navigating there (an image, a
+frame) gets an empty `403` and is not counted; a forced top-level navigation
+still counts, as does any start from a browser that sends no `Sec-Fetch-*`
+headers.
+
+A refused visit lands on the sign-in page like any refusal
+(`?clavix-error=down`). Unlike other refusals it is logged with `log.info`, not
+`log.warn`, so that repeated visits do not fill the warnings; a logger with no
+`info` gets no line. `landing` shows the page instead of sending the visitor back
+to Clavix:
 
 - a refused start keeps its `?next=` (a path of this site). A refused step-up
   start loses `step-up=1`, so the page's link signs in without it and the
   refused action asks again;
-- a refused callback clears no cookie and spends no code.
+- a refused callback clears no cookie and spends no code. The redirect replaces
+  the callback URL, so after the wait the visitor goes back to it or signs in
+  again.
 
 Without `signInLimit` nothing is counted, and the loaders read no `context`.
 

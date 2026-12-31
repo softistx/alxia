@@ -362,6 +362,9 @@ repeats them spends the budget the issuer gives your app, for everybody. Only
 your app sees the visitor's address, so it can count them: give the routes a
 `limit`. Without one nothing is counted, and `context` is not read.
 
+The limit covers the start and the callback only. Refreshing a session and
+signing out call the issuer too, and are not counted.
+
 A `SignInLimit` has one method. It gets the address and the step, and answers
 whether the visit may go on:
 
@@ -411,11 +414,20 @@ What a refused visit does:
 
 - The check runs after `guard` and before any call to the issuer, discovery
   included. A prefetch of the sign-in route is refused first and is not counted.
+- A callback is counted only once it matches a sign-in this browser started:
+  its flow cookie, `state`, `iss` and `code`. A request with no cookie, a forged
+  `state` or the issuer's `error=` answer calls nobody and spends nothing, so
+  another page that loads your callback URL cannot use up a visitor's budget. A
+  replay of a matching callback is counted.
+- A start another site makes without navigating there (an image, a frame, a
+  `fetch`) gets an empty `403` and is not counted. It is told by
+  `Sec-Fetch-Site`, `Sec-Fetch-Mode` and `Sec-Fetch-Dest`.
 - `signInRoute` answers an empty `429` with `Retry-After` and
   `Cache-Control: no-store`, or what `onLimited(error)` returns.
 - `callbackRoute` treats it as any refusal: `onError(error)`, else a redirect to
   `errorPath?sign-in-error=rate-limited`. The challenge cookie is kept and the
-  code is not spent, so the same callback URL works after the wait.
+  code is not spent. The default redirect replaces the callback URL, so after
+  the wait the visitor goes back to it or starts again.
 - The `OidcError` has the code `rate-limited`, `transient: true` and
   `retryAfterSeconds`: what `check` answered rounded up to whole seconds, or
   `undefined` when it gave none or not a positive number.
@@ -435,14 +447,37 @@ Before you turn it on:
 - **Decide what a broken counter does.** A `check` that throws fails the
   request. Catch inside it and return `{ allowed: true }` to let visitors
   through while the store is down, or let it throw to stop them.
-- **Count `start` and `callback` apart**, as the example does. A page elsewhere
-  can make a visitor's browser open your start route; with one budget for both,
-  it could also stop that visitor from finishing a sign-in.
+- **Some starts can still be forced.** A page elsewhere can send a visitor's
+  browser to your start route as a top-level navigation, which counts; a browser
+  too old to send `Sec-Fetch-*` headers can be made to count starts in any way.
+  Both spend the budget of that visitor's address.
 - **`ip` can be `undefined`** (the server does not know it). The example gives
   all such visits one budget.
 
-This limits how fast one address calls the issuer. It does not remember which
-callbacks were already used: the issuer refuses a code a second time.
+This limits how fast one address starts and finishes sign-ins. It does not
+remember which callbacks were already used: the issuer refuses a code a second
+time.
+
+If you wrap the client before handing it to `callbackRoute`, forward both
+arguments: the limit runs from the second one,
+`OidcCallbackOptions.beforeExchange`.
+
+```ts
+import { callbackRoute } from '@softistx/alxia-react-router/oidc';
+import { oidc } from '../oidc.server';
+import { signInLimit } from '../sign-in-limit.server';
+
+const route = callbackRoute(
+	{ callback: (request, options) => oidc.callback(request, options) },
+	{ limit: signInLimit },
+);
+export const loader = route.loader;
+```
+
+A wrapper that drops it fails the first sign-in it lets through, with
+[`sign-in limit: the client never ran it`](../troubleshooting.md#sign-in-limit-the-client-never-ran-it-a-wrapper-of-callback-must-forward-the-second-argument).
+To limit a callback route of your own, pass `beforeExchange` yourself: it
+answers an `OidcError` to refuse, or `undefined`.
 
 ### `dpopFetch` and `oidc.refresh`
 

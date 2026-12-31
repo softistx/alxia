@@ -6,6 +6,7 @@ import { type FoundFlow, findFlow } from './flow-cookies';
 import { sameText } from './seal';
 import { type Flow, isFlow } from './stored';
 import { commit, toStored } from './tokens';
+import type { OidcCallbackOptions } from './types';
 
 type Failure = (
 	code: ConstructorParameters<typeof OidcError>[0],
@@ -65,6 +66,7 @@ async function checkedFlow(
 export async function callback(
 	ctx: OidcContext,
 	request: Request,
+	options: OidcCallbackOptions = {},
 ): Promise<Response> {
 	const url = new URL(request.url);
 	const found = findFlow(ctx, request, url.searchParams.get('state'));
@@ -83,6 +85,12 @@ export async function callback(
 	const { flow, code } = await checkedFlow(ctx, url, found, fail, (opened) => {
 		back = opened.acr ? opened.next : undefined;
 	});
+	// Outside the `try`: a refusal here keeps the challenge cookie.
+	const refused = await options.beforeExchange?.();
+	if (refused) {
+		refused.next = back;
+		throw refused;
+	}
 	try {
 		const document = await ctx.issuerApi.discover();
 		const answer = await tokenRequest(

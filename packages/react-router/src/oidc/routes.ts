@@ -5,6 +5,7 @@ import { sitePath } from '../session/model/site-path';
 import { isPrefetch, refusedPrefetch } from './ahead';
 import type { OidcClient } from './client';
 import { OidcError } from './errors';
+import { isForeignSubrequest, refusedForeign } from './foreign';
 import { type SignInLimit, signInRefusal } from './limit';
 
 type Args = {
@@ -21,8 +22,10 @@ export interface SignInRouteOptions {
 	/** Runs first, e.g. to refuse a host the sign-in must not be served on. */
 	readonly guard?: Guard | undefined;
 	/**
-	 * Counts each start by the visitor's address, before any call to the issuer
-	 * (a prefetch is not counted). The loader then needs its whole args, `context` included.
+	 * Counts each start by the visitor's address, before any call to the issuer.
+	 * A prefetch is not counted, nor is a request another site made other than by
+	 * navigating (an image, a frame), which gets an empty 403. The loader then
+	 * needs its whole args, `context` included.
 	 */
 	readonly limit?: SignInLimit | undefined;
 	/**
@@ -53,8 +56,10 @@ export function signInRoute(
 			await options.guard?.(request);
 			// A hovered link must not push a request or set a flow cookie.
 			if (isPrefetch(request)) return refusedPrefetch();
-			const limited =
-				options.limit && (await signInRefusal(options.limit, context, 'start'));
+			if (!options.limit) return oidc.signIn(request);
+			// Refused before it is counted: another site spends nobody's budget.
+			if (isForeignSubrequest(request)) return refusedForeign();
+			const limited = await signInRefusal(options.limit, context, 'start');
 			if (!limited) return oidc.signIn(request);
 			if (options.onLimited) return options.onLimited(limited);
 			return new Response(null, { status: 429, headers: limited.headers });
@@ -67,10 +72,12 @@ export interface CallbackRouteOptions {
 	/** Runs first. */
 	readonly guard?: Guard | undefined;
 	/**
-	 * Counts each callback by the visitor's address, before any call to the issuer.
-	 * A refused one is a `rate-limited` `OidcError`, answered like any other, and
-	 * keeps the challenge cookie and the code: the same URL works after the wait.
-	 * The loader then needs its whole args, `context` included.
+	 * Counts, by the visitor's address, each callback that matches a sign-in this
+	 * browser started, before any call to the issuer. A refused one is a
+	 * `rate-limited` `OidcError`, answered like any other, and keeps the challenge
+	 * cookie and the code. The loader then needs its whole args, `context`
+	 * included. A client wrapped around `oidcClient`'s must forward `callback`'s
+	 * second argument.
 	 */
 	readonly limit?: SignInLimit | undefined;
 	/**
@@ -112,17 +119,38 @@ export function callbackRoute(
 	return {
 		async loader({ request, context }) {
 			await options.guard?.(request);
-			// Outside the `try`: what the limit's own store throws is not a refusal.
-			const limited =
-				options.limit &&
-				(await signInRefusal(options.limit, context, 'callback'));
-			if (limited) return refuse(limited);
+			const { limit } = options;
+			let checked = false;
+			let thrown: { readonly error: unknown } | undefined;
+			const beforeExchange =
+				limit &&
+				(async () => {
+					checked = true;
+					try {
+						return await signInRefusal(limit, context, 'callback');
+					} catch (error) {
+						thrown = { error };
+						throw error;
+					}
+				});
+			let response: Response;
 			try {
-				return await oidc.callback(request);
+				response = await (beforeExchange
+					? oidc.callback(request, { beforeExchange })
+					: oidc.callback(request));
 			} catch (error) {
+				// What the limit's own store throws is not a refusal.
+				if (thrown?.error === error) throw error;
 				if (!(error instanceof OidcError)) throw error;
 				return refuse(error);
 			}
+			// A sign-in that finished without the check ran unlimited: say so.
+			if (limit && !checked) {
+				throw new Error(
+					'sign-in limit: the client never ran it; a wrapper of callback must forward the second argument',
+				);
+			}
+			return response;
 		},
 	};
 }

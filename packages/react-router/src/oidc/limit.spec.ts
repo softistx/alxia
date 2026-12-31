@@ -233,15 +233,17 @@ describe('abuse', () => {
 			await loader({ request: get('/sign-in'), context: contextAt(IP) });
 		}
 		expect(world.issuer.state.pushed).toHaveLength(2);
-		const callback = callbackRoute(world.client(), { limit });
-		await callback.loader({
-			request: get('/auth/callback?code=c&state=s'),
+		const mine = await world.client().signIn(get('/sign-in?next=/orders'));
+		const pushed = world.issuer.state.pushed.at(-1) as URLSearchParams;
+		world.issuer.state.nonce = pushed.get('nonce') as string;
+		const done = await callbackRoute(world.client(), { limit }).loader({
+			request: get(`/auth/callback?code=c&state=${pushed.get('state')}`, {
+				cookie: cookiesOf(mine),
+			}),
 			context: contextAt(IP),
 		});
+		expect(done.headers.get('location')).toBe('/orders');
 		expect(visits.at(-1)).toEqual({ ip: IP, step: 'callback' });
-		expect(await limit.check({ ip: IP, step: 'callback' })).toEqual({
-			allowed: true,
-		});
 	});
 
 	test('a port that throws propagates and nobody is called', async () => {
@@ -359,5 +361,197 @@ describe('Retry-After', () => {
 			transient: true,
 			retryAfterSeconds: 7,
 		});
+	});
+});
+
+describe('what a callback counts', () => {
+	for (const [name, forged] of [
+		['no cookie', () => get('/auth/callback?code=c&state=s')],
+		[
+			'a wrong state',
+			(real: Request) =>
+				get('/auth/callback?code=c&state=wrong', {
+					cookie: real.headers.get('cookie') as string,
+				}),
+		],
+		[
+			'the issuer’s error= answer',
+			(real: Request) => {
+				const url = new URL(real.url);
+				url.searchParams.delete('code');
+				url.searchParams.set('error', 'access_denied');
+				return new Request(url, { headers: real.headers });
+			},
+		],
+	] as const) {
+		test(`callbacks with ${name} spend nothing: the real one still succeeds`, async () => {
+			const world = await started();
+			const { limit, visits } = counter(1);
+			const { loader } = callbackRoute(world.client(), { limit });
+			for (let attempt = 0; attempt < 5; attempt += 1) {
+				await loader({
+					request: forged(world.callback()),
+					context: contextAt(IP),
+				});
+			}
+			expect(visits).toEqual([]);
+			expect(world.issuer.state.tokenCalls).toEqual([]);
+			const done = await loader({
+				request: world.callback(),
+				context: contextAt(IP),
+			});
+			expect(done.headers.get('location')).toBe('/orders');
+			expect(visits).toEqual([{ ip: IP, step: 'callback' }]);
+		});
+	}
+
+	test('a replay of a real callback is counted, and the refused one calls nobody', async () => {
+		const world = await started();
+		const { limit, visits } = counter(1);
+		const { loader } = callbackRoute(world.client(), { limit });
+		await loader({ request: world.callback(), context: contextAt(IP) });
+		world.fetched.length = 0;
+		const replay = await loader({
+			request: world.callback(),
+			context: contextAt(IP),
+		});
+		expect(replay.headers.get('location')).toBe('/?sign-in-error=rate-limited');
+		expect(replay.headers.getSetCookie()).toEqual([]);
+		expect(visits).toHaveLength(2);
+		expect(world.fetched).toEqual([]);
+	});
+
+	test('a refused step-up keeps its next and its cookie', async () => {
+		const world = counted();
+		const start = await world
+			.client()
+			.signIn(get('/sign-in?next=/security'), { acrValues: ['urn:x:mfa'] });
+		const pushed = world.issuer.state.pushed.at(-1) as URLSearchParams;
+		const seen: OidcError[] = [];
+		const { loader } = callbackRoute(world.client(), {
+			limit: refusing(5),
+			onError: (error) => {
+				seen.push(error);
+				return new Response(null, { status: 429 });
+			},
+		});
+		world.fetched.length = 0;
+		await loader({
+			request: get(`/auth/callback?code=c&state=${pushed.get('state')}`, {
+				cookie: cookiesOf(start),
+			}),
+			context: contextAt(IP),
+		});
+		expect(seen[0]).toMatchObject({ code: 'rate-limited', next: '/security' });
+		expect(seen[0]?.headers.getSetCookie()).toEqual([]);
+		expect(world.fetched).toEqual([]);
+	});
+
+	test('what the check throws is not turned into a refusal, an OidcError included', async () => {
+		const world = await started();
+		const thrown = new OidcError(
+			'rate-limited',
+			'the app’s own',
+			new Headers(),
+		);
+		const { loader } = callbackRoute(world.client(), {
+			limit: {
+				check: () => {
+					throw thrown;
+				},
+			},
+			onError: () => new Response('swallowed'),
+		});
+		await expect(
+			loader({ request: world.callback(), context: contextAt(IP) }),
+		).rejects.toBe(thrown);
+		expect(world.fetched).toEqual([]);
+	});
+
+	test('a wrapper of the client that forwards both arguments is limited', async () => {
+		const world = await started();
+		const client = world.client();
+		const { loader } = callbackRoute(
+			{ callback: (request, options) => client.callback(request, options) },
+			{ limit: refusing(5) },
+		);
+		const refused = await loader({
+			request: world.callback(),
+			context: contextAt(IP),
+		});
+		expect(refused.headers.get('location')).toBe(
+			'/?sign-in-error=rate-limited',
+		);
+		expect(world.fetched).toEqual([]);
+	});
+
+	test('a wrapper that drops the second argument fails loudly instead of running unlimited', async () => {
+		const world = await started();
+		const client = world.client();
+		const { limit, visits } = counter(5);
+		const { loader } = callbackRoute(
+			{ callback: (request) => client.callback(request) },
+			{ limit },
+		);
+		await expect(
+			loader({ request: world.callback(), context: contextAt(IP) }),
+		).rejects.toThrow('forward the second argument');
+		expect(visits).toEqual([]);
+	});
+});
+
+describe('a start asked by another site', () => {
+	const from = (site: string, mode: string, dest: string) => ({
+		'sec-fetch-site': site,
+		'sec-fetch-mode': mode,
+		'sec-fetch-dest': dest,
+	});
+
+	for (const [name, headers] of [
+		['a cross-site image', from('cross-site', 'no-cors', 'image')],
+		['a cross-site iframe', from('cross-site', 'navigate', 'iframe')],
+		['a same-site no-cors request', from('same-site', 'no-cors', 'empty')],
+		['a cross-site fetch', from('cross-site', 'cors', 'empty')],
+	] as const) {
+		test(`${name} is an empty 403, not counted, with no call and no cookie`, async () => {
+			const world = counted();
+			const { limit, visits } = counter(5);
+			const response = await signInRoute(world.client(), { limit }).loader({
+				request: get('/sign-in', headers),
+				context: contextAt(IP),
+			});
+			expect(response.status).toBe(403);
+			expect(response.headers.get('cache-control')).toBe('no-store');
+			expect(response.headers.getSetCookie()).toEqual([]);
+			expect(await response.text()).toBe('');
+			expect(visits).toEqual([]);
+			expect(world.fetched).toEqual([]);
+		});
+	}
+
+	for (const [name, headers] of [
+		['a cross-site navigation', from('cross-site', 'navigate', 'document')],
+		['a client-side navigation', from('same-origin', 'cors', 'empty')],
+		['a typed address', from('none', 'navigate', 'document')],
+		['a browser with no Sec-Fetch headers', {}],
+	] as const) {
+		test(`${name} passes and is counted once`, async () => {
+			const world = counted();
+			const { limit, visits } = counter(5);
+			const response = await signInRoute(world.client(), { limit }).loader({
+				request: get('/sign-in', headers),
+				context: contextAt(IP),
+			});
+			expect(response.status).toBe(302);
+			expect(visits).toEqual([{ ip: IP, step: 'start' }]);
+		});
+	}
+
+	test('without a limit it is answered as before', async () => {
+		const world = counted();
+		const response = await signInRoute(world.client()).loader({
+			request: get('/sign-in', from('cross-site', 'no-cors', 'image')),
+		});
+		expect(response.status).toBe(302);
 	});
 });

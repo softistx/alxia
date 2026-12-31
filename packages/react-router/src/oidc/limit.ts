@@ -24,7 +24,8 @@ export type SignInVerdict =
 export interface SignInLimit {
 	/**
 	 * Counts one visit and says whether it may go on. It runs before any call to
-	 * the provider. `ip` is the address alxia gives the request, `undefined` when
+	 * the provider, and for a callback only once it matches a sign-in this browser
+	 * started. `ip` is the address alxia gives the request, `undefined` when
 	 * the server does not know it. A `check` that throws fails the request:
 	 * catch inside it to let visitors through while the store is down.
 	 */

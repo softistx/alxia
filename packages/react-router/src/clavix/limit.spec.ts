@@ -156,11 +156,135 @@ describe('clavixRoutes with a signInLimit', () => {
 		await expect(
 			s.clavix.routes.start.loader({ request: get('/auth/clavix') }),
 		).rejects.toThrow('whole args');
+		const started = setup();
+		const start = await started.clavix.routes.start.loader({
+			request: get('/auth/clavix'),
+		});
+		const pushed = started.issuer.state.pushed.at(-1) as URLSearchParams;
 		await expect(
 			s.clavix.routes.callback.loader({
-				request: get('/auth/clavix/callback?code=a&state=b'),
+				request: get(
+					`/auth/clavix/callback?code=a&state=${pushed.get('state')}`,
+					{ headers: { cookie: cookiesOf(start) } },
+				),
 			}),
 		).rejects.toThrow('whole args');
+	});
+
+	test('forged callbacks spend nothing, so the real one still succeeds', async () => {
+		const { limit, visits } = counter(1);
+		const s = setup({}, { signInLimit: limit });
+		const start = await s.clavix.routes.start.loader({
+			request: get('/auth/clavix?next=%2Forders'),
+			context,
+		});
+		const pushed = s.issuer.state.pushed.at(-1) as URLSearchParams;
+		s.issuer.state.nonce = pushed.get('nonce') as string;
+		for (let attempt = 0; attempt < 5; attempt += 1) {
+			await s.clavix.routes.callback.loader({
+				request: get('/auth/clavix/callback?code=a&state=b'),
+				context,
+			});
+		}
+		const done = await s.clavix.routes.callback.loader({
+			request: get(
+				`/auth/clavix/callback?code=abc&state=${pushed.get('state')}`,
+				{ headers: { cookie: cookiesOf(start) } },
+			),
+			context,
+		});
+		expect(done.headers.get('location')).toBe('/orders');
+		expect(visits.filter((visit) => visit.step === 'callback')).toHaveLength(1);
+	});
+
+	test('a cross-site image on the start route is a 403, not counted', async () => {
+		const { limit, visits } = counter(1);
+		const s = setup({}, { signInLimit: limit });
+		const response = await s.clavix.routes.start.loader({
+			request: get('/auth/clavix', {
+				headers: {
+					'sec-fetch-site': 'cross-site',
+					'sec-fetch-mode': 'no-cors',
+					'sec-fetch-dest': 'image',
+				},
+			}),
+			context,
+		});
+		expect(response.status).toBe(403);
+		expect(response.headers.get('cache-control')).toBe('no-store');
+		expect(response.headers.getSetCookie()).toEqual([]);
+		expect(visits).toEqual([]);
+		expect(s.seen).toEqual([]);
+	});
+
+	test('a refused step-up callback keeps its next', async () => {
+		const { state, signInLimit } = gate();
+		const s = setup(
+			{},
+			{ signInLimit, stepUp: { acrValues: ['urn:clavix:acr:mfa'] } },
+		);
+		const start = await s.clavix.routes.start.loader({
+			request: get('/auth/clavix?step-up=1&next=%2Fsecurity'),
+			context,
+		});
+		const pushed = s.issuer.state.pushed.at(-1) as URLSearchParams;
+		state.open = false;
+		const refused = await s.clavix.routes.callback.loader({
+			request: get(
+				`/auth/clavix/callback?code=abc&state=${pushed.get('state')}`,
+				{ headers: { cookie: cookiesOf(start) } },
+			),
+			context,
+		});
+		expect(refused.headers.get('location')).toBe(
+			'/sign-in?clavix-error=down&next=%2Fsecurity',
+		);
+		expect(refused.headers.getSetCookie()).toEqual([]);
+	});
+
+	test('a rate-limited refusal is logged as info, any other as a warning', async () => {
+		const warned: string[] = [];
+		const informed: string[] = [];
+		const s = setup(
+			{},
+			{
+				signInLimit: REFUSE,
+				log: {
+					warn: (line: string) => warned.push(line),
+					info: (line: string) => informed.push(line),
+				},
+			},
+		);
+		await s.clavix.routes.start.loader({
+			request: get('/auth/clavix'),
+			context,
+		});
+		expect(warned).toEqual([]);
+		expect(informed).toHaveLength(1);
+		expect(informed[0]).toContain('rate-limited');
+		await s.clavix.routes.callback.loader({
+			request: get('/auth/clavix/callback?code=a&state=b'),
+			context,
+		});
+		expect(warned).toHaveLength(1);
+		expect(informed).toHaveLength(1);
+	});
+
+	test('a logger with no info gets no warning for a rate-limited refusal', async () => {
+		const warned: string[] = [];
+		const s = setup(
+			{},
+			{
+				signInLimit: REFUSE,
+				log: { warn: (line: string) => warned.push(line) },
+			},
+		);
+		const response = await s.clavix.routes.start.loader({
+			request: get('/auth/clavix'),
+			context,
+		});
+		expect(response.status).toBe(302);
+		expect(warned).toEqual([]);
 	});
 
 	test('without a limit nothing needs a context', async () => {

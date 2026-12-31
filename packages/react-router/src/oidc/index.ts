@@ -38,4 +38,9 @@ export {
 	signInRoute,
 	signOutRoute,
 } from './routes';
-export type { OidcOptions, OidcSignInOptions, OidcUser } from './types';
+export type {
+	OidcCallbackOptions,
+	OidcOptions,
+	OidcSignInOptions,
+	OidcUser,
+} from './types';

@@ -1,4 +1,9 @@
-import { type OidcClient, type OidcSignInOptions, oidcClient } from '../oidc';
+import {
+	type OidcCallbackOptions,
+	type OidcClient,
+	type OidcSignInOptions,
+	oidcClient,
+} from '../oidc';
 import { hasCookie, serializeCookie } from '../session/serialize';
 import { checkApiUrls, rewritingFetch, type Send } from './api-url';
 import { type ClavixSettings, readSettings, withDefaults } from './env';
@@ -97,7 +102,10 @@ export function clavixCore(options: ClavixRoutesOptions) {
 		},
 		/** The routes' view of the relying party: each call builds it first. */
 		lazy: {
-			callback: async (request: Request) => (await oidc()).callback(request),
+			callback: async (
+				request: Request,
+				callbackOptions?: OidcCallbackOptions,
+			) => (await oidc()).callback(request, callbackOptions),
 			logout: async (request: Request) => (await oidc()).logout(request),
 			signIn: async (request: Request, signInOptions?: OidcSignInOptions) =>
 				(await oidc()).signIn(request, signInOptions),

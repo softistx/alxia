@@ -96,6 +96,19 @@ export interface OidcSignInOptions {
 	readonly prompt?: 'login' | 'consent' | 'select_account' | 'none' | undefined;
 }
 
+/** What one `callback` call adds, e.g. a limit on how often a sign-in is finished. */
+export interface OidcCallbackOptions {
+	/**
+	 * Runs once the request matches a sign-in this browser started (its cookie,
+	 * `state`, `iss` and `code`), before any call to the issuer. An `OidcError` it
+	 * answers is thrown with no `Set-Cookie`, so the sign-in can still be finished.
+	 * What it throws propagates. `callbackRoute` fills it from its `limit`.
+	 */
+	readonly beforeExchange?:
+		| (() => OidcError | undefined | Promise<OidcError | undefined>)
+		| undefined;
+}
+
 /** The signed-in user a loader reads. */
 export interface OidcUser {
 	/** The id token's claims. */
