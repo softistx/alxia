@@ -62,8 +62,8 @@ export interface ClavixRoutesOptions {
 	 */
 	readonly signInLimit?: SignInLimit | undefined;
 	/**
-	 * `oidcClient`'s `sessionLimit`: how often one session may refresh, and sign out
-	 * with revocation. A refused refresh is an outage (the cookie is kept); a refused
+	 * `oidcClient`'s `sessionLimit`: how often one copy of a session may refresh, and
+	 * sign out with revocation. A refused refresh is an outage (the cookie is kept); a refused
 	 * sign-out still signs out, without revoking. No limit by default.
 	 */
 	readonly sessionLimit?: SessionLimit | undefined;

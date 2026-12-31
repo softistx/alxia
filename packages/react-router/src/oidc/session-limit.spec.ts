@@ -42,6 +42,9 @@ const BROKEN: SessionLimit = {
 	},
 };
 
+/** A check whose store never answers. */
+const hung = () => new Promise<never>(() => {});
+
 /** A second sign-in of the same issuer and client. */
 async function again(issuer: Issuer, oidc: Client) {
 	const start = await oidc.signIn(new Request(`${APP}/sign-in`));
@@ -57,8 +60,11 @@ async function again(issuer: Issuer, oidc: Client) {
 }
 
 /** A signed-in session, then a client of the same cookie that counts every call to the provider. */
-async function limited(sessionLimit: SessionLimit) {
-	const { issuer, cookie } = await signedIn();
+async function limited(
+	sessionLimit: SessionLimit,
+	extra: Record<string, unknown> = {},
+) {
+	const { issuer, cookie } = await signedIn({ revocation: true });
 	const fetched: string[] = [];
 	const oidc = viaFetch(
 		issuer,
@@ -66,7 +72,7 @@ async function limited(sessionLimit: SessionLimit) {
 			fetched.push(url);
 			return issuer.fetcher(url, init);
 		},
-		{ sessionLimit, refreshFlightMs: 0 },
+		{ sessionLimit, refreshFlightMs: 0, ...extra },
 	);
 	return { issuer, oidc, cookie, fetched };
 }
@@ -193,29 +199,96 @@ describe('a limited refresh', () => {
 	});
 });
 
-describe('the session key', () => {
-	test('is the same across rotations and replays, and names no token or subject', async () => {
+describe('a check that never settles', () => {
+	test('fails a refresh as transient, and the next one works once the store recovers', async () => {
+		let down = true;
+		const { issuer, oidc, cookie, fetched } = await limited(
+			{ check: () => (down ? hung() : { allowed: true }) },
+			{ issuerTimeoutMs: 200 },
+		);
+		expire(issuer);
+		const errors = await Promise.all(
+			[1, 2].map(() => thrown(oidc.requireOidcUser(get(cookie)))),
+		);
+		for (const error of errors as OidcError[]) {
+			expect(error.code).toBe('refresh-failed');
+			expect(error.transient).toBe(true);
+			expect((error.cause as Error).message).toBe(
+				'The session limit did not answer within 200 ms.',
+			);
+		}
+		expect(fetched).toEqual([]);
+		down = false;
+		expect((await oidc.requireOidcUser(get(cookie))).accessToken).toBe(
+			'access-2',
+		);
+	}, 2000);
+
+	test('keeps a still-valid access token going', async () => {
+		const { oidc, cookie } = await limited(
+			{ check: hung },
+			{ issuerTimeoutMs: 100 },
+		);
+		const user = await oidc.requireOidcUser(get(cookie));
+		expect(await oidc.refresh(user, { force: true })).toBe(user);
+	}, 2000);
+
+	for (const [name, settled] of [
+		['verdict', () => ({ allowed: true }) as const],
+		[
+			'rejection',
+			() => {
+				throw new Error('the store answered too late');
+			},
+		],
+	] as const) {
+		test(`ignores a late ${name}`, async () => {
+			const late = Bun.sleep(150).then(settled);
+			const { issuer, oidc, cookie, fetched } = await limited(
+				{ check: () => late },
+				{ issuerTimeoutMs: 50 },
+			);
+			expire(issuer);
+			const error = (await thrown(
+				oidc.requireOidcUser(get(cookie)),
+			)) as OidcError;
+			expect((error.cause as Error).message).toBe(
+				'The session limit did not answer within 50 ms.',
+			);
+			await Bun.sleep(200);
+			expect(fetched).toEqual([]);
+		}, 2000);
+	}
+});
+
+describe('the limit key', () => {
+	const keyed = () => {
 		const { limit, visits } = sessionCounter(10);
+		return { limit, keys: () => visits.map((visit) => visit.key) };
+	};
+
+	test('is new after a rotation, the same for one copy, and names no token or subject', async () => {
+		const { limit, keys } = keyed();
 		const { issuer, oidc, cookie } = await limited(limit);
 		expire(issuer);
-		const first = await oidc.oidcUser(get(cookie));
-		if (!first) throw new Error('expected a user');
+		const first = await oidc.requireOidcUser(get(cookie));
 		await settle();
 		await oidc.oidcUser(get(cookie));
 		await settle();
 		expire(issuer);
 		await oidc.oidcUser(get(cookiesOf(first.headers)));
-		expect(visits).toHaveLength(3);
-		const keys = new Set(visits.map((visit) => visit.session));
-		expect(keys.size).toBe(1);
-		const [key] = keys;
-		expect(key).toMatch(/^[\w-]{43}$/);
-		for (const secret of ['user-1', 'id.test', 'access-', 'refresh-']) {
-			expect(key).not.toContain(secret);
+		const [original, replayed, rotated] = keys();
+		expect(replayed).toBe(original as string);
+		expect(rotated).not.toBe(original as string);
+		for (const key of [original, rotated]) {
+			expect(key).toMatch(/^[\w-]{43}$/);
+			for (const secret of ['user-1', 'id.test', 'access-', 'refresh-']) {
+				expect(key).not.toContain(secret);
+			}
 		}
 	});
 
-	test('differs by sid and by subject, and one limit never touches another session', async () => {
+	test('keeps two sessions of one subject apart, with and without a sid', async () => {
 		const { limit, visits } = sessionCounter(1);
 		const issuer = open();
 		const oidc = relyingParty(issuer, {
@@ -223,10 +296,10 @@ describe('the session key', () => {
 			refreshFlightMs: 0,
 		});
 		const accounts: Record<string, unknown>[] = [
-			{ sid: 'one' },
-			{ sid: 'two' },
-			{ sid: 'one', sub: 'user-2' },
 			{},
+			{},
+			{ sid: 'one' },
+			{ sid: 'one' },
 		];
 		const cookies: string[] = [];
 		for (const claims of accounts) {
@@ -234,18 +307,83 @@ describe('the session key', () => {
 			cookies.push(await again(issuer, oidc));
 		}
 		expire(issuer);
-		const refresh = async (index: number) => {
+		for (const [index, cookie] of cookies.entries()) {
 			issuer.state.claims = accounts[index] as Record<string, unknown>;
-			const user = await oidc.oidcUser(get(cookies[index] as string));
+			expect(await oidc.oidcUser(get(cookie))).not.toBeNull();
 			await settle();
-			return user;
-		};
-		expect(await refresh(0)).not.toBeNull();
-		expect(await refresh(0)).toBeNull();
-		for (const index of [1, 2, 3]) {
-			expect(await refresh(index)).not.toBeNull();
 		}
-		expect(new Set(visits.map((visit) => visit.session)).size).toBe(4);
+		expect(new Set(visits.map((visit) => visit.key)).size).toBe(4);
+	});
+
+	/** A signed-in cookie whose refresh token is `token`. */
+	const holding = (issuer: Issuer, token: string) =>
+		again(
+			issuer,
+			viaFetch(issuer, async (url, init) => {
+				const response = await issuer.fetcher(url, init);
+				if (!url.endsWith('/token')) return response;
+				const body = (await response.json()) as object;
+				return Response.json({ ...body, refresh_token: token });
+			}),
+		);
+
+	test('differs between two clients', async () => {
+		const { limit, keys } = keyed();
+		const issuer = open({ revocation: true });
+		const cookie = await holding(issuer, 'one-token');
+		for (const clientId of ['app', 'other']) {
+			const oidc = relyingParty(issuer, {
+				clientId,
+				sessionLimit: limit,
+				revokeOnLogout: true,
+			});
+			await oidc.logout(post(cookie));
+		}
+		expect(new Set(keys()).size).toBe(2);
+	});
+
+	test('differs when the client id and the token split the same characters differently', async () => {
+		const { limit, keys } = keyed();
+		const issuer = open({ revocation: true });
+		for (const [clientId, token] of [
+			['app', 'x-token'],
+			['appx', '-token'],
+		] as const) {
+			const cookie = await holding(issuer, token);
+			const oidc = relyingParty(issuer, {
+				clientId,
+				sessionLimit: limit,
+				revokeOnLogout: true,
+			});
+			await oidc.logout(post(cookie));
+		}
+		expect(new Set(keys()).size).toBe(2);
+	});
+
+	test('a stale copy past its budget leaves the live session its refresh and its revocation', async () => {
+		const { limit } = sessionCounter(1);
+		const {
+			issuer,
+			oidc,
+			cookie: stale,
+		} = await limited(limit, { revokeOnLogout: true });
+		expire(issuer);
+		const first = await oidc.requireOidcUser(get(stale));
+		await settle();
+		for (let i = 0; i < 5; i++) {
+			await oidc.oidcUser(get(stale));
+			await oidc.logout(post(stale));
+			await settle();
+		}
+		expect(refreshes(issuer)).toBe(1);
+		// The one sign-out the stale copy was allowed: its two tokens.
+		expect(issuer.state.revokeCalls).toHaveLength(2);
+		expire(issuer);
+		const second = await oidc.requireOidcUser(get(cookiesOf(first.headers)));
+		expect(second.accessToken).toBe('access-3');
+		await oidc.logout(post(cookiesOf(second.headers)));
+		expect(issuer.state.revokeCalls).toHaveLength(4);
+		expect(issuer.state.revokeCalls[2]?.body.get('token')).toBe('refresh-3');
 	});
 });
 
@@ -323,14 +461,14 @@ describe('a limited sign-out', () => {
 		expect(target.searchParams.get('id_token_hint')).toBeTruthy();
 	};
 
-	test('is counted as sign-out, apart from refresh, under the same session', async () => {
+	test('is counted as sign-out, apart from refresh, under the key of the token presented', async () => {
 		const { limit, visits } = sessionCounter(1);
 		const { issuer, oidc, cookie, failures } = await out(limit);
 		expire(issuer);
-		const user = await oidc.requireOidcUser(get(cookie));
-		assertSignedOut(await oidc.logout(post(cookiesOf(user.headers))));
+		await oidc.requireOidcUser(get(cookie));
+		assertSignedOut(await oidc.logout(post(cookie)));
 		expect(visits.map((visit) => visit.call)).toEqual(['refresh', 'sign-out']);
-		expect(visits[1]?.session).toBe(visits[0]?.session as string);
+		expect(visits[1]?.key).toBe(visits[0]?.key as string);
 		expect(issuer.state.revokeCalls).toHaveLength(2);
 		expect(failures).toEqual([]);
 	});
@@ -372,6 +510,58 @@ describe('a limited sign-out', () => {
 		expect(issuer.state.revokeCalls).toHaveLength(2);
 		expect(failures).toEqual([]);
 	});
+
+	test('a check that never settles still answers, clears the cookie and revokes', async () => {
+		const { issuer, oidc, cookie, failures } = await out(
+			{ check: hung },
+			{},
+			{ revokeTimeoutMs: 400 },
+		);
+		assertSignedOut(await oidc.logout(post(cookie)));
+		expect(issuer.state.revokeCalls).toHaveLength(2);
+		expect(failures).toEqual([]);
+	}, 2000);
+
+	test('a check and a revocation that never settle share revokeTimeoutMs', async () => {
+		const failures: OidcError[] = [];
+		const { issuer, cookie } = await signedIn({ revocation: true });
+		const oidc = viaFetch(
+			issuer,
+			(url, init) =>
+				url.endsWith('/revoke') ? hung() : issuer.fetcher(url, init),
+			{
+				sessionLimit: { check: hung },
+				revokeOnLogout: true,
+				revokeTimeoutMs: 1000,
+				onRevokeError: (error: OidcError) => failures.push(error),
+			},
+		);
+		const started = performance.now();
+		assertSignedOut(await oidc.logout(post(cookie)));
+		const elapsed = performance.now() - started;
+		expect(elapsed).toBeGreaterThan(900);
+		expect(elapsed).toBeLessThan(1400);
+		expect(failures.map((error) => error.code)).toEqual(['revoke-failed']);
+	}, 3000);
+
+	test('a quick check leaves the revocation nearly the whole budget', async () => {
+		const { issuer, cookie } = await signedIn({ revocation: true });
+		let revoked = 0;
+		const oidc = viaFetch(
+			issuer,
+			async (url, init) => {
+				if (url.endsWith('/revoke') && revoked++ === 0) await Bun.sleep(700);
+				return issuer.fetcher(url, init);
+			},
+			{
+				sessionLimit: { check: () => ({ allowed: true }) },
+				revokeOnLogout: true,
+				revokeTimeoutMs: 1000,
+			},
+		);
+		assertSignedOut(await oidc.logout(post(cookie)));
+		expect(issuer.state.revokeCalls).toHaveLength(2);
+	}, 3000);
 
 	test('counts nothing when no revocation would be made', async () => {
 		const { limit, visits } = sessionCounter(0);

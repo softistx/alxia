@@ -2464,9 +2464,8 @@ the limit, and group IPv6 by /64. See
 after an API answered `401`), or `onFailure` of `oidc.refresh` gets it. The client has a `sessionLimit` and its
 `check` refused the refresh.
 
-**Why:** the session went over the app's own count. A replayed copy of its
-cookie does that; so does a limit below what the app's own pages ask for, or
-many sessions of one subject sharing a count because the issuer sends no `sid`.
+**Why:** one copy of the session went over the app's own count. A replayed
+cookie does that; so does a limit below what the app's own pages ask for.
 
 **Fix:** wait for `retryAfterSeconds`; the session is kept and works again. If
 ordinary use is refused, raise the limit. See
@@ -2478,8 +2477,8 @@ ordinary use is refused, raise the limit. See
 (rate-limited)` in the log of `clavixRoutes` without one of your own). The
 `sessionLimit`'s `check` refused the sign-out.
 
-**Why:** one session signed out more often than the limit allows, which a
-replayed copy of its cookie does.
+**Why:** one copy of a session signed out more often than the limit allows,
+which a replayed cookie does.
 
 **Fix:** the user is signed out all the same. The tokens of that sign-out stay
 valid at the issuer until they expire or are revoked there: revoke the session
@@ -2490,8 +2489,9 @@ at the issuer if the cookie may have been copied.
 **When:** a refresh fails with it, `transient` is `true` and the session is
 kept.
 
-**Why:** the `check` of your `sessionLimit` threw, or answered nothing.
-`error.cause` holds what it threw.
+**Why:** the `check` of your `sessionLimit` threw, answered nothing, or did not
+answer within `issuerTimeoutMs` (10000 ms by default). `error.cause` holds what
+it threw, or `The session limit did not answer within <ms> ms.`
 
 **Fix:** repair the store `check` counts in. To let refreshes through while it
 is down, catch inside `check` and return `{ allowed: true }`.
@@ -2616,7 +2616,8 @@ refused.
   with `revokeOnLogout: true` could not reach the issuer's
   `revocation_endpoint`, got a non-2xx answer (`invalid_client`: the secret or
   authentication method; a 5xx: the issuer), or did not answer within
-  `revokeTimeoutMs` (3000 ms by default, both calls together). The user is
+  `revokeTimeoutMs` (3000 ms by default, both calls together; with a
+  `sessionLimit`, what its `check` left of it, at least half). The user is
   signed out locally all the same, but the refresh token may still be valid at
   the issuer until it expires: retry on the issuer's side, or check its
   revocation settings. Nothing is revoked, and nothing is reported, when

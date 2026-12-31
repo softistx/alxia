@@ -186,7 +186,8 @@ authorization request) is given `issuerTimeoutMs`, 10 seconds by default, its
 body included. Past it the call fails like any outage above, and a shared
 discovery or key fetch that timed out is tried again by the next request. The
 app's API calls (`user.fetch`, `dpopFetch`) have no deadline, and revocation
-keeps its own `revokeTimeoutMs`. Do not set it very low: a token call aborted
+keeps its own `revokeTimeoutMs`. The `check` of a [`sessionLimit`](#a-limit-per-session)
+is held to the same deadlines. Do not set it very low: a token call aborted
 after the issuer rotated the refresh token loses the new one.
 
 The `init` your own `fetch` receives now carries a `signal` for these calls, so
@@ -223,7 +224,8 @@ finite number, else `oidcClient` throws) and reported the same way; the access t
 issuer until it expires. Without a `revocation_endpoint`, or without a
 session cookie, nothing is called. A refresh token is revoked only when the session has one
 (`offline_access`). A [`sessionLimit`](#a-limit-per-session) can skip the
-revocation; `onRevokeError` then gets `rate-limited`.
+revocation; `onRevokeError` then gets `rate-limited`. Its `check` shares
+`revokeTimeoutMs` with the revocation.
 
 `requireOidcUser` throws a redirect to `signInPath` (`/sign-in` by default)
 with `?next=` set to the current page's path and search, through `safeNext`: a
@@ -488,35 +490,35 @@ Refreshing a session and revoking its tokens at `logout` call the issuer from
 your server's address too. A copy of a session cookie can be replayed: once its
 access token is due, it makes a token call each time the finished flight is
 forgotten (`refreshFlightMs`), and each sign-out with it revokes again. Give the
-client a `sessionLimit` to count these calls by session. Without one nothing is
-counted.
+client a `sessionLimit` to count these calls for each copy of a session. Without
+one nothing is counted.
 
 It is an option of the client, not of a route, because a refresh also runs
 outside a loader (`dpopFetch`, `oidc.refresh`, a middleware). A `SessionLimit`
-has one method. It gets the session's key and the call, `'refresh'` or
-`'sign-out'`, and answers as a `SignInLimit` does:
+has one method. It gets a `key` and the `call`, `'refresh'` or `'sign-out'`, and
+answers as a `SignInLimit` does:
 
 ```ts
 // app/session-limit.server.ts
 import type { SessionLimit } from '@softistx/alxia-react-router/oidc';
 
-// Ten of each call a minute per session. This counts in one process: with
-// several instances, count in a store they share.
+// Five of each call a minute per copy of a session. This counts in one process:
+// with several instances, count in a store they share.
 const WINDOW_MS = 60_000;
-const MAX = 10;
+const MAX = 5;
 let counts = new Map<string, number>();
 let endsAt = 0;
 
 export const sessionLimit: SessionLimit = {
-	check({ session, call }) {
+	check({ key, call }) {
 		const now = Date.now();
 		if (now >= endsAt) {
 			counts = new Map();
 			endsAt = now + WINDOW_MS;
 		}
-		const key = `${call} ${session}`;
-		const count = (counts.get(key) ?? 0) + 1;
-		counts.set(key, count);
+		const id = `${call} ${key}`;
+		const count = (counts.get(id) ?? 0) + 1;
+		counts.set(id, count);
 		if (count <= MAX) return { allowed: true };
 		return { allowed: false, retryAfterSeconds: (endsAt - now) / 1000 };
 	},
@@ -538,12 +540,17 @@ export const oidc = oidcClient({
 });
 ```
 
-`session` is a SHA-256 of the issuer, the subject and the id token's `sid`, when
-it has one. It stays the same across token rotations and for every copy of the
-cookie, and holds no token and no subject in clear. It is not a keyed hash:
-whoever knows the issuer and a subject can compute it, so treat it as
-pseudonymous data. Without a `sid`, all the sessions of one subject share one
-count; an issuer that changes `sid` when it refreshes starts a new one.
+`key` is a SHA-256 of the issuer, the client id and the token presented to the
+issuer: the refresh token, or, at the sign-out of a session without one, the
+access token. It holds no token and no subject in clear, and is the same for
+every copy of one cookie. A rotation of the refresh token gives the session a new
+key, so give the entries of a shared store an expiry.
+
+The count is therefore per copy of the session, and a small number per window is
+right: one copy needs few refreshes. A copy taken before a rotation spends its
+own budget, never the live session's. Two sessions of one user never share a
+count. How often a person signs in is bounded elsewhere, by the
+[sign-in limit](#a-limit-per-visitor-address).
 
 What is counted:
 
@@ -551,7 +558,9 @@ What is counted:
   share one call and count once. A prefetch, a token that is not due and a
   finished refresh shared again count nothing. With
   [`dpop`](#dpop-rfc-9449), a counted refresh makes a
-  second token request when the issuer asks for a nonce;
+  second token request when the issuer asks for a nonce. The reads of the
+  discovery document and of the issuer's keys that a refresh needs are cached and
+  not counted;
 - a sign-out, only when a revocation would be made: `revokeOnLogout`, a
   `revocation_endpoint` and a readable session cookie. One count covers both
   tokens.
@@ -570,20 +579,25 @@ What a refusal does:
   `rate-limited` error: the tokens were not revoked. `logout` still reads the
   discovery document, which is cached for an hour once it has answered.
 
-Everyone who holds a copy of the cookie shares the session's count. While a copy
-is being replayed, the real user's refresh can be refused too, and the revocation
-of their sign-out skipped: when that happens, revoke the session at the issuer.
+A copy of the cookie as it is now holds the same token, so it has the same key:
+until the token rotates (never, with an issuer that does not rotate refresh
+tokens), its replays are counted with the real user's calls, whose refresh can
+then be refused and whose sign-out can skip the revocation. When that happens,
+revoke the session at the issuer.
 
-A `check` that throws, or answers nothing:
+A `check` that throws, answers nothing, or does not answer in time:
 
-- on a refresh, it is a transient `refresh-failed` (`error.cause` is what it
-  threw) and the session is kept. A broken counter therefore stops refreshes:
+- on a refresh, it is a transient `refresh-failed` (`error.cause` says what
+  happened) and the session is kept. A broken counter therefore stops refreshes:
   catch inside `check` and return `{ allowed: true }` to let them through;
 - on a sign-out, the revocation goes ahead, and nothing is reported: log inside
   `check`.
 
-`check` has no deadline of the package's own. A refresh and a sign-out wait for
-it, so give the call to your store its own timeout.
+A refresh waits `issuerTimeoutMs` (10 seconds by default) for `check`. A sign-out
+takes the wait out of `revokeTimeoutMs`: `check` gets half of it at most (1.5
+seconds by default), and the revocation what is left, so never less than half.
+The call to `check` is not aborted and what it answers later is ignored: give the
+call to your store its own timeout.
 
 ### `dpopFetch` and `oidc.refresh`
 
@@ -652,11 +666,11 @@ uses for a bearer call.
 | `tokenParams` | none | extra token request parameters, sent on the code exchange and on every refresh, e.g. `{ resource: 'https://api.example' }` (RFC 8707); the flow's own parameters win; `client_id` and `client_secret` are ignored |
 | `par` | `'auto'` | pushed authorization requests, see below |
 | `dpop` | off | `{ alg?: 'ES256' \| 'EdDSA' }` binds the tokens to a key, see below |
-| `issuerTimeoutMs` | `10000` | the most one call to the issuer may take (discovery, keys, token, PAR), above 0 and up to 2147483647; past it, a transient `OidcError` |
+| `issuerTimeoutMs` | `10000` | the most one call to the issuer may take (discovery, keys, token, PAR), and the `sessionLimit` check of a refresh, above 0 and up to 2147483647; past it, a transient `OidcError` |
 | `revokeOnLogout` | `false` | revoke the refresh and access tokens at `logout`, see above |
-| `revokeTimeoutMs` | `3000` | the most `logout` waits for both revocations together; past it the call is aborted and reported |
+| `revokeTimeoutMs` | `3000` | the most `logout` waits for both revocations together, and the `sessionLimit` check before them; past it the call is aborted and reported |
 | `onRevokeError` | none | `(error: OidcError) => void`, called for each revocation failure at `logout` |
-| `sessionLimit` | none | a limit per session on refresh and revocation, see [above](#a-limit-per-session) |
+| `sessionLimit` | none | a limit on refresh and revocation, per copy of a session, see [above](#a-limit-per-session) |
 | `fetch`, `now` | global `fetch`, `Date.now` | for tests |
 
 ## Pushed authorization requests (RFC 9126)

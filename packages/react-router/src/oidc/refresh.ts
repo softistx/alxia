@@ -32,7 +32,7 @@ export function refreshing(
 	const flight = (async () => {
 		// Inside the flight: parallel callers share it and are counted once.
 		const limit = ctx.options.sessionLimit;
-		if (limit) await admitRefresh(limit, ctx.issuer, stored.idToken);
+		if (limit) await admitRefresh(ctx, limit, key, ctx.issuerTimeoutMs);
 		// Read first: an outage here fails before the refresh token is spent.
 		const prepared = await ctx.issuerApi.prepare();
 		const answer = await tokenRequest(

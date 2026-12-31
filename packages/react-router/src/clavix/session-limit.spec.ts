@@ -48,13 +48,13 @@ const assertLimited = (error: unknown) => {
 };
 
 describe('clavixRoutes with a sessionLimit', () => {
-	test('both calls reach the port, under one session', async () => {
+	test('both calls reach the port, one copy of the session under one key', async () => {
 		const { limit, visits } = sessionCounter(5);
 		const s = await world(limit, 0);
 		await s.clavix.userOf(s.request());
 		await s.signOut();
 		expect(visits.map((visit) => visit.call)).toEqual(['refresh', 'sign-out']);
-		expect(visits[1]?.session).toBe(visits[0]?.session as string);
+		expect(visits[1]?.key).toBe(visits[0]?.key as string);
 	});
 
 	test('a refused refresh of an ended token is an outage, not an ended session', async () => {

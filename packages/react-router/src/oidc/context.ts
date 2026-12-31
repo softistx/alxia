@@ -20,6 +20,8 @@ export interface OidcContext {
 	readonly sessionSeconds: number;
 	readonly refreshSkewSeconds: number;
 	readonly refreshFlightMs: number;
+	/** The deadline of a call to the issuer, and of the session limit of a refresh. */
+	readonly issuerTimeoutMs: number;
 	readonly scopes: readonly string[];
 	/** The token request's extra parameters, without the client's credentials. */
 	readonly extraTokenParams: Readonly<Record<string, string>>;
@@ -162,6 +164,7 @@ export function createContext(options: OidcOptions): OidcContext {
 		sessionSeconds,
 		refreshSkewSeconds,
 		refreshFlightMs,
+		issuerTimeoutMs,
 		scopes,
 		extraTokenParams,
 		now,

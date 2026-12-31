@@ -124,7 +124,7 @@ A `_FILE` variable names a file only its owner can read (`chmod 600`); see
 | `scopes` | beside `openid`, `profile`, `email` and `offline_access`, such as the API's own scope |
 | `stepUp` | `{ acrValues, prompt? }`: lets the start route ask for a stronger sign-in; see [step-up](#asking-for-a-stronger-sign-in-step-up) |
 | `signInLimit` | a limit per visitor address on the start and callback routes; see [the limit](#a-limit-per-visitor-address) |
-| `sessionLimit` | a limit per session on refresh and sign-out revocation; see [the limit](#a-limit-per-session) |
+| `sessionLimit` | a limit on refresh and sign-out revocation, per copy of a session; see [the limit](#a-limit-per-session) |
 | `paths` | `{ start, callback, signIn }`: `/auth/clavix`, `/auth/clavix/callback`, `/sign-in` |
 | `env`, `readFile`, `statFile` | for tests |
 | `fetch` | every call to Clavix and the API; the global `fetch` by default |
@@ -235,8 +235,8 @@ Without `signInLimit` nothing is counted, and the loaders read no `context`.
 
 ## A limit per session
 
-`sessionLimit` counts the refreshes and the sign-out revocations of each
-session, so that a replayed copy of a cookie cannot spend the budget Clavix
+`sessionLimit` counts the refreshes and the sign-out revocations of each copy
+of a session, so that a replayed copy of a cookie cannot spend the budget Clavix
 gives the whole app. It is a `SessionLimit`, the same as `oidcClient` takes: see
 [its example, its key and what is counted](oidc.md#a-limit-per-session).
 

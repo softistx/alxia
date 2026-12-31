@@ -1,37 +1,27 @@
-// An optional limit per session on the two later calls to the provider: a refresh and the
-// revocation of a sign-out. A refresh can run outside a loader (`refresh`, `dpopFetch`), where
-// there is no request context and no address, so the port is on the client and gets a key.
-
-import { decodeJwt } from 'jose';
+import type { OidcContext } from './context';
 import { OidcError } from './errors';
 import { rateLimited, type SignInVerdict } from './limit';
 import { s256 } from './seal';
 
-/** Which call to the provider a session is about to make. Count them apart. */
+/** The calls to the provider a session limit counts, each apart. */
 export type SessionCall = 'refresh' | 'sign-out';
 
-/**
- * How often one session may call the provider. `check` runs before the call;
- * count and answer. `session` is a stable, opaque key, the same across token
- * rotations and for a replayed cookie. Used by `oidcClient` and `clavixRoutes`
- * (`sessionLimit`); without it nothing is limited.
- */
+/** Counts the calls a sealed session makes to the provider. */
 export interface SessionLimit {
 	check(visit: {
-		/** SHA-256 of the issuer, the id token's `sub` and its `sid`, when it has one. */
-		readonly session: string;
+		/**
+		 * SHA-256 of the issuer, the client id and the token presented: the
+		 * refresh token, or the access token at a sign-out without one. A copy of
+		 * a cookie keeps its key; a rotation of the token gives the session a new one.
+		 */
+		readonly key: string;
 		readonly call: SessionCall;
 	}): SignInVerdict | Promise<SignInVerdict>;
 }
 
-/** The key of the session whose sealed id token is `idToken`: no token, no subject in clear. */
-function sessionKey(issuer: string, idToken: string): Promise<string> {
-	const { sub, sid } = decodeJwt(idToken);
-	// JSON keeps the parts apart, whatever they hold.
-	return s256(
-		JSON.stringify([issuer, sub, typeof sid === 'string' ? sid : null]),
-	);
-}
+/** What names the caller's own client in a key, and how long `setTimeout` waits. */
+type Caller = Pick<OidcContext, 'issuer' | 'clientId'>;
+const MAX_TIMER_MS = 2_147_483_647;
 
 const MESSAGES: Record<SessionCall, string> = {
 	refresh: 'too many refreshes of this session',
@@ -39,34 +29,54 @@ const MESSAGES: Record<SessionCall, string> = {
 		'too many sign-outs of this session: its tokens were not revoked at the provider',
 };
 
+/** `work`, or a rejection after `ms`: what `work` settles to later is ignored. */
+async function within<T>(work: Promise<T>, ms: number): Promise<T> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const late = new Promise<never>((_, reject) => {
+		timer = setTimeout(
+			() =>
+				reject(new Error(`The session limit did not answer within ${ms} ms.`)),
+			Math.min(ms, MAX_TIMER_MS),
+		);
+	});
+	try {
+		return await Promise.race([work, late]);
+	} finally {
+		clearTimeout(timer);
+	}
+}
+
 /**
- * The `rate-limited` error of a refused call, `undefined` when the session may
- * make it. What `check` throws is thrown.
+ * Asks `limit` about one call to the provider made with `token`, for `ms` at
+ * most: the refusal to raise, or `undefined`.
  */
 async function sessionRefusal(
+	{ issuer, clientId }: Caller,
 	limit: SessionLimit,
-	issuer: string,
-	idToken: string,
+	token: string,
 	call: SessionCall,
+	ms: number,
 ): Promise<OidcError | undefined> {
-	const session = await sessionKey(issuer, idToken);
-	const verdict = await limit.check({ session, call });
+	// A JSON array, so that no two sets of parts join into one string.
+	const key = await s256(JSON.stringify([issuer, clientId, token]));
+	const verdict = await within((async () => limit.check({ key, call }))(), ms);
 	if (verdict.allowed === true) return undefined;
 	return rateLimited(MESSAGES[call], verdict.retryAfterSeconds);
 }
 
 /**
- * Throws unless the session may refresh. Every failure here is transient, so
- * the session is kept: a `check` that throws is a `refresh-failed` outage.
+ * Lets a refresh presenting `token` go on, or throws: `rate-limited` when
+ * refused, a transient `refresh-failed` when `check` cannot answer within `ms`.
  */
 export async function admitRefresh(
+	caller: Caller,
 	limit: SessionLimit,
-	issuer: string,
-	idToken: string,
+	token: string,
+	ms: number,
 ): Promise<void> {
 	let refusal: OidcError | undefined;
 	try {
-		refusal = await sessionRefusal(limit, issuer, idToken, 'refresh');
+		refusal = await sessionRefusal(caller, limit, token, 'refresh', ms);
 	} catch (cause) {
 		throw new OidcError(
 			'refresh-failed',
@@ -79,21 +89,34 @@ export async function admitRefresh(
 }
 
 /**
- * Whether sign-out may revoke the tokens; a refusal goes to `report`. A `check`
- * that throws lets it revoke: signing out safely matters more than the budget.
+ * How long a sign-out may spend revoking `token`, out of `budgetMs`; `undefined`
+ * when refused, which `report` hears. The check comes out of the budget and gets
+ * half of it at most. One that cannot answer never leaves the tokens live.
  */
-export async function mayRevoke(
+export async function revocationTime(
+	caller: Caller,
 	limit: SessionLimit,
-	issuer: string,
-	idToken: string,
+	token: string,
+	budgetMs: number,
 	report: (error: OidcError) => void,
-): Promise<boolean> {
+): Promise<number | undefined> {
+	const started = performance.now();
 	let refusal: OidcError | undefined;
 	try {
-		refusal = await sessionRefusal(limit, issuer, idToken, 'sign-out');
+		refusal = await sessionRefusal(
+			caller,
+			limit,
+			token,
+			'sign-out',
+			Math.ceil(budgetMs / 2),
+		);
 	} catch {
-		return true;
+		// Signing out matters more than the budget.
 	}
-	if (refusal) report(refusal);
-	return refusal === undefined;
+	if (refusal) {
+		report(refusal);
+		return undefined;
+	}
+	const left = budgetMs - (performance.now() - started);
+	return Math.ceil(Math.max(left, budgetMs / 2));
 }

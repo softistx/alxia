@@ -43,18 +43,18 @@ export function counter(
 }
 
 export interface SessionVisit {
-	readonly session: string;
+	readonly key: string;
 	readonly call: SessionCall;
 }
 
-/** A counter of `max` calls for each session and kind of call, until `reset`. */
+/** A counter of `max` calls for each key and kind of call, until `reset`. */
 export function sessionCounter(max: number, retryAfterSeconds = 30) {
 	const visits: SessionVisit[] = [];
 	const counts = new Map<string, number>();
 	const limit: SessionLimit = {
 		check(visit): SignInVerdict {
 			visits.push(visit);
-			const key = `${visit.call} ${visit.session}`;
+			const key = `${visit.call} ${visit.key}`;
 			const count = (counts.get(key) ?? 0) + 1;
 			counts.set(key, count);
 			return count <= max
