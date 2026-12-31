@@ -9,7 +9,11 @@ import {
 	verifyProof,
 } from '../dpop';
 import * as machineSubpath from './index';
-import { type TokenSourceOptions, tokenSource } from './index';
+import {
+	ClavixMachineError,
+	type TokenSourceOptions,
+	tokenSource,
+} from './index';
 
 const ORIGIN = 'https://issuer.example';
 const API = 'https://orders.example/v1/orders';
@@ -180,6 +184,75 @@ describe('tokenSource for any audience and scope', () => {
 			/https/,
 		);
 		expect(() => make(s.fetcher, { audience: ' ' })).toThrow(/audience/);
+	});
+});
+
+describe('tokenSource when the token endpoint refuses', () => {
+	/** A token endpoint that answers `first` once, then a token. */
+	function flaky(first: () => Response) {
+		let calls = 0;
+		const fetcher = asFetch(async () => {
+			calls += 1;
+			return calls === 1
+				? first()
+				: json({ access_token: 'tok-ok', expires_in: 600 });
+		});
+		return { source: make(fetcher), calls: () => calls };
+	}
+
+	test.each([
+		[429, 'temporarily_unavailable', '5', 5000],
+		[429, 'rate_limited', '5', 5000],
+		[429, undefined, undefined, undefined],
+		[408, undefined, undefined, undefined],
+		[400, 'temporarily_unavailable', undefined, undefined],
+		[400, 'slow_down', undefined, undefined],
+	])(
+		'%i %s is a retryable token_refused, and the next call asks again',
+		async (status, code, header, retryAfterMs) => {
+			const { source, calls } = flaky(() =>
+				json(code === undefined ? {} : { error: code }, {
+					status,
+					headers: header === undefined ? {} : { 'retry-after': header },
+				}),
+			);
+			const error = await source.get().catch((e: unknown) => e);
+			expect(error).toMatchObject({
+				reason: 'token_refused',
+				status,
+				retryable: true,
+			});
+			expect((error as ClavixMachineError).code).toBe(code);
+			expect((error as ClavixMachineError).retryAfterMs).toBe(retryAfterMs);
+			expect((await source.get()).value).toBe('tok-ok');
+			expect(calls()).toBe(2);
+		},
+	);
+
+	test('concurrent callers share the failure, not the one after it', async () => {
+		const { source, calls } = flaky(() => json({}, { status: 429 }));
+		const results = await Promise.allSettled([source.get(), source.get()]);
+		expect(results.map((r) => r.status)).toEqual(['rejected', 'rejected']);
+		expect(calls()).toBe(1);
+		expect((await source.get()).value).toBe('tok-ok');
+	});
+
+	test.each([
+		[401, 'invalid_client'],
+		[400, 'invalid_grant'],
+		[400, 'invalid_scope'],
+		[400, 'unauthorized_client'],
+		[403, undefined],
+	])('%i %s stays final', async (status, code) => {
+		const { source } = flaky(() =>
+			json(code === undefined ? {} : { error: code }, { status }),
+		);
+		const error = await source.get().catch((e: unknown) => e);
+		expect(error).toMatchObject({
+			reason: 'token_refused',
+			status,
+			retryable: false,
+		});
 	});
 });
 
