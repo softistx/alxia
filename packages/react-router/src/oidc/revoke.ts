@@ -14,6 +14,7 @@ interface Revocable {
  * Revoke the refresh token, then the access token (RFC 7009). Each failure is passed to
  * `report`, none is thrown. `timeoutMs` bounds both calls together: past it, the pending
  * call is aborted and reported as `revoke-failed`, and the other is not attempted.
+ * Resolves to `true` when every token was revoked.
  */
 export async function revokeTokens(input: {
 	readonly fetcher: Fetcher;
@@ -26,7 +27,7 @@ export async function revokeTokens(input: {
 	readonly signing: (key: DpopKey | undefined) => DpopSigning | undefined;
 	readonly timeoutMs: number;
 	readonly report: (error: OidcError) => void;
-}): Promise<void> {
+}): Promise<boolean> {
 	const { stored } = input;
 	const signal = AbortSignal.timeout(input.timeoutMs);
 	const timedOut = new Promise<never>((_, reject) => {
@@ -49,6 +50,7 @@ export async function revokeTokens(input: {
 			: []),
 		[stored.accessToken, 'access_token'] as const,
 	];
+	let revoked = true;
 	for (const [token, hint] of tokens) {
 		try {
 			// The race also ends a fetcher that ignores the signal.
@@ -71,7 +73,9 @@ export async function revokeTokens(input: {
 							cause: error,
 						}),
 			);
-			if (signal.aborted) return;
+			revoked = false;
+			if (signal.aborted) break;
 		}
 	}
+	return revoked;
 }

@@ -13,6 +13,7 @@ import {
 	wantsNonce,
 } from './dpop';
 import { OidcError, type OidcErrorCode, ownError } from './errors';
+import { invalidGrants } from './spent';
 
 /** The fields of the issuer's discovery document the flow reads. */
 export interface DiscoveryDocument {
@@ -362,7 +363,7 @@ export async function tokenRequest(
 		const absent =
 			response.status === NOT_FOUND &&
 			!(isRecord(answer) && text(answer['error']));
-		throw new OidcError(
+		const failure = new OidcError(
 			code,
 			`The token endpoint answered ${response.status}${detail ? ` (${detail})` : ''}.`,
 			undefined,
@@ -373,6 +374,16 @@ export async function tokenRequest(
 					(response.ok && answer === null),
 			},
 		);
+		// Said outright, and finally: the grant presented is spent.
+		if (
+			!response.ok &&
+			!isTransient(response.status) &&
+			isRecord(answer) &&
+			answer['error'] === 'invalid_grant'
+		) {
+			invalidGrants.add(failure);
+		}
+		throw failure;
 	}
 	const type = String(answer['token_type'] ?? 'bearer').toLowerCase();
 	if (type !== 'bearer' && !(dpop && type === 'dpop')) {

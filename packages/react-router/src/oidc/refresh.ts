@@ -2,6 +2,8 @@ import { dontReuse } from './ahead';
 import type { OidcContext } from './context';
 import { OidcError, ownError } from './errors';
 import { tokenRequest } from './flow';
+import { admitRefresh, limitKey } from './session-limit';
+import { invalidGrants } from './spent';
 import type { Stored } from './stored';
 import { commit, toStored } from './tokens';
 import type { OidcUser } from './types';
@@ -29,6 +31,13 @@ export function refreshing(
 	const flying = flights.get(key);
 	if (flying) return owned(flying);
 	const flight = (async () => {
+		// Inside the flight: parallel callers share it and are counted once.
+		const limit = ctx.options.sessionLimit;
+		const spent = limit ? await limitKey(ctx, key) : undefined;
+		// Refused for good already: a dead copy of a cookie costs one call.
+		const refused = spent ? ctx.refused.get(spent) : undefined;
+		if (refused) throw refused;
+		if (limit) await admitRefresh(ctx, limit, key, ctx.issuerTimeoutMs);
 		// Read first: an outage here fails before the refresh token is spent.
 		const prepared = await ctx.issuerApi.prepare();
 		const answer = await tokenRequest(
@@ -43,7 +52,12 @@ export function refreshing(
 			},
 			'refresh-failed',
 			ctx.signing(stored.dpop),
-		);
+		).catch((error: unknown) => {
+			if (spent && error instanceof OidcError && invalidGrants.has(error)) {
+				ctx.refused.set(spent, error);
+			}
+			throw error;
+		});
 		try {
 			const checked = await toStored(
 				ctx,

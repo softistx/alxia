@@ -147,6 +147,11 @@ number on it. Every release, with each change it made, is in
 
 ### Unreleased
 
+- **A limit per copy of a session on refresh and revocation.** `oidcClient` and
+  `clavixRoutes` (`sessionLimit`) ask the app's counter before a refresh reaches
+  the provider and before a sign-out revokes; a refusal never ends the session.
+  See the [OIDC guide](guide/oidc.md#a-limit-per-session).
+
 - **A limit per visitor address on the sign-in routes.** `signInRoute`,
   `callbackRoute` (`limit`) and `clavixRoutes` (`signInLimit`) ask the app's
   counter before any call to the provider. See the

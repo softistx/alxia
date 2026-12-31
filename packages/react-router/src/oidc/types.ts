@@ -2,6 +2,7 @@ import type { JWTPayload } from 'jose';
 import type { DpopAlgorithm, DpopBinding } from './dpop';
 import type { OidcError } from './errors';
 import type { Fetcher } from './flow';
+import type { SessionLimit } from './session-limit';
 
 /** What `oidcClient` takes. */
 export interface OidcOptions {
@@ -70,14 +71,24 @@ export interface OidcOptions {
 	/**
 	 * The most, in milliseconds, one call to the issuer may take, its body included: discovery,
 	 * the keys, the token endpoint and the pushed authorization request. Past it the call fails
-	 * with a transient `OidcError`: the session is kept. 10000 by default. Revocation has
+	 * with a transient `OidcError`: the session is kept. A refresh waits as long, and no longer,
+	 * for `sessionLimit`. 10000 by default. Revocation has
 	 * `revokeTimeoutMs`; the app's API calls have no deadline.
 	 */
 	readonly issuerTimeoutMs?: number | undefined;
-	/** The most `logout` waits for the revocations, in ms, both together. 3000 by default. A stalled endpoint is aborted and reported as `revoke-failed`; the sign-out goes on. */
+	/** The most `logout` waits for the revocations, in ms, both together, with the `sessionLimit` check before them (half of it at most). 3000 by default. A stalled endpoint is aborted and reported as `revoke-failed`; the sign-out goes on. */
 	readonly revokeTimeoutMs?: number | undefined;
-	/** Called with each revocation failure at `logout` (an `OidcError` with code `revoke-failed`, or `discovery-failed`). Nothing by default. */
+	/** Called with each revocation failure at `logout` (an `OidcError` with code `revoke-failed`, `discovery-failed`, or `rate-limited` when `sessionLimit` refused). Nothing by default. */
 	readonly onRevokeError?: ((error: OidcError) => void) | undefined;
+	/**
+	 * How often one copy of a session may refresh, and sign out with revocation. `check` runs
+	 * before the call, only when one would be made. A refused refresh is a transient `rate-limited`
+	 * `OidcError` that keeps the session; a refused sign-out still signs out locally and at
+	 * end-session, skips the revocation and tells `onRevokeError`. With it, a refresh token refused
+	 * with `invalid_grant` and a completed revocation are remembered, and not sent to the issuer
+	 * again. Nothing limited by default.
+	 */
+	readonly sessionLimit?: SessionLimit | undefined;
 	/** The `fetch` used for discovery, the keys and the token endpoint; global `fetch` by default. */
 	readonly fetch?: Fetcher | undefined;
 	/** The clock, in ms; `Date.now` by default. */

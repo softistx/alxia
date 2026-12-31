@@ -1,6 +1,7 @@
 import type { ProviderLike } from '../context';
 import type { OidcClient, OidcEnvSource, OidcError, OidcUser } from '../oidc';
 import type { SignInLimit } from '../oidc/limit';
+import type { SessionLimit } from '../oidc/session-limit';
 import type { ApiUrls, Send } from './api-url';
 import type { ClavixLanding, LandingOptions } from './landing';
 import type { ClavixRelay } from './relay';
@@ -60,6 +61,12 @@ export interface ClavixRoutesOptions {
 	 * `context` included. No limit by default.
 	 */
 	readonly signInLimit?: SignInLimit | undefined;
+	/**
+	 * `oidcClient`'s `sessionLimit`: how often one copy of a session may refresh, and
+	 * sign out with revocation. A refused refresh is an outage (the cookie is kept); a refused
+	 * sign-out still signs out, without revoking. No limit by default.
+	 */
+	readonly sessionLimit?: SessionLimit | undefined;
 	/** The environment; `process.env` by default. */
 	readonly env?: OidcEnvSource['env'];
 	/** Reads a secret file; for a test. */
@@ -70,7 +77,8 @@ export interface ClavixRoutesOptions {
 	readonly fetch?: Send | undefined;
 	/**
 	 * Logs a refusal under its reference; `console` by default. A `rate-limited`
-	 * one goes to `info`, and nowhere when the logger has none.
+	 * one (a sign-in, or a revocation skipped at sign-out) goes to `info`, and nowhere
+	 * when the logger has none.
 	 */
 	readonly log?:
 		| (Pick<Console, 'warn'> & Partial<Pick<Console, 'info'>>)

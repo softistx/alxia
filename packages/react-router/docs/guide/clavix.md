@@ -124,11 +124,12 @@ A `_FILE` variable names a file only its owner can read (`chmod 600`); see
 | `scopes` | beside `openid`, `profile`, `email` and `offline_access`, such as the API's own scope |
 | `stepUp` | `{ acrValues, prompt? }`: lets the start route ask for a stronger sign-in; see [step-up](#asking-for-a-stronger-sign-in-step-up) |
 | `signInLimit` | a limit per visitor address on the start and callback routes; see [the limit](#a-limit-per-visitor-address) |
+| `sessionLimit` | a limit on refresh and sign-out revocation, per copy of a session; see [the limit](#a-limit-per-session) |
 | `paths` | `{ start, callback, signIn }`: `/auth/clavix`, `/auth/clavix/callback`, `/sign-in` |
 | `env`, `readFile`, `statFile` | for tests |
 | `fetch` | every call to Clavix and the API; the global `fetch` by default |
 | `log` | `console` by default; a refusal is logged there under its reference |
-| `onRevokeError` | a failed revocation at sign-out; the sign-out goes on |
+| `onRevokeError` | a failed revocation at sign-out, or one `sessionLimit` skipped; the sign-out goes on |
 | `refreshFlightMs` | how long, in ms, a finished refresh is shared with calls that still carry the spent refresh token; 10000 by default ([`oidcClient`'s option](oidc.md#options)) |
 
 The client is fixed to `par: 'always'`, `dpop: {}` and `revokeOnLogout: true`.
@@ -192,7 +193,7 @@ The start route pushes a request to Clavix and the callback exchanges a code,
 both from your server's one address. `signInLimit` lets the app count them by
 the visitor's address, so that one visitor cannot spend the budget Clavix gives
 the whole app on those two steps. Refreshing a session and signing out call
-Clavix too, and are not counted. It is a `SignInLimit`, the same as the OpenID Connect routes
+Clavix too: they have their own, [per session](#a-limit-per-session). It is a `SignInLimit`, the same as the OpenID Connect routes
 take: see [its example and what to check before turning it on](oidc.md#a-limit-per-visitor-address)
 (the server's proxy setting, IPv6 by /64, a generous limit, a counter that
 fails).
@@ -231,6 +232,38 @@ to Clavix:
   again.
 
 Without `signInLimit` nothing is counted, and the loaders read no `context`.
+
+## A limit per session
+
+`sessionLimit` counts the refreshes and the sign-out revocations of each copy
+of a session, so that a replayed copy of a cookie cannot spend the budget Clavix
+gives the whole app. It is a `SessionLimit`, the same as `oidcClient` takes: see
+[its example, its key and what is counted](oidc.md#a-limit-per-session).
+
+```ts
+// app/clavix.server.ts
+import { clavixRoutes } from '@softistx/alxia-react-router/clavix';
+import { sessionLimit } from './session-limit.server';
+
+export const clavix = clavixRoutes({
+	secure: !import.meta.env.DEV,
+	api: { publicUrl: 'https://api.example.com' },
+	sessionLimit,
+});
+```
+
+- A refused refresh is treated like an outage of Clavix, never as an ended
+  session: no cookie is cleared, a call that needs a new token fails with a
+  transient `rate-limited` `OidcError`, and the sign-in page shows its `down`
+  notice.
+- A dead copy of a cookie costs Clavix one call, not one per replay: a refused
+  refresh token and a completed revocation are
+  [remembered](oidc.md#a-limit-per-session) by each process.
+- A refused sign-out still signs the user out here and at Clavix; only the
+  revocation is skipped. Without an `onRevokeError` of yours, it is logged with
+  `log.info`, not `log.warn`.
+
+Without `sessionLimit` nothing is counted.
 
 ## Come back after signing out
 

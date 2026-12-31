@@ -56,9 +56,15 @@ export function clavixCore(options: ClavixRoutesOptions) {
 			issuerTimeoutMs: options.issuerTimeoutMs,
 			fetch: rewritingFetch(transport, urls.publicBase, urls.internalBase),
 			signInPath: paths.signIn,
+			sessionLimit: options.sessionLimit,
 			onRevokeError:
 				options.onRevokeError ??
-				((error) => log.warn(`clavix: revocation failed (${error.code})`)),
+				((error) => {
+					// A flood past the limit must not fill the warnings.
+					if (error.code === 'rate-limited') {
+						log.info?.(`clavix: revocation skipped (${error.code})`);
+					} else log.warn(`clavix: revocation failed (${error.code})`);
+				}),
 		});
 		return { client, settings };
 	};

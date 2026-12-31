@@ -22,8 +22,8 @@ export type OidcErrorCode =
  * What `callback` throws. `headers` holds the `Set-Cookie` that clears the
  * spent challenge: pass it when the route answers the failure, e.g.
  * `redirect('/sign-in?error=' + error.code, { headers: error.headers })`.
- * A `rate-limited` refusal (a route's `limit`) clears nothing: its `headers`
- * hold `Retry-After` and `Cache-Control: no-store`.
+ * A `rate-limited` refusal (a route's `limit`, or the client's `sessionLimit`)
+ * clears nothing: its `headers` hold `Retry-After` and `Cache-Control: no-store`.
  */
 export class OidcError extends Error {
 	override readonly name = 'OidcError';
