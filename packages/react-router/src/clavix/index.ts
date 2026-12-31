@@ -8,6 +8,11 @@
  * and `jose` (an optional peer), nothing else; it does not need `@softistx/alxia-clavix`.
  */
 
+export type {
+	SignInLimit,
+	SignInStep,
+	SignInVerdict,
+} from '../oidc/limit';
 export { HOME, safeNext } from '../session/model/safe-next';
 export {
 	type ClavixAccountMessages,

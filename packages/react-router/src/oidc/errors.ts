@@ -15,12 +15,15 @@ export type OidcErrorCode =
 	| 'refresh-failed'
 	| 'par-failed'
 	| 'revoke-failed'
-	| 'token-cookie-too-large';
+	| 'token-cookie-too-large'
+	| 'rate-limited';
 
 /**
  * What `callback` throws. `headers` holds the `Set-Cookie` that clears the
  * spent challenge: pass it when the route answers the failure, e.g.
  * `redirect('/sign-in?error=' + error.code, { headers: error.headers })`.
+ * A `rate-limited` refusal (a route's `limit`) clears nothing: its `headers`
+ * hold `Retry-After` and `Cache-Control: no-store`.
  */
 export class OidcError extends Error {
 	override readonly name = 'OidcError';
@@ -36,6 +39,8 @@ export class OidcError extends Error {
 	 * the session and answer 503. `false` for every refusal, such as `invalid_grant`.
 	 */
 	readonly transient: boolean;
+	/** Of a `rate-limited` refusal: the whole seconds to wait, when the limit said. */
+	readonly retryAfterSeconds: number | undefined;
 	constructor(
 		readonly code: OidcErrorCode,
 		message: string,
@@ -43,10 +48,12 @@ export class OidcError extends Error {
 		options?: {
 			readonly cause?: unknown;
 			readonly transient?: boolean | undefined;
+			readonly retryAfterSeconds?: number | undefined;
 		},
 	) {
 		super(message, options);
 		this.transient = options?.transient ?? false;
+		this.retryAfterSeconds = options?.retryAfterSeconds;
 	}
 }
 
@@ -61,7 +68,11 @@ export function ownError(error: unknown): unknown {
 		error.code,
 		error.message,
 		new Headers(error.headers),
-		{ cause: error.cause, transient: error.transient },
+		{
+			cause: error.cause,
+			transient: error.transient,
+			retryAfterSeconds: error.retryAfterSeconds,
+		},
 	);
 	copy.next = error.next;
 	return copy;

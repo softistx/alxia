@@ -1,6 +1,7 @@
 import { redirect } from 'react-router';
 import { callbackRoute, type OidcError, signOutRoute } from '../oidc';
 import { isPrefetch, refusedPrefetch } from '../oidc/ahead';
+import { signInRefusal } from '../oidc/limit';
 import { safeNext } from '../session/model/safe-next';
 import { serializeCookie } from '../session/serialize';
 import type { ClavixCore } from './core';
@@ -30,21 +31,34 @@ const refusal =
 
 /** The three route modules of {@link clavixRoutes}. */
 export function routeModules(c: ClavixCore): ClavixRoutes['routes'] {
-	const callback = callbackRoute(c.lazy, { onError: refusal(c) });
+	const refuse = refusal(c);
+	const callback = callbackRoute(c.lazy, {
+		onError: refuse,
+		limit: c.signInLimit,
+	});
 	const signOut = signOutRoute(c.lazy, { origin: c.origin });
 	return {
 		start: {
-			async loader({ request }) {
+			async loader({ request, context }) {
 				// A hovered link must not push a request or set a flow cookie.
 				if (isPrefetch(request)) return refusedPrefetch();
+				const limited =
+					c.signInLimit &&
+					(await signInRefusal(c.signInLimit, context, 'start'));
+				if (limited) {
+					// The sign-in page keeps where the visitor was going.
+					limited.next =
+						new URL(request.url).searchParams.get('next') ?? undefined;
+					return refuse(limited);
+				}
 				await c.core();
 				return c.lazy.signIn(request, stepUpOf(c.stepUp, request));
 			},
 		},
 		callback: {
-			async loader({ request }) {
+			async loader({ request, context }) {
 				await c.core();
-				return callback.loader({ request });
+				return callback.loader({ request, context });
 			},
 		},
 		signOut: {

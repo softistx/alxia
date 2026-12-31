@@ -1,4 +1,6 @@
+import type { ProviderLike } from '../context';
 import type { OidcClient, OidcEnvSource, OidcError, OidcUser } from '../oidc';
+import type { SignInLimit } from '../oidc/limit';
 import type { ApiUrls, Send } from './api-url';
 import type { ClavixLanding, LandingOptions } from './landing';
 import type { ClavixRelay } from './relay';
@@ -50,6 +52,13 @@ export interface ClavixRoutesOptions {
 	 * `prompt` in the URL are ignored and nothing changes.
 	 */
 	readonly stepUp?: ClavixStepUp | undefined;
+	/**
+	 * Counts each start and each callback by the visitor's address, before any call
+	 * to Clavix. A visitor over it lands on the sign-in page (`down`); a refused
+	 * callback keeps its cookie and code. Both loaders then need their whole args,
+	 * `context` included. No limit by default.
+	 */
+	readonly signInLimit?: SignInLimit | undefined;
 	/** The environment; `process.env` by default. */
 	readonly env?: OidcEnvSource['env'];
 	/** Reads a secret file; for a test. */
@@ -68,7 +77,11 @@ export interface ClavixRoutesOptions {
 	readonly issuerTimeoutMs?: number | undefined;
 }
 
-export type Args = { readonly request: Request };
+export type Args = {
+	readonly request: Request;
+	/** The loader's own `context`; `signInLimit` reads the visitor's address from it. */
+	readonly context?: ProviderLike | undefined;
+};
 
 /** What {@link clavixRoutes} gives. */
 export interface ClavixRoutes {

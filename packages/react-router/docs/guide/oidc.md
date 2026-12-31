@@ -107,7 +107,8 @@ export async function loader({ request }: { request: Request }) {
 
 `OidcError.code` is one of `discovery-failed`, `missing-challenge`, `challenge-expired`,
 `provider-error`, `issuer-mismatch`, `state-mismatch`, `missing-code`,
-`token-exchange-failed`, `invalid-id-token`, `nonce-mismatch`, `acr-mismatch`, `subject-mismatch`, `refresh-failed`, `par-failed`, `revoke-failed` or `token-cookie-too-large`;
+`token-exchange-failed`, `invalid-id-token`, `nonce-mismatch`, `acr-mismatch`, `subject-mismatch`, `refresh-failed`, `par-failed`, `revoke-failed`, `token-cookie-too-large` or `rate-limited`
+(from a route's [limit](#a-limit-per-visitor-address));
 [Troubleshooting](../troubleshooting.md#the-returned-state-is-not-the-one-this-sign-in-sent-and-the-other-oidcerror-messages-oidc)
 explains each.
 
@@ -337,8 +338,8 @@ takes `guard(request)` to run first (refuse a host, say) by throwing.
 `errorPath` and `redirectTo` must be paths of this site (a single leading `/`);
 anything else is a `TypeError` when the route is made.
 
-- `signInRoute(oidc)`: `loader`, a redirect to the issuer; `?next=` is kept.
-- `callbackRoute(oidc, { errorPath, onError })`: `loader`. An `OidcError` is
+- `signInRoute(oidc, { limit, onLimited })`: `loader`, a redirect to the issuer; `?next=` is kept.
+- `callbackRoute(oidc, { errorPath, onError, limit })`: `loader`. An `OidcError` is
   answered, never thrown, with the cookie that clears the spent challenge:
   by default a redirect to `errorPath` (`/`, no query) with `?sign-in-error=<code>`, or
   whatever `onError(error)` returns (put `error.headers` on it). Any other error is thrown.
@@ -352,6 +353,96 @@ anything else is a `TypeError` when the route is made.
 
 The option types are `SignInRouteOptions`, `CallbackRouteOptions` and
 `SignOutRouteOptions`.
+
+### A limit per visitor address
+
+Starting a sign-in with PAR and finishing one with a code are both calls from
+your server to the issuer, all from your server's one address. A visitor who
+repeats them spends the budget the issuer gives your app, for everybody. Only
+your app sees the visitor's address, so it can count them: give the routes a
+`limit`. Without one nothing is counted, and `context` is not read.
+
+A `SignInLimit` has one method. It gets the address and the step, and answers
+whether the visit may go on:
+
+```ts
+// app/sign-in-limit.server.ts
+import type { SignInLimit } from '@softistx/alxia-react-router/oidc';
+
+// Thirty of each step a minute per address. This counts in one process: with
+// several instances, count in a store they share.
+const WINDOW_MS = 60_000;
+const MAX = 30;
+let counts = new Map<string, number>();
+let endsAt = 0;
+
+export const signInLimit: SignInLimit = {
+	check({ ip, step }) {
+		const now = Date.now();
+		if (now >= endsAt) {
+			counts = new Map();
+			endsAt = now + WINDOW_MS;
+		}
+		// Group IPv6 addresses by their /64 here, before counting.
+		const key = `${step} ${ip ?? 'unknown'}`;
+		const count = (counts.get(key) ?? 0) + 1;
+		counts.set(key, count);
+		if (count <= MAX) return { allowed: true };
+		return { allowed: false, retryAfterSeconds: (endsAt - now) / 1000 };
+	},
+};
+```
+
+```ts
+// app/routes/auth.callback.ts
+import { callbackRoute } from '@softistx/alxia-react-router/oidc';
+import { oidc } from '../oidc.server';
+import { signInLimit } from '../sign-in-limit.server';
+
+const route = callbackRoute(oidc, { limit: signInLimit });
+export const loader = route.loader;
+```
+
+Give the same `limit` to `signInRoute`. The loader now reads `context`, so call
+it with its whole args (`export const loader = route.loader`, or
+`(args) => route.loader(args)`).
+
+What a refused visit does:
+
+- The check runs after `guard` and before any call to the issuer, discovery
+  included. A prefetch of the sign-in route is refused first and is not counted.
+- `signInRoute` answers an empty `429` with `Retry-After` and
+  `Cache-Control: no-store`, or what `onLimited(error)` returns.
+- `callbackRoute` treats it as any refusal: `onError(error)`, else a redirect to
+  `errorPath?sign-in-error=rate-limited`. The challenge cookie is kept and the
+  code is not spent, so the same callback URL works after the wait.
+- The `OidcError` has the code `rate-limited`, `transient: true` and
+  `retryAfterSeconds`: what `check` answered rounded up to whole seconds, or
+  `undefined` when it gave none or not a positive number.
+
+Before you turn it on:
+
+- **Set the server's proxy setting right.** `ip` is what alxia says it is
+  ([the client's address](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/serving.md#the-clients-address-ip),
+  [behind a proxy](https://github.com/softistx/alxia/blob/develop/packages/core/docs/guide/serving.md#behind-a-proxy-proxy)). Behind a proxy that is not
+  declared, every visitor has the proxy's address and shares one budget; with a
+  setting that believes a header anybody can write, a visitor picks their own
+  address. The routes never read a header themselves.
+- **Group IPv6 by /64.** One customer usually holds a whole /64, so counting
+  single addresses limits nothing.
+- **Keep the limit generous.** An office or a school reaches you from one
+  address.
+- **Decide what a broken counter does.** A `check` that throws fails the
+  request. Catch inside it and return `{ allowed: true }` to let visitors
+  through while the store is down, or let it throw to stop them.
+- **Count `start` and `callback` apart**, as the example does. A page elsewhere
+  can make a visitor's browser open your start route; with one budget for both,
+  it could also stop that visitor from finishing a sign-in.
+- **`ip` can be `undefined`** (the server does not know it). The example gives
+  all such visits one budget.
+
+This limits how fast one address calls the issuer. It does not remember which
+callbacks were already used: the issuer refuses a code a second time.
 
 ### `dpopFetch` and `oidc.refresh`
 

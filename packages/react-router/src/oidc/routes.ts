@@ -1,11 +1,17 @@
 import { redirect } from 'react-router';
+import type { ProviderLike } from '../context';
 import { siteCheck } from '../errors/same-site';
 import { sitePath } from '../session/model/site-path';
 import { isPrefetch, refusedPrefetch } from './ahead';
 import type { OidcClient } from './client';
 import { OidcError } from './errors';
+import { type SignInLimit, signInRefusal } from './limit';
 
-type Args = { readonly request: Request };
+type Args = {
+	readonly request: Request;
+	/** The loader's own `context`; a `limit` reads the visitor's address from it. */
+	readonly context?: ProviderLike | undefined;
+};
 
 /** Runs before a route does its work: throw a `Response` or `data()` to refuse. */
 type Guard = (request: Request) => void | Promise<void>;
@@ -14,12 +20,24 @@ type Guard = (request: Request) => void | Promise<void>;
 export interface SignInRouteOptions {
 	/** Runs first, e.g. to refuse a host the sign-in must not be served on. */
 	readonly guard?: Guard | undefined;
+	/**
+	 * Counts each start by the visitor's address, before any call to the issuer
+	 * (a prefetch is not counted). The loader then needs its whole args, `context` included.
+	 */
+	readonly limit?: SignInLimit | undefined;
+	/**
+	 * Answers a start the `limit` refused. It gets the `rate-limited` `OidcError`,
+	 * whose `headers` hold `Retry-After`. By default: an empty 429 with those headers.
+	 */
+	readonly onLimited?:
+		| ((error: OidcError) => Response | Promise<Response>)
+		| undefined;
 }
 
 /**
  * The sign-in route module: a `loader` that redirects to the issuer (`?next=`
  * is kept, through `safeNext`). A prefetch is refused with a 503: a sign-in
- * starts on a click only.
+ * starts on a click only. With a `limit`, a visitor over it gets a 429.
  *
  * @example
  * // app/routes/sign-in.ts
@@ -31,11 +49,15 @@ export function signInRoute(
 	options: SignInRouteOptions = {},
 ): { loader: (args: Args) => Promise<Response> } {
 	return {
-		async loader({ request }) {
+		async loader({ request, context }) {
 			await options.guard?.(request);
 			// A hovered link must not push a request or set a flow cookie.
 			if (isPrefetch(request)) return refusedPrefetch();
-			return oidc.signIn(request);
+			const limited =
+				options.limit && (await signInRefusal(options.limit, context, 'start'));
+			if (!limited) return oidc.signIn(request);
+			if (options.onLimited) return options.onLimited(limited);
+			return new Response(null, { status: 429, headers: limited.headers });
 		},
 	};
 }
@@ -44,6 +66,13 @@ export function signInRoute(
 export interface CallbackRouteOptions {
 	/** Runs first. */
 	readonly guard?: Guard | undefined;
+	/**
+	 * Counts each callback by the visitor's address, before any call to the issuer.
+	 * A refused one is a `rate-limited` `OidcError`, answered like any other, and
+	 * keeps the challenge cookie and the code: the same URL works after the wait.
+	 * The loader then needs its whole args, `context` included.
+	 */
+	readonly limit?: SignInLimit | undefined;
 	/**
 	 * Answers a refused sign-in. It gets the `OidcError` and must put its
 	 * `headers` on the response (they clear the spent challenge cookie).
@@ -73,18 +102,26 @@ export function callbackRoute(
 	const errorPath = sitePath(options.errorPath ?? '/', {
 		label: 'callbackRoute(): errorPath',
 	});
+	const refuse = (error: OidcError) => {
+		if (options.onError) return options.onError(error);
+		return redirect(
+			`${errorPath}?${new URLSearchParams({ 'sign-in-error': error.code })}`,
+			{ headers: error.headers },
+		);
+	};
 	return {
-		async loader({ request }) {
+		async loader({ request, context }) {
 			await options.guard?.(request);
+			// Outside the `try`: what the limit's own store throws is not a refusal.
+			const limited =
+				options.limit &&
+				(await signInRefusal(options.limit, context, 'callback'));
+			if (limited) return refuse(limited);
 			try {
 				return await oidc.callback(request);
 			} catch (error) {
 				if (!(error instanceof OidcError)) throw error;
-				if (options.onError) return options.onError(error);
-				return redirect(
-					`${errorPath}?${new URLSearchParams({ 'sign-in-error': error.code })}`,
-					{ headers: error.headers },
-				);
+				return refuse(error);
 			}
 		},
 	};

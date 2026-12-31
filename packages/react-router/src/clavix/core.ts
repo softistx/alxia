@@ -77,6 +77,7 @@ export function clavixCore(options: ClavixRoutesOptions) {
 		log,
 		secure,
 		stepUp: options.stepUp,
+		signInLimit: options.signInLimit,
 		core,
 		oidc,
 		/** The `Set-Cookie` that ends the sealed token cookie. */

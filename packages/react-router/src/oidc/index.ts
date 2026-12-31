@@ -28,6 +28,7 @@ export {
 	oidcFromEnv,
 } from './env';
 export { OidcError, type OidcErrorCode } from './errors';
+export type { SignInLimit, SignInStep, SignInVerdict } from './limit';
 export type { RefreshOptions } from './refresh';
 export {
 	type CallbackRouteOptions,

@@ -2441,6 +2441,48 @@ array (`--routes <file>` for another path). A `routes.ts` that calls
 `flatRoutes()` needs Vite's plugin context and cannot be imported this way: pass
 the routes to `checkHelp({ config })` instead.
 
+### `too many sign-in attempts from this address` (`rate-limited`)
+
+**When:** a sign-in start answers `429`, or the callback or the Clavix sign-in
+page comes back with `rate-limited` (`?sign-in-error=rate-limited`,
+`?clavix-error=down`). The routes have a `limit` (`signInLimit` on
+`clavixRoutes`) and its `check` refused the visit.
+
+**Why:** the address went over the app's own count. If many unrelated visitors
+are refused at once, they reach the app as one address: it runs behind a proxy
+that is not declared, so `ip` is the proxy's.
+
+**Fix:** wait for the `Retry-After` delay; a refused callback still works with
+the same URL. For refusals nobody earned, declare the proxy
+(`createServer({ proxy: trustProxy(...) })` or `ip: forwardedIp(...)`), raise
+the limit, and group IPv6 by /64. See
+[A limit per visitor address](guide/oidc.md#a-limit-per-visitor-address).
+
+### `sign-in limit: the loader got no context`, or `this request has no alxia context`
+
+**When:** a route with a `limit` throws
+`sign-in limit: the loader got no context, so the visitor’s address is unknown. …`
+or `sign-in limit: this request has no alxia context, …`.
+
+**Why:** the limit reads the visitor's address from the loader's `context`. The
+first message: the route module passed the loader the request alone. The second:
+the app is not served through alxia, so the context holds no address.
+
+**Fix:** export the loader as it is, or pass it its whole args:
+
+```ts
+// app/routes/sign-in.ts
+import { signInRoute } from '@softistx/alxia-react-router/oidc';
+import { oidc } from '../oidc.server';
+import { signInLimit } from '../sign-in-limit.server';
+
+const route = signInRoute(oidc, { limit: signInLimit });
+export const loader = route.loader; // not ({ request }) => route.loader({ request })
+```
+
+For the second, add `alxia()` from `@softistx/alxia-react-router/vite` to
+`vite.config.ts`'s plugins, or serve the build through `reactRouter()`.
+
 ### `The returned state is not the one this sign-in sent.` and the other `OidcError` messages (`/oidc`)
 
 **When:** `oidc.callback(request)` throws an `OidcError` and nothing catches it:
@@ -2473,6 +2515,9 @@ refused.
 - `provider-error`: the issuer sent the user back with `?error=` (access
   denied, login required); the message holds its `error` and description.
 - `missing-code`: the callback carries neither a code nor an error.
+- `rate-limited`: the route's own `limit` refused the visit; nothing was
+  cleared or spent
+  ([the entry](#too-many-sign-in-attempts-from-this-address-rate-limited)).
 - `refresh-failed`: the token endpoint refused the refresh token, or could not
   answer (within `issuerTimeoutMs`, 10000 ms by default, for one). A refusal (`error.transient` is `false`): `oidcUser` treats it as
   signed out once the access token has ended. An outage (`transient` is `true`:

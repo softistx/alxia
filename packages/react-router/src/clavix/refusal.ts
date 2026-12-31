@@ -38,6 +38,7 @@ export function clavixRefusalOf(
 		case 'discovery-failed':
 		case 'par-failed':
 		case 'token-exchange-failed':
+		case 'rate-limited':
 			return 'down';
 		default:
 			return 'generic';
