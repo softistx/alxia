@@ -1,4 +1,6 @@
+import type { ProviderLike } from '../context';
 import type { OidcClient, OidcEnvSource, OidcError, OidcUser } from '../oidc';
+import type { SignInLimit } from '../oidc/limit';
 import type { ApiUrls, Send } from './api-url';
 import type { ClavixLanding, LandingOptions } from './landing';
 import type { ClavixRelay } from './relay';
@@ -50,6 +52,14 @@ export interface ClavixRoutesOptions {
 	 * `prompt` in the URL are ignored and nothing changes.
 	 */
 	readonly stepUp?: ClavixStepUp | undefined;
+	/**
+	 * Counts, by the visitor's address, each start and each callback that matches a
+	 * sign-in this browser started, before any call to Clavix. A start another site
+	 * made other than by navigating gets an empty 403. A visitor over the limit lands on the sign-in page (`down`); a refused
+	 * callback keeps its cookie and code. Both loaders then need their whole args,
+	 * `context` included. No limit by default.
+	 */
+	readonly signInLimit?: SignInLimit | undefined;
 	/** The environment; `process.env` by default. */
 	readonly env?: OidcEnvSource['env'];
 	/** Reads a secret file; for a test. */
@@ -58,8 +68,13 @@ export interface ClavixRoutesOptions {
 	readonly statFile?: OidcEnvSource['statFile'];
 	/** Every call to the issuer and the API; the global `fetch` by default (read at each call). */
 	readonly fetch?: Send | undefined;
-	/** Logs a refusal under its reference; `console` by default. */
-	readonly log?: Pick<Console, 'warn'> | undefined;
+	/**
+	 * Logs a refusal under its reference; `console` by default. A `rate-limited`
+	 * one goes to `info`, and nowhere when the logger has none.
+	 */
+	readonly log?:
+		| (Pick<Console, 'warn'> & Partial<Pick<Console, 'info'>>)
+		| undefined;
 	/** Called when a token revocation at sign-out fails (the sign-out goes on). Logs a warning by default. */
 	readonly onRevokeError?: ((error: OidcError) => void) | undefined;
 	/** `oidcClient`'s `refreshFlightMs`: how long, in ms, a finished refresh is shared with calls that still carry the spent refresh token. 10000 by default. */
@@ -68,7 +83,11 @@ export interface ClavixRoutesOptions {
 	readonly issuerTimeoutMs?: number | undefined;
 }
 
-export type Args = { readonly request: Request };
+export type Args = {
+	readonly request: Request;
+	/** The loader's own `context`; `signInLimit` reads the visitor's address from it. */
+	readonly context?: ProviderLike | undefined;
+};
 
 /** What {@link clavixRoutes} gives. */
 export interface ClavixRoutes {

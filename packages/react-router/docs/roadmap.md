@@ -147,6 +147,11 @@ number on it. Every release, with each change it made, is in
 
 ### Unreleased
 
+- **A limit per visitor address on the sign-in routes.** `signInRoute`,
+  `callbackRoute` (`limit`) and `clavixRoutes` (`signInLimit`) ask the app's
+  counter before any call to the provider. See the
+  [OIDC guide](guide/oidc.md#a-limit-per-visitor-address).
+
 - **A refused sign-in step can carry typed fields.** `signInStep`'s `refused`
   may return `{ message, fields }`: tries left, a wait, anything the form
   shows beside the message. See the [session guide](guide/session.md).
