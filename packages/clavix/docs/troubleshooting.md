@@ -61,6 +61,7 @@ Each entry is headed by the text you see: an exception thrown at startup by `cla
 - [`401 … "reason": "inactive"` from `clavixResource().viewer`](#401-inactive-from-clavixresourceviewer)
 - [`403 { "error": "forbidden", "reason": "insufficient_scope" }`](#403-insufficient_scope)
 - [`Clavix machine API: token_refused (invalid_client)`](#clavix-machine-api-token_refused-invalid_client)
+- [`Clavix machine API: token_refused (temporarily_unavailable)`](#clavix-machine-api-token_refused-temporarily_unavailable)
 - [`Clavix machine API: refused (USER_EXISTS)`](#clavix-machine-api-refused-user_exists)
 - [`Clavix machine API: refused (INVITE_TOO_SOON)`](#clavix-machine-api-refused-invite_too_soon)
 - [`Clavix machine API: refused (PENDING_INVITATIONS_LIMIT)`](#clavix-machine-api-refused-pending_invitations_limit)
@@ -470,6 +471,21 @@ and `WWW-Authenticate` repeats them. The client must request the scope from Clav
 ### `Clavix machine API: token_refused (invalid_client)`
 
 Clavix refused the client: a wrong id or secret, a client without the `clavix:users` scope, or the wrong issuer. `error.code` is the OAuth error. Fix the credentials; retrying does not help.
+
+### `Clavix machine API: token_refused (temporarily_unavailable)`
+
+The token endpoint is limiting the client or cannot answer for now. The same holds for `token_refused (slow_down)`, and for any `token_refused` whose `error.status` is 408 or 429, with or without a code. `error.retryable` is true: call again, after `error.retryAfterMs` when it is set, with a bounded number of tries. Do not drop a queued job on it. Versions up to 0.16.0 reported these as not retryable.
+
+```ts
+try {
+	await machine.ensureUserByEmail({ email });
+} catch (error) {
+	if (error instanceof ClavixMachineError && error.retryable) {
+		return retryLater(error.retryAfterMs ?? 5_000);
+	}
+	throw error;
+}
+```
 
 ### `Clavix machine API: token_refused (invalid_scope)`
 

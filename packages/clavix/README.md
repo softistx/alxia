@@ -179,7 +179,7 @@ const tokens = tokenSource({
 const response = await tokens.send('https://orders.example.com/v1/orders', { method: 'GET' });
 ```
 
-`get()` answers the cached `{ value, type, expiresAt }` and `invalidate(token)` forgets it, for a caller that builds its own request. Options: `origin`, `audience`, `clientId`, one of `clientSecret` and `clientSecretFile`, `scope`, `dpop`, `fetch`, `transport`, `timeoutMs`, `now`. A bad setting is a `TypeError` at construction; a refused grant is a `ClavixMachineError` (`token_refused`). Leave `authorization` and `dpop` out of `send`'s headers: it sets them.
+`get()` answers the cached `{ value, type, expiresAt }` and `invalidate(token)` forgets it, for a caller that builds its own request. Options: `origin`, `audience`, `clientId`, one of `clientSecret` and `clientSecretFile`, `scope`, `dpop`, `fetch`, `transport`, `timeoutMs`, `now`. A bad setting is a `TypeError` at construction; a refused grant is a `ClavixMachineError` (`token_refused`), whose `retryable` is true for a 408, a 429, `temporarily_unavailable` or `slow_down` and false otherwise; a failed request is not cached. Leave `authorization` and `dpop` out of `send`'s headers: it sets them.
 
 See [Receiving Clavix webhooks](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/receiving-webhooks.md) and [Managing users with the machine client](https://github.com/softistx/alxia/blob/develop/packages/clavix/docs/guide/machine-users.md).
 

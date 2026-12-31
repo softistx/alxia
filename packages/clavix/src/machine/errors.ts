@@ -1,6 +1,9 @@
 /** Why a call to the machine API failed. */
 export type ClavixMachineReason =
-	/** The token endpoint refused the client (`code` is its OAuth error, such as `invalid_client`). */
+	/**
+	 * The token endpoint answered with an error (`code` is its OAuth error, such
+	 * as `invalid_client`). `retryable` says whether it was only a limit.
+	 */
 	| 'token_refused'
 	/** Clavix answered a call with a GraphQL error (`code` is its `extensions.code`). */
 	| 'refused'
@@ -20,6 +23,16 @@ export type ClavixMachineCode =
 	| 'NOT_FOUND'
 	| 'RATE_LIMITED'
 	| 'SERVICE_UNAVAILABLE';
+
+/**
+ * Whether the token endpoint asked to come back later: a timeout (408), a
+ * limit (429) or one of the OAuth errors that say so.
+ */
+const isTransient = (status: number | undefined, code: string | undefined) =>
+	status === 408 ||
+	status === 429 ||
+	code === 'temporarily_unavailable' ||
+	code === 'slow_down';
 
 /**
  * A refusal or an outage of the machine API. Its message and fields carry no
@@ -48,7 +61,8 @@ export class ClavixMachineError extends Error {
 			this.reason === 'unreachable' ||
 			this.code === 'RATE_LIMITED' ||
 			this.code === 'INVITE_TOO_SOON' ||
-			this.code === 'SERVICE_UNAVAILABLE'
+			this.code === 'SERVICE_UNAVAILABLE' ||
+			(this.reason === 'token_refused' && isTransient(this.status, this.code))
 		);
 	}
 }

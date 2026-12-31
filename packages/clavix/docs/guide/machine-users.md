@@ -232,9 +232,12 @@ With `dpop: true` the `/token` request carries a proof, the bound token is sent 
 
 ## Errors
 
-`error.reason` is `token_refused` (the client was refused; `code` is the OAuth error, such as
+`error.reason` is `token_refused` (the token endpoint answered with an error; `code` is the OAuth error, such as
 `invalid_client`), `refused` (a GraphQL error; `code` is its `extensions.code`: `USER_EXISTS`,
 `INVITE_TOO_SOON`, `PENDING_INVITATIONS_LIMIT`, `BAD_USER_INPUT`, `IMPORT_INVALID`, `FORBIDDEN`, `NOT_FOUND`,
 `RATE_LIMITED`, `SERVICE_UNAVAILABLE`), `unreachable` (network or timeout) or `invalid_response`.
-`error.retryable` is true for an outage, `RATE_LIMITED`, `INVITE_TOO_SOON` and `SERVICE_UNAVAILABLE`, and
-`error.retryAfterMs` carries `Retry-After`. The message carries no secret, token or address.
+`error.retryable` is true for an outage, `RATE_LIMITED`, `INVITE_TOO_SOON` and `SERVICE_UNAVAILABLE`, and for a
+`token_refused` whose status is 408 or 429 or whose OAuth error is `temporarily_unavailable` or `slow_down`
+(a limit, not a refusal of the client; every other `token_refused` is final). `error.retryAfterMs` carries
+`Retry-After`. A failed token request is not cached: the next call asks again. The message carries no secret,
+token or address.
