@@ -3,6 +3,7 @@ import { cp, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { $ } from 'bun';
 import { type Pkg, ROOT } from './packages';
+import { UPSTREAM_FIXTURES } from './upstream';
 
 /** Where a package keeps the files a consumer's declaration build must name. */
 export const FIXTURES = join('test', 'declarations');
@@ -74,6 +75,11 @@ export async function declarationsEmit(
 			['bundler', TSCONFIG],
 			['nodenext', NODENEXT],
 		] as const) {
+			const issue = UPSTREAM_FIXTURES[pkg.name];
+			if (resolution === 'nodenext' && issue) {
+				console.log(`  skip    ${pkg.name} (${resolution}): until ${issue}`);
+				continue;
+			}
 			await Bun.write(join(dir, 'tsconfig.json'), JSON.stringify(tsconfig));
 			const { exitCode, output } = await tsc(dir);
 			const ok = exitCode === 0;

@@ -8,6 +8,7 @@ import {
 	type Tsc,
 } from './emit';
 import type { Pkg } from './packages';
+import { isUpstream } from './upstream';
 
 /** A diagnostic's first line: `file(line,col): error TSxxxx: message`. */
 const DIAGNOSTIC = /^(?:(.+?)\(\d+,\d+\): )?error TS\d+: /;
@@ -17,7 +18,8 @@ const DIAGNOSTIC = /^(?:(.+?)\(\d+,\d+\): )?error TS\d+: /;
  * package, in the probe itself, or in no file at all (a broken option). The
  * rest are a dependency's own, which `skipLibCheck: false` reads too. An
  * augmentation that clashes is reported on both declarations, so our half is
- * always among ours.
+ * always among ours. A known upstream failure (`upstream.ts`) counts as a
+ * dependency's.
  */
 export function diagnosticsOf(output: string): {
 	ours: string[];
@@ -30,9 +32,10 @@ export function diagnosticsOf(output: string): {
 		if (!found) continue;
 		const file = found[1];
 		const mine =
-			file === undefined ||
-			!file.includes('node_modules/') ||
-			/node_modules\/@softistx\/(?![^/]+\/node_modules\/)/.test(file);
+			!isUpstream(line) &&
+			(file === undefined ||
+				!file.includes('node_modules/') ||
+				/node_modules\/@softistx\/(?![^/]+\/node_modules\/)/.test(file));
 		(mine ? ours : others).push(line);
 	}
 	return { ours, others };

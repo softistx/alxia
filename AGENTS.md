@@ -330,7 +330,10 @@ installed tarball with `--help`.
   `bundler` and `nodenext`, and a consumer of every declared subpath is then
   type-checked with `skipLibCheck: false` under both
   (`scripts/artifacts/consumer.ts`), failing on the errors of `@softistx`
-  packages only. A builder that adds a type to an app's
+  packages only. What another repository's `@softistx` package breaks under
+  `nodenext` is listed, each with its issue, in
+  `scripts/artifacts/upstream.ts`; the entry goes once a fixed version is
+  taken. A builder that adds a type to an app's
   type gets a case there. `emit.spec.ts` covers the stage without a pack,
   through a fake tsc.
 

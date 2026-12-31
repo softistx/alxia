@@ -122,6 +122,7 @@ describe('declarationsEmit', () => {
 		expect((await readdir(dir)).sort()).toEqual([
 			'app.ts',
 			'nested',
+			'package.json',
 			'tsconfig.json',
 		]);
 		expect(existsSync(join(dir, 'nested', 'more.ts'))).toBe(true);
@@ -131,6 +132,18 @@ describe('declarationsEmit', () => {
 		expect(await Bun.file(join(dir, 'package.json')).json()).toEqual({
 			type: 'module',
 		});
+	});
+
+	test('skips nodenext for a fixture blocked upstream', async () => {
+		const root = await scratch();
+		const workdir = await scratch();
+		const di = await pkg(root, '@softistx/alxia-di', { 'app.ts': '' });
+		const { ok, ran } = await emit(workdir, [di], () => ({
+			exitCode: 0,
+			output: '',
+		}));
+		expect(ok).toBe(true);
+		expect(ran).toHaveLength(1);
 	});
 
 	test('fails, naming each broken package with what tsc said', async () => {

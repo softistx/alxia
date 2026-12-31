@@ -24,6 +24,36 @@ describe('diagnosticsOf', () => {
 	});
 });
 
+describe('diagnosticsOf, on a known upstream failure', () => {
+	const at = (file: string, rest: string) =>
+		`../node_modules/@softistx/${file}(1,15): error ${rest}`;
+
+	it('counts it as a dependency', () => {
+		const output = [
+			at('di/dist/index.d.ts', 'TS2834: Relative import paths.'),
+			at('captcha/dist/index.d.ts', 'TS2834: Relative import paths.'),
+			at('sql/dist/index.d.ts', 'TS2834: Relative import paths.'),
+			at(
+				'alxia-operators/dist/sql/db.d.ts',
+				`TS2305: Module '"@softistx/sql"' has no exported member 'Operations'.`,
+			),
+		].join('\n');
+		expect(diagnosticsOf(output).ours).toEqual([]);
+	});
+
+	it('still counts any other error of the same files', () => {
+		const output = [
+			at('di/dist/index.d.ts', 'TS2305: no exported member.'),
+			at('alxia-di/dist/index.d.ts', 'TS2834: Relative import paths.'),
+			at(
+				'alxia-operators/dist/sql/db.d.ts',
+				`TS2305: Module '"@softistx/alxia"' has no exported member 'x'.`,
+			),
+		].join('\n');
+		expect(diagnosticsOf(output).ours).toHaveLength(3);
+	});
+});
+
 describe('probeSource', () => {
 	it('imports every subpath and uses each binding', () => {
 		expect(probeSource(['a', 'a/b'])).toBe(
