@@ -20,6 +20,10 @@
  * does. Optional peers are installed too, the way a
  * consumer who uses the subpath that needs one would.
  *
+ * Then a consumer of every declared subpath is type-checked with
+ * `skipLibCheck: false`, under `nodenext` and `bundler`: a published
+ * declaration with a relative import that lacks its extension fails there.
+ *
  * A package's `test/declarations/*.ts` is compiled with the declaration
  * build on, against the install: a type a consumer's `.d.ts` must name and
  * the entry does not export fails there with TS2883, and nowhere else.
@@ -36,6 +40,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { classesDefinedOnce } from './artifacts/classes';
+import { consumerTypechecks } from './artifacts/consumer';
 import { declarationsEmit } from './artifacts/emit';
 import { importsDeclared } from './artifacts/imports';
 import { installAsConsumer, type Packed, pack } from './artifacts/install';
@@ -67,7 +72,7 @@ async function tarballsSound({ tarballs }: Packed): Promise<boolean> {
 			'on no registry, an exact pin on a sibling, a sibling range that\n' +
 			'excludes the sibling published beside it, a package that lists\n' +
 			'itself, a license other than MIT or no LICENSE shipped, a `files`\n' +
-			'entry the tarball does not hold, test code shipped, or a `workspace:`\n' +
+			'entry the tarball does not hold, test code or an AOT source shipped, or a `workspace:`\n' +
 			'range the pack left. See AGENTS.md.',
 	);
 	return false;
@@ -87,7 +92,8 @@ async function main(): Promise<boolean> {
 			(await classesDefinedOnce(workdir, packages)) &&
 			(await importsDeclared(workdir, packages)) &&
 			(await binsRun(workdir, packages)) &&
-			(await declarationsEmit(workdir, packages))
+			(await declarationsEmit(workdir, packages)) &&
+			(await consumerTypechecks(workdir, packages))
 		);
 	} finally {
 		await rm(workdir, { recursive: true, force: true });

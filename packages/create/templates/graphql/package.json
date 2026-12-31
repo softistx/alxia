@@ -20,7 +20,7 @@
     "@softistx/alxia-env": "workspace:^",
     "@softistx/alxia-graphql": "workspace:^",
     "@softistx/graxia": "^0.20.2",
-    "@softistx/graxia-graphiql": "^0.5.3",
+    "@softistx/graxia-graphiql": "^0.5.4",
     "dataloader": "^2.2.3",
     "graphql": "^17.1.0",
     "zod": "^4.5.4"

@@ -45,8 +45,9 @@ export interface ModuleBinding {
 const keysOf = (record: Readonly<Record<string, unknown>> | undefined) =>
 	Object.keys(record ?? {});
 
-const wired = (mongo: Mongo<never>, key: string) =>
-	key in (mongo.db as unknown as object);
+// Only `db`'s keys are read, so any wiring's handle fits.
+const wired = (mongo: { readonly db: unknown }, key: string) =>
+	key in (mongo.db as object);
 
 // The runner refuses a pending migration listed before an applied one, and a
 // registry lists them by module: sort the modules' lists by id, by string order
@@ -109,16 +110,14 @@ export function bindModules(
 			];
 			for (const owner of reach) {
 				for (const key of keysOf(owner.collections)) {
-					// Safe: only `db`'s keys are read, whatever the wiring's type.
-					if (!wired(source.mongo as Mongo<never>, key)) {
+					if (!wired(source.mongo, key)) {
 						throw new ModuleWiringError(
 							`collection "${key}" of module "${owner.name}" is not wired in the tenant database`,
 						);
 					}
 				}
 				for (const key of keysOf(owner.coreCollections)) {
-					// Safe: same as above, for the core handle.
-					if (!wired(source.core as Mongo<never>, key)) {
+					if (!wired(source.core, key)) {
 						throw new ModuleWiringError(
 							`core collection "${key}" of module "${owner.name}" is not wired in the core database`,
 						);

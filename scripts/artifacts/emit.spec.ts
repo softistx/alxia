@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, spyOn, test } from 'bun:test';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -7,6 +7,7 @@ import {
 	declarationsEmit,
 	type Emitted,
 	FIXTURES,
+	NODENEXT,
 	TSCONFIG,
 	withFixtures,
 } from './emit';
@@ -105,13 +106,19 @@ describe('declarationsEmit', () => {
 			'nested/more.ts': 'export const b = 2;',
 			'tsconfig.json': '{"compilerOptions":{"strict":false}}',
 		});
-		const { ok, ran } = await emit(workdir, [a], () => ({
-			exitCode: 0,
-			output: '',
-		}));
+		const resolutions: string[] = [];
+		const { ok, ran } = await emit(workdir, [a], (dir) => {
+			resolutions.push(
+				JSON.parse(readFileSync(join(dir, 'tsconfig.json'), 'utf8'))
+					.compilerOptions.moduleResolution,
+			);
+			return { exitCode: 0, output: '' };
+		});
 		expect(ok).toBe(true);
 		const dir = join(workdir, 'declarations', '@softistx__alxia-a');
-		expect(ran).toEqual([dir]);
+		expect(resolutions).toEqual(['bundler', 'NodeNext']);
+		// Once as Bun resolves, once as Node does.
+		expect(ran).toEqual([dir, dir]);
 		expect((await readdir(dir)).sort()).toEqual([
 			'app.ts',
 			'nested',
@@ -119,7 +126,11 @@ describe('declarationsEmit', () => {
 		]);
 		expect(existsSync(join(dir, 'nested', 'more.ts'))).toBe(true);
 		// The fixture's own tsconfig never loosens the consumer's.
-		expect(await Bun.file(join(dir, 'tsconfig.json')).json()).toEqual(TSCONFIG);
+		expect(await Bun.file(join(dir, 'tsconfig.json')).json()).toEqual(NODENEXT);
+		expect(NODENEXT.compilerOptions.moduleResolution).toBe('NodeNext');
+		expect(await Bun.file(join(dir, 'package.json')).json()).toEqual({
+			type: 'module',
+		});
 	});
 
 	test('fails, naming each broken package with what tsc said', async () => {
@@ -135,14 +146,16 @@ describe('declarationsEmit', () => {
 				: { exitCode: 0, output: '' },
 		);
 		expect(ok).toBe(false);
-		expect(printed).toContain('ok      @softistx/alxia-good');
-		expect(printed).toContain('FAIL    @softistx/alxia-bad');
+		expect(printed).toContain('ok      @softistx/alxia-good (bundler)');
+		expect(printed).toContain('ok      @softistx/alxia-good (nodenext)');
+		expect(printed).toContain('FAIL    @softistx/alxia-bad (bundler)');
+		expect(printed).toContain('FAIL    @softistx/alxia-bad (nodenext)');
 		expect(printed).toContain(`            ${ts2883}`);
 		expect(printed).toContain(
 			"1 package(s)' fixtures do not emit their declarations.",
 		);
 		expect(printed).toContain(
-			'any other\nerror is a fixture that no longer compiles',
+			'any other error is a fixture that no longer compiles',
 		);
 	});
 });
