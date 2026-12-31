@@ -2,6 +2,16 @@
 
 > Released as `@alxia/graphql` up to 0.18.5; `@softistx/alxia-graphql` from 0.19.0.
 
+## 0.21.5
+
+### Patch Changes
+
+- [#1242](https://github.com/softistx/alxia/pull/1242) [`c0c43b4`](https://github.com/softistx/alxia/commit/c0c43b4f64d963707e6d8771d91616b9f658ceb4) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The WebSocket handlers mark the promises they do not wait for; the behaviour is unchanged.
+
+- [#1251](https://github.com/softistx/alxia/pull/1251) [`4c0ffc6`](https://github.com/softistx/alxia/commit/4c0ffc6863ab3240c954113073d893300a6e0046) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The declarations now resolve under `moduleResolution: "nodenext"` with `skipLibCheck: false`: their relative imports carry the `.js` extension, so a consumer no longer gets TS2834, TS2835 or TS2305. They are emitted by Bun (`Bun.build` with `dts: true`), and no declaration maps ship any more.
+- Updated dependencies [[`4c0ffc6`](https://github.com/softistx/alxia/commit/4c0ffc6863ab3240c954113073d893300a6e0046)]:
+  - @softistx/alxia@0.30.1
+
 ## 0.21.4
 
 ### Patch Changes
