@@ -5,7 +5,7 @@ import type { DedupeStore, StatusOrderStore } from './types';
  * Copies of the types of `redisWebhookDedupeStore` and
  * `redisWebhookStatusOrderStore` from `@softistx/alxia-redis`
  * (`redis/src/webhook-stores.ts`): the two packages do not depend on each
- * other, so the shapes are kept twice (AGENTS.md, "Kept twice"). One-way: a
+ * other, so the shapes are kept twice (docs/agents/duplication.md, "Kept twice"). One-way: a
  * change to clavix's side fails here, a change to redis's side does not until
  * these copies are updated by hand with it.
  */

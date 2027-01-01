@@ -183,7 +183,7 @@ async function main(): Promise<void> {
 		console.error(
 			'\nA publish failed. If it says two-factor authentication is required, the\n' +
 				'token in $NPM_TOKEN is not a granular access token — npm no longer\n' +
-				'accepts classic tokens for publishing. See AGENTS.md.',
+				'accepts classic tokens for publishing. See docs/agents/releasing.md.',
 		);
 		process.exit(1);
 	}

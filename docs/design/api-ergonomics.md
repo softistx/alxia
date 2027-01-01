@@ -142,7 +142,7 @@ above:
 
 What exists, and stays, is `decorate` (once per app), `derive` (per
 request) and `ContextOf<typeof app>`. Each types what the routes declared
-after it read. That is the "order is meaning" principle in `AGENTS.md`.
+after it read. That is the "order is meaning" principle in `docs/agents/principles.md`.
 
 Rejected: global augmentation (`declare module '@alxia/core' { interface
 Context { … } }`). It would type `user` on routes declared before the plugin

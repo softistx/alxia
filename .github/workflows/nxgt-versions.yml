@@ -74,7 +74,7 @@ jobs:
             echo
             cat "$RUNNER_TEMP/outdated.txt"
             echo
-            echo 'Bump each devDependency, and its peer range where it says "must widen", commit `bun.lock` with it, and add a changeset for each package touched: a change under `packages/` needs one (AGENTS.md, Releasing).'
+            echo 'Bump each devDependency, and its peer range where it says "must widen", commit `bun.lock` with it, and add a changeset for each package touched: a change under `packages/` needs one (docs/agents/releasing.md).'
             echo
             echo "Found by $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           } > "$RUNNER_TEMP/body.md"

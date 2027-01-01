@@ -4,7 +4,7 @@ import type { DpopReplayStore } from './dpop';
 /**
  * A copy of `RedisDpopReplayStore` from `@softistx/alxia-redis`
  * (`redis/src/dpop-replay-store.ts`): the two packages do not depend on each
- * other, so the shape is kept twice (AGENTS.md, "Kept twice"). It is one-way:
+ * other, so the shape is kept twice (docs/agents/duplication.md, "Kept twice"). It is one-way:
  * a change to clavix's side fails here, but a change to redis's side does not
  * until this copy is updated, so it must be updated by hand with it.
  */
