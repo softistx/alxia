@@ -73,7 +73,7 @@ async function tarballsSound({ tarballs }: Packed): Promise<boolean> {
 			'excludes the sibling published beside it, a package that lists\n' +
 			'itself, a license other than MIT or no LICENSE shipped, a `files`\n' +
 			'entry the tarball does not hold, test code or an AOT source shipped, or a `workspace:`\n' +
-			'range the pack left. See AGENTS.md.',
+			'range the pack left. See docs/agents/build-and-artifacts.md.',
 	);
 	return false;
 }
